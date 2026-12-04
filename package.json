@@ -10,7 +10,7 @@
   "scripts": {
     "build": "turbo run build",
     "lint": "turbo run lint lint:root",
-    "lint:root": "prettier --check .",
+    "lint:root": "eslint eslint.config.js prettier.config.js && prettier --check .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test"
   },

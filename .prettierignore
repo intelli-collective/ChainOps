@@ -4,3 +4,4 @@ docs/
 .agents/
 .claude/
 pnpm-lock.yaml
+packages/config/test/fixtures/
