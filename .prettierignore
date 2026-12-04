@@ -1,0 +1,6 @@
+# Documentation and agent files are kept exactly as written
+docs/
+*.md
+.agents/
+.claude/
+pnpm-lock.yaml

@@ -1,0 +1,25 @@
+{
+  "name": "chainops",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "packageManager": "pnpm@12.25.1",
+  "engines": {
+    "node": "24.23.0"
+  },
+  "scripts": {
+    "build": "turbo run build",
+    "lint": "turbo run lint lint:root",
+    "lint:root": "prettier --check .",
+    "typecheck": "turbo run typecheck",
+    "test": "turbo run test"
+  },
+  "devDependencies": {
+    "@chainops/config": "workspace:*",
+    "@types/node": "24.19.4",
+    "eslint": "10.16.0",
+    "prettier": "3.10.1",
+    "turbo": "2.11.13",
+    "typescript": "6.0.3"
+  }
+}

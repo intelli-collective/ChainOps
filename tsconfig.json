@@ -1,0 +1,5 @@
+{
+  "extends": "./packages/config/tsconfig.base.json",
+  "files": [],
+  "references": [{ "path": "./packages/contracts" }, { "path": "./packages/api-client" }]
+}
