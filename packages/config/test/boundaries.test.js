@@ -40,6 +40,8 @@ const rejected = [
   [`${modules}/m2-deployment/application/forbidden-table.ts`, "boundaries/dependencies"],
   [`${modules}/m2-deployment/application/forbidden-signer.ts`, "boundaries/dependencies"],
   [`${modules}/m2-deployment/application/forbidden-signer-package.ts`, "no-restricted-imports"],
+  [`${modules}/m2-deployment/application/forbidden-signer-dynamic.ts`, "no-restricted-syntax"],
+  [`${modules}/m2-deployment/application/forbidden-signer-template.ts`, "no-restricted-syntax"],
   ["apps/web/src/lib/forbidden-api.ts", "boundaries/dependencies"],
   ["apps/web/src/lib/forbidden-html.tsx", "no-restricted-syntax"],
   ["packages/contracts/src/forbidden-app.ts", "boundaries/dependencies"],
