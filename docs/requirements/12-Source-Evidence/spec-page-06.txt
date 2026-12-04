@@ -1,0 +1,53 @@
+Field 
+Default 
+Build command 
+npx hardhat compile 
+Test command 
+npx hardhat test 
+Triggers 
+Push to main; manual runs allowed 
+• 
+Every save creates a new version. A running run keeps its version, and each run records the 
+version it used. 
+• 
+Build secrets (e.g. an API key) come from Environment Variables, are masked in logs, and are 
+injected into the run's container. 
+• 
+Deployer keys are never given to a run. 
+5.3 Triggers 
+• 
+First run: like Vercel, it starts as soon as the project is created, on the latest commit of main. It's 
+recorded as a manual run by the creator. 
+• 
+Push to main. GitHub sends a webhook, and ChainOps: 
+a. Checks the signature with the webhook secret. If it's wrong, the webhook is rejected 
+and no run is created. 
+b. Ignores repeated delivery IDs. 
+c. Ignores branches that aren't triggers. 
+d. Otherwise creates a run for the exact head commit and answers GitHub in seconds. 
+Every delivery is listed in Recent webhook events. 
+• 
+Manual run: Build › Runs › Run pipeline: pick a branch and commit, then Start run. It's marked 
+Manual with the developer's name. 
+• 
+Several pushes: one run each, waiting in line one at a time per project. 
+5.4 Run execution 
+A worker takes the queued run (Queued → Running) and creates a fresh container with Node, Hardhat 
+and Slither preinstalled. Nothing is kept between runs. 
+Stage 
+What happens 
+Checkout 
+Fetch the exact commit with a short-lived GitHub App token 
+Build 
+Install dependencies, compile with Hardhat, record compiler and tool versions; 
+save artifacts 
+Test 
+Run the tests; record passed and failed counts 
+Slither 
+Module 4's analysis runs inside the same container 
+Policy 
+Module 4's policy evaluation returns Allowed, Review required or Blocked 
+Cleanup 
+Delete the container, always (pass, fail, cancel, timeout) 
+• 
+A failed stage skips the stages after it; Cleanup still runs. 

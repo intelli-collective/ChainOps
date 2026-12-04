@@ -1,0 +1,35 @@
+Term 
+Meaning 
+code 
+Fingerprint (SHA-256) 
+A short code that changes if even one byte of a file changes 
+GitHub App 
+ChainOps' app on GitHub; the organization chooses which repos 
+it may read 
+Job queue 
+The line of background tasks that workers pick up 
+Policy result 
+Allowed, Review required or Blocked, from the release policy 
+Release policy 
+A project's versioned rules for whether a run may continue 
+Release report 
+One page tracing a release from commit to monitoring 
+Reorg 
+When recent blocks on the chain are replaced, so their events 
+must be re-read 
+RPC 
+The connection ChainOps uses to talk to a blockchain network 
+Self-approval 
+A PM approving their own run; off unless the project allows it 
+Slither 
+The static analysis tool that finds security issues in Solidity 
+Superseded 
+An older Registry version replaced by a newer confirmed one 
+Watcher 
+ChainOps following one deployed contract's events on one 
+network 
+Webhook 
+A message GitHub sends when code is pushed 
+Worker 
+A background process that runs jobs from the queue 
+ 

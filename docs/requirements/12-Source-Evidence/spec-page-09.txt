@@ -1,0 +1,46 @@
+2. Prepare the contract-creation transaction: bytecode plus encoded constructor values, gas and 
+nonce. 
+3. Sign through Module 1's signTransaction. Module 2 never holds the key. 
+4. Send through the environment's RPC, record the hash, and set status Submitted. 
+5. Wait for the receipt and the required confirmations (Local 1, Sepolia 2). 
+Statuses: Pending (submitted) → Confirmed (address recorded) · Failed (reverted; reason recorded) · 
+Unknown (no receipt yet). Submitted and confirmed are always separate; a hash alone isn't success. 
+6.4 Deployment history 
+Every attempt stays in Release (CD) Pipelines: run, artifact, environment, parameters, transaction, gas 
+used, fee, who deployed, approval reference and timestamps. The same run can be deployed again; 
+every attempt is recorded. 
+6.5 Contract Registry 
+• 
+One entry per confirmed deployment: contract name and version, address, network, artifact 
+and run, commit, deployment transaction, deployer and time. It keeps references to the ABI and 
+bytecode. 
+• 
+History is never overwritten: a newer confirmed version makes the older one Superseded, and 
+the newer one is Active. Local entries become "Local network reset" when the chain restarts. 
+• 
+Contract page: details, compiler metadata, ABI, recent events and monitoring health, linking to 
+Monitoring and the release report. 
+• 
+Ownership of the contract: contracts take owner or admin roles as constructor parameters 
+(Escrow's arbiter). The ChainOps wallet has no special power over a deployed contract. 
+6.6 Failure and recovery 
+• 
+Blocked before submission: invalid parameters, a missing approval, or an insufficient balance 
+blocks submission with a clear reason. 
+• 
+Failed transactions: reverted ones stay in history and create no Registry entry. 
+• 
+Unknown outcomes: reconciled against the chain before another attempt. 
+• 
+Other problems: RPC errors, dropped or replaced transactions and worker restarts are retried 
+safely through the job queue, with no duplicate deployments or Registry entries. 
+ 
+7. Module 3 — Monitoring, Events & Alerts 
+Module 3 monitors deployed smart contracts, retrieves and decodes blockchain events, tracks 
+monitoring health, and generates alerts when configured rule conditions are met. It provides continuous 
+visibility into the runtime activity of smart contracts after deployment. 
+7.1 Watchers 
+• 
+What a watcher is: A watcher is a logical monitoring instance that follows one Registry contract 
+on a specific blockchain network. It monitors and records the events to which it is subscribed 
+(e.g., Deposited, Released, and Refunded events of an Escrow contract). 

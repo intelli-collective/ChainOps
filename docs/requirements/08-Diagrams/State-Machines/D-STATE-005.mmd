@@ -1,0 +1,15 @@
+stateDiagram-v2
+ state "Monitoring" as Monitoring
+ state "Paused" as Paused
+ state "Disconnected" as Disconnected
+ Monitoring --> Paused: user Disconnect
+ Monitoring --> Disconnected: unexpected RPC communication loss
+ note right of Monitoring
+ Abstract grouping, not a stored status.
+ Starting, Active, Lagging, Error also confirmed.
+ Complete status precedence/transition graph unresolved.
+ end note
+ note right of Paused
+ Resume Monitoring is supported.
+ Intermediate recovery states remain undefined.
+ end note

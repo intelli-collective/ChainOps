@@ -1,0 +1,51 @@
+9. Module 5 — Platform & Access 
+Module 5 covers everything around the modules: getting in, organizations, projects, people, the 
+dashboard, notifications, the audit trail and the release report. 
+9.1 Landing and public pages 
+The homepage plus Workflow, Security and Documentation pages, with Get Started and Sign in. 
+9.2 Authentication 
+• 
+Sign in: email and password, checked against the stored password hash. Wrong credentials 
+show an error. 
+• 
+Create an account: full name, unique email, password (at least 8 characters, with a number and 
+a symbol), and acceptance of the terms and privacy policy. The password is hashed before 
+saving. 
+• 
+Reset password: 
+a. The user enters their email and ChainOps sends a link with a secure, time-limited token. 
+b. The user sets a new password through the link. 
+c. The token is invalidated after use. 
+• 
+Profile and account settings: view and edit own details, sign out. 
+9.3 Organizations 
+• 
+Create: name, unique slug, team size. The creator becomes Owner. New users do this during 
+first-time setup; others do it from the organization menu. 
+• 
+Manage: see and switch organizations, update details (Owner and Admin), manage members 
+and org roles, see the organization's projects. 
+• 
+Integrations page: owned by Module 5; the GitHub card on it is Module 1's. 
+• 
+A user can belong to several organizations; resources are visible only inside the user's 
+organizations. 
+9.4 Projects 
+• 
+Create (Org Owner or Admin), in five steps: 
+a. Details: name, description, framework (Hardhat). 
+b. Repository: Module 1's repository picker. 
+c. Pipeline: Module 1's pipeline settings. 
+d. Invite members with a role (PM or Developer). 
+e. Review and create. 
+After creation, the user lands on the project dashboard and the first run starts. 
+• 
+Manage: project details, members and roles, settings (General, Integrations, Danger zone with 
+delete confirmation), Allow self-approval, and required approvals. 
+9.5 Invitations 
+• 
+An invitation is tied to one email and one role. 
+• 
+An existing user signs in and accepts; a new user creates an account first. 
+• 
+Access starts only after accepting. Pending invitations are listed in Team Info. 

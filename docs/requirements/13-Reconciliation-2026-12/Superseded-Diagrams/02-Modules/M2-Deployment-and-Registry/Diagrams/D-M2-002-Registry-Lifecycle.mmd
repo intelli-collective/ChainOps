@@ -1,0 +1,18 @@
+stateDiagram-v2
+    [*] --> Active: Confirmed deployment creates entry
+    Active --> Superseded: Newer confirmed version
+    Active --> LocalReset: Affected Local chain resets
+    %% UNRESOLVED DEC-M2-006: Superseded -> LocalReset is not a finalized transition.
+    state "Local network reset" as LocalReset
+    note right of Superseded
+        History is preserved.
+        Version family scope is unresolved (DEC-M2-005).
+        Reset precedence for older entries unresolved (DEC-M2-006).
+    end note
+    note right of LocalReset
+        Applies to Local Hardhat entries.
+        No reactivation path specified.
+    end note
+
+%% Registration is idempotent per confirmed deployment. Sync failure retries this write only; no redeployment.
+%% M3 watcher initialization is mandatory but asynchronous after Registered; watcher failure does not alter Registry status.

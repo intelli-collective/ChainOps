@@ -1,0 +1,21 @@
+@startuml
+title M5-D01 — Invitation acceptance and access boundary
+actor Inviter
+actor Invitee
+participant "M5 membership" as M5
+database "M5 owned records" as DB
+note over Inviter, DB
+Scope: M5 invitations and membership; SPEC-CONFIRMED §9.5 p.17,
+§11 p.20. Exact transport/token contract UNRESOLVED.
+end note
+Inviter -> M5 : Invite one email with one applicable fixed role
+M5 -> M5 : Check inviter organization/project authority
+M5 -> DB : Record pending invitation
+note right of DB : Pending invitation grants no access
+Invitee -> M5 : Sign in, or create account then sign in
+Invitee -> M5 : Accept applicable invitation
+M5 -> M5 : Validate acceptance authorization
+note right of M5 : Identity matching and expiry details UNRESOLVED
+M5 -> DB : Record accepted membership with invitation role
+M5 --> Invitee : Access according to organization/project role
+@enduml

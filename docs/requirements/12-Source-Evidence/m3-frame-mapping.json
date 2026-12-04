@@ -1,0 +1,477 @@
+[
+  {
+    "frame_id": "5266:44742",
+    "feature_ids": [
+      "M3.1.F01"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "68 \u00b7 M3 \u00b7 addContract",
+    "source_sections": [
+      "7.1"
+    ],
+    "source_pages": [
+      9,
+      10
+    ]
+  },
+  {
+    "frame_id": "5266:44779",
+    "feature_ids": [
+      "M3.1.F01",
+      "M3.1.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "69 \u00b7 M3 \u00b7 subscription",
+    "source_sections": [
+      "7.1"
+    ],
+    "source_pages": [
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5266:44568",
+    "feature_ids": [
+      "M3.1.F01",
+      "M3.1.F03",
+      "M3.1.F04",
+      "M3.3.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "65 \u00b7 M3 \u00b7 watchers",
+    "source_sections": [
+      "7.1",
+      "7.2"
+    ],
+    "source_pages": [
+      9,
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5266:44638",
+    "feature_ids": [
+      "M3.1.F02",
+      "M3.1.F03",
+      "M3.1.F04"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "66 \u00b7 M3 \u00b7 watcherDetail",
+    "source_sections": [
+      "7.1",
+      "7.2"
+    ],
+    "source_pages": [
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5840:12849",
+    "feature_ids": [
+      "M3.1.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Watcher \u00b7 Escrow \u2014 ABI Source",
+    "source_sections": [
+      "7.1"
+    ],
+    "source_pages": [
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5852:73950",
+    "feature_ids": [
+      "M3.1.F02",
+      "M3.2.F01"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Watcher \u00b7 Escrow \u2014 Confirmations",
+    "source_sections": [
+      "7.1",
+      "7.2"
+    ],
+    "source_pages": [
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5852:205133",
+    "feature_ids": [
+      "M3.1.F02",
+      "M3.2.F01"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Watcher \u00b7 Escrow \u2014 Advanced",
+    "source_sections": [
+      "7.1",
+      "7.2"
+    ],
+    "source_pages": [
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5266:44710",
+    "feature_ids": [
+      "M3.1.F02"
+    ],
+    "state": "Success / watcher settings saved",
+    "purpose": "67 \u00b7 M3 \u00b7 watcherSaved",
+    "source_sections": [
+      "7.1"
+    ],
+    "source_pages": [
+      10,
+      11
+    ]
+  },
+  {
+    "frame_id": "5266:44244",
+    "feature_ids": [
+      "M3.1.F04",
+      "M3.2.F01",
+      "M3.2.F03",
+      "M3.3.F01",
+      "M3.3.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "62 \u00b7 M3 \u00b7 monitor",
+    "source_sections": [
+      "7.1",
+      "7.2",
+      "7.4"
+    ],
+    "source_pages": [
+      10,
+      11,
+      12
+    ]
+  },
+  {
+    "frame_id": "5266:44494",
+    "feature_ids": [
+      "M3.2.F02",
+      "M3.4.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "64 \u00b7 M3 \u00b7 decoded",
+    "source_sections": [
+      "11",
+      "7.1",
+      "7.3"
+    ],
+    "source_pages": [
+      10,
+      12,
+      22
+    ]
+  },
+  {
+    "frame_id": "5861:51092",
+    "feature_ids": [
+      "M3.2.F02",
+      "M3.4.F02"
+    ],
+    "state": "ABI unavailable",
+    "purpose": "Released \u00b7 Decoded \u2014 ABI",
+    "source_sections": [
+      "11",
+      "7.1",
+      "7.3"
+    ],
+    "source_pages": [
+      10,
+      12,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:45989",
+    "feature_ids": [
+      "M3.2.F03",
+      "M3.2.F04",
+      "M3.5.F01",
+      "M3.5.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "76 \u00b7 M3 \u00b7 watcherFailures",
+    "source_sections": [
+      "7.1",
+      "7.4"
+    ],
+    "source_pages": [
+      10,
+      12,
+      13
+    ]
+  },
+  {
+    "frame_id": "5869:13365",
+    "feature_ids": [
+      "M3.2.F04",
+      "M3.5.F01",
+      "M3.5.F02"
+    ],
+    "state": "Error failure incident",
+    "purpose": "Watcher Failure \u2014 Escrow \u2014 Log Decode Failed",
+    "source_sections": [
+      "7.1",
+      "7.4"
+    ],
+    "source_pages": [
+      10,
+      12,
+      13
+    ]
+  },
+  {
+    "frame_id": "5266:44437",
+    "feature_ids": [
+      "M3.4.F01"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "63 \u00b7 M3 \u00b7 events",
+    "source_sections": [
+      "7.3"
+    ],
+    "source_pages": [
+      11,
+      12
+    ]
+  },
+  {
+    "frame_id": "5266:44860",
+    "feature_ids": [
+      "M3.6.F01",
+      "M3.6.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "71 \u00b7 M3 \u00b7 rules",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:44937",
+    "feature_ids": [
+      "M3.6.F01",
+      "M3.6.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "72 \u00b7 M3 \u00b7 createRule",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:46127",
+    "feature_ids": [
+      "M3.6.F01",
+      "M3.6.F03"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Alert Rule Details \u2014 High failed transaction rate",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:46208",
+    "feature_ids": [
+      "M3.6.F01",
+      "M3.6.F03"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Alert Rule Edit \u2014 High failed transaction rate",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5883:13520",
+    "feature_ids": [
+      "M3.6.F01",
+      "M3.6.F03"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "Create Alert Rule \u2014 Similar \u2014 High failed transaction rate",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:44816",
+    "feature_ids": [
+      "M3.7.F01",
+      "M3.7.F02",
+      "M3.7.F04"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "70 \u00b7 M3 \u00b7 alerts",
+    "source_sections": [
+      "10.2",
+      "10.3",
+      "10.4",
+      "7.6",
+      "9.6",
+      "9.7",
+      "9.8",
+      "9.9"
+    ],
+    "source_pages": [
+      14,
+      15,
+      18,
+      19,
+      20
+    ]
+  },
+  {
+    "frame_id": "5266:45010",
+    "feature_ids": [
+      "M3.7.F01",
+      "M3.7.F03",
+      "M3.7.F04"
+    ],
+    "state": "Acknowledged alert (visible status)",
+    "purpose": "73 \u00b7 M3 \u00b7 alert",
+    "source_sections": [
+      "10.2",
+      "10.3",
+      "10.4",
+      "11",
+      "7.6",
+      "9.6",
+      "9.7",
+      "9.8",
+      "9.9"
+    ],
+    "source_pages": [
+      14,
+      15,
+      18,
+      19,
+      20,
+      22
+    ]
+  },
+  {
+    "frame_id": "5993:738",
+    "feature_ids": [
+      "M3.7.F02"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "ChainOps / Alerts status filters",
+    "source_sections": [
+      "7.6"
+    ],
+    "source_pages": [
+      14
+    ]
+  },
+  {
+    "frame_id": "5266:45092",
+    "feature_ids": [
+      "M3.7.F03"
+    ],
+    "state": "Acknowledged alert (visible status)",
+    "purpose": "74 \u00b7 M3 \u00b7 ack",
+    "source_sections": [
+      "10.3",
+      "11",
+      "7.6"
+    ],
+    "source_pages": [
+      14,
+      15,
+      19,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:45174",
+    "feature_ids": [
+      "M3.7.F03"
+    ],
+    "state": "Resolved alert",
+    "purpose": "75 \u00b7 M3 \u00b7 resolved",
+    "source_sections": [
+      "10.3",
+      "11",
+      "7.6"
+    ],
+    "source_pages": [
+      14,
+      15,
+      19,
+      22
+    ]
+  },
+  {
+    "frame_id": "5993:1003",
+    "feature_ids": [
+      "M3.6.F01"
+    ],
+    "state": "Observed sample; exact runtime state varies by nested element",
+    "purpose": "ChainOps / Rules category filters",
+    "source_sections": [
+      "10.4",
+      "11",
+      "7.5"
+    ],
+    "source_pages": [
+      13,
+      14,
+      20,
+      22
+    ]
+  }
+]

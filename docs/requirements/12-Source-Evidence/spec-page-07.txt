@@ -1,0 +1,57 @@
+• 
+Limits: a time limit and fixed CPU and memory per run. A run that exceeds them ends as 
+Execution error. 
+• 
+The page updates live: stage status, live log with masked secrets, elapsed time. 
+• 
+Cancel is allowed while Queued or Running. Re-run starts a new run (new number) on the same 
+commit. 
+Outcomes are set once and never changed: 
+• 
+Passed 
+• 
+Policy blocked 
+• 
+Compile failed (install or compile) 
+• 
+Test failed 
+• 
+Cancelled 
+• 
+Execution error (ChainOps or GitHub problem, e.g. timeout, commit deleted, GitHub down) 
+No run can stay on Running forever. 
+Saved per run: commit, branch, author, trigger, config version, each stage's status, timing and log, test 
+counts, tool versions, artifacts and total duration. Runs are never edited or deleted. 
+5.5 Build artifacts 
+• 
+Contents: one artifact per contract per run: name, source file, ABI, creation and deployed 
+bytecode, compiler metadata, size, and a SHA-256 fingerprint. 
+• 
+Storage: copied out of the container before Cleanup into ChainOps file storage. The database 
+keeps the details and fingerprint. Artifacts never change after they're saved. 
+• 
+Kind: Deployable, or Test only for mocks such as MockToken, which can never be deployed. 
+• 
+Used by: Module 4 (review), Module 2 (deployment and the fingerprint re-check), the Registry, 
+and Module 3 (ABI for decoding events). 
+• 
+Shown in: the run's Artifacts tab and Build › Artifacts (Overview, All artifacts, Artifact detail). 
+5.6 Environments and deployer wallets 
+• 
+Fields: name, network (Local Hardhat or Sepolia; chain ID filled in), RPC URL (secret), block 
+explorer, block confirmations, and a deploy rule (Local: any passed run; Sepolia: approved runs 
+only). 
+• 
+Wallet: ChainOps generates a new wallet for each environment. Importing a key isn't offered. 
+The private key is encrypted and never shown; only the address and balance are. Local Hardhat 
+uses Hardhat's built-in test account. 
+• 
+Funding: the user sends test ETH to the address now or later (zero is allowed). There's a low-
+balance warning below 0.02 ETH, plus Replace key and Test connection. 
+• 
+Signing: the key never leaves this module. One internal function, 
+signTransaction(environmentId, tx), may be called only by Module 2's deployment 
+worker; the key is decrypted inside it. 
+• 
+Environment Variables page: build-only variables for pipeline runs (for example REPORT_GAS, 
+COINMARKETCAP_API_KEY). Values are masked; RPC URLs and keys belong to environments. 

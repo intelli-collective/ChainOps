@@ -1,0 +1,45 @@
+sequenceDiagram
+    actor Member as Project PM or Developer
+    participant Worker as M2 deployment worker
+    participant Evidence as M1/M4/M5 evidence
+    participant Signer as M1 internal signer
+    participant RPC as Environment RPC
+    participant Registry as M2 Contract Registry
+    participant Monitor as M3 monitoring
+    Member->>Worker: Request approved run/artifact + project/environment/constructor values
+    Worker->>Evidence: Recheck project membership/role, run approval, policy eligibility, fingerprint and balance
+    alt A check fails
+        Evidence-->>Worker: Blocking reason
+        Worker-->>Member: Refuse before signing
+    else All checks pass
+        Evidence-->>Worker: Current evidence
+        Worker->>Signer: signTransaction(environmentId / tx)
+        Signer-->>Worker: Signing result (payload unresolved)
+        Worker->>RPC: Send contract creation transaction
+        alt Broadcast result is ambiguous (timeout/network failure)
+            RPC-->>Worker: Outcome uncertain
+            Worker-->>Member: Unknown / Reconciliation Needed — block redeploy
+            Worker->>RPC: Reconcile by transaction hash / sender nonce / chain state
+            Note over Worker,RPC: Retry deployment only after reconciliation proves safe
+        else Transaction submitted
+            RPC-->>Worker: Transaction hash
+            Worker-->>Member: Pending — submitted/confirming
+            Worker->>RPC: Retrieve receipt and confirmations
+            alt Receipt reverted
+                RPC-->>Worker: Failed receipt and reason
+                Worker-->>Member: Failed — preserve attempt — no Registry entry
+            else Successful receipt reaches required confirmations
+                RPC-->>Worker: Confirmed receipt/address
+                Worker-->>Member: Confirmed — Registry Sync Pending
+                Worker->>Registry: Idempotently register confirmed deployment
+                alt Registry write succeeds
+                    Registry-->>Worker: Registered
+                    Worker->>Monitor: Mandatory asynchronous watcher initialization handoff
+                    Worker-->>Member: M2 complete — Registered; watcher Starting separately
+                else Registry write fails
+                    Registry-->>Worker: Sync Failed
+                    Worker-->>Member: Retry Registry sync only — do not redeploy
+                end
+            end
+        end
+    end

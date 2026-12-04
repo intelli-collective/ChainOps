@@ -1,0 +1,55 @@
+# 
+Step 
+What happens 
+Module 
+raise alerts; members acknowledge and resolve 
+them 
+— 
+Throughout 
+Notifications, audit trail, dashboard and release 
+report 
+5 
+When it goes wrong: 
+• 
+A blocked, failed or rejected run never deploys; the developer fixes the code and pushes again. 
+• 
+A failed or unknown deployment is rechecked before trying again. 
+• 
+Not enough wallet balance blocks the deployment until the wallet is topped up. 
+5. Module 1 — Pipeline & Execution 
+Module 1 turns a GitHub push into a finished, recorded pipeline run with its compiled contracts stored. 
+It also owns environments and deployer wallets, and the background job queue the whole platform 
+uses. 
+5.1 GitHub connection 
+• 
+Connected once per organization, by the Org Owner or Admin, in Organization › Integrations › 
+Connect GitHub. If it isn't connected yet, the project's repository step shows Install GitHub App. 
+• 
+On GitHub, the user picks the GitHub account or organisation to install the ChainOps app on, 
+and either all repositories or selected ones. GitHub redirects back with an installation ID, which 
+ChainOps stores against the organization. No passwords or personal tokens are stored. 
+• 
+In project creation, a Developer picks a repository from the list. There is no branch picker: the 
+default branch (main) comes from GitHub. 
+• 
+Repo not listed: Configure on GitHub (in the picker, or Manage GitHub connection) opens 
+GitHub to grant access, then returns with the repo listed. 
+• 
+ChainOps stores only metadata: GitHub repo ID, owner, name and default branch, never a copy 
+of the code. The repo is tracked by its ID, so a rename doesn't break it. 
+• 
+Push events arrive through the app's single webhook; nothing is set up per repository. 
+• 
+If the app is uninstalled or the repo removed, the project becomes Disconnected, shows 
+Reconnect, and pushes don't start runs. 
+5.2 Pipeline configuration 
+The fields are set in project creation (after the repository step) and later in Build › Configuration. They 
+are prefilled with normal Hardhat values: 
+Field 
+Default 
+Root directory 
+./ 
+Node version 
+20 LTS 
+Install command 
+npm ci 

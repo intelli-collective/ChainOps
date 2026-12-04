@@ -1,0 +1,181 @@
+ui_id,source_frame,source_node,visible_label,trigger,operation,destination,permission,classification,backend
+UI-M3-001,5266:44244,5266:44261,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:41580,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-002,5266:44244,5266:44403,View all →,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-003,5266:44244,I5526:13295;5519:13204,Configure →,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-004,5266:44244,5266:44419,View all →,ON_CLICK,NAVIGATE,5266:45989,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-005,5266:44437,5266:44454,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-006,5266:44437,5266:44459,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-007,5266:44437,5266:44483,"Oct 26, 15:24:11 / Released / Escrow / 0x6a3f…c9e1d / 7,842,311 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-008,5266:44437,5266:44484,"Oct 26, 15:21:03 / Deposited / Escrow / 0x8d22…4793a1 / 7,842,307 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-009,5266:44437,5266:44485,"Oct 26, 15:18:16 / Refunded / Escrow / 0x1c9b…7e3d2f / 7,842,303 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-010,5266:44437,5266:44486,"Oct 26, 15:17:12 / Released / Escrow v1.3 / 0xa97e…2b6c11 / 7,842,300 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-011,5266:44437,5266:44487,"Oct 26, 15:14:24 / Deposited / Escrow / 0x4e44…8d1f90 / 7,842,297 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-012,5266:44437,5266:44488,"Oct 26, 15:09:33 / Released / Escrow / 0x67c7…3b72e0 / 7,842,290 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-013,5266:44437,5266:44489,"Oct 26, 15:05:21 / Refunded / Escrow / 0xd2a8…c4e6ff / 7,842,282 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-014,5266:44437,5266:44490,"Oct 26, 15:01:09 / Released / Escrow v1.3 / 0xc71a…9d3c5a / 7,842,276 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-015,5266:44437,5266:44491,"Oct 26, 14:56:17 / Deposited / Escrow / 0x5e8b…7a1d0c / 7,842,270 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-016,5266:44437,5266:44492,"Oct 26, 14:52:03 / Released / Escrow v1.2 / 0xa7c9…3f2e68 / 7,842,263 / View →",ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-017,5266:44494,5266:44511,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44437,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-018,5266:44494,5266:44516,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-019,5266:44494,5266:44565,ABI,ON_CLICK,NAVIGATE,5861:51092,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-020,5266:44568,5266:44585,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-021,5266:44568,5266:44590,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-022,5266:44568,5266:44593,+ Add contract,ON_CLICK,NAVIGATE,5266:44742,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-023,5266:44568,I5520:13241;5519:13204,Configure →,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-024,5266:44638,5266:44655,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-025,5266:44638,5266:44660,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-026,5266:44638,5266:44663,Save Changes,ON_CLICK,NAVIGATE,5266:44710,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-027,5266:44638,5266:44686,Disconnect,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-028,5266:44638,5266:44690,ABI Source,ON_CLICK,NAVIGATE,5840:12849,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-029,5266:44638,5266:44691,Confirmations,ON_CLICK,NAVIGATE,5852:73950,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-030,5266:44638,5266:44692,Advanced,ON_CLICK,NAVIGATE,5852:205133,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-031,5266:44638,5266:44695,+ Add Event,ON_CLICK,NAVIGATE,5266:44779,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-032,5840:12849,5840:12866,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-033,5840:12849,5840:12871,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-034,5840:12849,5840:12874,Save Changes,ON_CLICK,NAVIGATE,5266:44710,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-035,5840:12849,5840:12897,Disconnect,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-036,5840:12849,5840:12900,Events,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-037,5840:12849,5840:205013,View complete ABI,ON_CLICK,NAVIGATE,5266:45258,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-038,5852:73950,5852:73967,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-039,5852:73950,5852:73972,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-040,5852:73950,5852:73975,Save Changes,ON_CLICK,NAVIGATE,5266:44710,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-041,5852:73950,5852:73998,Disconnect,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-042,5852:73950,5852:74001,Events,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-043,5852:73950,5852:74002,ABI Source,ON_CLICK,NAVIGATE,5840:12849,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-044,5852:73950,5852:74004,Advanced,ON_CLICK,NAVIGATE,5852:205133,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-045,5852:205133,5852:205150,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-046,5852:205133,5852:205155,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-047,5852:205133,5852:205158,Save Changes,ON_CLICK,NAVIGATE,5266:44710,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-048,5852:205133,5852:205181,Disconnect,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-049,5852:205133,5852:205184,Events,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-050,5852:205133,5852:205185,ABI Source,ON_CLICK,NAVIGATE,5840:12849,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-051,5852:205133,5852:205186,Confirmations,ON_CLICK,NAVIGATE,5852:73950,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-052,5266:44710,5266:44727,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-053,5266:44710,5266:44732,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-054,5266:44710,5266:44740,Open Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-055,5266:44710,5266:44741,Return to configuration,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-056,5266:44742,5266:44759,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-057,5266:44742,5266:44764,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-058,5266:44742,5266:44777,Cancel,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-059,5266:44742,5266:44778,Add contract →,ON_CLICK,NAVIGATE,5266:44568,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-060,5266:44779,5266:44796,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-061,5266:44779,5266:44801,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-062,5266:44779,5266:44814,Cancel,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-063,5266:44779,5266:44815,Add event →,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-064,5266:44816,5266:44833,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:41580,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-065,5266:44816,5266:44842,Manage alert rules,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-066,5266:44816,5266:44843,+ New rule,ON_CLICK,NAVIGATE,5266:44937,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-067,5266:44816,I5993:16201;5993:742,Open · 4,ON_CLICK,CHANGE_TO,5993:835,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-068,5266:44816,I5993:16201;5993:743,Acknowledged · 1,ON_CLICK,CHANGE_TO,5993:891,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-069,5266:44816,I5993:16201;5993:744,Resolved · 1,ON_CLICK,CHANGE_TO,5993:947,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-070,5266:44816,I5993:16201;5993:788,"Critical / Repeated failed contract calls
+12+ failures in 10 minutes / Contract Calls / Escrow
+0x3f2a…9c1d / Oct 20, 11:03 UTC / Acknowledged",ON_CLICK,NAVIGATE,5266:45010,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-071,5266:44860,5266:44877,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-072,5266:44860,5266:44882,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-073,5266:44860,5266:44885,+ New rule,ON_CLICK,NAVIGATE,5266:44937,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-074,5266:44860,I5993:16321;5993:1007,Transaction · 4,ON_CLICK,CHANGE_TO,5993:1125,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-075,5266:44860,I5993:16321;5993:1008,Event · 4,ON_CLICK,CHANGE_TO,5993:1211,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-076,5266:44860,I5993:16321;5993:1009,Infrastructure · 0,ON_CLICK,CHANGE_TO,5993:1297,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-077,5266:44860,I5993:16321;5993:1010,Policy · 0,ON_CLICK,CHANGE_TO,5993:1383,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-078,5266:44860,I5993:16321;5993:1042,"Transaction / High failed transaction rate / > 5% failed tx
+in 5 minutes / Escrow / Email, In-app",ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-079,5861:51092,5861:51109,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44437,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-080,5861:51092,5861:51114,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-081,5861:51092,5861:51162,Raw Log,ON_CLICK,NAVIGATE,5266:44494,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-082,5869:13365,5869:13382,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:45989,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-083,5869:13365,5869:13387,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-084,5869:13365,5869:205596,Review ABI source,ON_CLICK,NAVIGATE,5840:12849,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-085,5869:13365,5869:205598,View watcher settings,ON_CLICK,NAVIGATE,5266:44638,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-086,5869:13365,5869:205600,Back to failures,ON_CLICK,NAVIGATE,5266:45989,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-087,5266:44937,5266:44954,ChainOps / Navigation / BackToParent,ON_CLICK,BACK,,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-088,5266:44937,5266:44959,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-089,5266:44937,5266:44966,Save rule,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-090,5266:44937,5266:44967,Cancel,ON_CLICK,BACK,,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-091,5266:44937,5883:13516,On,ON_CLICK,CHANGE_TO,87:6,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-092,5266:45010,5266:45027,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-093,5266:45010,5266:45032,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-094,5266:45010,5266:45040,Acknowledge,ON_CLICK,NAVIGATE,5266:45092,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-095,5266:45010,5266:45041,✓ Resolve,ON_CLICK,NAVIGATE,5266:45174,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-096,5266:45010,I5995:15332;5994:1629,Transactions · 27,ON_CLICK,CHANGE_TO,5994:1676,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-097,5266:45010,I5995:15332;5994:1630,Events · 14,ON_CLICK,CHANGE_TO,5994:1726,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-098,5266:45010,I5995:15332;5994:1631,Timeline,ON_CLICK,CHANGE_TO,5994:1776,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-099,5266:45010,I5995:15332;5994:1632,Notes · 1,ON_CLICK,CHANGE_TO,5994:1826,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-100,5266:45092,5266:45109,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-101,5266:45092,5266:45114,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-102,5266:45092,5266:45123,✓ Resolve,ON_CLICK,NAVIGATE,5266:45174,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-103,5266:45092,I5995:15383;5994:1629,Transactions · 27,ON_CLICK,CHANGE_TO,5994:1676,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-104,5266:45092,I5995:15383;5994:1630,Events · 14,ON_CLICK,CHANGE_TO,5994:1726,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-105,5266:45092,I5995:15383;5994:1631,Timeline,ON_CLICK,CHANGE_TO,5994:1776,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-106,5266:45092,I5995:15383;5994:1632,Notes · 1,ON_CLICK,CHANGE_TO,5994:1826,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-107,5266:45174,5266:45191,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-108,5266:45174,5266:45193,Operate  /  Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-109,5266:45174,5266:45196,Operate  /  Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-110,5266:45174,5266:45204,Reopen,ON_CLICK,NAVIGATE,5266:45010,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-111,5266:45174,I5995:15434;5994:1629,Transactions · 27,ON_CLICK,CHANGE_TO,5994:1676,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-112,5266:45174,I5995:15434;5994:1630,Events · 14,ON_CLICK,CHANGE_TO,5994:1726,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-113,5266:45174,I5995:15434;5994:1631,Timeline,ON_CLICK,CHANGE_TO,5994:1776,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-114,5266:45174,I5995:15434;5994:1632,Notes · 1,ON_CLICK,CHANGE_TO,5994:1826,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-115,5266:45989,5266:46006,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-116,5266:45989,5266:46011,Breadcrumb / Monitoring,ON_CLICK,NAVIGATE,5266:44244,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-117,5266:45989,I5266:46020;4963:825,View,ON_CLICK,NAVIGATE,5869:13365,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-118,5266:46127,5266:46144,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-119,5266:46127,5266:46149,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-120,5266:46127,5266:46152,Breadcrumb / Rules,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-121,5266:46127,5266:46195,On,ON_CLICK,CHANGE_TO,87:6,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-122,5266:46127,5266:46200,Edit rule,ON_CLICK,NAVIGATE,5266:46208,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-123,5266:46127,5266:46201,Create a similar rule,ON_CLICK,NAVIGATE,5883:13520,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-124,5266:46208,5266:46225,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-125,5266:46208,5266:46230,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-126,5266:46208,5266:46233,Breadcrumb / Rules,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-127,5266:46208,5266:46240,Save changes,ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-128,5266:46208,5266:46241,Cancel,ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-129,5266:46208,5266:46297,On,ON_CLICK,CHANGE_TO,87:6,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-130,5883:13520,5883:13537,ChainOps / Navigation / BackToParent,ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-131,5883:13520,5883:13542,Breadcrumb / Alerts,ON_CLICK,NAVIGATE,5266:44816,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-132,5883:13520,5883:13545,Breadcrumb / Rules,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-133,5883:13520,5883:13552,Save rule,ON_CLICK,NAVIGATE,5266:44860,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-134,5883:13520,5883:13553,Cancel,ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-135,5883:13520,5883:13609,On,ON_CLICK,CHANGE_TO,87:6,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-136,5993:738,5993:742,Open · 4,ON_CLICK,CHANGE_TO,5993:835,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-137,5993:738,5993:743,Acknowledged · 1,ON_CLICK,CHANGE_TO,5993:891,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-138,5993:738,5993:744,Resolved · 1,ON_CLICK,CHANGE_TO,5993:947,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-139,5993:738,5993:788,"Critical / Repeated failed contract calls
+12+ failures in 10 minutes / Contract Calls / Escrow
+0x3f2a…9c1d / Oct 20, 11:03 UTC / Acknowledged",ON_CLICK,NAVIGATE,5266:45010,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-140,5993:738,5993:837,All alerts · 6,ON_CLICK,CHANGE_TO,5993:739,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-141,5993:738,5993:839,Acknowledged · 1,ON_CLICK,CHANGE_TO,5993:891,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-142,5993:738,5993:840,Resolved · 1,ON_CLICK,CHANGE_TO,5993:947,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-143,5993:738,5993:893,All alerts · 6,ON_CLICK,CHANGE_TO,5993:739,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-144,5993:738,5993:894,Open · 4,ON_CLICK,CHANGE_TO,5993:835,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-145,5993:738,5993:896,Resolved · 1,ON_CLICK,CHANGE_TO,5993:947,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-146,5993:738,5993:921,"Critical / Repeated failed contract calls
+12+ failures in 10 minutes / Contract Calls / Escrow
+0x3f2a…9c1d / Oct 20, 11:03 UTC / Acknowledged",ON_CLICK,NAVIGATE,5266:45010,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-147,5993:738,5993:949,All alerts · 6,ON_CLICK,CHANGE_TO,5993:739,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-148,5993:738,5993:950,Open · 4,ON_CLICK,CHANGE_TO,5993:835,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-149,5993:738,5993:951,Acknowledged · 1,ON_CLICK,CHANGE_TO,5993:891,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-150,5993:1003,5993:1007,Transaction · 4,ON_CLICK,CHANGE_TO,5993:1125,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-151,5993:1003,5993:1008,Event · 4,ON_CLICK,CHANGE_TO,5993:1211,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-152,5993:1003,5993:1009,Infrastructure · 0,ON_CLICK,CHANGE_TO,5993:1297,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-153,5993:1003,5993:1010,Policy · 0,ON_CLICK,CHANGE_TO,5993:1383,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-154,5993:1003,5993:1042,"Transaction / High failed transaction rate / > 5% failed tx
+in 5 minutes / Escrow / Email, In-app",ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-155,5993:1003,5993:1127,All rules · 8,ON_CLICK,CHANGE_TO,5993:1004,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-156,5993:1003,5993:1129,Event · 4,ON_CLICK,CHANGE_TO,5993:1211,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-157,5993:1003,5993:1130,Infrastructure · 0,ON_CLICK,CHANGE_TO,5993:1297,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-158,5993:1003,5993:1131,Policy · 0,ON_CLICK,CHANGE_TO,5993:1383,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-159,5993:1003,5993:1149,"Transaction / High failed transaction rate / > 5% failed tx
+in 5 minutes / Escrow / Email, In-app",ON_CLICK,NAVIGATE,5266:46127,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-160,5993:1003,5993:1213,All rules · 8,ON_CLICK,CHANGE_TO,5993:1004,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-161,5993:1003,5993:1214,Transaction · 4,ON_CLICK,CHANGE_TO,5993:1125,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-162,5993:1003,5993:1216,Infrastructure · 0,ON_CLICK,CHANGE_TO,5993:1297,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-163,5993:1003,5993:1217,Policy · 0,ON_CLICK,CHANGE_TO,5993:1383,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-164,5993:1003,5993:1299,All rules · 8,ON_CLICK,CHANGE_TO,5993:1004,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-165,5993:1003,5993:1300,Transaction · 4,ON_CLICK,CHANGE_TO,5993:1125,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-166,5993:1003,5993:1301,Event · 4,ON_CLICK,CHANGE_TO,5993:1211,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-167,5993:1003,5993:1303,Policy · 0,ON_CLICK,CHANGE_TO,5993:1383,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-168,5993:1003,5993:1385,All rules · 8,ON_CLICK,CHANGE_TO,5993:1004,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-169,5993:1003,5993:1386,Transaction · 4,ON_CLICK,CHANGE_TO,5993:1125,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-170,5993:1003,5993:1387,Event · 4,ON_CLICK,CHANGE_TO,5993:1211,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype
+UI-M3-171,5993:1003,5993:1388,Infrastructure · 0,ON_CLICK,CHANGE_TO,5993:1297,See feature/M5 matrix; prototype has no authoritative role guard,FIGMA-OBSERVED,Not proven by prototype

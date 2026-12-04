@@ -1,0 +1,7 @@
+flowchart TD
+ E["Run build, test, scan and artifact evidence"] --> P["Evaluate versioned project policy"]
+ P --> A["Allowed"]
+ P --> R["Review required: reason retained"]
+ P --> B["Blocked: new code/run required"]
+ A --> Review["Run approval flow"]
+ R --> Review

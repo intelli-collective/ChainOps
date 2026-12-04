@@ -1,0 +1,52 @@
+• 
+How a watcher is created: A watcher can be created automatically after a successful 
+deployment when the environment's Start a watcher option is enabled, or manually using + Add 
+Contract, where the user selects a Registry contract and its events. 
+• 
+How it works: A polling job runs through the shared background job queue at a configured 
+interval of 2 seconds. It uses the environment's RPC endpoint to check for new blocks and 
+retrieve relevant event logs. The watcher waits for the configured number of block 
+confirmations before indexing events. The retrieved logs are decoded using the contract's ABI 
+and stored in the database together with the contract, network, event name, transaction hash, 
+block number, block hash, log index, transaction index, and timestamp. 
+• 
+Indexing progress: Each watcher maintains its last successfully processed block. This allows 
+monitoring to resume from the correct position after a restart, connection failure, or temporary 
+interruption. 
+• 
+Duplicate prevention: Events are uniquely identified using blockchain identifiers, including the 
+network, transaction hash, and log index, to prevent duplicate records during retries and block 
+reprocessing. 
+• 
+Reorganization handling: When a blockchain reorganization replaces previously processed 
+blocks, the watcher identifies affected records, reconciles invalidated events, and reprocesses 
+the affected block range. Related monitoring statistics and alerts are updated where necessary. 
+• 
+Failure recovery: Temporary failures are handled through automatic retries with appropriate 
+backoff. Once the connection is restored, the watcher retrieves and processes missed blocks. 
+Alternative RPC endpoints may be used when configured. 
+• 
+Watcher statuses: 
+o 
+Starting: The watcher is initializing and preparing to monitor the contract. 
+o 
+Active: The watcher is running correctly and processing blockchain data within the 
+acceptable indexing delay. 
+o 
+Lagging: The watcher is operating but has fallen behind the expected indexing position. 
+o 
+Paused: Monitoring has been intentionally stopped by the user. 
+o 
+Disconnected: The watcher cannot establish or maintain communication with the RPC 
+endpoint. 
+o 
+Error: The watcher has encountered an unresolved configuration, indexing, decoding, or 
+processing failure. 
+• 
+Watcher health: Watcher health represents the operational condition of the monitoring 
+process, not the security or health of the smart contract or blockchain network. A watcher may 
+become unhealthy due to RPC provider issues, network connectivity problems, invalid 
+configuration, decoding failures, database failures, or processing delays. 
+• 
+Watcher settings: Subscribed events (+ Add Event, Enable, Disable, and Remove), ABI source, 
+block confirmations, advanced settings, Test Connection, Disconnect, and Resume Monitoring. A 

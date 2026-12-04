@@ -1,0 +1,9 @@
+flowchart TD
+  Browser["Browser"] --> Web["web frontend"]
+  Browser --> API["api backend"]
+  API --> DB["postgres: metadata and queue"]
+  Worker["worker: background jobs"] --> DB
+  Worker --> Run["Fresh run container: untrusted source"]
+  Worker --> Chain["hardhat-node or Sepolia RPC"]
+  API --> Files["Logs and immutable artifact files"]
+  Worker --> Files

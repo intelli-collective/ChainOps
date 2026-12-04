@@ -1,0 +1,68 @@
+Module 
+Table 
+Key fields 
+1 
+pipeline_configs 
+id, project_id, version, root_directory, node_version, 
+install / build / test commands, trigger_branch 
+1 
+webhook_deliveries 
+id, delivery_id (unique), repository_id, branch, 
+commit_sha, result, run_id 
+1 
+pipeline_runs 
+id, project_id, run_number, trigger, triggered_by, 
+commit_sha, branch, config_id, status, outcome, 
+policy_result, approval_status, tests_passed, tests_failed, 
+tool versions, times 
+1 
+pipeline_stages 
+id, run_id, name, order, status, started_at, finished_at, 
+log_path, summary 
+1 
+artifacts 
+id, run_id, contract_name, source_file, kind, file_path, 
+sha256, size, compiler metadata 
+1 
+environments 
+id, project_id, name, network, chain_id, rpc_url 
+(encrypted), explorer_url, confirmations, deploy_rule 
+1 
+deployer_wallets 
+id, environment_id, address, encrypted_private_key, 
+created_at, replaced_at 
+1 
+environment_variables 
+id, project_id, name, value (encrypted if secret), is_secret 
+1 
+jobs (if not pg-boss) 
+id, type, key (unique), payload, status, attempts, 
+last_error, locked_until 
+4 
+security_scans 
+id, run_id, commit_sha, tool, status, started_at, 
+finished_at 
+4 
+findings 
+id, project_id, code (SLT-001), severity, title, file, line, 
+contract, status, first_seen_run, last_seen_run, 
+fixed_in_run 
+4 
+release_policies 
+id, project_id, version, rules, created_by 
+4 
+policy_results 
+id, run_id, policy_version, decision, evidence, 
+evaluated_at 
+4 
+approvals 
+id, run_id, reviewer_id, decision, note, is_self_approval, 
+created_at 
+2 
+deployments 
+id, project_id, run_id, artifact_id, environment_id, 
+constructor_args, requested_by, status, tx_hash, error 
+2 
+transactions 
+id, deployment_id, hash, signer, chain_id, status, 
+block_number, confirmations, gas_used, fee, receipt 

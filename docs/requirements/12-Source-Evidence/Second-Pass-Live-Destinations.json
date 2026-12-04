@@ -1,0 +1,459 @@
+{
+  "nodes": [
+    {
+      "id": "5883:13514",
+      "name": "Email notification",
+      "type": "TEXT",
+      "text": "Email notification",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "5883:13514",
+          "name": "Email notification",
+          "type": "TEXT",
+          "visible": true
+        },
+        {
+          "id": "5883:13510",
+          "name": "Email notification",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:45002",
+          "name": "Notification settings",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:45000",
+          "name": "4 Notifications",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44995",
+          "name": "Condition notifications and status",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44968",
+          "name": "Two-column rule form",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44952",
+          "name": "Page content",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44940",
+          "name": "Workspace body",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44938",
+          "name": "Main workspace",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:44937",
+          "name": "72 · M3 · createRule",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:40942",
+          "name": "ChainOps-Final-Nov-18",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "5266:46180",
+      "name": "Email, In-app",
+      "type": "TEXT",
+      "text": "Email, In-app",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "5266:46180",
+          "name": "Email, In-app",
+          "type": "TEXT",
+          "visible": true
+        },
+        {
+          "id": "5266:46178",
+          "name": "row-notifications",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46157",
+          "name": "Rule configuration",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46156",
+          "name": "Main two-column",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46142",
+          "name": "Page content",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46130",
+          "name": "Workspace body",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46128",
+          "name": "Main workspace",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46127",
+          "name": "Alert Rule Details — High failed transaction rate",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:40942",
+          "name": "ChainOps-Final-Nov-18",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "5266:46289",
+      "name": "Email notification",
+      "type": "TEXT",
+      "text": "Email notification",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "5266:46289",
+          "name": "Email notification",
+          "type": "TEXT",
+          "visible": true
+        },
+        {
+          "id": "5266:46285",
+          "name": "Email notification",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46279",
+          "name": "Notification settings",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46277",
+          "name": "4 Notifications",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46272",
+          "name": "Condition notifications and status",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46242",
+          "name": "Two-column rule form",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46223",
+          "name": "Page content",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46211",
+          "name": "Workspace body",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46209",
+          "name": "Main workspace",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46208",
+          "name": "Alert Rule Edit — High failed transaction rate",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:40942",
+          "name": "ChainOps-Final-Nov-18",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "5883:13601",
+      "name": "Email notification",
+      "type": "TEXT",
+      "text": "Email notification",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "5883:13601",
+          "name": "Email notification",
+          "type": "TEXT",
+          "visible": true
+        },
+        {
+          "id": "5883:13597",
+          "name": "Email notification",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13591",
+          "name": "Notification settings",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13589",
+          "name": "4 Notifications",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13576",
+          "name": "Condition notifications and status",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13554",
+          "name": "Two-column rule form",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13535",
+          "name": "Page content",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13523",
+          "name": "Workspace body",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13521",
+          "name": "Main workspace",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5883:13520",
+          "name": "Create Alert Rule — Similar — High failed transaction rate",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:40942",
+          "name": "ChainOps-Final-Nov-18",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "4427:45538",
+      "name": "02 · M5 · signin",
+      "type": "FRAME",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "4427:45538",
+          "name": "02 · M5 · signin",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "4427:45395",
+          "name": "Prototyped-final-04 · Duplicated-ChainOps · 75-Frame Team Workflow  2",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "4483:13687",
+      "name": "03 · Reset password",
+      "type": "FRAME",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "4483:13687",
+          "name": "03 · Reset password",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "4427:45395",
+          "name": "Prototyped-final-04 · Duplicated-ChainOps · 75-Frame Team Workflow  2",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "4427:45782",
+      "name": "07 · M5 · projects",
+      "type": "FRAME",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "4427:45782",
+          "name": "07 · M5 · projects",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "4427:45395",
+          "name": "Prototyped-final-04 · Duplicated-ChainOps · 75-Frame Team Workflow  2",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "4427:45606",
+      "name": "03 · M5 · signup",
+      "type": "FRAME",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "4427:45606",
+          "name": "03 · M5 · signup",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "4427:45395",
+          "name": "Prototyped-final-04 · Duplicated-ChainOps · 75-Frame Team Workflow  2",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    },
+    {
+      "id": "I5266:46307;5066:626",
+      "name": "Mark all read",
+      "type": "TEXT",
+      "text": "Mark all read",
+      "reactions": [],
+      "ancestors": [
+        {
+          "id": "I5266:46307;5066:626",
+          "name": "Mark all read",
+          "type": "TEXT",
+          "visible": true
+        },
+        {
+          "id": "I5266:46307;5066:621",
+          "name": "Notification header",
+          "type": "FRAME",
+          "visible": true
+        },
+        {
+          "id": "5266:46307",
+          "name": "ChainOps / Notifications / Popup",
+          "type": "INSTANCE",
+          "visible": true
+        },
+        {
+          "id": "5266:40942",
+          "name": "ChainOps-Final-Nov-18",
+          "type": "PAGE",
+          "visible": true
+        },
+        {
+          "id": "0:0",
+          "name": "Document",
+          "type": "DOCUMENT",
+          "visible": true
+        }
+      ]
+    }
+  ]
+}

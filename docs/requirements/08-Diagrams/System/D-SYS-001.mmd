@@ -1,0 +1,7 @@
+flowchart TD
+  User["Org and project users"] --> C["ChainOps"]
+  GitHub["GitHub App and source repository"] --> C
+  C --> GitHub
+  C --> RPC["Sepolia RPC"]
+  C --> Local["Local Hardhat test chain"]
+  C --> Mail["Password-reset delivery"]

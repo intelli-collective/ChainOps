@@ -1,0 +1,10 @@
+flowchart TD
+    report["M5 release evidence report"]
+    m1["M1: commit, build, tests, artifact"]
+    m4["M4: scan, policy, approval"]
+    m2["M2: transaction and Registry"]
+    m3["M3: watcher operational health"]
+    m1 -->|"authorized source records"| report
+    m4 -->|"versioned decisions and evidence"| report
+    m2 -->|"confirmed deployment references"| report
+    m3 -->|"monitoring evidence"| report

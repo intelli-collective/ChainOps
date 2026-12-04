@@ -1,0 +1,521 @@
+[
+  {
+    "frame_id": "5266:43456",
+    "frame_name": "45 \u00b7 M2 \u00b7 deployments",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.3.F01",
+      "M2.1.F01"
+    ],
+    "state": "history list",
+    "purpose": "Inspect deployment attempts and begin another deployment",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "11",
+      "6.1",
+      "6.2",
+      "6.4",
+      "6.6",
+      "9.9"
+    ],
+    "source_pages": [
+      8,
+      9,
+      18,
+      19,
+      21
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43658",
+    "frame_name": "50 \u00b7 M2 \u00b7 invalidParams",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F02"
+    ],
+    "state": "invalid parameters",
+    "purpose": "Constructor address validation error and correction path",
+    "source_sections": [
+      "5.6",
+      "6.1",
+      "6.2",
+      "6.5"
+    ],
+    "source_pages": [
+      7,
+      8,
+      9
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43768",
+    "frame_name": "52 \u00b7 M2 \u00b7 preflightBlocked",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F03"
+    ],
+    "state": "insufficient funding",
+    "purpose": "Preflight blocks submission and supplies funding guidance",
+    "source_sections": [
+      "6.2",
+      "6.3",
+      "6.6"
+    ],
+    "source_pages": [
+      8,
+      9
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43868",
+    "frame_name": "54 \u00b7 M2 \u00b7 pending",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.2.F01",
+      "M2.2.F02"
+    ],
+    "state": "submitted/pending",
+    "purpose": "Show transaction submitted without confirmed success",
+    "source_sections": [
+      "10.1",
+      "10.2",
+      "10.3",
+      "10.4",
+      "4",
+      "5.6",
+      "5.7",
+      "6.3",
+      "6.6"
+    ],
+    "source_pages": [
+      5,
+      7,
+      8,
+      9,
+      19,
+      20
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43904",
+    "frame_name": "55 \u00b7 M2 \u00b7 confirmed",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.2.F02",
+      "M2.4.F01"
+    ],
+    "state": "confirmed",
+    "purpose": "Confirm deployment and expose transaction/Registry paths",
+    "source_sections": [
+      "10.1",
+      "10.2",
+      "10.3",
+      "10.4",
+      "11",
+      "2",
+      "4",
+      "6.3",
+      "6.5",
+      "6.6"
+    ],
+    "source_pages": [
+      2,
+      5,
+      9,
+      19,
+      20,
+      22
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43938",
+    "frame_name": "56 \u00b7 M2 \u00b7 deployFailed",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.2.F02"
+    ],
+    "state": "failed/reverted",
+    "purpose": "Failed outcome and no Registry result",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "4",
+      "6.3",
+      "6.6"
+    ],
+    "source_pages": [
+      5,
+      9,
+      19,
+      20
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:43972",
+    "frame_name": "57 \u00b7 M2 \u00b7 unknown",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.2.F02"
+    ],
+    "state": "unknown",
+    "purpose": "Explicit uncertain outcome and reconciliation instruction",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "4",
+      "6.3",
+      "6.6"
+    ],
+    "source_pages": [
+      5,
+      9,
+      19,
+      20
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:44006",
+    "frame_name": "58 \u00b7 M2 \u00b7 transaction",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.3.F01",
+      "M2.2.F02"
+    ],
+    "state": "confirmed detail",
+    "purpose": "Transaction receipt/timeline and governance evidence",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "11",
+      "4",
+      "6.3",
+      "6.4",
+      "6.6",
+      "9.9"
+    ],
+    "source_pages": [
+      5,
+      9,
+      18,
+      19,
+      20,
+      21
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:44090",
+    "frame_name": "59 \u00b7 M2 \u00b7 registry",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.4.F01",
+      "M2.4.F02"
+    ],
+    "state": "Registry list",
+    "purpose": "Confirmed contract identities, versions and operational monitoring summary",
+    "source_sections": [
+      "10.2",
+      "11",
+      "2",
+      "6.5",
+      "6.6",
+      "7.3",
+      "9.9"
+    ],
+    "source_pages": [
+      2,
+      9,
+      12,
+      18,
+      19,
+      22
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:44173",
+    "frame_name": "61 \u00b7 M2 \u00b7 contract",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.4.F02"
+    ],
+    "state": "contract overview",
+    "purpose": "Contract/compiler/ABI/provenance and recent event context",
+    "source_sections": [
+      "10.2",
+      "6.5",
+      "7.3",
+      "9.9"
+    ],
+    "source_pages": [
+      9,
+      12,
+      18,
+      19
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5266:45258",
+    "frame_name": "48 \u00b7 M2 \u00b7 contractABI",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.4.F02"
+    ],
+    "state": "ABI tab",
+    "purpose": "Contract ABI and link to build artifacts",
+    "source_sections": [
+      "10.2",
+      "6.5",
+      "7.3",
+      "9.9"
+    ],
+    "source_pages": [
+      9,
+      12,
+      18,
+      19
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:2939",
+    "frame_name": "Deployment summary \u00b7 Pending",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.3.F01",
+      "M2.2.F02"
+    ],
+    "state": "pending detail",
+    "purpose": "Historical pending Local deployment with absent receipt data",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "11",
+      "4",
+      "6.3",
+      "6.4",
+      "6.6",
+      "9.9"
+    ],
+    "source_pages": [
+      5,
+      9,
+      18,
+      19,
+      20,
+      21
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3032",
+    "frame_name": "Deployment summary \u00b7 Failed",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.3.F01",
+      "M2.2.F02"
+    ],
+    "state": "failed detail",
+    "purpose": "Historical reverted attempt; explicit missing prototype evidence",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "11",
+      "4",
+      "6.3",
+      "6.4",
+      "6.6",
+      "9.9"
+    ],
+    "source_pages": [
+      5,
+      9,
+      18,
+      19,
+      20,
+      21
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3125",
+    "frame_name": "61 \u00b7 M2 \u00b7 Escrow \u00b7 Activity",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.4.F02"
+    ],
+    "state": "activity tab",
+    "purpose": "Contract-linked event list and decoded detail navigation",
+    "source_sections": [
+      "10.2",
+      "6.5",
+      "7.3",
+      "9.9"
+    ],
+    "source_pages": [
+      9,
+      12,
+      18,
+      19
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3215",
+    "frame_name": "61 \u00b7 M2 \u00b7 Escrow \u00b7 Versions",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.4.F01",
+      "M2.4.F02"
+    ],
+    "state": "versions tab",
+    "purpose": "Preserved contract version identities and statuses",
+    "source_sections": [
+      "10.2",
+      "11",
+      "2",
+      "6.5",
+      "6.6",
+      "7.3",
+      "9.9"
+    ],
+    "source_pages": [
+      2,
+      9,
+      12,
+      18,
+      19,
+      22
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3869",
+    "frame_name": "46 \u00b7 M2 \u00b7 artifact",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F01"
+    ],
+    "state": "wizard artifact selection",
+    "purpose": "Approved-run and run-artifact selection evidence",
+    "source_sections": [
+      "10.1",
+      "6.1",
+      "6.2"
+    ],
+    "source_pages": [
+      8,
+      18,
+      19
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3919",
+    "frame_name": "47 \u00b7 M2 \u00b7 network",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F02"
+    ],
+    "state": "wizard environment selection",
+    "purpose": "Local/Sepolia target, confirmations and wallet context",
+    "source_sections": [
+      "5.6",
+      "6.1",
+      "6.2",
+      "6.5"
+    ],
+    "source_pages": [
+      7,
+      8,
+      9
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:3964",
+    "frame_name": "49 \u00b7 M2 \u00b7 params",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F02",
+      "M2.1.F03"
+    ],
+    "state": "valid parameters/funded",
+    "purpose": "ABI constructor and cost/funding display",
+    "source_sections": [
+      "5.6",
+      "6.1",
+      "6.2",
+      "6.3",
+      "6.5",
+      "6.6"
+    ],
+    "source_pages": [
+      7,
+      8,
+      9
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  },
+  {
+    "frame_id": "5965:4031",
+    "frame_name": "51 \u00b7 M2 \u00b7 deployReview",
+    "page_id": "5266:40942",
+    "page": "ChainOps-Final-Nov-18",
+    "feature_ids": [
+      "M2.1.F03",
+      "M2.2.F01"
+    ],
+    "state": "review/funded",
+    "purpose": "Final evidence review and Deploy now navigation",
+    "source_sections": [
+      "10.1",
+      "10.2",
+      "10.3",
+      "5.6",
+      "5.7",
+      "6.2",
+      "6.3",
+      "6.6"
+    ],
+    "source_pages": [
+      7,
+      8,
+      9,
+      19
+    ],
+    "evidence": "FIGMA-OBSERVED"
+  }
+]

@@ -1,0 +1,487 @@
+[
+  {
+    "id": "GAP-M3-001",
+    "type": "CONFIRMED-CONFLICT",
+    "classification": "BOTH-CONFIRMED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.6.F01",
+    "description": "Current alert rule UI offers Email notification and displays Email as an active channel.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44937",
+        "name": "72 \u00b7 M3 \u00b7 createRule"
+      },
+      {
+        "node_id": "5266:46127",
+        "name": "Alert Rule Details \u2014 High failed transaction rate"
+      },
+      {
+        "node_id": "5266:46208",
+        "name": "Alert Rule Edit \u2014 High failed transaction rate"
+      },
+      {
+        "node_id": "5883:13520",
+        "name": "Create Alert Rule \u2014 Similar \u2014 High failed transaction rate"
+      },
+      {
+        "node_id": "5266:44860",
+        "name": "71 \u00b7 M3 \u00b7 rules"
+      }
+    ],
+    "specification_reference": "\u00a77.5 p13; \u00a77.6 p14; \u00a79.7 p18",
+    "reasoning": "The baseline explicitly places email support in future implementation; current form/rows present it alongside in-app without future labeling.",
+    "proposed_resolution": "Restrict current delivery UI to in-app or mark email as unavailable/future; do not implement it as mandatory scope.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-002",
+    "type": "CONFIRMED-CONFLICT",
+    "classification": "BOTH-CONFIRMED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.7.F03",
+    "description": "Resolved alert Reopen navigates to an Acknowledged sample rather than Open.",
+    "figma_refs": [
+      {
+        "node_id": "5266:45204",
+        "name": "Reopen"
+      },
+      {
+        "node_id": "5266:45010",
+        "name": "73 \u00b7 M3 \u00b7 alert"
+      },
+      {
+        "node_id": "5266:45037",
+        "name": "AL-2026-1020-001  \u00b7  Critical  \u00b7  Acknowledged"
+      }
+    ],
+    "specification_reference": "\u00a77.6 p15",
+    "reasoning": "Observed Reopen ON_CLICK \u2192 5266:45010; that frame\u2019s visible status text is Acknowledged. The specified action returns a resolved alert to Open.",
+    "proposed_resolution": "Provide an Open destination/state and bind Reopen to it; retain correct status history.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-003",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.7.F02",
+    "description": "Alert inbox table lacks a visible Occurrences column.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44816",
+        "name": "70 \u00b7 M3 \u00b7 alerts"
+      },
+      {
+        "node_id": "I5993:16201;5993:785;5040:710",
+        "name": "Severity"
+      }
+    ],
+    "specification_reference": "\u00a77.6 p14",
+    "reasoning": "Visible headers are Severity, Alert, Source, Contract / target, Last triggered, Status. Occurrence count is specified as a table field but appears only in alert detail.",
+    "proposed_resolution": "Add occurrence count to the inbox table with the alert\u2019s grouping semantics.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-004",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F01",
+    "description": "Contract Events has no visible network filter in the observed toolbar.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44437",
+        "name": "63 \u00b7 M3 \u00b7 events"
+      }
+    ],
+    "specification_reference": "\u00a77.3 p11",
+    "reasoning": "Visible filters are contract, event, From and To; the required network filter is not represented here. A global inherited selected network is not defined as its substitute.",
+    "proposed_resolution": "Add network filter or explicitly define a visible shared network context fulfilling the requirement.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M3-005",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F02",
+    "description": "Event overview omits explicit Network and Block Hash fields.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44494",
+        "name": "64 \u00b7 M3 \u00b7 decoded"
+      },
+      {
+        "node_id": "5861:51092",
+        "name": "Released \u00b7 Decoded \u2014 ABI"
+      }
+    ],
+    "specification_reference": "\u00a77.3 p12",
+    "reasoning": "Release context contains Sepolia, but the specified event overview includes network and block hash; block hash is not present in visible overview.",
+    "proposed_resolution": "Expose explicit network and full/copyable block-hash evidence.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-006",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F02",
+    "description": "Raw Log sample does not expose original topics or encoded data.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44567",
+        "name": "{ \"address\": \"0x3f2a\u20269c1d\", \"event\": \"Released\", \"transactionHash\": \"0x6a3f\u2026c9e1d\", \"logIndex\": 12, \"removed\": false }"
+      }
+    ],
+    "specification_reference": "\u00a77.3 p12",
+    "reasoning": "Visible JSON includes address, event, transactionHash, logIndex, removed. Required original log topics and data are absent from the sample.",
+    "proposed_resolution": "Display the original raw log including address, topics and data; preserve decoded information separately.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-007",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F02",
+    "description": "ABI tab shows unavailable data for a sample whose event is already decoded.",
+    "figma_refs": [
+      {
+        "node_id": "5861:51092",
+        "name": "Released \u00b7 Decoded \u2014 ABI"
+      },
+      {
+        "node_id": "5861:51165",
+        "name": "Released event ABI unavailable"
+      }
+    ],
+    "specification_reference": "\u00a77.3 p12",
+    "reasoning": "An unavailable state is represented but no actual relevant ABI content is available in this event-detail sample. It does not prove that the decoding ABI can be inspected.",
+    "proposed_resolution": "Provide the relevant decoding ABI in the normal view and retain unavailable as a separate failure state.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-008",
+    "type": "UNRESOLVED-DESIGN-SCOPE",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.6.F01",
+    "description": "Infrastructure/Policy rule category tabs and a deployment-policy alert appear beyond the confirmed Event/Transaction rule types.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44860",
+        "name": "71 \u00b7 M3 \u00b7 rules"
+      },
+      {
+        "node_id": "5993:1003",
+        "name": "ChainOps / Rules category filters"
+      },
+      {
+        "node_id": "5266:44816",
+        "name": "70 \u00b7 M3 \u00b7 alerts"
+      }
+    ],
+    "specification_reference": "\u00a77.5 p13; \u00a77.6 p14",
+    "reasoning": "The baseline names Event and Transaction types. Figma includes Infrastructure \u00b7 0, Policy \u00b7 0 and Policy violation: unverified deploy. These are observations, not permission to broaden scope.",
+    "proposed_resolution": "Remove/defer unsupported categories/examples or record an explicit later scope decision.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M3-009",
+    "type": "UNRESOLVED-DESIGN-SCOPE",
+    "classification": "UNRESOLVED",
+    "severity": "Low",
+    "module": "M3",
+    "feature_id": "M3.6.F01",
+    "description": "Delete rule and Create a similar rule are design-only additions.",
+    "figma_refs": [
+      {
+        "node_id": "5266:46127",
+        "name": "Alert Rule Details \u2014 High failed transaction rate"
+      },
+      {
+        "node_id": "5883:13520",
+        "name": "Create Alert Rule \u2014 Similar \u2014 High failed transaction rate"
+      }
+    ],
+    "specification_reference": "\u00a77.5 p14",
+    "reasoning": "The baseline explicitly requires create/view/edit/enable/disable. It does not define deletion/clone semantics, though Figma has them. Absence from baseline is not an explicit prohibition.",
+    "proposed_resolution": "Classify as proposed until confirmed; decide retention, references, confirmation and authorization before implementation.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M3-010",
+    "type": "UNRESOLVED-SEMANTICS",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.3.F01",
+    "description": "Overview labels lag as 2 blocks behind head \u00b7 Synced instead of explaining confirmed-height lag.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44288",
+        "name": "2 blocks behind head \u00b7 Synced"
+      }
+    ],
+    "specification_reference": "\u00a77.2 p11",
+    "reasoning": "This text is compatible with waiting for confirmations but does not prove the required expected-confirmed-height calculation. Exact lag/accepted delay is undefined.",
+    "proposed_resolution": "Separate head, expected confirmed height and per-watcher lag; label stale/unavailable values and decide threshold.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M3-011",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.1.F04",
+    "description": "Starting and Paused normal visible watcher states are not demonstrated in inspected top-level samples.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44568",
+        "name": "65 \u00b7 M3 \u00b7 watchers"
+      },
+      {
+        "node_id": "5266:44638",
+        "name": "66 \u00b7 M3 \u00b7 watcherDetail"
+      }
+    ],
+    "specification_reference": "\u00a77.1 pp10\u201311; \u00a712 p22",
+    "reasoning": "Active/Lagging rows are visible. Paused strings exist under hidden watcher-list layers, not an established visible state. No Starting watcher sample is shown.",
+    "proposed_resolution": "Add visible Starting/Paused state examples and explicit Resume Monitoring behavior.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M3-012",
+    "type": "DESIGN-AMBIGUITY",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.1.F03",
+    "description": "Watcher Disconnect button has Reconnect node name and navigates to the watcher list.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44686",
+        "name": "Reconnect"
+      }
+    ],
+    "specification_reference": "\u00a77.1 p11",
+    "reasoning": "Visible instance text says Disconnect; node name is Reconnect and click target is 5266:44568. Navigation does not demonstrate Paused result, and the mismatch obscures intended operation.",
+    "proposed_resolution": "Normalize label/node semantics and show the specified Paused result before/alongside navigation.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M3-013",
+    "type": "DESIGN-GAP",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F02",
+    "description": "All ten event sample rows navigate to the same Released detail.",
+    "figma_refs": [
+      {
+        "node_id": "5266:44437",
+        "name": "63 \u00b7 M3 \u00b7 events"
+      },
+      {
+        "node_id": "5266:44494",
+        "name": "64 \u00b7 M3 \u00b7 decoded"
+      }
+    ],
+    "specification_reference": "\u00a77.3 pp11\u201312",
+    "reasoning": "Observed row destinations are all 5266:44494 despite distinct event names/hashes. This is a sample-prototype coverage gap, not proof of a backend bug.",
+    "proposed_resolution": "Provide representative Deposited/Refunded detail states or annotate prototype sample limitation; implementation must bind selected identity.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "DEC-M3-001",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.1.F04",
+    "description": "Decide accepted indexing delay and status precedence.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.1 p10; \u00a77.2 p11",
+    "reasoning": "Healthy/Active/Lagging/Synced depend on an accepted delay that has no numerical threshold.",
+    "proposed_resolution": "Record units, threshold, stale-height treatment and precedence under simultaneous lag/failure.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-002",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.3.F01",
+    "description": "Decide network-level last-indexed aggregation and hourly/24-hour metric time basis.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.2 p11",
+    "reasoning": "Latest network value and individual progress both required; exact aggregation/time-bucket boundaries unspecified.",
+    "proposed_resolution": "Define aggregation, indexing-time versus block-time, timezone and empty buckets.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-003",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.2.F01",
+    "description": "Decide cursor/event atomicity, initial block and confirmation boundary.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.1 p10",
+    "reasoning": "Safe restart requires a precise successful-processing boundary; arithmetic/schema/atomicity not finalized.",
+    "proposed_resolution": "Specify transaction/checkpoint contract, start range and range batching.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-004",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.2.F03",
+    "description": "Decide reorg detection/invalidation and alert correction strategy.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.1 p10",
+    "reasoning": "Required outcomes are confirmed; depth, detection algorithm, persistence and already-notified alert corrections are not.",
+    "proposed_resolution": "Agree block-identity strategy, invalidation policy and dependent evidence correction contract.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-005",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.2.F04",
+    "description": "Decide retry/backoff/failover and incident grouping/retention.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.1 p10; \u00a77.4 p12; \u00a712 p22",
+    "reasoning": "Retries/backoff/fallback are required/allowed, but values/keys/history rules unspecified.",
+    "proposed_resolution": "Define per-failure retryability, schedule, endpoint fallback and incident recurrence behavior.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-006",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.6.F03",
+    "description": "Decide runtime transaction acquisition, storage and internal-call trace coverage.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.5 pp13\u201314; \u00a711 pp21\u201322",
+    "reasoning": "Events are insufficient; deployment-transaction table does not establish runtime collection.",
+    "proposed_resolution": "Choose supported source/provider capabilities and logical persistence before marking transaction rules ready.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-007",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.6.F02",
+    "description": "Decide exact condition/window/rate-denominator semantics.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.5 pp13\u201314",
+    "reasoning": "Operator values, amount units, failure-rate denominator, windows and late-data handling are unspecified.",
+    "proposed_resolution": "Define typed condition contracts and acceptance examples for each supported condition.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-008",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.7.F01",
+    "description": "Decide alert deduplication/grouping/reopening policy.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.6 pp14\u201315",
+    "reasoning": "No unnecessary duplicates and policy-driven grouping/reopen are required, but no policy is provided.",
+    "proposed_resolution": "Define occurrence identity, grouping window, concurrency behavior and recurring resolved conditions.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-009",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.7.F03",
+    "description": "Expand logical data design for behavioral fields/evidence/history.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.1 p10; \u00a77.6 p15; \u00a711 p22",
+    "reasoning": "Block hash/network/transaction index, status history, alert evidence associations and named recipients lack complete physical representation.",
+    "proposed_resolution": "Preserve behavioral obligations and propose detailed schema separately.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-010",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "High",
+    "module": "M3",
+    "feature_id": "M3.7.F04",
+    "description": "Decide exact shared payloads and handoff failure atomicity.",
+    "figma_refs": [],
+    "specification_reference": "\u00a710.2\u201310.4 pp19\u201320; \u00a712 p22",
+    "reasoning": "Notification/audit/job/auto-watcher events need correlation, authorization context and safe retry.",
+    "proposed_resolution": "Define payload/version/idempotency and audit/notification failure outcomes with M1/M2/M5.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-011",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.1.F01",
+    "description": "Decide watcher auto-start default.",
+    "figma_refs": [],
+    "specification_reference": "\u00a712 p22",
+    "reasoning": "Conditional Start a watcher behavior confirmed; default remains explicit open item.",
+    "proposed_resolution": "Choose and document environment/deployment default without forcing all deployments to monitor.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-012",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.7.F03",
+    "description": "Decide reopen/note permissions and complete alert transition guards.",
+    "figma_refs": [],
+    "specification_reference": "\u00a73 pp3\u20134; \u00a77.6 pp14\u201315",
+    "reasoning": "Ack/resolve role rows exist; reopen/notes are authorized-user capabilities without separate exact matrix or direct-transition graph.",
+    "proposed_resolution": "Record role mapping and allowed transitions without adding project roles.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "DEC-M3-013",
+    "type": "UNRESOLVED",
+    "classification": "UNRESOLVED",
+    "severity": "Medium",
+    "module": "M3",
+    "feature_id": "M3.4.F01",
+    "description": "Decide event export/query semantics and live-update transport.",
+    "figma_refs": [],
+    "specification_reference": "\u00a77.3 pp11\u201312",
+    "reasoning": "Search/default ordering, pagination, selection precedence, CSV schema and transport are not specified.",
+    "proposed_resolution": "Agree scoped query/export contract and browser update behavior; preserve independent worker operation.",
+    "product_decision_needed": true
+  }
+]

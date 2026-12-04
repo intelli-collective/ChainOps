@@ -1,0 +1,436 @@
+[
+  {
+    "frame_id": "5266:45347",
+    "feature_ids": [
+      "M1.1.F01"
+    ],
+    "state": "Connected organization integration",
+    "purpose": "Organization GitHub card within M5 integrations",
+    "source_sections": [
+      "2",
+      "5.1"
+    ],
+    "source_pages": [
+      2,
+      5
+    ]
+  },
+  {
+    "frame_id": "5266:42006",
+    "feature_ids": [
+      "M1.1.F01",
+      "M1.1.F02"
+    ],
+    "state": "Repository wizard step",
+    "purpose": "App grant and source selection",
+    "source_sections": [
+      "12",
+      "2",
+      "5.1",
+      "9.4"
+    ],
+    "source_pages": [
+      2,
+      5,
+      17,
+      22,
+      23
+    ]
+  },
+  {
+    "frame_id": "5266:42048",
+    "feature_ids": [
+      "M1.2.F01"
+    ],
+    "state": "Pipeline wizard step",
+    "purpose": "Default pipeline commands and trigger settings",
+    "source_sections": [
+      "11",
+      "3",
+      "5.2"
+    ],
+    "source_pages": [
+      3,
+      5,
+      6,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42089",
+    "feature_ids": [
+      "M1.3.F03",
+      "M1.4.F02",
+      "M1.4.F03"
+    ],
+    "state": "Run list, mixed outcomes",
+    "purpose": "Run history and Run pipeline action",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.3",
+      "5.4"
+    ],
+    "source_pages": [
+      3,
+      6,
+      7,
+      18,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42129",
+    "feature_ids": [
+      "M1.3.F03"
+    ],
+    "state": "Manual run input",
+    "purpose": "Branch and exact-commit selection",
+    "source_sections": [
+      "3",
+      "5.3"
+    ],
+    "source_pages": [
+      3,
+      6
+    ]
+  },
+  {
+    "frame_id": "5266:42168",
+    "feature_ids": [
+      "M1.4.F01",
+      "M1.4.F02",
+      "M1.4.F03",
+      "M1.7.F02"
+    ],
+    "state": "Running",
+    "purpose": "Live execution example and cancel affordance",
+    "source_sections": [
+      "10.1",
+      "11",
+      "12",
+      "3",
+      "5.4",
+      "5.7",
+      "8.1",
+      "8.3"
+    ],
+    "source_pages": [
+      3,
+      6,
+      7,
+      8,
+      15,
+      16,
+      18,
+      21,
+      22
+    ]
+  },
+  {
+    "frame_id": "5266:42203",
+    "feature_ids": [
+      "M1.4.F01",
+      "M1.4.F02",
+      "M1.4.F03"
+    ],
+    "state": "Passed; approval Pending",
+    "purpose": "Run summary and evidence tabs",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.4",
+      "8.1",
+      "8.3"
+    ],
+    "source_pages": [
+      3,
+      6,
+      7,
+      15,
+      16,
+      18,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42244",
+    "feature_ids": [
+      "M1.4.F02",
+      "M1.4.F03"
+    ],
+    "state": "Build log completed",
+    "purpose": "Build log historical evidence",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.4"
+    ],
+    "source_pages": [
+      3,
+      7,
+      18,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42285",
+    "feature_ids": [
+      "M1.4.F02",
+      "M1.4.F03"
+    ],
+    "state": "Test log completed",
+    "purpose": "Test log historical evidence",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.4"
+    ],
+    "source_pages": [
+      3,
+      7,
+      18,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42326",
+    "feature_ids": [
+      "M1.5.F01",
+      "M1.5.F02",
+      "M1.4.F02"
+    ],
+    "state": "Run artifacts",
+    "purpose": "Per-run compiled output list",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.4",
+      "5.5"
+    ],
+    "source_pages": [
+      3,
+      7,
+      18,
+      19,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42370",
+    "feature_ids": [
+      "M1.4.F01",
+      "M1.4.F02",
+      "M1.4.F03"
+    ],
+    "state": "Test failed",
+    "purpose": "Skipped later stages and cleanup evidence",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.4",
+      "8.1",
+      "8.3"
+    ],
+    "source_pages": [
+      3,
+      6,
+      7,
+      15,
+      16,
+      18,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:42403",
+    "feature_ids": [
+      "M1.2.F01",
+      "M1.2.F02",
+      "M1.3.F02"
+    ],
+    "state": "Configuration; webhook delivery results",
+    "purpose": "Saved settings form and Recent webhook events",
+    "source_sections": [
+      "11",
+      "3",
+      "5.1",
+      "5.2",
+      "5.3",
+      "5.6",
+      "5.7"
+    ],
+    "source_pages": [
+      3,
+      5,
+      6,
+      7,
+      8,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:45716",
+    "feature_ids": [
+      "M1.5.F01",
+      "M1.5.F02"
+    ],
+    "state": "All artifacts grouped by run",
+    "purpose": "Project artifact list with validation projection",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.5"
+    ],
+    "source_pages": [
+      3,
+      7,
+      19,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:45780",
+    "feature_ids": [
+      "M1.5.F01",
+      "M1.5.F02"
+    ],
+    "state": "Artifact overview",
+    "purpose": "Metrics, recent build and attention links",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.5"
+    ],
+    "source_pages": [
+      3,
+      7,
+      19,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:45881",
+    "feature_ids": [
+      "M1.5.F01",
+      "M1.5.F02"
+    ],
+    "state": "Artifact detail awaiting run approval",
+    "purpose": "Fingerprint and compiled output provenance",
+    "source_sections": [
+      "10.1",
+      "11",
+      "3",
+      "5.5"
+    ],
+    "source_pages": [
+      3,
+      7,
+      19,
+      21
+    ]
+  },
+  {
+    "frame_id": "5266:41695",
+    "feature_ids": [
+      "M1.6.F01",
+      "M1.6.F02"
+    ],
+    "state": "Two connected environment examples",
+    "purpose": "Environment network/wallet/rule cards",
+    "source_sections": [
+      "10.1",
+      "10.3",
+      "10.4",
+      "12",
+      "2",
+      "3",
+      "5.6"
+    ],
+    "source_pages": [
+      2,
+      3,
+      7,
+      19,
+      20,
+      22,
+      23
+    ]
+  },
+  {
+    "frame_id": "5266:41746",
+    "feature_ids": [
+      "M1.2.F02"
+    ],
+    "state": "Build variable list",
+    "purpose": "Plain and Secret build configuration examples",
+    "source_sections": [
+      "11",
+      "5.2",
+      "5.6"
+    ],
+    "source_pages": [
+      6,
+      7,
+      21
+    ]
+  },
+  {
+    "frame_id": "5569:12758",
+    "feature_ids": [
+      "M1.6.F01",
+      "M1.6.F02",
+      "M1.6.F03"
+    ],
+    "state": "Populated add-environment form",
+    "purpose": "Network, deployer, funding, test and monitoring options",
+    "source_sections": [
+      "10.1",
+      "10.2",
+      "10.3",
+      "10.4",
+      "12",
+      "2",
+      "3",
+      "5.6",
+      "6.3"
+    ],
+    "source_pages": [
+      2,
+      3,
+      7,
+      8,
+      9,
+      19,
+      20,
+      22,
+      23
+    ]
+  },
+  {
+    "frame_id": "5266:41537",
+    "feature_ids": [
+      "M1.3.F01"
+    ],
+    "state": "Review project before creation",
+    "purpose": "M5 creation handoff that starts first run",
+    "source_sections": [
+      "4",
+      "5.3",
+      "9.4"
+    ],
+    "source_pages": [
+      4,
+      6,
+      17
+    ]
+  }
+]

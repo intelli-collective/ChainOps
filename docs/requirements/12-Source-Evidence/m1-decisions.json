@@ -1,0 +1,128 @@
+[
+  {
+    "id": "DEC-M1-001",
+    "module": "M1",
+    "decision": "Backend language/framework; pg-boss versus jobs table \u2014 \u00a712 p.22",
+    "consequence": "PostgreSQL queue confirmed; Node/NestJS or queue library not finalized",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-002",
+    "module": "M1",
+    "decision": "Run time/CPU/memory/log size/artifact retention/retry count \u2014 \u00a712 p.22",
+    "consequence": "Enforce configurable limits and bounded lifetime, but do not invent numerical defaults",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-003",
+    "module": "M1",
+    "decision": "Dependency installation failure outcome \u2014 \u00a712 p.22",
+    "consequence": "Current \u00a75.4 baseline uses Compile failed for install/compile; separate outcome remains proposal",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-004",
+    "module": "M1",
+    "decision": "M4 Slither/Policy direct call versus waited job \u2014 \u00a712 p.22",
+    "consequence": "Same run container/exact commit and M4 ownership confirmed; invocation contract open",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-005",
+    "module": "M1",
+    "decision": "Shared signer/audit/notification payloads \u2014 \u00a712 p.22",
+    "consequence": "Preserve confirmed function names/owners; exact DTOs/errors/transport remain undefined",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-006",
+    "module": "M1",
+    "decision": "Wallet encryption/master-key location \u2014 \u00a712 p.22",
+    "consequence": "Encrypt keys; AES-GCM is proposed, not final. \u00a72 says per-install encryption secret in .env; operational custody/recovery details unresolved",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-007",
+    "module": "M1",
+    "decision": "Auto-start watcher default \u2014 \u00a712 p.22; \u00a77.1 p.10",
+    "consequence": "Conditional Start a watcher option confirmed; checked Figma specimen does not settle default",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-008",
+    "module": "M1",
+    "decision": "Developer selects repo during project creation, but creation Owner/Admin only",
+    "consequence": "\u00a75.1 p.5 vs \u00a7\u00a73/9.4 pp.3/17. Clarify whether step operates for creator delegation; do not grant Developer create-project rights from wording alone",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-009",
+    "module": "M1",
+    "decision": "GitHub default branch versus literal main",
+    "consequence": "\u00a75.1 p.5 reads default branch; \u00a7\u00a74/5.3 pp.4/6 trigger first run on main. Decide non-main repository behavior",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-010",
+    "module": "M1",
+    "decision": "Organization Owner/Admin settings/environment/wallet/policy powers versus no automatic PM rights",
+    "consequence": "\u00a73 p.3 matrix/prose. Keep listed management abilities and project approval/execute permissions distinct; clarify scoped access before permission implementation",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-011",
+    "module": "M1",
+    "decision": "Generated environment wallet versus Local built-in account",
+    "consequence": "\u00a75.6 p.7. Treat built-in account as explicit exception; replacement/funding/history semantics still need definition",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-012",
+    "module": "M1",
+    "decision": "Configuration binding for queued runs and re-runs",
+    "consequence": "\u00a75.2 pp.5\u20136 fixes running-version retention; \u00a75.4 p.7 fixes same commit/new run. Exact earlier/latest version choice undefined",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-013",
+    "module": "M1",
+    "decision": "Artifact SHA-256 input, mock classification, file-retention policy",
+    "consequence": "\u00a7\u00a75.5/12 pp.7/22. Immutable stored artifact and Test only restriction confirmed; exact algorithms/physical retention open",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-014",
+    "module": "M1",
+    "decision": "Cleanup/worker-restart state reconciliation and repeated side effects",
+    "consequence": "\u00a7\u00a75.4/5.7 pp.7\u20138. Must guarantee bounded Running/cleanup/no duplicates without rewriting terminal outcomes",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-015",
+    "module": "M1",
+    "decision": "Build-variable permission/masking/snapshot behavior",
+    "consequence": "\u00a7\u00a73/5.2/5.6/11 pp.3/6/7/21. Do not infer arbitrary per-person permissions or unconfirmed reveal/import controls",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-016",
+    "module": "M1",
+    "decision": "Webhook callback/intake error schemas and transaction boundaries",
+    "consequence": "\u00a7\u00a75.1/5.3 pp.5\u20136. Signature/delivery ID/branch checks confirmed; exact auth callback and durable enqueue recovery contract open",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-017",
+    "module": "M1",
+    "decision": "Failure-notification qualification and account matching",
+    "consequence": "\u00a710.4 p.20: pusher/starter notified; cancellation/policy-blocked notification treatment and GitHub-to-ChainOps mapping not detailed",
+    "status": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M1-018",
+    "module": "M1",
+    "decision": "Key replacement with pending transaction and current signer",
+    "consequence": "\u00a7\u00a75.6/6.6 pp.7/9. Do not assume re-signing/re-submission or dropped attempt is safe",
+    "status": "UNRESOLVED"
+  }
+]

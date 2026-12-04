@@ -1,0 +1,89 @@
+{
+  "checks": [
+    {
+      "check": "feature IDs unique",
+      "passed": true,
+      "detail": 78
+    },
+    {
+      "check": "requirement IDs unique",
+      "passed": true,
+      "detail": 373
+    },
+    {
+      "check": "requirement feature references resolve",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "one acceptance record per requirement",
+      "passed": true,
+      "detail": 373
+    },
+    {
+      "check": "trace test IDs resolve",
+      "passed": true,
+      "detail": "All trace test IDs in coverage matrix"
+    },
+    {
+      "check": "canonical interface IDs resolve",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "workflow IDs resolve",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "99 actual frames mapped",
+      "passed": true,
+      "detail": 99
+    },
+    {
+      "check": "mapped feature IDs valid",
+      "passed": true,
+      "detail": "All frame mapping feature references"
+    },
+    {
+      "check": "node snapshot IDs unique",
+      "passed": true,
+      "detail": 19959
+    },
+    {
+      "check": "all CSV rows match header width",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "relative file links resolve",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "all 24 PDF page extracts retained",
+      "passed": true,
+      "detail": 24
+    },
+    {
+      "check": "all diagram source files present",
+      "passed": true,
+      "detail": 23
+    }
+  ],
+  "all_integrity_checks_passed": true,
+  "diagram_syntax_passed": 5,
+  "diagram_dom_runtime_blocked": 17,
+  "plantuml_validation": "not executed; renderer unavailable",
+  "application_tests": "not applicable; application source not inspected",
+  "visual_review": "not completed",
+  "counts": {
+    "features": 78,
+    "requirements": 373,
+    "diagrams": 23,
+    "findings": 113,
+    "explicit_spec_figma_conflicts": 8,
+    "decision_records": 82,
+    "owner_workflows": 45
+  }
+}

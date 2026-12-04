@@ -1,0 +1,24 @@
+@startuml
+title M5-D02 — Domain event to recipient inbox
+participant "Domain module" as Producer
+participant "M5 notification capability" as M5
+queue "M1 PostgreSQL queue" as Queue
+database "M5 notifications" as DB
+actor Recipient
+note over Producer, Recipient
+Scope: M1–M5 shared notification boundary.
+SPEC-CONFIRMED §§5.7/9.7/10.4 pp.8,18,20.
+Exact job/event payload and deduplication policy UNRESOLVED.
+end note
+Producer -> M5 : Specified notification event + resource context
+M5 -> M5 : Resolve recipients using §10.4 rules
+M5 -> Queue : Background notification work
+Queue -> M5 : Worker processes notification job
+M5 -> DB : Persist recipient-specific record and read state
+Recipient -> M5 : Open bell / popup / inbox
+M5 -> DB : Read own authorized notifications
+M5 --> Recipient : Items and unread indication
+Recipient -> M5 : Follow resource link
+M5 -> M5 : Enforce target resource authorization
+note right of M5 : Last check is DERIVED from backend authorization/isolation
+@enduml

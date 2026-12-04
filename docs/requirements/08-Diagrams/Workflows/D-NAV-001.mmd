@@ -1,0 +1,9 @@
+flowchart TD
+ Public["Public and authentication"] --> Org["Organization and projects"]
+ Org --> Workspace["Project workspace"]
+ Workspace --> Build["Build: runs, configuration, artifacts"]
+ Workspace --> Governance["Security, policy and run approvals"]
+ Workspace --> Deploy["Release pipelines and Registry"]
+ Workspace --> Monitor["Monitoring, events, rules and alerts"]
+ Workspace --> Platform["Dashboard, audit and release report"]
+ Org --> Overlays["Organization, profile and notification overlays"]

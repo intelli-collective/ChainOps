@@ -1,0 +1,1688 @@
+{
+  "module": "M4",
+  "submodules": [
+    {
+      "id": "M4.1",
+      "name": "Security analysis and scan evidence",
+      "folder": "Security-Analysis"
+    },
+    {
+      "id": "M4.2",
+      "name": "Finding history and risk review",
+      "folder": "Finding-Lifecycle"
+    },
+    {
+      "id": "M4.3",
+      "name": "Release policy and evaluation",
+      "folder": "Release-Policy"
+    },
+    {
+      "id": "M4.4",
+      "name": "Run review and approval",
+      "folder": "Run-Approval"
+    },
+    {
+      "id": "M4.5",
+      "name": "Governance evidence and gate integration",
+      "folder": "Governance-Integration"
+    }
+  ],
+  "features": [
+    {
+      "id": "M4.1.F01",
+      "name": "Execute Slither against the exact run revision",
+      "submodule": "M4.1",
+      "module": "M4",
+      "source_pages": [
+        6,
+        7,
+        15,
+        22
+      ],
+      "source_sections": [
+        "5.4",
+        "8.1",
+        "12"
+      ],
+      "purpose": "Run static security analysis as part of the same isolated CI execution that builds and tests the selected commit.",
+      "problem": "A scan of a different revision or an unsuccessful scan presented as clean would invalidate deployment evidence.",
+      "actor": "System worker; project members consume the result.",
+      "entry": "M1 Slither stage after Test; no independent manual scan capability is confirmed.",
+      "preconditions": "M1 has started a run for an exact commit and provides its container/source and prior stage results.",
+      "trigger": "The run reaches its Slither stage.",
+      "inputs": "Run identity, exact commit SHA, source inside that run container, tool context, relevant build/test evidence.",
+      "validation": "Results must remain attached to the run and commit. A failed or timed-out scanner is not a successful result with zero findings.",
+      "rules": "Use Slither in the same run container. If an earlier stage fails it skips Slither; M1 always runs Cleanup. Scanner failure produces Execution error.",
+      "flow": "M1 invokes the M4 stage; M4 runs Slither on provided exact source; classify execution success/failure; pass scan evidence and completion/failure to M1; M1 completes downstream policy only when prior execution permits, then Cleanup.",
+      "alternatives": "Successful scan may report no findings. An earlier Build/Test failure prevents this scan from executing; this must not be presented as a clean scan.",
+      "failures": "Slither failure, timeout, unavailable source/container or execution infrastructure failure; technical exception format and retry ownership are unresolved.",
+      "outputs": "Scan execution status and analyzer output tied to run/commit; explicit scanner failure if analysis cannot complete.",
+      "data": [
+        "security_scans",
+        "pipeline_runs",
+        "pipeline_stages"
+      ],
+      "ui": "Required: a separately visible scan status in run/security views, with actual failure distinguishable from a successful zero-finding result. Exact loading and skipped labels are undefined.",
+      "backend": "Execute analyzer, capture completion/failure, preserve association, and give M1 a terminal stage result. M1 owns container lifecycle and run outcome.",
+      "authorization": "Stage execution is an internal M1/M4 operation; any user-facing trigger must obey project run permissions. Direct user scan endpoint is undefined.",
+      "notifications": "Run failure notification is emitted by M1 to the person who pushed/started the run (\u00a710.4). No separate scan-failure notification is specified.",
+      "audit": "A scan-executed audit event is not listed in \u00a710.3. Do not invent it; preserve scan records as evidence.",
+      "interactions": "Consumes M1 execution context and queue/container services. M1 owns the final Execution error outcome. M5 supplies membership checks.",
+      "figma": [
+        "5562:52438",
+        "5562:52959",
+        "5266:42791"
+      ],
+      "acceptance": [
+        "A scan run for commit a3f9c2e is attached to that same commit and run.",
+        "A Slither timeout produces a failed scan and Execution error, never a clean result.",
+        "M1 Cleanup executes after scan failure."
+      ],
+      "unresolved": [
+        "Direct call versus awaited job is open in \u00a712.",
+        "Failure response payload, scanner timeout and tool-version recording handoff require a contract.",
+        "An independent Run Security Scan popup exists by name in Figma; required business behavior is not established by that name."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-001",
+      "interfaces": [
+        "IF-M4-001"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42791"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.1.F02",
+      "name": "Normalize and preserve scan findings and evidence",
+      "submodule": "M4.1",
+      "module": "M4",
+      "source_pages": [
+        15,
+        16,
+        21
+      ],
+      "source_sections": [
+        "8",
+        "8.1",
+        "8.2",
+        "11"
+      ],
+      "purpose": "Convert Slither output into structured finding records while keeping scan status separate.",
+      "problem": "Developers and reviewers need searchable findings with source locations, rather than only an analyzer log.",
+      "actor": "System normalization process; PM and Developer readers.",
+      "entry": "Successful Slither stage; security scan list/detail for inspection.",
+      "preconditions": "A completed analyzer result is available for an identified run and commit.",
+      "trigger": "Analyzer returns output.",
+      "inputs": "Slither output, run_id, commit_sha, severity, title, file, line and contract.",
+      "validation": "Keep scan execution status independently of finding count. Required field normalization failure handling is unspecified; it cannot substantiate a clean scan.",
+      "rules": "Persist severity, title, file/line and contract. Retain run/commit association and provide scans with previous-scan comparison and scan detail.",
+      "flow": "Create/update scan execution record; normalize reported results into ChainOps findings; expose the records and scan evidence; allow detail inspection against exact run context.",
+      "alternatives": "Successful zero-finding scan has a valid successful status and empty findings; failed scan remains failed even if no findings were parsed.",
+      "failures": "Malformed or incomplete analyzer output, missing run context and persistence failures require explicit handling; exact resulting error taxonomy is undefined.",
+      "outputs": "Structured finding records and scan records; scan detail showing scan context.",
+      "data": [
+        "security_scans",
+        "findings",
+        "pipeline_runs",
+        "artifacts"
+      ],
+      "ui": "Required scan list with comparison against previous scan, scan detail and finding details; pagination/sorting and exact columns beyond named requirements are undefined.",
+      "backend": "Normalize analyzer fields and provide authorized read capabilities. Detailed schema and parsing strategy remain design work.",
+      "authorization": "Readers follow the view findings permission in \u00a73. Other organizations/projects must remain isolated.",
+      "notifications": "No finding-created notification is specified. Run-related failure/waiting-for-approval events belong to their respective owners.",
+      "audit": "No finding-created audit event is explicitly listed. Acknowledgement has its own mandatory audit event.",
+      "interactions": "M1 supplies run/commit/artifacts; M5 supplies identity/access. M4 supplies evidence to policy, review and M5 release report.",
+      "figma": [
+        "5266:42530",
+        "5266:42792",
+        "5562:52438",
+        "5562:52959"
+      ],
+      "acceptance": [
+        "Each normalized finding includes severity, title, source location and contract.",
+        "Scan records retain the exact run and commit.",
+        "A failed scanner and a successful zero-finding scan remain distinguishable."
+      ],
+      "unresolved": [
+        "Full severity enum and mapping from Slither severities are not finalized.",
+        "Detailed result schema, malformed-output behavior and per-scan finding relationship need definition."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-001",
+      "interfaces": [
+        "IF-M4-001"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42486",
+        "5266:43043",
+        "5562:52438",
+        "5562:52959"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.2.F01",
+      "name": "Track findings across scans and expose trends",
+      "submodule": "M4.2",
+      "module": "M4",
+      "source_pages": [
+        15,
+        16,
+        21
+      ],
+      "source_sections": [
+        "8.2",
+        "11"
+      ],
+      "purpose": "Show whether a finding is new, remains present, or was fixed in a later scan.",
+      "problem": "Repeated scan output alone cannot show remediation progress or when an issue first appeared.",
+      "actor": "System comparison process; authorized project readers.",
+      "entry": "Scan completion; Security overview, scans and findings views.",
+      "preconditions": "A later scan and relevant previous finding evidence exist.",
+      "trigger": "A successfully completed later scan produces comparable results.",
+      "inputs": "Current and prior successful scan findings, first_seen_run, last_seen_run, fixed_in_run.",
+      "validation": "A missing report qualifies as Fixed only when a later scan genuinely no longer reports it. DERIVED: scanner failure must not imply remediation, because failure is not a clean result.",
+      "rules": "New means first reported in this scan; Still present retains since-run context; Fixed is automatically set when later scan no longer reports it. Show open-now, new/fixed this week and open-after-each-scan.",
+      "flow": "Compare the completed scan with relevant historical evidence; associate continued findings; record newly reported findings; automatically mark absent findings fixed; supply overview and scan comparison datasets.",
+      "alternatives": "First successful scan has no previous-scan baseline. Exact empty comparison display is undefined.",
+      "failures": "Ambiguous identity after line movement, renames, analyzer changes or partial scans; do not silently treat uncertain matches as confirmed.",
+      "outputs": "Updated finding history and trend datasets. Exact cross-scan identity algorithm remains unresolved.",
+      "data": [
+        "findings",
+        "security_scans",
+        "pipeline_runs"
+      ],
+      "ui": "Required overview metrics and trend, scan comparison, first-seen/last-scan columns and filters. Week boundary/time zone and aggregation of acknowledged findings are undefined.",
+      "backend": "Correlate scan evidence and calculate supported trend data. Do not use failed scans as evidence of a fix.",
+      "authorization": "Read access follows project view rules. Automatic comparisons execute as trusted system work.",
+      "notifications": "No new/fixed finding notification is specified.",
+      "audit": "Automatic finding fix/new events are not listed in \u00a710.3; acknowledgement audit is separate.",
+      "interactions": "M1 gives authoritative run order/context; M4 owns finding history; M5 may show aggregate results.",
+      "figma": [
+        "5266:42621",
+        "5266:42530",
+        "5562:52438",
+        "5562:52959"
+      ],
+      "acceptance": [
+        "A first report is New and records first_seen_run.",
+        "A continuing finding retains since-run context.",
+        "A later successful scan omitting the finding automatically records Fixed.",
+        "A failed scan does not substantiate a fix (DERIVED)."
+      ],
+      "unresolved": [
+        "Identity/correlation algorithm and branch-baseline selection are unspecified.",
+        "Reappearance after Fixed, acknowledgement interaction and week/time-zone aggregation rules are unspecified."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-002",
+      "interfaces": [
+        "IF-M4-002"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42530",
+        "5266:42621",
+        "5562:52438",
+        "5562:52959"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.2.F02",
+      "name": "Inspect findings and acknowledge accepted risk",
+      "submodule": "M4.2",
+      "module": "M4",
+      "source_pages": [
+        3,
+        15,
+        16,
+        19,
+        21
+      ],
+      "source_sections": [
+        "3",
+        "8.2",
+        "8.5",
+        "10.3",
+        "11"
+      ],
+      "purpose": "Let authorized readers inspect the source and history of a finding, and PMs record acceptance of its risk.",
+      "problem": "Teams need explanatory evidence and recorded risk acceptance without silently weakening the release gate.",
+      "actor": "PM acknowledges; PM/Developer and other permitted readers inspect.",
+      "entry": "Finding list/detail.",
+      "preconditions": "Finding belongs to a project the actor can access; acknowledgement actor is a project PM.",
+      "trigger": "Open finding detail or invoke acknowledgement.",
+      "inputs": "Finding identity, current actor and finding evidence. A required acknowledgement note is not specified.",
+      "validation": "Backend checks project access and PM authority. Finding acknowledgement cannot mutate the evaluated policy result.",
+      "rules": "Detail exposes severity, contract, source lines, explanation and history. Acknowledged means PM accepted the risk; it does not change the policy result.",
+      "flow": "Read the finding in its project/run context; display source evidence/history; on acknowledgement verify PM; record acknowledgement and call shared audit; keep policy result unchanged.",
+      "alternatives": "Read-only viewers of findings may inspect without acknowledgement permission. Undo acknowledgement behavior is undefined.",
+      "failures": "Unauthorized acknowledgement is refused by backend; missing finding/source evidence should be represented honestly, with exact UI/recovery unspecified.",
+      "outputs": "Finding detail and optional Acknowledged status; policy decision unchanged.",
+      "data": [
+        "findings",
+        "security_scans",
+        "policy_results",
+        "audit_events"
+      ],
+      "ui": "Required details as above and an acknowledgement capability for PM. Whether action is hidden or disabled for Developer is an unresolved UI design decision; backend refusal is mandatory.",
+      "backend": "Serve scope-authorized evidence, apply acknowledgement, preserve policy isolation and call recordAudit.",
+      "authorization": "Only project PM may acknowledge (\u00a73). Org Owner/Admin has no automatic PM approval/acknowledgement authority.",
+      "notifications": "No finding-acknowledged notification is specified.",
+      "audit": "Mandatory finding acknowledged event through M5 recordAudit.",
+      "interactions": "M5 role/membership check and single shared audit table; M4 policy remains independent.",
+      "figma": [
+        "5266:42792",
+        "5266:42530"
+      ],
+      "acceptance": [
+        "Developer acknowledgement request is refused.",
+        "PM acknowledgement records accepted risk and a shared audit event.",
+        "An existing Blocked policy result remains Blocked after acknowledgement.",
+        "Detail exposes severity, contract, source lines, explanation and history."
+      ],
+      "unresolved": [
+        "Acknowledgement reversal, required note and its storage are unspecified.",
+        "How acknowledged risk appears together with New/Still present/Fixed is undefined."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-002",
+      "interfaces": [
+        "IF-M4-002"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42530",
+        "5266:42792"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.3.F01",
+      "name": "Maintain versioned project release policy",
+      "submodule": "M4.3",
+      "module": "M4",
+      "source_pages": [
+        3,
+        4,
+        16,
+        19,
+        21
+      ],
+      "source_sections": [
+        "3",
+        "4",
+        "8.3",
+        "10.3",
+        "11"
+      ],
+      "purpose": "Record the release checks governing a project as versioned rules.",
+      "problem": "A team needs an explicit, reviewable gate and must know which policy governed each run.",
+      "actor": "PM; Org Owner/Admin configuration scope needs clarification against \u00a73 table.",
+      "entry": "Project Release Policy settings.",
+      "preconditions": "Project exists; actor has policy-configuration authority.",
+      "trigger": "Save a changed project policy.",
+      "inputs": "Project identity, rule definitions and actor; example rules are compile success, all tests pass, high blocks and medium requires review.",
+      "validation": "Validate actor on backend. Exact rule schema, supported severities/operators and invalid-rule messages are undefined.",
+      "rules": "Policy is project-level and versioned. Examples are supported examples, not a complete default policy. A stored evaluation records the version applied.",
+      "flow": "Read current policy; authorize change; validate rule configuration according to a contract still to be defined; save a versioned policy; record policy changed audit event.",
+      "alternatives": "No change/Cancel semantics or enable/disable model are confirmed. Existing run evidence must retain recorded version references.",
+      "failures": "Unauthorized changes rejected; malformed/inconsistent rules and concurrent changes need contract decisions.",
+      "outputs": "A versioned project policy available to evaluation, plus shared audit evidence.",
+      "data": [
+        "release_policies",
+        "policy_results",
+        "projects",
+        "audit_events"
+      ],
+      "ui": "Required editable release policy configuration and visible policy version. Exact fields, labels, defaults, confirmation, success and error presentation remain undefined.",
+      "backend": "Maintain policy versions, authorized writes and read access. Do not rewrite historical results to match the current policy.",
+      "authorization": "\u00a78.3 says PM sets rules; \u00a73 table also grants Owner/Admin project settings/environments/wallets/release-policy rights. Preserve both evidence and resolve scope before implementing final access tests.",
+      "notifications": "No policy-changed notification is specified.",
+      "audit": "Mandatory policy changed event through M5 audit.",
+      "interactions": "M5 project/access configuration; M1 runs consume M4 policy stage; M2 consumes resulting approval/gate information.",
+      "figma": [
+        "5266:42989",
+        "5266:43043"
+      ],
+      "acceptance": [
+        "A saved policy has a version and project association.",
+        "Evaluation can report the exact policy version used.",
+        "Changing policy produces the shared audit event.",
+        "Unauthorized actor is denied by backend."
+      ],
+      "unresolved": [
+        "Policy mutation role ambiguity requires product clarification.",
+        "Default rules, version selection time, retroactive reevaluation and concurrency semantics are unspecified."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-003",
+      "interfaces": [
+        "IF-M4-003"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42989"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.3.F02",
+      "name": "Evaluate exact run evidence against policy",
+      "submodule": "M4.3",
+      "module": "M4",
+      "source_pages": [
+        6,
+        7,
+        16,
+        18,
+        19,
+        21
+      ],
+      "source_sections": [
+        "5.4",
+        "8.3",
+        "8.5",
+        "10.1",
+        "11"
+      ],
+      "purpose": "Apply the project policy to a run and retain the resulting gate decision and its reasons.",
+      "problem": "A successful analyzer run does not itself answer whether project governance permits a release.",
+      "actor": "System policy stage; PM reviews flagged decisions.",
+      "entry": "M1 Policy stage after Slither.",
+      "preconditions": "Exact run build/test/scan evidence, artifact references and applicable policy version are available.",
+      "trigger": "M1 reaches Policy stage.",
+      "inputs": "Run/commit identity, build/test results, scan evidence/findings, versioned project policy.",
+      "validation": "Evaluate the exact run results. Missing evidence must never allow deployment. Do not overwrite raw findings with the policy decision.",
+      "rules": "Results are Allowed, Review required or Blocked. Allowed and Review required go to Approvals; review-required carries its reason. Blocked never enters Approvals and cannot deploy. Store decision/time/policy version/evidence separately.",
+      "flow": "Resolve applicable policy version; evaluate run evidence; persist decision/evaluation time/version/evidence; return result to M1; provide eligible approval queue data or a block reason.",
+      "alternatives": "Allowed is not the same as Approved. Review required can receive PM review. A blocked run needs code fix and new commit; acknowledgement cannot bypass it.",
+      "failures": "Missing evidence or evaluation infrastructure failure cannot establish eligibility. Exact policy-engine failure status mapping is unresolved.",
+      "outputs": "policy_results record and run policy result; no independent release-candidate/artifact approval lifecycle.",
+      "data": [
+        "policy_results",
+        "release_policies",
+        "findings",
+        "security_scans",
+        "pipeline_runs"
+      ],
+      "ui": "Required decision and reason/version/evidence in run review and policy detail. Blocked action must be denied backend-side; disabled-button styling alone is insufficient.",
+      "backend": "Evaluate, persist evidence and expose decision; coordinate with M1 immutable run outcome assignment and M2 eligibility recheck.",
+      "authorization": "Internal evaluation, with scope-authorized reads. Rule edits governed by M4.3.F01; human approval governed separately.",
+      "notifications": "Run waiting for approval goes to PMs. Policy-block/run-failure notification interaction is not explicitly defined beyond M1 Run failed event.",
+      "audit": "Policy evaluated is not explicitly listed as an audit event; stored policy_results provides evaluation evidence. Policy changes and approval decisions have mandatory events.",
+      "interactions": "M1 supplies exact run evidence and receives gate result; M2 reads gate/approval before signing; M5 supplies notification delivery and report evidence.",
+      "figma": [
+        "5531:13238",
+        "5266:42530",
+        "5266:43172"
+      ],
+      "acceptance": [
+        "Allowed and Review required are distinguishable from Approved.",
+        "Review required reaches Approvals with reason.",
+        "Blocked is absent from Approvals and cannot deploy.",
+        "Each result preserves policy version, evidence and time.",
+        "Acknowledgement leaves the decision unchanged."
+      ],
+      "unresolved": [
+        "Rule precedence/combinations and policy-version selection instant are unspecified.",
+        "Mapping missing evidence/evaluator crash into run/stage status and UI needs definition.",
+        "Main-branch restriction versus generic routing text needs clarification for non-main manual runs."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-003",
+      "interfaces": [
+        "IF-M4-003"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5531:13238",
+        "5562:52959"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.4.F01",
+      "name": "List eligible approval work and review complete evidence",
+      "submodule": "M4.4",
+      "module": "M4",
+      "source_pages": [
+        3,
+        16,
+        18
+      ],
+      "source_sections": [
+        "3",
+        "8.4",
+        "9.9"
+      ],
+      "purpose": "Give reviewers a single run-based approval queue and the evidence needed for a human decision.",
+      "problem": "A reviewer must assess the tested/scanned revision and its artifact, rather than approve an unrelated deployment request.",
+      "actor": "PM reviews and decides; other authorized finding/run readers may inspect evidence according to access rules.",
+      "entry": "Approvals list and run review.",
+      "preconditions": "Run is a main-branch run that passed policy, with evidence available.",
+      "trigger": "Open Approvals or open a listed run.",
+      "inputs": "Run commit/author, stages/logs, findings, policy decision/version, artifacts/fingerprints, changes since last approved run.",
+      "validation": "Exclude Blocked runs. Review required appears flagged. Preserve project scope. Exact \"passed policy\" wording is interpreted with \u00a78.3 routing, not as exclusion of Review required.",
+      "rules": "One table with Pending, Approved and Rejected filters. Approval object is the run, not an artifact or deployment.",
+      "flow": "Fetch project run approvals; apply requested status filter; open selected run; assemble evidence from M1/M4 and comparison with last approved run; display evidence for PM decision.",
+      "alternatives": "No last approved run means no comparison baseline; exact display undefined. Missing evidence may be displayed as missing but must not grant deployment.",
+      "failures": "Unauthorized access, unavailable logs/artifacts/previous baseline or inconsistent evidence. Missing evidence is a gate failure, not approval success.",
+      "outputs": "Reviewable run evidence and approval queue data.",
+      "data": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "findings",
+        "policy_results",
+        "approvals"
+      ],
+      "ui": "Required queue filters and detailed evidence. Exact table columns, sorting/page size and diff algorithm are not specified by the PDF.",
+      "backend": "Assemble authorized read model and maintain run-based identity across all evidence. Do not invent a deployment approval record.",
+      "authorization": "\u00a73 allows PM approval/rejection; read access follows view runs/findings permission. Membership checks authoritative on backend.",
+      "notifications": "Run waiting for approval is sent to project PMs.",
+      "audit": "Opening review has no specified audit event; decisions are audited.",
+      "interactions": "M1 run/stages/logs/artifacts; M4 policy/findings/approvals; M5 membership and notifications.",
+      "figma": [
+        "5266:43138",
+        "5266:43172",
+        "5266:43289",
+        "5266:43323"
+      ],
+      "acceptance": [
+        "Queue contains Pending, Approved, Rejected filter capabilities.",
+        "Blocked runs never enter it.",
+        "Review shows commit/author, stages/logs, findings, policy version, artifact/fingerprint and changes since last approved run.",
+        "Evidence remains tied to the same run."
+      ],
+      "unresolved": [
+        "Non-main manual run approval path conflicts with universal routing shorthand.",
+        "Diff baseline selection/scope and missing baseline UI need definition.",
+        "Whether Developers see approval list/review read-only requires explicit access design."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-004",
+      "interfaces": [
+        "IF-M4-004"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:42486",
+        "5266:43138",
+        "5266:43172",
+        "5531:13238"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.4.F02",
+      "name": "Approve or reject a run",
+      "submodule": "M4.4",
+      "module": "M4",
+      "source_pages": [
+        3,
+        4,
+        16,
+        19,
+        20,
+        21
+      ],
+      "source_sections": [
+        "3",
+        "8.4",
+        "8.5",
+        "10.1",
+        "10.3",
+        "10.4",
+        "11"
+      ],
+      "purpose": "Record a PM decision on a validated run and make its approval result available to deployment.",
+      "problem": "Human approval must be attributable, auditable and enforceable for environments that require it.",
+      "actor": "Project PM.",
+      "entry": "Review page Approve or Reject action.",
+      "preconditions": "Actor is an authorized project PM; run is eligible for review; self-approval and approval-count constraints apply.",
+      "trigger": "PM submits Approve or Reject.",
+      "inputs": "run_id, reviewer identity, decision, optional approval note or required rejection reason.",
+      "validation": "Backend authorization; rejection reason required; check self-approval; prevent duplicate counting. Missing evidence cannot establish deployment permission.",
+      "rules": "Approval records reviewer/time/note. Rejection records required reason and makes run non-deployable; developer fixes code and creates a new run. Approval applies to run and its artifacts, not a specific deployment.",
+      "flow": "Authorize and read run evidence/approval context; validate decision and note rules; store approval record; derive aggregate status subject to required approvals; call audit; publish approved/rejected notification to run author; expose status to M2.",
+      "alternatives": "Approve with no note is allowed. Rejection with no reason fails validation. Several approvals can leave the aggregate Pending until the required count is met (DERIVED).",
+      "failures": "Unauthorized attempt must be refused and recorded. Duplicate/conflicting concurrent decisions, withdrawn decisions and reapproval after Rejected are unspecified; do not invent transitions.",
+      "outputs": "Attributable approval decision, run approval status, audit record and notification event.",
+      "data": [
+        "approvals",
+        "pipeline_runs",
+        "projects",
+        "project_members",
+        "audit_events",
+        "notifications"
+      ],
+      "ui": "Required Approve and Reject capability; Reject must demand a reason. Success updates run approval context; exact confirmations/loading/errors remain undefined unless observed in Figma.",
+      "backend": "Validate and persist decisions, enforce constraints and publish side effects. Backend must deny blocked/rejected release attempts through M2 gate checks.",
+      "authorization": "PM only; Org Owner/Admin does not automatically gain PM approval rights. Backend checks authoritative.",
+      "notifications": "Approved/rejected event delivered by M5 to run author.",
+      "audit": "Mandatory run approved/rejected event via shared audit. Unauthorized approvals refused and recorded; exact action/detail schema unresolved.",
+      "interactions": "M5 role check/audit/notification; M1 run identity; M2 consumes approval and rechecks eligibility before signing.",
+      "figma": [
+        "5266:43172",
+        "5266:43289",
+        "5266:43323"
+      ],
+      "acceptance": [
+        "Developer decision attempt is refused.",
+        "Reject with no reason fails validation.",
+        "Approve records reviewer and time and permits an omitted note.",
+        "Rejection is recorded and prevents deployment.",
+        "Decision notifies the run author and records shared audit."
+      ],
+      "unresolved": [
+        "Concurrent Approve/Reject precedence, rejection after partial approval and terminality rules are unspecified.",
+        "The Local deployability formula omits the explicit rejection veto; see Open-Decisions."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-004",
+      "interfaces": [
+        "IF-M4-004"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43172",
+        "5266:43289",
+        "5266:43323"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.4.F03",
+      "name": "Enforce distinct approvals and controlled self-approval",
+      "submodule": "M4.4",
+      "module": "M4",
+      "source_pages": [
+        3,
+        4,
+        16,
+        17,
+        21,
+        22,
+        23
+      ],
+      "source_sections": [
+        "3",
+        "8.4",
+        "9.4",
+        "11",
+        "12"
+      ],
+      "purpose": "Apply project approval-count requirements while preventing accidental self-approval and double counting.",
+      "problem": "A repeated request or a run initiator approving themselves must not silently defeat separation of duties.",
+      "actor": "PM reviewer; project settings administrator.",
+      "entry": "Review decision; M5 project settings supplies Allow self-approval and required approvals.",
+      "preconditions": "Project has approval settings; actor is a PM and run initiator identity is known.",
+      "trigger": "PM attempts approval; project approval settings are read.",
+      "inputs": "run_id, reviewer_id, triggered_by, allow_self_approval, required_approvals, existing approvals.",
+      "validation": "Self-approval off by default. Compare PM to the person who started the run; \u00a73 says started, not merely commit author. Same approval never counted twice.",
+      "rules": "Permit self-approval only when project flag is on and mark it in audit. Multiple approvals supported when project requires them. Default required_approvals is not finalized (proposed 1).",
+      "flow": "Fetch authoritative project settings and reviewer/run identities; reject prohibited self-approval; accept permitted distinct decision; count without duplicates; expose resulting approval status; emit audit marking self-approval if used.",
+      "alternatives": "Solo developer can be Org Owner plus project PM and enable self-approval through project settings when authorized. This does not change its default-off baseline.",
+      "failures": "Unknown run initiator, stale setting, duplicate submission and concurrent reviewers require safe validation; exact transaction/locking strategy is unspecified.",
+      "outputs": "Approval count and status consistent with configured requirement; self-approval marker on approval/audit evidence.",
+      "data": [
+        "projects",
+        "approvals",
+        "pipeline_runs",
+        "project_members",
+        "audit_events"
+      ],
+      "ui": "Required self-approval setting is in project settings. Review must explain when self-approval is denied; wording and count progress UI are undefined by PDF.",
+      "backend": "Enforce rules at write time and count approvals without duplicate effects. M5 owns project setting storage/permissions.",
+      "authorization": "PM decision; setting management follows \u00a73 table/\u00a79.4, with noted organization-role ambiguity for settings.",
+      "notifications": "No separate self-approval event notification is specified; normal approval author notification still applies.",
+      "audit": "Mandatory self-approval used audit record/marking alongside approval evidence.",
+      "interactions": "M5 owns settings and memberships; M1 supplies initiator; M2 relies on aggregate status and must not infer permission from an incomplete count.",
+      "figma": [
+        "5266:43172",
+        "5266:45371"
+      ],
+      "acceptance": [
+        "A PM who started a run cannot approve it with Allow self-approval off.",
+        "Default flag is off.",
+        "With flag on, self-approval is recorded and marked in audit.",
+        "Repeated same approval is counted once.",
+        "A project can require several approvals without treating one as sufficient."
+      ],
+      "unresolved": [
+        "Default approval count is open; do not hardcode proposed 1 as confirmed.",
+        "Are distinct approval records or distinct reviewers counted? Text prevents same approval twice but does not explicitly define reviewer uniqueness.",
+        "Changing required approvals/self-approval while review is in progress needs a snapshot/recheck decision."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-004",
+      "interfaces": [
+        "IF-M4-004"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43138",
+        "5266:43172",
+        "5266:43289"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.5.F01",
+      "name": "Write governance audit evidence through the shared service",
+      "submodule": "M4.5",
+      "module": "M4",
+      "source_pages": [
+        16,
+        18,
+        19,
+        21
+      ],
+      "source_sections": [
+        "8.5",
+        "9.8",
+        "10.2",
+        "10.3",
+        "11"
+      ],
+      "purpose": "Make sensitive governance decisions traceable in one platform audit log.",
+      "problem": "Separate module logs would break the release evidence chain and hide unauthorized attempts.",
+      "actor": "M4 services emit audit; authorized PM/Org Owner/Admin readers use M5 audit UI.",
+      "entry": "Policy change, approval/rejection, self-approval, finding acknowledgement and unauthorized approval attempt.",
+      "preconditions": "Actor/resource/project context is available; shared M5 audit capability is reachable.",
+      "trigger": "A specified governance event occurs.",
+      "inputs": "recordAudit(actor, action, resource, project, details); exact payload values remain open.",
+      "validation": "Preserve actor/project/resource context. No independent M4 audit table. Unauthorized approvals are refused and recorded.",
+      "rules": "Mandatory events: policy changed, approved, rejected, self-approval used, finding acknowledged. The shared function belongs to M5.",
+      "flow": "Perform authorized business operation or deny unauthorized approval; assemble attributable evidence; call M5 recordAudit; expose stored evidence for audit and release report readers.",
+      "alternatives": "Self-approval may require a marker/event plus ordinary approval; exact duplication convention is unresolved. Do not claim successful audit if write failed.",
+      "failures": "Audit persistence failure or partial business/audit commit needs an atomicity/retry contract, not a made-up transport or outbox implementation.",
+      "outputs": "Shared audit evidence linked to governance resources.",
+      "data": [
+        "audit_events",
+        "policy_results",
+        "release_policies",
+        "approvals",
+        "findings"
+      ],
+      "ui": "Audit page and release report are owned by M5 even when Figma frame names contain M4. M4 supplies resource links and evidence.",
+      "backend": "Emit shared audit calls and maintain governance evidence. M5 owns audit storage, filtering and resource navigation.",
+      "authorization": "Backend mutation authorization remains M4/M5 collaboration; audit read permissions are Org Owner/Admin and PM (\u00a73). Developer audit read is not granted.",
+      "notifications": "Audit logging itself has no specified notification.",
+      "audit": "This feature defines the mandatory audit integration; payload/atomicity unresolved.",
+      "interactions": "All M4 mutations call M5; release report consumes evidence across modules. M4 must not create a separate audit silo.",
+      "figma": [
+        "5266:43356",
+        "5266:43404"
+      ],
+      "acceptance": [
+        "Each listed governance event reaches the shared audit function.",
+        "M4 has no separate audit table.",
+        "Unauthorized approval attempt is both refused and recorded.",
+        "Governance links preserve project/resource identity."
+      ],
+      "unresolved": [
+        "Exact action names/details, failure atomicity and audit delivery deduplication need shared contracts."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-005",
+      "interfaces": [
+        "IF-M4-005"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43356",
+        "5266:43404"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.5.F02",
+      "name": "Publish governance notification events",
+      "submodule": "M4.5",
+      "module": "M4",
+      "source_pages": [
+        19,
+        20
+      ],
+      "source_sections": [
+        "10.2",
+        "10.4"
+      ],
+      "purpose": "Inform reviewers and run authors when governance work is ready or decided.",
+      "problem": "Approval queues are ineffective if reviewers do not discover pending work and authors do not learn decisions.",
+      "actor": "M4 producer; M5 recipient resolution/delivery; project PMs and run author recipients.",
+      "entry": "Run begins waiting for approval or an approval/rejection is recorded.",
+      "preconditions": "Run/project and relevant actor/author identities exist.",
+      "trigger": "Waiting-for-approval, run approved or run rejected event.",
+      "inputs": "Event meaning and resource context; exact event payload remains undefined.",
+      "validation": "M5 determines recipients and stores read/unread state. Required recipients: project PMs for waiting; run author for approved/rejected.",
+      "rules": "Use in-app notifications. Email later when provider configured. Do not send direct emails or create an M4 notification inbox.",
+      "flow": "M4 signals the event with run/project context; M5 resolves permitted recipients, queues/delivers stored in-app items and links them to the related page.",
+      "alternatives": "Multiple required approvals may raise duplicate/premature decision notifications unless aggregate-status semantics are resolved.",
+      "failures": "Temporary delivery errors retry through shared queue. Exact dedup key and partial-decision trigger semantics are unresolved.",
+      "outputs": "Governance events for M5 and resulting in-app notifications.",
+      "data": [
+        "approvals",
+        "pipeline_runs",
+        "notifications",
+        "project_members"
+      ],
+      "ui": "M5 bell/popup/inbox provides read/unread presentation and related-page links; M4 owns destination evidence, not global notification components.",
+      "backend": "Produce notification semantics and identity context; M5 owns recipient resolution and notification persistence.",
+      "authorization": "Recipients must remain in permitted organization/project context; read/unread changes belong to M5.",
+      "notifications": "Waiting \u2192 project PMs. Approved/rejected \u2192 run author.",
+      "audit": "Decision itself is audited; notification delivery audit event is not specified.",
+      "interactions": "M4 sends to M5; M5 uses M1 queue. No new message broker/Redis service is specified.",
+      "figma": [
+        "5266:41784",
+        "5266:46307"
+      ],
+      "acceptance": [
+        "A waiting run notifies project PMs.",
+        "An approved/rejected run notifies its author.",
+        "Notification is an in-app item with related context.",
+        "M4 does not maintain a separate notification table."
+      ],
+      "unresolved": [
+        "Precise publication/deduplication payload and aggregate Approved notification timing for multiple approvals require definition."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-005",
+      "interfaces": [
+        "IF-M4-005"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    },
+    {
+      "id": "M4.5.F03",
+      "name": "Expose governance gate and reject unsafe bypasses",
+      "submodule": "M4.5",
+      "module": "M4",
+      "source_pages": [
+        5,
+        16,
+        18,
+        19
+      ],
+      "source_sections": [
+        "4",
+        "8.3",
+        "8.4",
+        "8.5",
+        "10.1",
+        "10.2"
+      ],
+      "purpose": "Provide the run policy and approval truth consumed by deployment and enforce governance denials.",
+      "problem": "A disabled Deploy button can be bypassed; deployment must check authoritative run evidence immediately before signing.",
+      "actor": "M2 deployment worker consumes M4; unauthorized user requests are rejected.",
+      "entry": "M2 pre-sign eligibility recheck.",
+      "preconditions": "M2 has identified run/artifact/environment and requests current gate evidence.",
+      "trigger": "Deployment request reaches backend eligibility checks.",
+      "inputs": "Run outcome, policy result, approval status and evidence; environment deploy rule; artifact kind/fingerprint from M1.",
+      "validation": "A Blocked or Rejected run cannot deploy; missing evidence never allows deployment. Passed + Deployable + matching fingerprint + target approval rule are required under \u00a710.1.",
+      "rules": "Approval and deployability live on the run, not artifact. Local requires no approval; Sepolia requires Approved. Explicit rejection veto applies in \u00a78.4 but is omitted from \u00a710.1 formula: reconciliation remains open.",
+      "flow": "M2 obtains authoritative M4 gate evidence; refuses missing/blocked/rejected context; applies target environment rule with run/artifact integrity checks; only then calls M1 signing. M4 supplies denial reasons/evidence.",
+      "alternatives": "Local can deploy a passed run without approval, subject to the explicit rejected-run veto awaiting formula clarification. Acknowledging findings does not turn Blocked into Allowed.",
+      "failures": "Stale/absent approval, revoked membership, conflicting state and missing evidence deny unsafe progress. Race handling and current-versus-snapshot policy semantics remain open.",
+      "outputs": "Approval/gate read contract and actionable denial evidence. M2 owns final deployment decision and transaction records.",
+      "data": [
+        "pipeline_runs",
+        "policy_results",
+        "approvals",
+        "artifacts",
+        "environments"
+      ],
+      "ui": "Deploy controls should reflect eligibility with reasons; exact hide/disable choice is a UI decision. Backend denial is mandatory regardless of presentation.",
+      "backend": "Expose M4 policy/approval evidence; prevent approval bypass. M2 combines checks and signs only through M1.",
+      "authorization": "M2 must recheck project PM/Developer deployment permission; M4 approval mutation remains PM-only.",
+      "notifications": "No denied-deploy notification is specified. Approval decision notification remains separate.",
+      "audit": "Deployment requested/submitted/failure audit is M2; M4 audits governance decisions and unauthorized approvals.",
+      "interactions": "M1 outcome/artifacts/environment + M4 policy/approvals + M5 access \u2192 M2 gate \u2192 M1 signing. No direct M4 key access.",
+      "figma": [
+        "5266:43172",
+        "5266:43768",
+        "5965:4031"
+      ],
+      "acceptance": [
+        "A Blocked run is denied even if UI requests deployment.",
+        "A Rejected run is denied per \u00a78.4.",
+        "Sepolia refuses a run not Approved.",
+        "Local does not require prior approval for an otherwise eligible non-rejected run.",
+        "Missing evidence never authorizes deployment.",
+        "Artifact state is not used as an approval lifecycle."
+      ],
+      "unresolved": [
+        "Reconcile \u00a710.1 formula with rejected-run veto.",
+        "Exact M4\u2192M2 gate payload and concurrency/snapshot semantics are undefined."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "workflow_id": "FLOW-M4-005",
+      "interfaces": [
+        "IF-M4-005"
+      ],
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404"
+      ],
+      "figma_evidence_status": "Nested structure/text/reactions inspected from stable 19,959-node export; visual screenshot not verified; mapped association DERIVED."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-M4-001",
+      "statement": "Slither analyzes the run exact commit inside that run container.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.1",
+      "dependencies": "M1 execution context",
+      "acceptance": "Scan output links to the same run and commit as the container source.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-002",
+      "statement": "Scan status is stored separately from findings.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.1",
+      "dependencies": "",
+      "acceptance": "Failed scan remains visibly distinct from successful zero findings.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-003",
+      "statement": "Slither failure or timeout ends the run as Execution error, never a clean empty result.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.1",
+      "dependencies": "M1 run outcome",
+      "acceptance": "Inject scanner timeout; failed status and Execution error appear.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-004",
+      "statement": "Normalize findings with severity, title, file and line, and contract.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.1",
+      "dependencies": "Slither output",
+      "acceptance": "Each reported finding exposes these semantic fields.",
+      "ambiguity": "Severity mapping/schema unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-005",
+      "statement": "Security evidence outputs include findings, scan status, policy evidence/version and approval decisions/notes.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8",
+      "dependencies": "M1 input and M4 processing",
+      "acceptance": "Consumers can distinguish each evidence kind.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-006",
+      "statement": "M4 consumes exact commit/run, build and test results/logs, artifact references/fingerprints, project policy and roles.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8",
+      "dependencies": "M1 and M5",
+      "acceptance": "Review/evaluation evidence remains tied to identified run.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-007",
+      "statement": "Classify first-reported findings as New.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "",
+      "acceptance": "First successful report records new/first-seen context.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-008",
+      "statement": "Retain Still present findings with since-run context.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Comparable scan evidence",
+      "acceptance": "Repeated report retains first-seen run.",
+      "ambiguity": "Correlation algorithm unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-009",
+      "statement": "Set Fixed automatically when a later scan no longer reports the finding.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Successful comparable scan",
+      "acceptance": "A successful later scan without the issue marks it Fixed.",
+      "ambiguity": "Branch baseline/reappearance unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-010",
+      "statement": "Security overview shows open now, new/fixed this week and open findings after each scan.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F01",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Finding history",
+      "acceptance": "Overview exposes each specified metric/series.",
+      "ambiguity": "Week boundary, open semantics unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-011",
+      "statement": "Scans view provides a list with comparison to the previous scan and scan detail.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.1",
+      "feature_id": "M4.1.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Scan history",
+      "acceptance": "List comparison and individual detail accessible.",
+      "ambiguity": "Exact comparison algorithm undefined.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-012",
+      "statement": "Findings view shows every finding with status, first seen, last scan and filters.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Finding history",
+      "acceptance": "Finding read model contains these concepts.",
+      "ambiguity": "Filter values/sort/page size unspecified.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-013",
+      "statement": "Finding detail includes severity, contract, source lines, explanation and history.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.2",
+      "dependencies": "M1 source/run evidence",
+      "acceptance": "All named evidence shown without substituting policy text.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-014",
+      "statement": "Only a PM may acknowledge a finding as accepted risk.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F02",
+      "source_pages": [
+        3,
+        15
+      ],
+      "source_section": "3;8.2",
+      "dependencies": "M5 membership",
+      "acceptance": "Developer acknowledgement is denied; PM can acknowledge.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-015",
+      "statement": "Finding acknowledgement does not change policy result.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.2",
+      "feature_id": "M4.2.F02",
+      "source_pages": [
+        15
+      ],
+      "source_section": "8.2",
+      "dependencies": "Policy isolation",
+      "acceptance": "Acknowledging a finding leaves stored Blocked/Review required unchanged.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-016",
+      "statement": "Release policy is project-level, versioned, and set by the PM.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F01",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "M5 project/access",
+      "acceptance": "Save creates/preserves versioned project policy.",
+      "ambiguity": "\u00a73 table also grants Owner/Admin policy-setting rights; clarify scope.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-017",
+      "statement": "Evaluate policy against exact run results.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "M1 results",
+      "acceptance": "Policy evidence matches the requested run commit/test/scan.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-018",
+      "statement": "Allowed policy results route to Approvals.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "Approval read model",
+      "acceptance": "Allowed main-branch run appears in review queue.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-019",
+      "statement": "Review required routes to Approvals flagged with its reason.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "Approval read model",
+      "acceptance": "Flag and reason remain visible on review.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-020",
+      "statement": "Blocked policy results never enter Approvals or deploy; a fix and new commit are required.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "M2 gate",
+      "acceptance": "Blocked run excluded and backend deployment denied.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-021",
+      "statement": "Store policy decision, evaluation time, policy version and evidence separately from raw findings.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.3",
+      "dependencies": "Versioned policy",
+      "acceptance": "Result record preserves each named concept.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-022",
+      "statement": "Approve the run itself, not a deployment or artifact lifecycle.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F01",
+      "source_pages": [
+        16,
+        18
+      ],
+      "source_section": "8.4;10.1",
+      "dependencies": "M1 run",
+      "acceptance": "All decision records reference run; no Release Candidate lifecycle introduced.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-023",
+      "statement": "Approvals is one list with Pending, Approved and Rejected filters for main-branch runs that passed policy.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F01",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "Policy results",
+      "acceptance": "Named filters operate on eligible run set.",
+      "ambiguity": "How non-main manual runs reach required approval is unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-024",
+      "statement": "Review shows commit/author, stages/logs, findings, policy/version, artifact/fingerprint and changes since last approved run.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F01",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "M1 evidence",
+      "acceptance": "Review evidence includes all listed categories.",
+      "ambiguity": "Diff scope/baseline undefined.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-025",
+      "statement": "Approve records reviewer and time and permits optional note.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "M5 identity",
+      "acceptance": "No-note approval succeeds and remains attributable.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-026",
+      "statement": "Reject requires a reason.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "Review form",
+      "acceptance": "Empty-reason rejection fails validation.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-027",
+      "statement": "Rejected runs cannot deploy; developer fixes code and starts a new run.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F02",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "M2 gate",
+      "acceptance": "Rejected run denied for a deployment request.",
+      "ambiguity": "\u00a710.1 Local formula omits explicit rejection veto.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-028",
+      "statement": "Support several approvals when configured by project.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F03",
+      "source_pages": [
+        4,
+        16
+      ],
+      "source_section": "3;8.4",
+      "dependencies": "M5 required_approvals",
+      "acceptance": "A project can require more than one approval.",
+      "ambiguity": "Default count and concurrent changes unresolved.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-029",
+      "statement": "Never count the same approval twice.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F03",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.4",
+      "dependencies": "Approval persistence",
+      "acceptance": "Replayed approval does not increment count again.",
+      "ambiguity": "Distinct-reviewer criterion not explicit.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-030",
+      "statement": "PM cannot approve a run they started unless Allow self-approval is on.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F03",
+      "source_pages": [
+        4
+      ],
+      "source_section": "3",
+      "dependencies": "M1 triggered_by; M5 flag",
+      "acceptance": "Initiating PM denied with flag off; permitted with flag on.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-031",
+      "statement": "Allow self-approval is off by default.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F03",
+      "source_pages": [
+        4
+      ],
+      "source_section": "3",
+      "dependencies": "M5 projects",
+      "acceptance": "New project default false unless explicit decision changes baseline.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-032",
+      "statement": "Record self-approval use in audit trail.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F03",
+      "source_pages": [
+        4,
+        16
+      ],
+      "source_section": "3;8.5",
+      "dependencies": "M5 audit",
+      "acceptance": "Permitted self-approval carries shared audit marking.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-033",
+      "statement": "Approve/reject is PM-only and every permission is enforced on backend.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F02",
+      "source_pages": [
+        3,
+        4
+      ],
+      "source_section": "3",
+      "dependencies": "M5 access",
+      "acceptance": "Org-only or Developer decision request denied.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-034",
+      "statement": "Write policy changed, approved/rejected, self-approval used and finding acknowledged through shared audit.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F01",
+      "source_pages": [
+        16,
+        19
+      ],
+      "source_section": "8.5;10.3",
+      "dependencies": "recordAudit",
+      "acceptance": "Each required event invokes M5 audit service.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-035",
+      "statement": "Unauthorized approvals are refused and recorded.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F01",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.5",
+      "dependencies": "M5 audit/access",
+      "acceptance": "Denied decision produces attributable evidence.",
+      "ambiguity": "Exact denied action/schema undefined.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-036",
+      "statement": "Missing evidence never permits deployment.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.5",
+      "dependencies": "M2 pre-sign checks",
+      "acceptance": "Remove required evidence; no signing allowed.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-037",
+      "statement": "Blocked and rejected runs are stopped backend-side, not only with disabled buttons.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        16
+      ],
+      "source_section": "8.5",
+      "dependencies": "M2 gate",
+      "acceptance": "Direct request bypassing UI is denied.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-038",
+      "statement": "Sepolia requires Approved; Local Hardhat does not require approval for otherwise eligible passed run.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        16,
+        19
+      ],
+      "source_section": "8.4;10.1",
+      "dependencies": "M1 environment; M2 gate",
+      "acceptance": "Unapproved Sepolia denied; eligible Local not blocked solely for no approval.",
+      "ambiguity": "Rejected Local formula inconsistency remains.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-039",
+      "statement": "M4 supplies Slither/Policy stages to M1 runs and approval status to M2.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.2",
+      "dependencies": "M1/M2",
+      "acceptance": "M1 and M2 consume M4-owned evidence through agreed contracts.",
+      "ambiguity": "Direct call versus job and payloads undefined.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-040",
+      "statement": "Every module uses one shared audit log/function; M4 has no separate audit table.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F01",
+      "source_pages": [
+        18
+      ],
+      "source_section": "9.8",
+      "dependencies": "M5",
+      "acceptance": "M4 events written to platform audit storage.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-041",
+      "statement": "Run waiting for approval notifies project PMs.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F02",
+      "source_pages": [
+        20
+      ],
+      "source_section": "10.4",
+      "dependencies": "M5 notification service",
+      "acceptance": "Recipients resolve to project PMs.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-042",
+      "statement": "Run approved/rejected notifies run author.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F02",
+      "source_pages": [
+        20
+      ],
+      "source_section": "10.4",
+      "dependencies": "M5 notification service",
+      "acceptance": "Author receives decision event.",
+      "ambiguity": "Aggregate multi-approval timing undefined.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-043",
+      "statement": "M4 sends notification events; M5 determines recipients and stores read/unread status.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F02",
+      "source_pages": [
+        18,
+        19
+      ],
+      "source_section": "9.7;10.2",
+      "dependencies": "M5",
+      "acceptance": "No separate M4 inbox/notification table.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-044",
+      "statement": "M2 checks run outcome/artifact kind/fingerprint/environment approval requirement right before signing.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.1",
+      "dependencies": "M1 and M2",
+      "acceptance": "Gate read is part of pre-sign recheck.",
+      "ambiguity": "Formal formula omits explicit rejected veto.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-045",
+      "statement": "Do not introduce Release Candidate status or artifact state chain.",
+      "type": "scope constraint",
+      "module": "M4",
+      "submodule": "M4.5",
+      "feature_id": "M4.5.F03",
+      "source_pages": [
+        18
+      ],
+      "source_section": "10.1",
+      "dependencies": "All modules",
+      "acceptance": "Run policy/approval remain independent from immutable artifact kind.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-046",
+      "statement": "Org Owner/Admin do not automatically receive project PM rights.",
+      "type": "functional",
+      "module": "M4",
+      "submodule": "M4.4",
+      "feature_id": "M4.4.F02",
+      "source_pages": [
+        3
+      ],
+      "source_section": "3",
+      "dependencies": "M5 membership",
+      "acceptance": "Org-only actor cannot approve without PM project role.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M4-047",
+      "statement": "Permissions are fixed; custom or per-person permissions are not supported.",
+      "type": "scope constraint",
+      "module": "M4",
+      "submodule": "M4.3",
+      "feature_id": "M4.3.F01",
+      "source_pages": [
+        3
+      ],
+      "source_section": "3",
+      "dependencies": "M5",
+      "acceptance": "Policy/approval access uses approved role model only.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    }
+  ]
+}

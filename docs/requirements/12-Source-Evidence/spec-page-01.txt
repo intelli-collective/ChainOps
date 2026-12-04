@@ -1,0 +1,46 @@
+ChainOps — System Specification 
+Nov 18, 2026 · @Hirusha Fernando 
+This is the finalized baseline for the whole ChainOps system. It combines the five module documents 
+(Members 1–5) and the cross-team decisions into one place. Where an earlier document disagrees with 
+this one, this one wins. Each section is the starting point for a later deep dive. 
+1. About ChainOps 
+ChainOps is a DevSecOps and deployment-governance platform for Solidity smart contracts. It takes a 
+contract from a GitHub push through build, test and security checks, a human approval, a controlled 
+deployment to an EVM network, and then monitors the deployed contract. 
+Example used throughout: organization ChainOps Team, project ChainVault, repository chainops-
+team/chainvault, contract Escrow (arbiter-controlled release and refund), run #128 on commit 
+a3f9c2e, deployed as Escrow v1.4 at 0x3f2a…9c1d on Sepolia. 
+The five modules 
+Module 
+Owner 
+Covers 
+1. Pipeline & Execution 
+Member 1 
+GitHub connection, pipeline configuration, triggers, 
+pipeline runs, build artifacts, environments and 
+deployer wallets, shared job queue 
+2. Deployment & Contract 
+Registry 
+Member 2 
+Deployment wizard, cost and funding check, signing 
+and submission, confirmations, deployment history, 
+Contract Registry 
+3. Monitoring, Events & Alerts 
+Member 3 
+Watchers, event indexing and decoding, monitoring 
+dashboard, failures, alert rules and alerts 
+4. Security & Governance 
+Member 4 
+Slither analysis, findings, release policy, policy 
+decisions, approvals, governance evidence 
+5. Platform & Access 
+Member 5 
+Landing, authentication, organizations, projects, 
+roles, dashboard, notifications, audit trail, release 
+report 
+In scope: Solidity contracts on EVM networks; a local Hardhat chain and the Sepolia test network; 
+GitHub as the source; webhook and manual pipelines; exact-commit builds in isolated containers; Slither 
+analysis; project release policy; approvals; deployment and transaction tracking; Contract Registry; 
+event monitoring; alerts; in-app notifications; audit trail; dashboards. 
+Out of scope: mainnet deployment and real funds; custody of production assets; building a blockchain, 
+compiler or analyzer; a general-purpose CI/CD for other languages; cross-chain bridges; large-scale 

@@ -1,0 +1,13 @@
+flowchart TD
+  M5["M5: organization, project roles, dashboard, audit and notifications"]
+  M1["M1: source, runs, artifacts, environments, signer and queue"]
+  M4["M4: Slither, policy and run approval"]
+  M2["M2: deployment worker and Registry"]
+  M3["M3: watchers, events and alerts"]
+  M5 -->|"roles and project context"| M1
+  M1 -->|"picker and configuration steps; run evidence; audit and notification events"| M5
+  M1 -->|"exact run source and build/test evidence"| M4
+  M4 -->|"scan and policy decisions"| M1
+  M1 -->|"run, artifact, environment and restricted signing capability"| M2
+  M1 -->|"ABI, RPC/confirmations and durable jobs"| M3
+  M1 -->|"durable deployment jobs"| M2

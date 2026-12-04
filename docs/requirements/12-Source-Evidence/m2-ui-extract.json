@@ -1,0 +1,6478 @@
+[
+  {
+    "id": "5266:43456",
+    "name": "45 · M2 · deployments",
+    "text": [
+      [
+        "5266:43475",
+        "Deploy",
+        true
+      ],
+      [
+        "5266:43478",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43480",
+        "Deployments",
+        true
+      ],
+      [
+        "I5266:43481;2:67",
+        "+ New deployment",
+        true
+      ],
+      [
+        "5266:43482",
+        "View and manage contract deployments for this project.",
+        true
+      ],
+      [
+        "I5513:13358;5040:551;5040:494",
+        "Search by transaction, contract or version…",
+        true
+      ],
+      [
+        "I5513:13358;5040:554;5040:497;2:71",
+        "All networks",
+        true
+      ],
+      [
+        "I5513:13358;5040:559;5040:497;2:71",
+        "All statuses",
+        true
+      ],
+      [
+        "I5513:13358;5040:564;5040:497;2:71",
+        "Last 30 days",
+        true
+      ],
+      [
+        "I5266:43490;4963:467",
+        "Revision",
+        true
+      ],
+      [
+        "I5266:43490;4963:468",
+        "Target",
+        true
+      ],
+      [
+        "I5266:43490;4963:469",
+        "Transaction",
+        true
+      ],
+      [
+        "I5266:43490;4963:470",
+        "Status",
+        true
+      ],
+      [
+        "I5266:43490;4963:471",
+        "Requested by",
+        true
+      ],
+      [
+        "I5266:43490;4963:472",
+        "Date & time",
+        true
+      ],
+      [
+        "I5266:43490;4963:473",
+        "Actions",
+        true
+      ],
+      [
+        "I5266:43491;4963:450",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43491;4963:451",
+        "Escrow · Sepolia",
+        true
+      ],
+      [
+        "I5266:43491;4963:452",
+        "0x8f3a…d921",
+        true
+      ],
+      [
+        "I5266:43491;4963:453",
+        "● Confirmed",
+        true
+      ],
+      [
+        "I5266:43491;4963:454",
+        "Daniel Smith",
+        true
+      ],
+      [
+        "I5266:43491;4963:455",
+        "Oct 26, 2026",
+        true
+      ],
+      [
+        "I5266:43491;4963:456",
+        "View →",
+        true
+      ],
+      [
+        "I5266:43492;4963:459",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43492;4963:460",
+        "Escrow · Local",
+        true
+      ],
+      [
+        "I5266:43492;4963:461",
+        "0x2b6f…7ac4",
+        true
+      ],
+      [
+        "I5266:43492;4963:462",
+        "◉ Pending",
+        true
+      ],
+      [
+        "I5266:43492;4963:463",
+        "Emily Park",
+        true
+      ],
+      [
+        "I5266:43492;4963:464",
+        "Oct 26, 2026",
+        true
+      ],
+      [
+        "I5266:43492;4963:465",
+        "View →",
+        true
+      ],
+      [
+        "I5266:43493;4963:450",
+        "Escrow v1.3",
+        true
+      ],
+      [
+        "I5266:43493;4963:451",
+        "Escrow · Sepolia",
+        true
+      ],
+      [
+        "I5266:43493;4963:452",
+        "0x6d2c…9f10",
+        true
+      ],
+      [
+        "I5266:43493;4963:453",
+        "✕ Failed",
+        true
+      ],
+      [
+        "I5266:43493;4963:454",
+        "Emily Park",
+        true
+      ],
+      [
+        "I5266:43493;4963:455",
+        "Oct 22, 2026",
+        true
+      ],
+      [
+        "I5266:43493;4963:456",
+        "View →",
+        true
+      ],
+      [
+        "I5266:43494;4963:459",
+        "Escrow v1.3",
+        true
+      ],
+      [
+        "I5266:43494;4963:460",
+        "Escrow · Sepolia",
+        true
+      ],
+      [
+        "I5266:43494;4963:461",
+        "0xa1e9…3b77",
+        true
+      ],
+      [
+        "I5266:43494;4963:462",
+        "● Confirmed",
+        true
+      ],
+      [
+        "I5266:43494;4963:463",
+        "Daniel Smith",
+        true
+      ],
+      [
+        "I5266:43494;4963:464",
+        "Oct 22, 2026",
+        true
+      ],
+      [
+        "I5266:43494;4963:465",
+        "View →",
+        true
+      ],
+      [
+        "I5266:43495;4963:450",
+        "Escrow v1.2",
+        true
+      ],
+      [
+        "I5266:43495;4963:451",
+        "Escrow · Sepolia",
+        true
+      ],
+      [
+        "I5266:43495;4963:452",
+        "0x7c11…e552",
+        true
+      ],
+      [
+        "I5266:43495;4963:453",
+        "● Confirmed",
+        true
+      ],
+      [
+        "I5266:43495;4963:454",
+        "Daniel Smith",
+        true
+      ],
+      [
+        "I5266:43495;4963:455",
+        "Oct 19, 2026",
+        true
+      ],
+      [
+        "I5266:43495;4963:456",
+        "View →",
+        true
+      ],
+      [
+        "I5513:13378;5040:612",
+        "Showing 1–5 of 5 deployments",
+        true
+      ],
+      [
+        "I5513:13378;5040:614",
+        "Results per page:",
+        true
+      ],
+      [
+        "I5513:13378;5040:616;2:71",
+        "15",
+        true
+      ],
+      [
+        "I5513:13378;5040:622",
+        "Page 1 of 1",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43473",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:41580",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43481",
+        "+ New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3869",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43491",
+        "Escrow v1.4 deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44006",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43492",
+        "Escrow v1.4 deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:2939",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43493",
+        "Escrow v1.3 deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3032",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43494",
+        "Escrow v1.3 deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44006",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43658",
+    "name": "50 · M2 · invalidParams",
+    "text": [
+      [
+        "5266:43677",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43680",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43681",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5266:43682",
+        "Configure constructor parameters for Escrow.",
+        true
+      ],
+      [
+        "I5266:43684;4999:233",
+        "Artifact selected",
+        true
+      ],
+      [
+        "I5266:43684;4999:234",
+        "Environment set",
+        true
+      ],
+      [
+        "I5266:43684;4999:235",
+        "Parameters invalid",
+        true
+      ],
+      [
+        "I5266:43684;4999:236",
+        "Review",
+        true
+      ],
+      [
+        "I5266:43685;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43685;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43685;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43685;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43685;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:43688",
+        "Constructor parameters",
+        true
+      ],
+      [
+        "5266:43690",
+        "arbiter (address) · Required",
+        true
+      ],
+      [
+        "I5266:43691;2:74",
+        "0x123",
+        true
+      ],
+      [
+        "5266:43692",
+        "Enter a valid 42-character Ethereum address.",
+        true
+      ],
+      [
+        "5266:43693",
+        "Supply must be a non-negative integer.",
+        false
+      ],
+      [
+        "I5573:13056;2:71",
+        "Use valid sample values",
+        true
+      ],
+      [
+        "5266:43696",
+        "Contract ABI (constructor)",
+        true
+      ],
+      [
+        "5266:43697",
+        "{\n  \"type\": \"constructor\",\n  \"inputs\": [\n    {\n      \"name\": \"arbiter\",\n      \"type\": \"address\"\n    }\n  ],\n  \"stateMutability\": \"nonpayable\"\n}",
+        true
+      ],
+      [
+        "5266:43699",
+        "Deployment summary (so far)",
+        true
+      ],
+      [
+        "5266:43700",
+        "Escrow · Escrow.json    |    Artifact digest 0x8a847fe9c1d3b6e77…    |    Sepolia Testnet",
+        true
+      ],
+      [
+        "I5266:43701;2:67",
+        "Correct sample values →",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43675",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43677",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5573:13056",
+        "Use valid sample values",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43701",
+        "Correct sample values →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43768",
+    "name": "52 · M2 · preflightBlocked",
+    "text": [
+      [
+        "5266:43787",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43790",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43791",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5266:43792",
+        "Review all details before deploying to the selected network.",
+        true
+      ],
+      [
+        "I5266:43794;4999:290",
+        "Artifact selected",
+        true
+      ],
+      [
+        "I5266:43794;4999:291",
+        "Environment set",
+        true
+      ],
+      [
+        "I5266:43794;4999:292",
+        "Parameters valid",
+        true
+      ],
+      [
+        "I5266:43794;4999:293",
+        "Review blocked",
+        true
+      ],
+      [
+        "I5266:43795;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43795;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43795;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43795;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43795;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:43798",
+        "Deployment details",
+        true
+      ],
+      [
+        "5266:43800",
+        "Commit & build",
+        true
+      ],
+      [
+        "5266:43801",
+        "a3f9c2e · Run #128 · Passed",
+        true
+      ],
+      [
+        "5266:43803",
+        "Contract artifact",
+        true
+      ],
+      [
+        "5266:43804",
+        "Escrow (Escrow.json) · Digest 0x8a847fe9c1d3b6e77…",
+        true
+      ],
+      [
+        "5266:43806",
+        "Target network",
+        true
+      ],
+      [
+        "5266:43807",
+        "Sepolia Testnet · Chain ID 11155111",
+        true
+      ],
+      [
+        "5266:43809",
+        "Deployer account",
+        true
+      ],
+      [
+        "5266:43810",
+        "0x4cD0534C4938247Fa8e1D2c730986f4A9cE2D1F0 · deployment worker",
+        true
+      ],
+      [
+        "5266:43812",
+        "Constructor parameters",
+        true
+      ],
+      [
+        "5266:43813",
+        "arbiter: 0x7B21…9E04",
+        true
+      ],
+      [
+        "5266:43815",
+        "Estimated gas",
+        true
+      ],
+      [
+        "5266:43816",
+        "640,112 gas",
+        true
+      ],
+      [
+        "5266:43818",
+        "Post-deployment",
+        true
+      ],
+      [
+        "5266:43819",
+        "Add to Contract Registry · Start a watcher",
+        true
+      ],
+      [
+        "5266:43821",
+        "Security & policy checks",
+        true
+      ],
+      [
+        "5266:43822",
+        "✓ Build run passed",
+        true
+      ],
+      [
+        "5266:43823",
+        "✓ Artifact matches revision",
+        true
+      ],
+      [
+        "5266:43824",
+        "✓ No open high findings",
+        true
+      ],
+      [
+        "5266:43825",
+        "✕ Deployer balance too low (0.0080 of 0.0160)",
+        true
+      ],
+      [
+        "5266:43826",
+        "✓ Environment allows approved runs",
+        true
+      ],
+      [
+        "5266:43827",
+        "✓ 2 of 2 reviews recorded",
+        true
+      ],
+      [
+        "5266:43828",
+        "Total ≈ 0.0129 SepoliaETH · maximum 0.0160",
+        true
+      ],
+      [
+        "5266:43829",
+        "Final gas cost may vary with network conditions.",
+        true
+      ],
+      [
+        "5709:12901",
+        "Deployment cost and funding",
+        true
+      ],
+      [
+        "5709:12902",
+        "✕ Not enough funds",
+        true
+      ],
+      [
+        "5709:12905",
+        "ESTIMATED COST",
+        true
+      ],
+      [
+        "5709:12906",
+        "≈ 0.0129 SepoliaETH",
+        true
+      ],
+      [
+        "5709:12907",
+        "640,112 gas × 20.1 gwei",
+        true
+      ],
+      [
+        "5709:12909",
+        "MAXIMUM COST",
+        true
+      ],
+      [
+        "5709:12910",
+        "0.0160 SepoliaETH",
+        true
+      ],
+      [
+        "5709:12911",
+        "If gas rises to the 25 gwei cap",
+        true
+      ],
+      [
+        "5709:12913",
+        "DEPLOYER BALANCE",
+        true
+      ],
+      [
+        "5709:12914",
+        "0.0080 SepoliaETH",
+        true
+      ],
+      [
+        "5709:12915",
+        "0x4cD0…D1F0 · Sepolia Testnet",
+        true
+      ],
+      [
+        "5709:12917",
+        "TOP UP NEEDED",
+        true
+      ],
+      [
+        "5709:12918",
+        "at least 0.0080 SepoliaETH",
+        true
+      ],
+      [
+        "5709:12919",
+        "We suggest sending 0.05 SepoliaETH",
+        true
+      ],
+      [
+        "5709:12920",
+        "Send SepoliaETH to the deployer address below, then refresh. Deployment stays blocked until the balance covers the maximum cost.",
+        true
+      ],
+      [
+        "5709:12921",
+        "Deployer address  0x4cD0534C4938247Fa8e1D2c730986f4A9cE2D1F0",
+        true
+      ],
+      [
+        "I5709:12923;2:71",
+        "Copy address",
+        true
+      ],
+      [
+        "I5709:12925;2:71",
+        "Open Sepolia faucet ↗",
+        true
+      ],
+      [
+        "I5709:12927;2:67",
+        "Refresh balance",
+        true
+      ],
+      [
+        "5266:43830",
+        "Deployment blocked: the deployer account needs at least 0.0080 more SepoliaETH to cover the maximum cost.",
+        true
+      ],
+      [
+        "5266:43832",
+        "← Return to deployment review",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43785",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:4031",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43787",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43790",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5709:12927",
+        "Refresh balance",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:4031",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43831",
+        "Open Approval Inbox",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43138",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43832",
+        "← Return to deployment review",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:4031",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43868",
+    "name": "54 · M2 · pending",
+    "text": [
+      [
+        "5266:43887",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43890",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43891",
+        "Deployment submitted",
+        true
+      ],
+      [
+        "5266:43892",
+        "The transaction was sent to Sepolia and is waiting to be included in a block. This usually takes under a minute.",
+        true
+      ],
+      [
+        "I5266:43894;4999:320",
+        "Checks passed",
+        true
+      ],
+      [
+        "I5266:43894;4999:321",
+        "Submitted",
+        true
+      ],
+      [
+        "I5266:43894;4999:322",
+        "Waiting for network",
+        true
+      ],
+      [
+        "I5266:43894;4999:323",
+        "Add to registry",
+        true
+      ],
+      [
+        "I5266:43895;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43895;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43895;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43895;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43895;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:43897",
+        "◉ Waiting for the network to confirm",
+        true
+      ],
+      [
+        "5266:43898",
+        "✓ Transaction prepared\n✓ Signed by the deployment worker\n✓ Sent to Sepolia\n◉ Waiting to be included in a block",
+        true
+      ],
+      [
+        "5266:43899",
+        "Sepolia transaction: 0x8f3a…d921",
+        true
+      ],
+      [
+        "I5266:43900;2:67",
+        "Refresh status",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43885",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43887",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43900",
+        "Show confirmed outcome",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43904",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43902",
+        "Preview failed outcome",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43938",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43903",
+        "Preview uncertain outcome",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43972",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43904",
+    "name": "55 · M2 · confirmed",
+    "text": [
+      [
+        "5266:43923",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43926",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43927",
+        "Deployment confirmed",
+        true
+      ],
+      [
+        "5266:43928",
+        "Deployment result and next actions.",
+        true
+      ],
+      [
+        "I5266:43930;4999:354",
+        "Checks passed",
+        true
+      ],
+      [
+        "I5266:43930;4999:355",
+        "Submitted",
+        true
+      ],
+      [
+        "I5266:43930;4999:356",
+        "Confirmed",
+        true
+      ],
+      [
+        "I5266:43930;4999:357",
+        "Added to registry",
+        true
+      ],
+      [
+        "I5266:43931;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43931;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43931;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43931;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43931;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:43933",
+        "✓ Escrow deployed successfully",
+        true
+      ],
+      [
+        "5266:43934",
+        "Release: Escrow v1.4 · Revision a3f9c2e · Run #128\nNetwork: Sepolia Testnet\nContract address: 0x3f2a…9c1d\nConstructor parameters: arbiter = 0x7B21…9E04\nRegistry record: Active",
+        true
+      ],
+      [
+        "I5266:43936;2:67",
+        "View transaction",
+        true
+      ],
+      [
+        "I5266:43937;2:71",
+        "Open Contract Registry",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43921",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43923",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43936",
+        "View transaction",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44006",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43937",
+        "Open Contract Registry",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43938",
+    "name": "56 · M2 · deployFailed",
+    "text": [
+      [
+        "5266:43957",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43960",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43961",
+        "Deployment failed",
+        true
+      ],
+      [
+        "5266:43962",
+        "Deployment result and next actions.",
+        true
+      ],
+      [
+        "I5266:43964;4994:112",
+        "Checks passed",
+        true
+      ],
+      [
+        "I5266:43964;4994:118",
+        "Submitted",
+        true
+      ],
+      [
+        "I5266:43964;4994:124",
+        "Transaction failed",
+        true
+      ],
+      [
+        "I5266:43964;4994:131",
+        "Not registered",
+        true
+      ],
+      [
+        "I5266:43965;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43965;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43965;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43965;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43965;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:43967",
+        "✕ Transaction reverted",
+        true
+      ],
+      [
+        "5266:43968",
+        "The submitted transaction reverted.\nNo successful contract registry entry was created.\nReview the revert reason and constructor values before another attempt.",
+        true
+      ],
+      [
+        "I5266:43970;2:71",
+        "Return to review",
+        true
+      ],
+      [
+        "I5266:43971;2:67",
+        "View deployment history",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43955",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43957",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43960",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43970",
+        "Return to review",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:4031",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43971",
+        "View deployment history",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:43972",
+    "name": "57 · M2 · unknown",
+    "text": [
+      [
+        "5266:43991",
+        "Deployments",
+        true
+      ],
+      [
+        "5266:43994",
+        "New deployment",
+        true
+      ],
+      [
+        "5266:43995",
+        "Deployment outcome unknown",
+        true
+      ],
+      [
+        "5266:43996",
+        "Deployment result and next actions.",
+        true
+      ],
+      [
+        "I5266:43998;4999:413",
+        "Checks passed",
+        true
+      ],
+      [
+        "I5266:43998;4999:414",
+        "Submitted",
+        true
+      ],
+      [
+        "I5266:43998;4999:415",
+        "Outcome unknown",
+        true
+      ],
+      [
+        "I5266:43998;4999:416",
+        "Not registered",
+        true
+      ],
+      [
+        "I5266:43999;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5266:43999;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:43999;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:43999;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:43999;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:44001",
+        "? Transaction outcome uncertain",
+        true
+      ],
+      [
+        "5266:44002",
+        "The submission may have reached the network, but no confirmed result is available.\nReconcile the transaction hash and receipt before starting another deployment.",
+        true
+      ],
+      [
+        "I5266:44004;2:67",
+        "Recheck transaction status",
+        true
+      ],
+      [
+        "I5266:44005;2:71",
+        "View deployment history",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:43989",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:43991",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44004",
+        "Recheck status (demo)",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43868",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44005",
+        "View deployment history",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:44006",
+    "name": "58 · M2 · transaction",
+    "text": [
+      [
+        "5266:44025",
+        "Release (CD) Pipelines",
+        true
+      ],
+      [
+        "5266:44028",
+        "Escrow v1.4 deployment",
+        true
+      ],
+      [
+        "5266:44030",
+        "Escrow v1.4 deployment",
+        true
+      ],
+      [
+        "I5579:53608;2:71",
+        "Release report",
+        true
+      ],
+      [
+        "I5579:53610;2:67",
+        "View contract →",
+        true
+      ],
+      [
+        "5266:44032",
+        "Confirmed on Sepolia Testnet · Oct 26, 2026, 14:32 UTC · signed by the deployment worker from approved run #128.",
+        true
+      ],
+      [
+        "I5579:53614;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5579:53614;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5579:53614;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5579:53614;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5579:53614;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5266:44037",
+        "Overview",
+        true
+      ],
+      [
+        "5266:44039",
+        "Transaction Hash",
+        true
+      ],
+      [
+        "5266:44040",
+        "0x8f3a…d921",
+        true
+      ],
+      [
+        "5266:44042",
+        "Status",
+        true
+      ],
+      [
+        "5266:44043",
+        "Confirmed",
+        true
+      ],
+      [
+        "5266:44045",
+        "Network",
+        true
+      ],
+      [
+        "5266:44046",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5579:53630",
+        "Approved by",
+        true
+      ],
+      [
+        "5579:53631",
+        "Raj Kapoor, Alex Morgan (2 of 2)",
+        true
+      ],
+      [
+        "5266:44048",
+        "Submitted",
+        true
+      ],
+      [
+        "5266:44049",
+        "Oct 26, 2026 14:32:06 UTC",
+        true
+      ],
+      [
+        "5266:44051",
+        "Mined",
+        true
+      ],
+      [
+        "5266:44052",
+        "Oct 26, 2026 14:32:23 UTC",
+        true
+      ],
+      [
+        "5266:44054",
+        "Confirmations",
+        true
+      ],
+      [
+        "5266:44055",
+        "260 (2 required)",
+        true
+      ],
+      [
+        "5266:44057",
+        "Block Number",
+        true
+      ],
+      [
+        "5266:44058",
+        "7,842,051",
+        true
+      ],
+      [
+        "5266:44060",
+        "From",
+        true
+      ],
+      [
+        "5266:44061",
+        "0x4cD0…D1F0 · deployment worker",
+        true
+      ],
+      [
+        "5266:44063",
+        "To",
+        true
+      ],
+      [
+        "5266:44064",
+        "Contract creation",
+        true
+      ],
+      [
+        "5579:53626",
+        "Contract address",
+        true
+      ],
+      [
+        "5579:53627",
+        "0x3f2a…9c1d · View contract →",
+        true
+      ],
+      [
+        "5266:44066",
+        "Created contract",
+        true
+      ],
+      [
+        "5266:44067",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "5266:44069",
+        "Gas Used",
+        true
+      ],
+      [
+        "5266:44070",
+        "612,480",
+        true
+      ],
+      [
+        "5266:44072",
+        "Gas Price",
+        true
+      ],
+      [
+        "5266:44073",
+        "20.1 gwei",
+        true
+      ],
+      [
+        "5266:44075",
+        "Transaction Fee",
+        true
+      ],
+      [
+        "5266:44076",
+        "0.012311 ETH",
+        true
+      ],
+      [
+        "5266:44079",
+        "Timeline (UTC)",
+        true
+      ],
+      [
+        "5266:44080",
+        "✓ Prepared from run #128 · 14:32:01",
+        true
+      ],
+      [
+        "5266:44081",
+        "✓ Signed and submitted · 14:32:06",
+        true
+      ],
+      [
+        "5266:44082",
+        "✓ Mined in block 7,842,051 · 14:32:23",
+        true
+      ],
+      [
+        "5266:44083",
+        "✓ 2 confirmations reached · 14:32:47",
+        true
+      ],
+      [
+        "5579:53632",
+        "✓ Added to Contract Registry · 14:32:48",
+        true
+      ],
+      [
+        "5579:53633",
+        "✓ Watcher started for Escrow v1.4 · 14:32:50",
+        true
+      ],
+      [
+        "I5980:14843;5979:609;2:67",
+        "Receipt",
+        true
+      ],
+      [
+        "I5980:14843;5979:610;2:71",
+        "Logs (1)",
+        true
+      ],
+      [
+        "I5980:14843;5979:611;2:71",
+        "Raw",
+        true
+      ],
+      [
+        "I5980:14843;5979:613",
+        "{\n  \"status\": \"0x1\",\n  \"blockNumber\": 7842051,\n  \"gasUsed\": 612480,\n  \"contractAddress\": \"0x3f2a…9c1d\",\n  \"network\": \"Sepolia\",\n  \"deployment\": \"Escrow v1.4\"\n}",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:44023",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44025",
+        "Breadcrumb / Release",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5579:53608",
+        "Release report",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43404",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5579:53610",
+        "View contract →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5579:53625",
+        "Contract address",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5980:14843;5979:610",
+        "Logs (12)",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5979:614",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5980:14843;5979:611",
+        "Internal calls",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5979:621",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:44090",
+    "name": "59 · M2 · registry",
+    "text": [
+      [
+        "5266:44109",
+        "Deploy",
+        true
+      ],
+      [
+        "5266:44112",
+        "Contract Registry",
+        true
+      ],
+      [
+        "5266:44114",
+        "Contract Registry",
+        true
+      ],
+      [
+        "5266:44116",
+        "View deployed contracts, their versions, and monitoring status.",
+        true
+      ],
+      [
+        "I5513:13400;5040:551;5040:494",
+        "Search by name, address or version…",
+        true
+      ],
+      [
+        "I5513:13400;5040:554;5040:497;2:71",
+        "All networks",
+        true
+      ],
+      [
+        "I5513:13400;5040:559;5040:497;2:71",
+        "All contracts",
+        true
+      ],
+      [
+        "I5513:13400;5040:564;5040:497;2:71",
+        "All statuses",
+        true
+      ],
+      [
+        "I5266:44124;4963:529",
+        "Name",
+        true
+      ],
+      [
+        "I5266:44124;4963:530",
+        "Version",
+        true
+      ],
+      [
+        "I5266:44124;4963:531",
+        "Address",
+        true
+      ],
+      [
+        "I5266:44124;4963:532",
+        "Network",
+        true
+      ],
+      [
+        "I5266:44124;4963:533",
+        "Monitoring",
+        true
+      ],
+      [
+        "I5266:44124;4963:534",
+        "Status",
+        true
+      ],
+      [
+        "I5266:44124;4963:535",
+        "Linked Release",
+        true
+      ],
+      [
+        "I5266:44125;4963:512",
+        "Escrow",
+        true
+      ],
+      [
+        "I5266:44125;4963:513",
+        "v1.4",
+        true
+      ],
+      [
+        "I5266:44125;4963:514",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "I5266:44125;4963:515",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5266:44125;4963:516",
+        "● Healthy",
+        true
+      ],
+      [
+        "I5266:44125;4963:517",
+        "● Active",
+        true
+      ],
+      [
+        "I5266:44125;4963:518",
+        "a3f9c2e · #128",
+        true
+      ],
+      [
+        "I5266:44126;4963:521",
+        "Escrow",
+        true
+      ],
+      [
+        "I5266:44126;4963:522",
+        "v1.3",
+        true
+      ],
+      [
+        "I5266:44126;4963:523",
+        "0x7b6e…2d44",
+        true
+      ],
+      [
+        "I5266:44126;4963:524",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5266:44126;4963:525",
+        "● Healthy",
+        true
+      ],
+      [
+        "I5266:44126;4963:526",
+        "○ Superseded",
+        true
+      ],
+      [
+        "I5266:44126;4963:527",
+        "8d1b73a · #122",
+        true
+      ],
+      [
+        "I5266:44127;4963:512",
+        "Escrow",
+        true
+      ],
+      [
+        "I5266:44127;4963:513",
+        "v1.2",
+        true
+      ],
+      [
+        "I5266:44127;4963:514",
+        "0x8d11…6f02",
+        true
+      ],
+      [
+        "I5266:44127;4963:515",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5266:44127;4963:516",
+        "◉ Degraded",
+        true
+      ],
+      [
+        "I5266:44127;4963:517",
+        "○ Superseded",
+        true
+      ],
+      [
+        "I5266:44127;4963:518",
+        "6e2b4a7 · #119",
+        true
+      ],
+      [
+        "I5513:13420;5040:612",
+        "Showing 1–3 of 3 contracts",
+        true
+      ],
+      [
+        "I5513:13420;5040:614",
+        "Results per page:",
+        true
+      ],
+      [
+        "I5513:13420;5040:616;2:71",
+        "15",
+        true
+      ],
+      [
+        "I5513:13420;5040:622",
+        "Page 1 of 1",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:44107",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:41580",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5266:44124;4963:533",
+        "Monitoring",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44244",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44125",
+        "Escrow v1.4 registry record",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:44173",
+    "name": "61 · M2 · contract",
+    "text": [
+      [
+        "5266:44192",
+        "Contracts",
+        true
+      ],
+      [
+        "5266:44195",
+        "Escrow",
+        true
+      ],
+      [
+        "5266:44197",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "5266:44198",
+        "0x3f2a…9c1d   ·   Verified   ·   Sepolia Testnet",
+        true
+      ],
+      [
+        "I5266:44199;5096:11027",
+        "CONTRACT RELEASE",
+        true
+      ],
+      [
+        "I5266:44199;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:44199;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:44199;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:44199;5096:11034",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5266:44199;5096:11035",
+        "Approved",
+        true
+      ],
+      [
+        "I5266:44201;2:67",
+        "Overview",
+        true
+      ],
+      [
+        "I5266:44202;2:71",
+        "Activity",
+        true
+      ],
+      [
+        "I5266:44203;2:71",
+        "ABI",
+        true
+      ],
+      [
+        "I5266:44204;2:71",
+        "Versions",
+        true
+      ],
+      [
+        "5266:44207",
+        "Contract Details",
+        true
+      ],
+      [
+        "5573:13015",
+        "Name",
+        true
+      ],
+      [
+        "5573:13016",
+        "Escrow",
+        true
+      ],
+      [
+        "5573:13018",
+        "Version",
+        true
+      ],
+      [
+        "5573:13019",
+        "v1.4",
+        true
+      ],
+      [
+        "5573:13021",
+        "Network",
+        true
+      ],
+      [
+        "5573:13022",
+        "Sepolia (11155111)",
+        true
+      ],
+      [
+        "5573:13024",
+        "Address",
+        true
+      ],
+      [
+        "5573:13025",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "5573:13027",
+        "Type",
+        true
+      ],
+      [
+        "5573:13028",
+        "Non-upgradeable",
+        true
+      ],
+      [
+        "5573:13030",
+        "Status",
+        true
+      ],
+      [
+        "5573:13031",
+        "Active",
+        true
+      ],
+      [
+        "5573:13033",
+        "Deployed",
+        true
+      ],
+      [
+        "5573:13034",
+        "Oct 26, 2026, 14:32 UTC",
+        true
+      ],
+      [
+        "5266:44217",
+        "Compiler & Metadata",
+        true
+      ],
+      [
+        "5573:13036",
+        "Solidity",
+        true
+      ],
+      [
+        "5573:13037",
+        "0.8.26",
+        true
+      ],
+      [
+        "5573:13039",
+        "Optimizer",
+        true
+      ],
+      [
+        "5573:13040",
+        "Enabled (200 runs)",
+        true
+      ],
+      [
+        "5573:13042",
+        "EVM",
+        true
+      ],
+      [
+        "5573:13043",
+        "Paris",
+        true
+      ],
+      [
+        "5573:13045",
+        "Metadata",
+        true
+      ],
+      [
+        "5573:13046",
+        "ipfs://bafy…7e3c",
+        true
+      ],
+      [
+        "5573:13048",
+        "Source",
+        true
+      ],
+      [
+        "5573:13049",
+        "contracts/Escrow.sol",
+        true
+      ],
+      [
+        "5573:13051",
+        "License",
+        true
+      ],
+      [
+        "5573:13052",
+        "MIT",
+        true
+      ],
+      [
+        "5266:44225",
+        "Monitoring  ·  ● Healthy",
+        true
+      ],
+      [
+        "5266:44226",
+        "View in Monitoring →",
+        true
+      ],
+      [
+        "5573:12979",
+        "Recent events",
+        true
+      ],
+      [
+        "5573:12980",
+        "View all events →",
+        true
+      ],
+      [
+        "I5573:12982;4963:399",
+        "Time (UTC)",
+        true
+      ],
+      [
+        "I5573:12982;4963:400",
+        "Event",
+        true
+      ],
+      [
+        "I5573:12982;4963:401",
+        "Transaction",
+        true
+      ],
+      [
+        "I5573:12982;4963:402",
+        "Decoded data",
+        true
+      ],
+      [
+        "I5573:12982;4963:403",
+        "Block",
+        true
+      ],
+      [
+        "I5573:12982;4963:404",
+        "Details",
+        true
+      ],
+      [
+        "I5573:12989;4963:384",
+        "Oct 26, 15:24:11",
+        true
+      ],
+      [
+        "I5573:12989;4963:385",
+        "Released",
+        true
+      ],
+      [
+        "I5573:12989;4963:386",
+        "0x6a3f…c9e1d",
+        true
+      ],
+      [
+        "I5573:12989;4963:387",
+        "recipient 0x8a72…4b19 · 0.20 ETH",
+        true
+      ],
+      [
+        "I5573:12989;4963:388",
+        "7,842,311",
+        true
+      ],
+      [
+        "I5573:12989;4963:389",
+        "View →",
+        true
+      ],
+      [
+        "5266:44243",
+        "Prepare optional upgrade →",
+        false
+      ]
+    ],
+    "actions": [
+      [
+        "5266:44190",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44192",
+        "Breadcrumb / Contracts",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44195",
+        "Breadcrumb / Vault",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44202",
+        "Activity",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3125",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44203",
+        "ABI",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45258",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44204",
+        "Versions",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3215",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:44226",
+        "View in Monitoring →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44244",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5573:12980",
+        "View all events →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3125",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5573:12989",
+        "Event / Oct 26, 15:24:11",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5573:12996",
+        "Event / Oct 26, 15:21:03",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5573:13003",
+        "Event / Oct 26, 15:18:16",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:45258",
+    "name": "48 · M2 · contractABI",
+    "text": [
+      [
+        "5266:45277",
+        "Contracts",
+        true
+      ],
+      [
+        "5266:45280",
+        "Escrow",
+        true
+      ],
+      [
+        "5266:45282",
+        "Contract ABI",
+        true
+      ],
+      [
+        "5266:45283",
+        "Inspect the published ABI and linked build artifacts.",
+        true
+      ],
+      [
+        "I5266:45284;5096:11027",
+        "CONTRACT RELEASE",
+        true
+      ],
+      [
+        "I5266:45284;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5266:45284;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5266:45284;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5266:45284;5096:11034",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5266:45284;5096:11035",
+        "Approved",
+        true
+      ],
+      [
+        "I5266:45286;2:71",
+        "Overview",
+        true
+      ],
+      [
+        "I5266:45287;2:71",
+        "Activity",
+        true
+      ],
+      [
+        "I5266:45288;2:67",
+        "ABI",
+        true
+      ],
+      [
+        "I5266:45289;2:71",
+        "Versions",
+        true
+      ],
+      [
+        "5266:45291",
+        "Escrow.json · ABI",
+        true
+      ],
+      [
+        "5266:45292",
+        "[\n  {\"type\":\"constructor\",\"inputs\":[\n    {\"name\":\"arbiter\",\"type\":\"address\"}\n  ]},\n  {\"type\":\"function\",\"name\":\"deposit\",\n   \"inputs\":[{\"name\":\"seller\",\"type\":\"address\"}],\n   \"outputs\":[],\"stateMutability\":\"payable\"},\n  {\"type\":\"function\",\"name\":\"release\",\"inputs\":[],\n   \"outputs\":[],\"stateMutability\":\"nonpayable\"}\n]",
+        true
+      ],
+      [
+        "5266:45293",
+        "Open complete build artifacts →",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5266:45275",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45277",
+        "Breadcrumb / Contracts",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45280",
+        "Breadcrumb / Vault",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45286",
+        "Overview",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45287",
+        "Activity",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3125",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45289",
+        "Versions",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3215",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5266:45293",
+        "Open complete build artifacts →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45716",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5266:45639",
+    "name": "Contribution / M2 / title",
+    "text": [],
+    "actions": []
+  },
+  {
+    "id": "5266:45640",
+    "name": "Contribution / M2 / description",
+    "text": [],
+    "actions": []
+  },
+  {
+    "id": "5965:2939",
+    "name": "Deployment summary · Pending",
+    "text": [
+      [
+        "5965:2958",
+        "Release (CD) Pipelines",
+        true
+      ],
+      [
+        "5965:2961",
+        "Escrow v1.4 deployment",
+        true
+      ],
+      [
+        "5965:2963",
+        "Escrow v1.4 deployment",
+        true
+      ],
+      [
+        "5965:2967",
+        "Pending on Local Hardhat · Oct 26, 2026 · requested by Emily Park. Waiting for the transaction to be mined.",
+        true
+      ],
+      [
+        "I5965:2968;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:2968;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:2968;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:2968;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:2968;5096:11034",
+        "Local Hardhat",
+        true
+      ],
+      [
+        "5965:2971",
+        "Overview",
+        true
+      ],
+      [
+        "5965:2973",
+        "Transaction Hash",
+        true
+      ],
+      [
+        "5965:2974",
+        "0x2b6f…7ac4",
+        true
+      ],
+      [
+        "5965:2976",
+        "Status",
+        true
+      ],
+      [
+        "5965:2977",
+        "Pending",
+        true
+      ],
+      [
+        "5965:2979",
+        "Network",
+        true
+      ],
+      [
+        "5965:2980",
+        "Local Hardhat (31337)",
+        true
+      ],
+      [
+        "5965:2982",
+        "Approved by",
+        true
+      ],
+      [
+        "5965:2983",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:2985",
+        "Submitted",
+        true
+      ],
+      [
+        "5965:2986",
+        "Oct 26, 2026 · time not recorded",
+        true
+      ],
+      [
+        "5965:2988",
+        "Mined",
+        true
+      ],
+      [
+        "5965:2989",
+        "Not mined",
+        true
+      ],
+      [
+        "5965:2991",
+        "Confirmations",
+        true
+      ],
+      [
+        "5965:2992",
+        "0",
+        true
+      ],
+      [
+        "5965:2994",
+        "Block Number",
+        true
+      ],
+      [
+        "5965:2995",
+        "Not assigned",
+        true
+      ],
+      [
+        "5965:2997",
+        "From",
+        true
+      ],
+      [
+        "5965:2998",
+        "Deployment worker · address not recorded",
+        true
+      ],
+      [
+        "5965:3000",
+        "To",
+        true
+      ],
+      [
+        "5965:3001",
+        "Contract creation",
+        true
+      ],
+      [
+        "5965:3003",
+        "Contract address",
+        true
+      ],
+      [
+        "5965:3004",
+        "Not available until successful deployment",
+        true
+      ],
+      [
+        "5965:3006",
+        "Created contract",
+        true
+      ],
+      [
+        "5965:3007",
+        "None created",
+        true
+      ],
+      [
+        "5965:3009",
+        "Gas Used",
+        true
+      ],
+      [
+        "5965:3010",
+        "Available after mining",
+        true
+      ],
+      [
+        "5965:3012",
+        "Gas Price",
+        true
+      ],
+      [
+        "5965:3013",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3015",
+        "Transaction Fee",
+        true
+      ],
+      [
+        "5965:3016",
+        "Not finalized",
+        true
+      ],
+      [
+        "5965:3019",
+        "Timeline",
+        true
+      ],
+      [
+        "5965:3020",
+        "✓ Transaction prepared",
+        true
+      ],
+      [
+        "5965:3021",
+        "✓ Signed by deployment worker",
+        true
+      ],
+      [
+        "5965:3022",
+        "✓ Submitted to Local Hardhat",
+        true
+      ],
+      [
+        "5965:3023",
+        "◉ Waiting to be mined",
+        true
+      ],
+      [
+        "5965:3024",
+        "○ Confirmation pending",
+        true
+      ],
+      [
+        "5965:3025",
+        "○ Registry entry pending",
+        true
+      ],
+      [
+        "I5992:14916;5992:2774;2:67",
+        "Receipt",
+        true
+      ],
+      [
+        "I5992:14916;5992:2775;2:71",
+        "Logs",
+        true
+      ],
+      [
+        "I5992:14916;5992:2776;2:71",
+        "Raw",
+        true
+      ],
+      [
+        "I5992:14916;5992:2778",
+        "Receipt pending\n\nNo transaction receipt is available yet.\nTransaction: 0x2b6f…7ac4\nNetwork: Local Hardhat (31337)\n\nMining, gas usage and the final outcome will be\navailable when the transaction is included in a block.",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5965:2956",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:2958",
+        "Breadcrumb / Release",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:2965",
+        "Release report",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43404",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:2966",
+        "View contract →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5992:14916;5992:2775",
+        "Logs (12)",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5992:2779",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5992:14916;5992:2776",
+        "Internal calls",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5992:2786",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3032",
+    "name": "Deployment summary · Failed",
+    "text": [
+      [
+        "5965:3051",
+        "Release (CD) Pipelines",
+        true
+      ],
+      [
+        "5965:3054",
+        "Escrow v1.3 deployment",
+        true
+      ],
+      [
+        "5965:3056",
+        "Escrow v1.3 deployment",
+        true
+      ],
+      [
+        "5965:3060",
+        "Failed on Sepolia Testnet · Oct 22, 2026 · requested by Emily Park. The transaction reverted; no contract was created.",
+        true
+      ],
+      [
+        "I5965:3061;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:3061;5096:11029",
+        "Escrow v1.3",
+        true
+      ],
+      [
+        "I5965:3061;5096:11030",
+        "Revision not recorded",
+        true
+      ],
+      [
+        "I5965:3061;5096:11033",
+        "Run not recorded",
+        true
+      ],
+      [
+        "I5965:3061;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:3064",
+        "Overview",
+        true
+      ],
+      [
+        "5965:3066",
+        "Transaction Hash",
+        true
+      ],
+      [
+        "5965:3067",
+        "0x6d2c…9f10",
+        true
+      ],
+      [
+        "5965:3069",
+        "Status",
+        true
+      ],
+      [
+        "5965:3070",
+        "Failed · reverted",
+        true
+      ],
+      [
+        "5965:3072",
+        "Network",
+        true
+      ],
+      [
+        "5965:3073",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:3075",
+        "Approved by",
+        true
+      ],
+      [
+        "5965:3076",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3078",
+        "Submitted",
+        true
+      ],
+      [
+        "5965:3079",
+        "Oct 22, 2026 · time not recorded",
+        true
+      ],
+      [
+        "5965:3081",
+        "Mined",
+        true
+      ],
+      [
+        "5965:3082",
+        "Mined · time not recorded",
+        true
+      ],
+      [
+        "5965:3084",
+        "Confirmations",
+        true
+      ],
+      [
+        "5965:3085",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3087",
+        "Block Number",
+        true
+      ],
+      [
+        "5965:3088",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3090",
+        "From",
+        true
+      ],
+      [
+        "5965:3091",
+        "Deployment worker · address not recorded",
+        true
+      ],
+      [
+        "5965:3093",
+        "To",
+        true
+      ],
+      [
+        "5965:3094",
+        "Contract creation",
+        true
+      ],
+      [
+        "5965:3096",
+        "Contract address",
+        true
+      ],
+      [
+        "5965:3097",
+        "None · deployment reverted",
+        true
+      ],
+      [
+        "5965:3099",
+        "Created contract",
+        true
+      ],
+      [
+        "5965:3100",
+        "None created",
+        true
+      ],
+      [
+        "5965:3102",
+        "Gas Used",
+        true
+      ],
+      [
+        "5965:3103",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3105",
+        "Gas Price",
+        true
+      ],
+      [
+        "5965:3106",
+        "Not recorded",
+        true
+      ],
+      [
+        "5965:3108",
+        "Transaction Fee",
+        true
+      ],
+      [
+        "5965:3109",
+        "Gas may be charged · amount not recorded",
+        true
+      ],
+      [
+        "5965:3112",
+        "Timeline",
+        true
+      ],
+      [
+        "5965:3113",
+        "✓ Transaction prepared",
+        true
+      ],
+      [
+        "5965:3114",
+        "✓ Signed and submitted to Sepolia",
+        true
+      ],
+      [
+        "5965:3115",
+        "✕ Transaction reverted",
+        true
+      ],
+      [
+        "5965:3116",
+        "Revert reason: not recorded",
+        true
+      ],
+      [
+        "5965:3117",
+        "No contract address created",
+        true
+      ],
+      [
+        "5965:3118",
+        "No successful registry entry",
+        true
+      ],
+      [
+        "I5992:14924;5992:2796;2:67",
+        "Receipt",
+        true
+      ],
+      [
+        "I5992:14924;5992:2797;2:71",
+        "Logs",
+        true
+      ],
+      [
+        "I5992:14924;5992:2798;2:71",
+        "Raw",
+        true
+      ],
+      [
+        "I5992:14924;5992:2800",
+        "Failed transaction receipt\n\n{\n  \"transactionHash\": \"0x6d2c…9f10\",\n  \"status\": \"0x0\",\n  \"contractAddress\": null,\n  \"network\": \"Sepolia\",\n  \"deployment\": \"Escrow v1.3\"\n}\n\nBlock, gas cost and revert reason are not recorded\nin this prototype.",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3049",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3051",
+        "Breadcrumb / Release",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3058",
+        "Release report",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43404",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3059",
+        "View contract →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5992:14924;5992:2797",
+        "Logs (12)",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5992:2801",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5992:14924;5992:2798",
+        "Internal calls",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5992:2808",
+                "navigation": "CHANGE_TO"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3125",
+    "name": "61 · M2 · Escrow · Activity",
+    "text": [
+      [
+        "5965:3144",
+        "Contracts",
+        true
+      ],
+      [
+        "5965:3147",
+        "Escrow",
+        true
+      ],
+      [
+        "5965:3149",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "5965:3150",
+        "0x3f2a…9c1d   ·   Verified   ·   Sepolia Testnet",
+        true
+      ],
+      [
+        "I5965:3151;5096:11027",
+        "CONTRACT RELEASE",
+        true
+      ],
+      [
+        "I5965:3151;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3151;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:3151;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:3151;5096:11034",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5965:3151;5096:11035",
+        "Approved",
+        true
+      ],
+      [
+        "I5965:3153;2:67",
+        "Overview",
+        true
+      ],
+      [
+        "I5965:3154;2:71",
+        "Activity",
+        true
+      ],
+      [
+        "I5965:3155;2:71",
+        "ABI",
+        true
+      ],
+      [
+        "I5965:3156;2:71",
+        "Versions",
+        true
+      ],
+      [
+        "5965:3159",
+        "Contract Details",
+        true
+      ],
+      [
+        "5965:3161",
+        "Name",
+        true
+      ],
+      [
+        "5965:3162",
+        "Escrow",
+        true
+      ],
+      [
+        "5965:3164",
+        "Version",
+        true
+      ],
+      [
+        "5965:3165",
+        "v1.4",
+        true
+      ],
+      [
+        "5965:3167",
+        "Network",
+        true
+      ],
+      [
+        "5965:3168",
+        "Sepolia (11155111)",
+        true
+      ],
+      [
+        "5965:3170",
+        "Address",
+        true
+      ],
+      [
+        "5965:3171",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "5965:3173",
+        "Type",
+        true
+      ],
+      [
+        "5965:3174",
+        "Non-upgradeable",
+        true
+      ],
+      [
+        "5965:3176",
+        "Status",
+        true
+      ],
+      [
+        "5965:3177",
+        "Active",
+        true
+      ],
+      [
+        "5965:3179",
+        "Deployed",
+        true
+      ],
+      [
+        "5965:3180",
+        "Oct 26, 2026, 14:32 UTC",
+        true
+      ],
+      [
+        "5965:3183",
+        "Compiler & Metadata",
+        true
+      ],
+      [
+        "5965:3185",
+        "Solidity",
+        true
+      ],
+      [
+        "5965:3186",
+        "0.8.26",
+        true
+      ],
+      [
+        "5965:3188",
+        "Optimizer",
+        true
+      ],
+      [
+        "5965:3189",
+        "Enabled (200 runs)",
+        true
+      ],
+      [
+        "5965:3191",
+        "EVM",
+        true
+      ],
+      [
+        "5965:3192",
+        "Paris",
+        true
+      ],
+      [
+        "5965:3194",
+        "Metadata",
+        true
+      ],
+      [
+        "5965:3195",
+        "ipfs://bafy…7e3c",
+        true
+      ],
+      [
+        "5965:3197",
+        "Source",
+        true
+      ],
+      [
+        "5965:3198",
+        "contracts/Escrow.sol",
+        true
+      ],
+      [
+        "5965:3200",
+        "License",
+        true
+      ],
+      [
+        "5965:3201",
+        "MIT",
+        true
+      ],
+      [
+        "5965:3203",
+        "Monitoring  ·  ● Healthy",
+        true
+      ],
+      [
+        "5965:3204",
+        "View in Monitoring →",
+        true
+      ],
+      [
+        "5965:3207",
+        "Contract activity",
+        true
+      ],
+      [
+        "5965:3208",
+        "View all events →",
+        true
+      ],
+      [
+        "I5965:3210;4963:399",
+        "Time (UTC)",
+        true
+      ],
+      [
+        "I5965:3210;4963:400",
+        "Event",
+        true
+      ],
+      [
+        "I5965:3210;4963:401",
+        "Transaction",
+        true
+      ],
+      [
+        "I5965:3210;4963:402",
+        "Decoded data",
+        true
+      ],
+      [
+        "I5965:3210;4963:403",
+        "Block",
+        true
+      ],
+      [
+        "I5965:3210;4963:404",
+        "Details",
+        true
+      ],
+      [
+        "I5965:3211;4963:384",
+        "Oct 26, 15:24:11",
+        true
+      ],
+      [
+        "I5965:3211;4963:385",
+        "Released",
+        true
+      ],
+      [
+        "I5965:3211;4963:386",
+        "0x6a3f…c9e1d",
+        true
+      ],
+      [
+        "I5965:3211;4963:387",
+        "recipient 0x8a72…4b19 · 0.20 ETH",
+        true
+      ],
+      [
+        "I5965:3211;4963:388",
+        "7,842,311",
+        true
+      ],
+      [
+        "I5965:3211;4963:389",
+        "View →",
+        true
+      ],
+      [
+        "I5965:3212;4963:392",
+        "Oct 26, 15:21:03",
+        true
+      ],
+      [
+        "I5965:3212;4963:393",
+        "Deposited",
+        true
+      ],
+      [
+        "I5965:3212;4963:394",
+        "0x8d22…4793a1",
+        true
+      ],
+      [
+        "I5965:3212;4963:395",
+        "buyer 0x5b1e…77c0 · 0.50 ETH",
+        true
+      ],
+      [
+        "I5965:3212;4963:396",
+        "7,842,307",
+        true
+      ],
+      [
+        "I5965:3212;4963:397",
+        "View →",
+        true
+      ],
+      [
+        "I5965:3213;4963:384",
+        "Oct 26, 15:18:16",
+        true
+      ],
+      [
+        "I5965:3213;4963:385",
+        "Refunded",
+        true
+      ],
+      [
+        "I5965:3213;4963:386",
+        "0x1c9b…7e3d2f",
+        true
+      ],
+      [
+        "I5965:3213;4963:387",
+        "buyer 0x2c9a…10fe · 0.10 ETH",
+        true
+      ],
+      [
+        "I5965:3213;4963:388",
+        "7,842,303",
+        true
+      ],
+      [
+        "I5965:3213;4963:389",
+        "View →",
+        true
+      ],
+      [
+        "5965:3214",
+        "Prepare optional upgrade →",
+        false
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3142",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3144",
+        "Breadcrumb / Contracts",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3147",
+        "Breadcrumb / Vault",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3153",
+        "Overview",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3155",
+        "ABI",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45258",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3156",
+        "Versions",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3215",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3204",
+        "View in Monitoring →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44244",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3208",
+        "View all events →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44437",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3211",
+        "Event / Oct 26, 15:24:11",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3212",
+        "Event / Oct 26, 15:21:03",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3213",
+        "Event / Oct 26, 15:18:16",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3215",
+    "name": "61 · M2 · Escrow · Versions",
+    "text": [
+      [
+        "5965:3234",
+        "Contracts",
+        true
+      ],
+      [
+        "5965:3237",
+        "Escrow",
+        true
+      ],
+      [
+        "5965:3239",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "5965:3240",
+        "0x3f2a…9c1d   ·   Verified   ·   Sepolia Testnet",
+        true
+      ],
+      [
+        "I5965:3241;5096:11027",
+        "CONTRACT RELEASE",
+        true
+      ],
+      [
+        "I5965:3241;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3241;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:3241;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:3241;5096:11034",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5965:3241;5096:11035",
+        "Approved",
+        true
+      ],
+      [
+        "I5965:3243;2:67",
+        "Overview",
+        true
+      ],
+      [
+        "I5965:3244;2:71",
+        "Activity",
+        true
+      ],
+      [
+        "I5965:3245;2:71",
+        "ABI",
+        true
+      ],
+      [
+        "I5965:3246;2:71",
+        "Versions",
+        true
+      ],
+      [
+        "5965:3249",
+        "Contract Details",
+        true
+      ],
+      [
+        "5965:3251",
+        "Name",
+        true
+      ],
+      [
+        "5965:3252",
+        "Escrow",
+        true
+      ],
+      [
+        "5965:3254",
+        "Version",
+        true
+      ],
+      [
+        "5965:3255",
+        "v1.4",
+        true
+      ],
+      [
+        "5965:3257",
+        "Network",
+        true
+      ],
+      [
+        "5965:3258",
+        "Sepolia (11155111)",
+        true
+      ],
+      [
+        "5965:3260",
+        "Address",
+        true
+      ],
+      [
+        "5965:3261",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "5965:3263",
+        "Type",
+        true
+      ],
+      [
+        "5965:3264",
+        "Non-upgradeable",
+        true
+      ],
+      [
+        "5965:3266",
+        "Status",
+        true
+      ],
+      [
+        "5965:3267",
+        "Active",
+        true
+      ],
+      [
+        "5965:3269",
+        "Deployed",
+        true
+      ],
+      [
+        "5965:3270",
+        "Oct 26, 2026, 14:32 UTC",
+        true
+      ],
+      [
+        "5965:3273",
+        "Compiler & Metadata",
+        true
+      ],
+      [
+        "5965:3275",
+        "Solidity",
+        true
+      ],
+      [
+        "5965:3276",
+        "0.8.26",
+        true
+      ],
+      [
+        "5965:3278",
+        "Optimizer",
+        true
+      ],
+      [
+        "5965:3279",
+        "Enabled (200 runs)",
+        true
+      ],
+      [
+        "5965:3281",
+        "EVM",
+        true
+      ],
+      [
+        "5965:3282",
+        "Paris",
+        true
+      ],
+      [
+        "5965:3284",
+        "Metadata",
+        true
+      ],
+      [
+        "5965:3285",
+        "ipfs://bafy…7e3c",
+        true
+      ],
+      [
+        "5965:3287",
+        "Source",
+        true
+      ],
+      [
+        "5965:3288",
+        "contracts/Escrow.sol",
+        true
+      ],
+      [
+        "5965:3290",
+        "License",
+        true
+      ],
+      [
+        "5965:3291",
+        "MIT",
+        true
+      ],
+      [
+        "5965:3293",
+        "Monitoring  ·  ● Healthy",
+        true
+      ],
+      [
+        "5965:3294",
+        "View in Monitoring →",
+        true
+      ],
+      [
+        "5965:3297",
+        "Version history",
+        true
+      ],
+      [
+        "5965:3298",
+        "View all events →",
+        false
+      ],
+      [
+        "I5965:3305;4963:529",
+        "Name",
+        true
+      ],
+      [
+        "I5965:3305;4963:530",
+        "Version",
+        true
+      ],
+      [
+        "I5965:3305;4963:531",
+        "Address",
+        true
+      ],
+      [
+        "I5965:3305;4963:532",
+        "Network",
+        true
+      ],
+      [
+        "I5965:3305;4963:533",
+        "Monitoring",
+        true
+      ],
+      [
+        "I5965:3305;4963:534",
+        "Status",
+        true
+      ],
+      [
+        "I5965:3305;4963:535",
+        "Linked Release",
+        true
+      ],
+      [
+        "I5965:3306;4963:512",
+        "Escrow",
+        true
+      ],
+      [
+        "I5965:3306;4963:513",
+        "v1.4",
+        true
+      ],
+      [
+        "I5965:3306;4963:514",
+        "0x3f2a…9c1d",
+        true
+      ],
+      [
+        "I5965:3306;4963:515",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5965:3306;4963:516",
+        "● Healthy",
+        true
+      ],
+      [
+        "I5965:3306;4963:517",
+        "● Active",
+        true
+      ],
+      [
+        "I5965:3306;4963:518",
+        "a3f9c2e · #128",
+        true
+      ],
+      [
+        "I5965:3307;4963:521",
+        "Escrow",
+        true
+      ],
+      [
+        "I5965:3307;4963:522",
+        "v1.3",
+        true
+      ],
+      [
+        "I5965:3307;4963:523",
+        "0x7b6e…2d44",
+        true
+      ],
+      [
+        "I5965:3307;4963:524",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5965:3307;4963:525",
+        "● Healthy",
+        true
+      ],
+      [
+        "I5965:3307;4963:526",
+        "○ Superseded",
+        true
+      ],
+      [
+        "I5965:3307;4963:527",
+        "8d1b73a · #122",
+        true
+      ],
+      [
+        "I5965:3308;4963:512",
+        "Escrow",
+        true
+      ],
+      [
+        "I5965:3308;4963:513",
+        "v1.2",
+        true
+      ],
+      [
+        "I5965:3308;4963:514",
+        "0x8d11…6f02",
+        true
+      ],
+      [
+        "I5965:3308;4963:515",
+        "Sepolia",
+        true
+      ],
+      [
+        "I5965:3308;4963:516",
+        "◉ Degraded",
+        true
+      ],
+      [
+        "I5965:3308;4963:517",
+        "○ Superseded",
+        true
+      ],
+      [
+        "I5965:3308;4963:518",
+        "6e2b4a7 · #119",
+        true
+      ],
+      [
+        "5965:3310",
+        "Prepare optional upgrade →",
+        false
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3232",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3234",
+        "Breadcrumb / Contracts",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3237",
+        "Breadcrumb / Vault",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44090",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3243",
+        "Overview",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44173",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3244",
+        "Activity",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3125",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3245",
+        "ABI",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45258",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3294",
+        "View in Monitoring →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44244",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3298",
+        "View all events →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44437",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3301",
+        "Event / Oct 26, 15:24:11",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3302",
+        "Event / Oct 26, 15:21:03",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3303",
+        "Event / Oct 26, 15:18:16",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44494",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5965:3305;4963:533",
+        "Monitoring",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:44244",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3869",
+    "name": "46 · M2 · artifact",
+    "text": [
+      [
+        "5965:3888",
+        "Deployments",
+        true
+      ],
+      [
+        "5965:3891",
+        "New deployment",
+        true
+      ],
+      [
+        "5965:3892",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5965:3893",
+        "Deploy a contract from a run that passed policy and was approved.",
+        true
+      ],
+      [
+        "I5965:3895;4999:128",
+        "Choose artifact",
+        true
+      ],
+      [
+        "I5965:3895;4999:129",
+        "Environment",
+        true
+      ],
+      [
+        "I5965:3895;4999:130",
+        "Parameters",
+        true
+      ],
+      [
+        "I5965:3895;4999:131",
+        "Review",
+        true
+      ],
+      [
+        "I5965:3896;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:3896;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3896;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:3896;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:3896;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:3899",
+        "1. Select an approved run",
+        true
+      ],
+      [
+        "5965:3900",
+        "View approvals →",
+        true
+      ],
+      [
+        "5965:3901",
+        "Only runs approved for deployment are listed. Approval is recorded on the run in Approvals.",
+        true
+      ],
+      [
+        "I5965:3903;4963:399",
+        "Run",
+        true
+      ],
+      [
+        "I5965:3903;4963:400",
+        "Commit",
+        true
+      ],
+      [
+        "I5965:3903;4963:401",
+        "Approval",
+        true
+      ],
+      [
+        "I5965:3903;4963:402",
+        "Message",
+        true
+      ],
+      [
+        "I5965:3903;4963:403",
+        "Policy",
+        true
+      ],
+      [
+        "I5965:3903;4963:404",
+        "Approved (UTC)",
+        true
+      ],
+      [
+        "I5965:3904;4963:384",
+        "◉  Run #128",
+        true
+      ],
+      [
+        "I5965:3904;4963:385",
+        "a3f9c2e · main",
+        true
+      ],
+      [
+        "I5965:3904;4963:386",
+        "✓ 2 of 2 reviews",
+        true
+      ],
+      [
+        "I5965:3904;4963:387",
+        "Prepare Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3904;4963:388",
+        "Allowed (v3)",
+        true
+      ],
+      [
+        "I5965:3904;4963:389",
+        "Oct 26, 14:28",
+        true
+      ],
+      [
+        "I5965:3905;4963:392",
+        "○  Run #124",
+        true
+      ],
+      [
+        "I5965:3905;4963:393",
+        "c9f0a31 · main",
+        true
+      ],
+      [
+        "I5965:3905;4963:394",
+        "✓ 2 of 2 reviews",
+        true
+      ],
+      [
+        "I5965:3905;4963:395",
+        "Add refund timeout",
+        true
+      ],
+      [
+        "I5965:3905;4963:396",
+        "Allowed (v3)",
+        true
+      ],
+      [
+        "I5965:3905;4963:397",
+        "Oct 24, 16:05",
+        true
+      ],
+      [
+        "I5965:3906;4963:384",
+        "○  Run #122",
+        true
+      ],
+      [
+        "I5965:3906;4963:385",
+        "8d1b73a · main",
+        true
+      ],
+      [
+        "I5965:3906;4963:386",
+        "✓ 2 of 2 reviews",
+        true
+      ],
+      [
+        "I5965:3906;4963:387",
+        "Release Escrow v1.3",
+        true
+      ],
+      [
+        "I5965:3906;4963:388",
+        "Allowed (v3)",
+        true
+      ],
+      [
+        "I5965:3906;4963:389",
+        "Oct 22, 13:40",
+        true
+      ],
+      [
+        "5965:3909",
+        "2. Select the contract to deploy",
+        true
+      ],
+      [
+        "5965:3910",
+        "View build artifacts →",
+        true
+      ],
+      [
+        "5965:3911",
+        "Artifacts come from the selected run. Test-only contracts cannot be deployed.",
+        true
+      ],
+      [
+        "I5965:3913;4963:399",
+        "Contract",
+        true
+      ],
+      [
+        "I5965:3913;4963:400",
+        "File",
+        true
+      ],
+      [
+        "I5965:3913;4963:401",
+        "Size",
+        true
+      ],
+      [
+        "I5965:3913;4963:402",
+        "SHA-256",
+        true
+      ],
+      [
+        "I5965:3913;4963:403",
+        "Validation",
+        true
+      ],
+      [
+        "I5965:3913;4963:404",
+        "Details",
+        true
+      ],
+      [
+        "I5965:3914;4963:384",
+        "◉  Escrow",
+        true
+      ],
+      [
+        "I5965:3914;4963:385",
+        "Escrow.json",
+        true
+      ],
+      [
+        "I5965:3914;4963:386",
+        "24.6 KB",
+        true
+      ],
+      [
+        "I5965:3914;4963:387",
+        "0x8a84…6e77",
+        true
+      ],
+      [
+        "I5965:3914;4963:388",
+        "✓ Verified",
+        true
+      ],
+      [
+        "I5965:3914;4963:389",
+        "View →",
+        true
+      ],
+      [
+        "I5965:3915;4963:392",
+        "○  MockToken",
+        true
+      ],
+      [
+        "I5965:3915;4963:393",
+        "MockToken.json",
+        true
+      ],
+      [
+        "I5965:3915;4963:394",
+        "12.1 KB",
+        true
+      ],
+      [
+        "I5965:3915;4963:395",
+        "0x51c0…a9e2",
+        true
+      ],
+      [
+        "I5965:3915;4963:396",
+        "Test only",
+        true
+      ],
+      [
+        "I5965:3915;4963:397",
+        "View →",
+        true
+      ],
+      [
+        "I5965:3917;2:71",
+        "← Back",
+        true
+      ],
+      [
+        "I5965:3918;2:67",
+        "Continue to Network →",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3886",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3888",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3891",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3900",
+        "View approvals →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43138",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3910",
+        "View build artifacts →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45716",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "I5965:3914;4963:389",
+        "View commit →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:45881",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3917",
+        "← Back",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3918",
+        "Continue to Network →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3919",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3919",
+    "name": "47 · M2 · network",
+    "text": [
+      [
+        "5965:3938",
+        "Deployments",
+        true
+      ],
+      [
+        "5965:3941",
+        "New deployment",
+        true
+      ],
+      [
+        "5965:3942",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5965:3943",
+        "Choose where to deploy. The environment decides the network, the signing account and the rules.",
+        true
+      ],
+      [
+        "I5965:3945;4999:167",
+        "Artifact selected",
+        true
+      ],
+      [
+        "I5965:3945;4999:168",
+        "Environment",
+        true
+      ],
+      [
+        "I5965:3945;4999:169",
+        "Parameters",
+        true
+      ],
+      [
+        "I5965:3945;4999:170",
+        "Review",
+        true
+      ],
+      [
+        "I5965:3946;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:3946;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3946;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:3946;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:3946;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:3949",
+        "1. Select an environment",
+        true
+      ],
+      [
+        "5965:3950",
+        "Manage environments →",
+        true
+      ],
+      [
+        "5965:3951",
+        "Environments and their rules are set up in Manage › Environments.",
+        true
+      ],
+      [
+        "I5965:3953;4963:399",
+        "Environment",
+        true
+      ],
+      [
+        "I5965:3953;4963:400",
+        "Network",
+        true
+      ],
+      [
+        "I5965:3953;4963:402",
+        "Confirmations",
+        true
+      ],
+      [
+        "I5965:3953;4963:403",
+        "Status",
+        true
+      ],
+      [
+        "I5965:3953;4963:404",
+        "Deployer balance",
+        true
+      ],
+      [
+        "I5965:3954;4963:384",
+        "○  Local Hardhat",
+        true
+      ],
+      [
+        "I5965:3954;4963:385",
+        "Chain ID 31337",
+        true
+      ],
+      [
+        "I5965:3954;4963:387",
+        "1",
+        true
+      ],
+      [
+        "I5965:3954;4963:388",
+        "● Connected",
+        true
+      ],
+      [
+        "I5965:3954;4963:389",
+        "10,000 ETH (test)",
+        true
+      ],
+      [
+        "I5965:3955;4963:392",
+        "◉  Sepolia Testnet",
+        true
+      ],
+      [
+        "I5965:3955;4963:393",
+        "Chain ID 11155111",
+        true
+      ],
+      [
+        "I5965:3955;4963:395",
+        "2",
+        true
+      ],
+      [
+        "I5965:3955;4963:396",
+        "● Connected",
+        true
+      ],
+      [
+        "I5965:3955;4963:397",
+        "0.42 SepoliaETH",
+        true
+      ],
+      [
+        "5965:3957",
+        "2. Deployment account",
+        true
+      ],
+      [
+        "5965:3958",
+        "Signed by the deployment worker · no wallet needed",
+        true
+      ],
+      [
+        "5965:3959",
+        "Address  0x4cD0534C4938247Fa8e1D2c730986f4A9cE2D1F0",
+        true
+      ],
+      [
+        "5965:3960",
+        "Balance  0.42 SepoliaETH · key stored encrypted in the Sepolia Testnet environment",
+        true
+      ],
+      [
+        "I5965:3962;2:71",
+        "← Back",
+        true
+      ],
+      [
+        "I5965:3963;2:67",
+        "Continue to Parameters →",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3936",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3869",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3938",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3941",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3950",
+        "Manage environments →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:41695",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3962",
+        "← Back",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3869",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3963",
+        "Continue to Parameters →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:3964",
+    "name": "49 · M2 · params",
+    "text": [
+      [
+        "5965:3983",
+        "Deployments",
+        true
+      ],
+      [
+        "5965:3986",
+        "New deployment",
+        true
+      ],
+      [
+        "5965:3987",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5965:3988",
+        "Configure constructor parameters for Escrow.",
+        true
+      ],
+      [
+        "I5965:3990;4999:202",
+        "Artifact selected",
+        true
+      ],
+      [
+        "I5965:3990;4999:203",
+        "Environment set",
+        true
+      ],
+      [
+        "I5965:3990;4999:204",
+        "Parameters",
+        true
+      ],
+      [
+        "I5965:3990;4999:205",
+        "Review",
+        true
+      ],
+      [
+        "I5965:3991;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:3991;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:3991;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:3991;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:3991;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:3994",
+        "Constructor parameters",
+        true
+      ],
+      [
+        "5965:3996",
+        "arbiter (address) · Required",
+        true
+      ],
+      [
+        "I5965:3997;2:74",
+        "0x7B21A4dE93C05f18b6A2D1c47e3F90aB6c1D9E04",
+        true
+      ],
+      [
+        "5965:3998",
+        "✓ Valid Ethereum address",
+        true
+      ],
+      [
+        "I5965:3999;2:71",
+        "Validate parameters",
+        true
+      ],
+      [
+        "5965:4001",
+        "Contract ABI (constructor)",
+        true
+      ],
+      [
+        "5965:4002",
+        "{\n  \"type\": \"constructor\",\n  \"inputs\": [\n    {\n      \"name\": \"arbiter\",\n      \"type\": \"address\"\n    }\n  ],\n  \"stateMutability\": \"nonpayable\"\n}",
+        true
+      ],
+      [
+        "5965:4005",
+        "Deployment cost and funding",
+        true
+      ],
+      [
+        "5965:4006",
+        "✓ Enough funds · no top-up needed",
+        true
+      ],
+      [
+        "5965:4009",
+        "ESTIMATED COST",
+        true
+      ],
+      [
+        "5965:4010",
+        "≈ 0.0129 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4011",
+        "640,112 gas × 20.1 gwei",
+        true
+      ],
+      [
+        "5965:4013",
+        "MAXIMUM COST",
+        true
+      ],
+      [
+        "5965:4014",
+        "0.0160 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4015",
+        "If gas rises to the 25 gwei cap",
+        true
+      ],
+      [
+        "5965:4017",
+        "DEPLOYER BALANCE",
+        true
+      ],
+      [
+        "5965:4018",
+        "0.42 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4019",
+        "0x4cD0…D1F0 · Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:4021",
+        "BALANCE AFTER DEPLOY",
+        true
+      ],
+      [
+        "5965:4022",
+        "≈ 0.4071 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4023",
+        "Enough for about 26 more deployments",
+        true
+      ],
+      [
+        "5965:4024",
+        "Value sent with the deployment: 0 ETH (Escrow’s constructor is not payable). The estimate updates when the parameters change; the worker re-checks the balance right before signing.",
+        true
+      ],
+      [
+        "5965:4026",
+        "Deployment summary (so far)",
+        true
+      ],
+      [
+        "5965:4027",
+        "Escrow · Escrow.json    |    Artifact digest 0x8a847fe9c1d3b6e77…    |    Sepolia Testnet",
+        true
+      ],
+      [
+        "I5965:4029;2:71",
+        "← Back",
+        true
+      ],
+      [
+        "I5965:4030;2:67",
+        "Continue to Review →",
+        true
+      ]
+    ],
+    "actions": [
+      [
+        "5965:3981",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3919",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3983",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3986",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:3999",
+        "Validate parameters",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43658",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4006",
+        "Funding status",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43768",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4029",
+        "← Back",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3919",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4030",
+        "Continue to Review →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:4031",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  },
+  {
+    "id": "5965:4031",
+    "name": "51 · M2 · deployReview",
+    "text": [
+      [
+        "5965:4050",
+        "Deployments",
+        true
+      ],
+      [
+        "5965:4053",
+        "New deployment",
+        true
+      ],
+      [
+        "5965:4054",
+        "Deploy Contract",
+        true
+      ],
+      [
+        "5965:4055",
+        "Review all details before deploying to the selected network.",
+        true
+      ],
+      [
+        "I5965:4057;4999:260",
+        "Artifact selected",
+        true
+      ],
+      [
+        "I5965:4057;4999:261",
+        "Environment set",
+        true
+      ],
+      [
+        "I5965:4057;4999:262",
+        "Parameters valid",
+        true
+      ],
+      [
+        "I5965:4057;4999:263",
+        "Review",
+        true
+      ],
+      [
+        "I5965:4058;5096:11027",
+        "PINNED RELEASE",
+        true
+      ],
+      [
+        "I5965:4058;5096:11029",
+        "Escrow v1.4",
+        true
+      ],
+      [
+        "I5965:4058;5096:11030",
+        "Revision a3f9c2e",
+        true
+      ],
+      [
+        "I5965:4058;5096:11033",
+        "Run #128",
+        true
+      ],
+      [
+        "I5965:4058;5096:11034",
+        "Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:4061",
+        "Deployment details",
+        true
+      ],
+      [
+        "5965:4063",
+        "Commit & build",
+        true
+      ],
+      [
+        "5965:4064",
+        "a3f9c2e · Run #128 · Passed",
+        true
+      ],
+      [
+        "5965:4066",
+        "Contract artifact",
+        true
+      ],
+      [
+        "5965:4067",
+        "Escrow (Escrow.json) · Digest 0x8a847fe9c1d3b6e77…",
+        true
+      ],
+      [
+        "5965:4069",
+        "Target network",
+        true
+      ],
+      [
+        "5965:4070",
+        "Sepolia Testnet · Chain ID 11155111",
+        true
+      ],
+      [
+        "5965:4072",
+        "Deployer account",
+        true
+      ],
+      [
+        "5965:4073",
+        "0x4cD0534C4938247Fa8e1D2c730986f4A9cE2D1F0 · deployment worker",
+        true
+      ],
+      [
+        "5965:4075",
+        "Constructor parameters",
+        true
+      ],
+      [
+        "5965:4076",
+        "arbiter: 0x7B21…9E04",
+        true
+      ],
+      [
+        "5965:4078",
+        "Estimated gas",
+        true
+      ],
+      [
+        "5965:4079",
+        "640,112 gas",
+        true
+      ],
+      [
+        "5965:4081",
+        "Post-deployment",
+        true
+      ],
+      [
+        "5965:4082",
+        "Add to Contract Registry · Start a watcher",
+        true
+      ],
+      [
+        "5965:4084",
+        "Security & policy checks",
+        true
+      ],
+      [
+        "5965:4085",
+        "✓ Build run passed",
+        true
+      ],
+      [
+        "5965:4086",
+        "✓ Artifact matches revision",
+        true
+      ],
+      [
+        "5965:4087",
+        "✓ No open high findings",
+        true
+      ],
+      [
+        "5965:4088",
+        "✓ Deployer balance covers the maximum cost",
+        true
+      ],
+      [
+        "5965:4089",
+        "✓ Environment allows approved runs",
+        true
+      ],
+      [
+        "5965:4090",
+        "✓ 2 of 2 reviews recorded",
+        true
+      ],
+      [
+        "5965:4091",
+        "Total ≈ 0.0129 SepoliaETH · balance 0.42 → ≈ 0.4071 after",
+        true
+      ],
+      [
+        "5965:4092",
+        "Final gas cost may vary with network conditions.",
+        true
+      ],
+      [
+        "5965:4095",
+        "Deployment cost and funding",
+        true
+      ],
+      [
+        "5965:4096",
+        "✓ Enough funds · no top-up needed",
+        true
+      ],
+      [
+        "5965:4099",
+        "ESTIMATED COST",
+        true
+      ],
+      [
+        "5965:4100",
+        "≈ 0.0129 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4101",
+        "640,112 gas × 20.1 gwei",
+        true
+      ],
+      [
+        "5965:4103",
+        "MAXIMUM COST",
+        true
+      ],
+      [
+        "5965:4104",
+        "0.0160 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4105",
+        "If gas rises to the 25 gwei cap",
+        true
+      ],
+      [
+        "5965:4107",
+        "DEPLOYER BALANCE",
+        true
+      ],
+      [
+        "5965:4108",
+        "0.42 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4109",
+        "0x4cD0…D1F0 · Sepolia Testnet",
+        true
+      ],
+      [
+        "5965:4111",
+        "BALANCE AFTER DEPLOY",
+        true
+      ],
+      [
+        "5965:4112",
+        "≈ 0.4071 SepoliaETH",
+        true
+      ],
+      [
+        "5965:4113",
+        "Enough for about 26 more deployments",
+        true
+      ],
+      [
+        "5965:4114",
+        "Value sent with the deployment: 0 ETH (Escrow’s constructor is not payable). The estimate updates when the parameters change; the worker re-checks the balance right before signing.",
+        true
+      ],
+      [
+        "I5965:4116;2:71",
+        "← Back",
+        true
+      ],
+      [
+        "I5965:4117;2:67",
+        "Deploy now →",
+        true
+      ],
+      [
+        "5965:4118",
+        "Review a blocked preflight",
+        false
+      ]
+    ],
+    "actions": [
+      [
+        "5965:4048",
+        "ChainOps / Navigation / BackToParent",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4050",
+        "Breadcrumb / Deployments",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4053",
+        "Breadcrumb / New deployment",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43456",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4116",
+        "← Back",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5965:3964",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4117",
+        "Confirm deployment →",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43868",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ],
+      [
+        "5965:4118",
+        "Review a blocked preflight",
+        [
+          [
+            {
+              "type": "ON_CLICK"
+            },
+            [
+              {
+                "type": "NODE",
+                "destinationId": "5266:43768",
+                "navigation": "NAVIGATE"
+              }
+            ]
+          ]
+        ]
+      ]
+    ]
+  }
+]

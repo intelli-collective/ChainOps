@@ -1,0 +1,69 @@
+• 
+Finding detail: severity, contract, source lines, explanation, history. 
+8.3 Release policy 
+• 
+Project-level, versioned rules set by the PM. Examples: 
+o 
+compilation must succeed 
+o 
+all tests must pass 
+o 
+a high finding blocks 
+o 
+a medium finding requires review 
+• 
+Evaluated against the exact run's results. 
+• 
+Results: 
+o 
+Allowed goes to Approvals. 
+o 
+Review required goes to Approvals flagged with the reason. 
+o 
+Blocked never enters Approvals and can't be deployed. It needs a fix and a new commit. 
+• 
+Recorded with each result: the decision, evaluation time, policy version and evidence, kept 
+separate from raw findings. 
+8.4 Run approval 
+• 
+What is approved: the run itself, not a deployment. Approved runs' artifacts become eligible for 
+environments that require approval (Sepolia). Local Hardhat needs no approval. 
+• 
+Approvals list: one table with filters (Pending, Approved, Rejected), for main-branch runs that 
+passed policy. 
+• 
+Review page: 
+o 
+commit and author 
+o 
+stage results with logs 
+o 
+findings 
+o 
+policy decision and version 
+o 
+artifact and fingerprint 
+o 
+changes since the last approved run 
+• 
+Decisions: 
+o 
+Approve: reviewer, time, optional note. 
+o 
+Reject: a reason is required. 
+o 
+Several approvals can be required when the project requires it. 
+o 
+Self-approval follows section 3. 
+o 
+The same approval is never counted twice. 
+• 
+Rejected runs can't be deployed; the developer fixes the code and starts a new run. 
+8.5 Governance evidence and failure handling 
+• 
+Audit events: policy changed, approved, rejected, self-approval used, finding acknowledged. 
+They're written through Module 5's audit function. 
+• 
+Missing evidence never allows deployment. Unauthorized approvals are refused and recorded. 
+• 
+Blocked and rejected runs are stopped on the backend, not only by disabled buttons. 

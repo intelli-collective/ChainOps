@@ -1,0 +1,12 @@
+%% D-M3-02 — Recovery responsibilities, Modules M1/M3.
+%% SPEC-CONFIRMED: §7.1 p10; §7.4 pp12–13. Detection depth and retry values unresolved.
+flowchart TD
+    Failure["Monitoring operation failure"] --> Kind{"Retryable or reorg?"}
+    Kind -->|"Temporary fault"| Retry["M1 queue retry with backoff"]
+    Retry --> Catch["M3 process missed blocks"]
+    Kind -->|"Reorg detected"| Reconcile["M3 reconcile invalidated events"]
+    Reconcile --> Range["Reprocess affected range"]
+    Range --> Correct["Correct affected statistics and alerts"]
+    Correct --> Recovered["Incident recovered after reconciliation"]
+    Catch --> Recovered
+    Kind -->|"Nonretryable configuration"| Manual["Manual intervention may be needed"]

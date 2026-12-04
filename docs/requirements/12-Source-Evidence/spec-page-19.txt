@@ -1,0 +1,62 @@
+A run can be deployed to an environment when: 
+the run Passed and the artifact is Deployable and its fingerprint still matches and either 
+the environment accepts any passed run, or the run is Approved. 
+Module 2 checks this right before signing. 
+Environment 
+Who can deploy 
+Confirmations 
+Local Hardhat 
+Any passed run 
+1 
+Sepolia Testnet 
+Approved runs only 
+2 
+10.2 Shared services 
+Service 
+Provided by 
+Used by 
+Job queue and workers 
+Module 1 
+2 (deploy), 3 (watchers, alerts), 5 
+(notifications) 
+signTransaction(environmentId, tx) 
+Module 1 
+Module 2's deployment worker only 
+Artifacts (ABI, bytecode, fingerprint) 
+Module 1 
+2, 3, 4 
+Repository picker and pipeline settings steps 
+Module 1 
+Module 5's project wizard 
+Slither and policy stages 
+Module 4 
+Module 1's runs 
+Approval status of a run 
+Module 4 
+Module 2 
+Registry entries 
+Module 2 
+3 (watchers), 5 (dashboard, report) 
+recordAudit(…) 
+Module 5 
+All modules 
+Notification events 
+Module 5 
+All modules send 
+Roles and membership checks 
+Module 5 
+All modules 
+10.3 Audit events 
+Module 
+Events 
+1 
+GitHub connected or disconnected, pipeline config changed, run started manually or 
+cancelled, environment created or changed, key replaced 
+2 
+Deployment requested, submitted, confirmed or failed 
+3 
+Watcher added or removed, alert rule changed, alert acknowledged or resolved 
+4 
+Policy changed, run approved or rejected, self-approval used, finding acknowledged 
+5 
+Member invited, role changed, project created or deleted 

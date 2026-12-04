@@ -1,0 +1,14 @@
+flowchart TD
+  Q["Queued run: exact commit and config reference"] --> W["Worker: Running, fresh execution container"]
+  W --> C["Checkout exact SHA with short-lived GitHub App token"]
+  C --> B["Build: install, compile, record tool versions and artifacts"]
+  B --> T["Test: record passed and failed counts"]
+  T --> S["M4 Slither: scan status and findings"]
+  S --> P["M4 Policy: decision, version and evidence"]
+  P --> X["Cleanup: delete execution container"]
+  C -. "failure: skip remaining ordinary stages" .-> X
+  B -. "failure" .-> X
+  T -. "failure" .-> X
+  S -. "failure or timeout" .-> X
+  W -. "cancel or timeout" .-> X
+  X --> R["Retain run outcome and evidence; outcome set once"]

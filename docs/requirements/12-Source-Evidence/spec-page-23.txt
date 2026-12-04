@@ -1,0 +1,54 @@
+• 
+☐ Screen 04: Connect / Manage GitHub 
+• 
+☐ Roles: Owner, Admin, Member; PM, Developer 
+• 
+☐ Add environment: remove "Import an existing private key" 
+• 
+☐ Project settings: add "Allow self-approval" 
+13. Glossary 
+Term 
+Meaning 
+ABI 
+A JSON list of a contract's functions, events and constructor 
+inputs 
+Acknowledged (alert) 
+Someone is looking at the alert; it isn't fixed yet 
+Acknowledged (finding) 
+A PM accepted the risk; it doesn't change the policy 
+Approval 
+A PM's decision that a run may be deployed to environments 
+that need approval 
+Arbiter 
+Escrow's trusted address that releases or refunds the escrowed 
+money 
+Artifact 
+The compiled output of one contract from one run (ABI, 
+bytecode, metadata) with its fingerprint 
+Block confirmations 
+How many blocks to wait before treating a transaction or event 
+as final 
+Bytecode 
+The compiled code sent to the chain to create the contract 
+CD pipeline 
+Release (CD) Pipelines: deploying eligible runs to environments 
+CI pipeline 
+The checks for each commit: checkout → build → test → Slither 
+→ policy → cleanup 
+Commit SHA 
+The ID of one exact version of the code 
+Container 
+A temporary, isolated environment created for one run and 
+deleted after 
+Contract Registry 
+The list of successfully deployed contracts and their versions 
+Deploy rule 
+An environment's rule on which runs may deploy there 
+Deployer wallet 
+The account ChainOps generates per environment to sign 
+deployments 
+Environment 
+A deployment target (Local Hardhat, Sepolia) with its network, 
+wallet and rules 
+Execution error 
+A run that couldn't finish because of ChainOps or GitHub, not the 

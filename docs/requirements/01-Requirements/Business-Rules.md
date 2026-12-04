@@ -1,0 +1,31 @@
+# Business rules
+
+| Rule ID | Confirmed invariant | Evidence |
+|---|---|---|
+| BR-001 | Fixed org/project roles; membership and backend authorization govern access | §3 pp3–4 |
+| BR-002 | Duplicate approval records never count twice. The run initiator can approve their own run only when the project's self-approval option is on (BR-021) | Agreed M2 decision (2026-11-19); F7-B (27 Nov 2026); owner decision 30 Nov 2026; §3 p4; §8.4 p16 (Updated Dec 2026 — RC-01, E-0001; previous wording in [Superseded-Wording](../13-Reconciliation-2026-12/Superseded-Wording.md)) |
+| BR-003 | Run commit/config version remain fixed; saved run outcome/history immutable | §§5.2–5.4 pp6–7 |
+| BR-004 | Test-only artifact never deploys; immutable saved bytes/fingerprint | §5.5 p7 |
+| BR-005 | Policy Blocked never enters approval or deployment; acknowledged finding never changes policy | §§8.2–8.5 pp15–16 |
+| BR-006 | One approval decision is attached to the Pipeline Run and is required for deployment to every target; no separate approval per network/deployment; M2 rechecks at signing. Approvers are the project PM and Developers on the project's run-approver list; for Local Hardhat only, Approved may also be set automatically (BR-022) | Agreed M2 decision (2026-11-19); F7-A (27 Nov 2026); owner decisions 30 Nov 2026 (Updated Dec 2026 — RC-02/RC-04, E-0002; previous wording in [Superseded-Wording](../13-Reconciliation-2026-12/Superseded-Wording.md)) |
+| BR-007 | Rejected/failed/blocked runs must not deploy to any target, even if other evidence is present | §4 p5;§8.4 p16;§10.1 p19 |
+| BR-008 | Only LocalHardhat/Sepolia; confirmations1/2; no mainnet | §6.1 p8;§10.1 p19 |
+| BR-009 | Balance must cover maximumcost; nonpayable constructor value0; constructor values immutable postdeploy | §6.2 p8 |
+| BR-010 | M1 key never leaves signer; only M2 deployment worker calls it | §5.6 p7 |
+| BR-011 | Hash alone is not success; after required confirmations, create one idempotent Registry record; Registry sync failure is retried without redeployment | Agreed M2 decision (2026-11-19); §§6.3–6.6 p9 |
+| BR-012 | Registry versions not overwritten; newer active supersedes older; Local reset marked | §6.5 p9 |
+| BR-013 | Watcher checkpoint, blockchain event deduplication and reorg reconciliation retained | §7.1 p10 |
+| BR-014 | Live-off stops UI refresh only; health/failure/alert lifecycles remain independent | §§7.1–7.6 pp10–15 |
+| BR-015 | Event or Transaction rules validate ABI/condition inputs; no log-only shortcut for failedtx | §7.5 pp13–14 |
+| BR-016 | Repeat evaluation avoids unnecessary alert duplicates. A new occurrence after resolution creates a new alert; reprocessing the same rule version and canonical event never creates a duplicate (C-07, 26 Nov 2026). Grouping policy must still be defined (DEC-M3-008) | §7.6 pp14–15; C-07 (Updated Dec 2026 — RC-13, E-0003; previous wording in [Superseded-Wording](../13-Reconciliation-2026-12/Superseded-Wording.md)) |
+| BR-017 | Single shared audit service; recipient/read states belong M5 | §§9.7–9.8 p18 |
+
+The governing deployment contract is a conjunction of all source prohibitions; the source formula alone is not permission to discard explicit rejection vetoes. This is recorded as a decision requiring baseline clarification. No new lifecycle or roles have been inserted.
+
+| BR-018 | Deployment, Registry sync and watcher health are independent status dimensions; M2 completes after Registry registration; M3 watcher start follows the environment's watcher setting (default on) and, like watcher recovery, is asynchronous | Agreed M2/M3 decision (2026-11-19); C-04 (26 Nov 2026), confirmed by M3 (Updated Dec 2026 — RC-11, E-0004; previous wording in [Superseded-Wording](../13-Reconciliation-2026-12/Superseded-Wording.md)) |
+| BR-019 | An ambiguous broadcast outcome blocks another deployment attempt until transaction reconciliation; never blind-retry a potentially submitted contract creation | Agreed M2 decision (2026-11-19) |
+| BR-020 | Deployment is restricted to PM/Developer project members with access to the selected project; backend authorization is rechecked before signing | Agreed M2 decision (2026-11-19) |
+| BR-021 | Each project has an "Allow self-approval" option, toggled only by that project's PM and off by default. Off: the person who started a run cannot approve it. On: anyone allowed to approve runs in the project (the PM or a Developer on the run-approver list) may make the single approval on a run they started. Each self-approval is permission-checked and recorded in the audit trail as a self-approval; it grants no other rights and bypasses no pipeline, Slither, policy or deployment-preflight check | F7-B (27 Nov 2026); owner decision 30 Nov 2026 (added Dec 2026, RC-01) |
+| BR-022 | Every deployment needs a run in the Approved state, on every environment. Approved comes from one human decision (PM or listed Developer) or, for Local Hardhat only, from the system when the PM has turned off the release policy's "Require human approval" (default on). An automatically approved run can deploy to Local Hardhat only; Sepolia always needs a human approval, which can be added later to the same run. The signer and M2 preflight check the persisted approval state and its source, never a UI flag | F7-A, F7-010 (27 Nov 2026); C-44, Q-16 (30 Nov 2026) (added Dec 2026, RC-04) |
+| BR-023 | Archiving a project makes it read-only without deleting anything: watchers pause, alert rules stop evaluating, queued/running runs are cancelled, pushes start no runs, pending approvals can't be decided, and no deployments start. Archive is refused while any deployment attempt is Pending or Unknown. Existing alerts keep their state (never auto-resolved). Restoring resumes watchers from their checkpoints and re-enables alert rules | Owner decision 2 Dec 2026 (added Dec 2026, OD-01) |
+| BR-024 | An organization has exactly one Owner at a time. Only the Owner can delete the organization (typed confirmation) or transfer ownership; after a transfer the previous Owner stays as an Admin. The Owner can't leave the organization until ownership is transferred | Owner decision 2 Dec 2026 (added Dec 2026, OD-02) |

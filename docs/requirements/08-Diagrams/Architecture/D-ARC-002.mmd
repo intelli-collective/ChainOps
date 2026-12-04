@@ -1,0 +1,11 @@
+flowchart TD
+ M5["M5: authorization, audit, notifications"] --> M1["M1: runs, artifacts, signing, queue"]
+ M1 --> M4["M4: scan, policy, run approval"]
+ M2["M2: deployment and Registry"] --> M1
+ M2 --> M4
+ M3["M3: monitoring and alerts"] --> M2
+ M3 --> M1
+ M1 --> M5
+ M2 --> M5
+ M3 --> M5
+ M4 --> M5

@@ -1,0 +1,47 @@
+5.7 Shared job queue 
+• 
+Where it runs: long work runs in the background on a queue stored in PostgreSQL. That's pg-
+boss if the backend is Node.js, otherwise a jobs table with a worker loop. There's no extra 
+service. 
+• 
+Jobs: pipeline runs, orphan-container cleanup, deployment submit and confirm (Module 2), 
+watcher polling and alert checks (Module 3), notifications (Module 5). 
+• 
+Reliability: retries for temporary errors, leases so a crashed worker's job is picked up again, and 
+unique job keys so nothing runs twice (no duplicate runs or deployments). 
+6. Module 2 — Deployment & Contract Registry 
+Module 2 deploys eligible artifacts to an environment, tracks each transaction until it's resolved, and 
+keeps the Contract Registry of everything successfully deployed. It verifies the results of Modules 1 and 
+4; it doesn't compile or scan. 
+Inputs: an eligible run and its artifacts, the environment, constructor values. Outputs: deployment 
+records, transaction hash and receipt, contract address, deployment history, Registry entries. 
+6.1 Who can deploy 
+• 
+PMs and Developers of the project can deploy an eligible run (section 10.1). 
+• 
+Approval comes from Module 4, not from this module. 
+• 
+Only Local Hardhat and Sepolia are supported; any other network is rejected. 
+6.2 Deployment wizard 
+Opened from Release (CD) Pipelines › New deployment. 
+1. Choose an eligible run and a Deployable contract from it. 
+2. Choose the environment. The table shows its deploy rule, confirmations, status and wallet 
+balance. 
+3. Constructor parameters: the form is built from the contract's ABI and checked as you type (e.g. 
+the arbiter address for Escrow). Values can't change after deployment. 
+4. Cost and funding: 
+o 
+estimated cost (gas × gas price) 
+o 
+maximum cost at the gas cap 
+o 
+wallet balance and balance after deploying 
+o 
+the value sent (0 ETH for a non-payable constructor) 
+If the balance is below the maximum cost, the step is blocked and shows the top-up amount, the 
+address, Copy address, a faucet link and Refresh balance. 
+5. Review: commit, artifact and fingerprint, environment, wallet, parameters and gas, with the 
+checks listed. Then Deploy now. 
+6.3 After Deploy now (backend) 
+1. Re-check permission, eligibility, the artifact fingerprint, the allowed environment and balance. 
+Any failure blocks the deployment with the reason. 

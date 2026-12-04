@@ -1,0 +1,16 @@
+%% DIAG-M4-002-Policy-and-Approval
+%% Scope: M4 governance with M1 execution, M2 deployment and M5 shared evidence where shown.
+%% Source: updated specification sections 8 and 10; policy/approval count consequence is DERIVED.
+flowchart TD
+    E["Exact run evidence and policy version"] --> P{"Policy result"}
+    P -->|Blocked| B["No approval queue; deployment denied"]
+    P -->|Allowed| Q["Run approval review"]
+    P -->|Review required with reason| Q
+    P -->|Allowed, human approval off| AU["Approved automatically — Local Hardhat only"]
+    AU -->|Awaiting human approval for Sepolia| Q
+    Q --> R{"One decision: PM or listed Developer"}
+    R -->|Reject with reason| X["Rejected; new run required"]
+    R -->|Approve| A["Approved (duplicates ignored)"]
+    A --> M["M2 target-specific pre-sign checks"]
+    AU --> M
+    X --> B

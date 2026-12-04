@@ -1,0 +1,157 @@
+{
+  "pass_type": "Documentation integrity only",
+  "checks": [
+    {
+      "check": "all original files retained",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "original source evidence byte-preserved except corrected checksum ledger",
+      "passed": true,
+      "detail": {
+        "unchanged_original_files": 54,
+        "changed": []
+      }
+    },
+    {
+      "check": "uploaded and embedded authoritative PDF byte-identical",
+      "passed": true,
+      "detail": "fd843ae2f168ad8c1e6f293288043960d1f58f7ca48eb9a70cf4b32280230180"
+    },
+    {
+      "check": "24 source page extracts preserved",
+      "passed": true,
+      "detail": 24
+    },
+    {
+      "check": "all JSON parse",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "all CSV parse and header/row widths",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "feature IDs unique",
+      "passed": true,
+      "detail": 78
+    },
+    {
+      "check": "requirement IDs unique",
+      "passed": true,
+      "detail": 373
+    },
+    {
+      "check": "requirement feature references resolve",
+      "passed": true,
+      "detail": 373
+    },
+    {
+      "check": "acceptance/test references cover all requirements",
+      "passed": true,
+      "detail": 373
+    },
+    {
+      "check": "trace canonical interface IDs resolve",
+      "passed": true,
+      "detail": 30
+    },
+    {
+      "check": "workflow references resolve",
+      "passed": true,
+      "detail": []
+    },
+    {
+      "check": "3933 action IDs/node identities retained",
+      "passed": true,
+      "detail": 3933
+    },
+    {
+      "check": "action contract IDs unique and references resolve",
+      "passed": true,
+      "detail": 29
+    },
+    {
+      "check": "canonical control nodes resolve",
+      "passed": true,
+      "detail": 3933
+    },
+    {
+      "check": "57 original field IDs retained and unique",
+      "passed": true,
+      "detail": 57
+    },
+    {
+      "check": "49 table candidate IDs retained and unique",
+      "passed": true,
+      "detail": 49
+    },
+    {
+      "check": "readiness covers all features once",
+      "passed": true,
+      "detail": {
+        "PARTIALLY DEFINED": 76,
+        "BLOCKED": 2
+      }
+    },
+    {
+      "check": "all 99 frames remain mapped",
+      "passed": true,
+      "detail": 99
+    },
+    {
+      "check": "mapped feature IDs resolve",
+      "passed": true,
+      "detail": 194
+    },
+    {
+      "check": "complete diagram register coverage and unique IDs",
+      "passed": true,
+      "detail": {
+        "source_files": 36,
+        "registered": 36,
+        "missing": [],
+        "stale": []
+      }
+    },
+    {
+      "check": "19959 original node IDs unique",
+      "passed": true,
+      "detail": 19959
+    },
+    {
+      "check": "decision aliases unique and canonical IDs resolve",
+      "passed": true,
+      "detail": {
+        "canonical": 62,
+        "original_rows": 82
+      }
+    },
+    {
+      "check": "canonical decision dependencies resolve",
+      "passed": true,
+      "detail": "Explicit stable decision dependencies"
+    },
+    {
+      "check": "source checksums exclude self and verify",
+      "passed": true,
+      "detail": 59
+    },
+    {
+      "check": "local Markdown file links resolve",
+      "passed": true,
+      "detail": []
+    }
+  ],
+  "all_integrity_checks_passed": true,
+  "diagram_sources": 36,
+  "mermaid_syntax_passed": 9,
+  "mermaid_runtime_blocked": 24,
+  "plantuml_tool_unavailable": 3,
+  "diagrams_rendered": 0,
+  "visual_review": "One targeted Add environment render; full visual/accessibility/prototype execution incomplete",
+  "application_tests": "Not executed; application source not inspected"
+}

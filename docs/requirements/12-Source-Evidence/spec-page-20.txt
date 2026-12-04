@@ -1,0 +1,69 @@
+10.4 Notification events 
+Event 
+Sent by 
+Received by 
+Run failed 
+Module 1 
+The person who pushed or started it 
+Deployer balance low 
+Module 1 
+Project PMs 
+Run waiting for approval 
+Module 4 
+Project PMs 
+Run approved / rejected 
+Module 4 
+The run's author 
+Deployment confirmed / failed 
+Module 2 
+The person who deployed, plus PMs 
+Alert triggered 
+Module 3 
+Members named in the rule (default: PMs and 
+Developers) 
+11. Data model overview 
+These are the main tables per module, with key fields. They're a starting point for database design, not 
+final columns. 
+Module 
+Table 
+Key fields 
+5 
+users 
+id, full_name, email (unique), password_hash, 
+terms_accepted_at 
+5 
+password_reset_tokens 
+user_id, token_hash, expires_at, used_at 
+5 
+organizations 
+id, name, slug (unique), team_size, owner_id 
+5 
+organization_members 
+organization_id, user_id, role (owner / admin / member) 
+5 
+projects 
+id, organization_id, name, description, framework, 
+allow_self_approval, required_approvals 
+5 
+project_members 
+project_id, user_id, role (pm / developer) 
+5 
+invitations 
+id, organization_id, project_id, email, role, status, 
+expires_at 
+5 
+notifications 
+id, recipient_id, organization_id, project_id, type, title, 
+body, link, read_at 
+5 
+audit_events 
+id, actor_id, action, resource_type, resource_id, 
+project_id, details, created_at 
+1 
+github_installations 
+id, organization_id, github_installation_id, 
+github_account, repo_access, status 
+1 
+repositories 
+id, project_id, installation_id, github_repo_id, full_name, 
+default_branch, status, last_error 
