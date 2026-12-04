@@ -155,3 +155,12 @@ Owner declares Gate 3 → T-P-000 (branch cleanup + ruleset + run the issue scri
 - New script `07-Development-Plan/scripts/relabel-pools.mjs` syncs GitHub `pool:*` labels from `tickets.json`.
 - Owner done: T-P-000 (archive tags, old branches deleted, `main` ruleset), issues created, docs merged to `main`.
 - Confirmed: branch format `<issue-no>-<short-slug>`; pnpm (ADR-001).
+
+## Session 4d — 4 Dec 2026 (skills finalized)
+- Skill library finalized: the other chat's six skills merged with this kit's three into **five**: implementation (+ stop-and-ask), testing, git-pr-workflow, code-review (+ security pass; `references/security-invariants.md` with source paths), documentation-consistency (lead; runs `08-Review/scripts`). All "UNVERIFIED" rules replaced by pointers to `docs/predev/`; settled: M4 Kaveesha, branch `<issue-no>-<short-slug>` (ADR-030 r1.3, no prefixes), no AI text in PRs, lead paths, pnpm, G2-01 = B, G2-02 = A, DEC-M5-001 = option C. `known-issues` file and the reviewer role prompt dropped.
+- ADR-030 r1.3 and r2.1 (breaking contract change → lead) updated; ADR-031 d3/d4, AGENTS.md §9, Agent-Workflow §8, T-P-016 updated.
+
+## Session 4e — 4 Dec 2026 (skill set v2: phase-review workflow)
+- Owner's updated skill set (phase-review handoff workflow) merged with the verified rules → **six skills**: implementation, testing, git-pr-workflow, code-review (Claude's entry point), security-deployment-review, documentation-consistency (the last two loaded by the review only when needed).
+- Owner decision: implement mainly in Antigravity / Codex (M4) / Claude B (M1); **Claude Code reviews**. ADR-031 d3/d4, AGENTS.md §9, Agent-Workflow §8/§14, T-P-016 updated.
+- Settled the set's open items: phase = ticket = PR, keyed by issue number; files `docs/reviews/<issue>/handoff.md` + `review.md`, committed on the ticket branch; finding IDs `R<issue>-NN`; handoff + Claude review required for M/L, lead-path and security tickets, optional for other S tickets; all UNVERIFIED rules replaced by `docs/predev/` pointers; `known-issues` dropped.
