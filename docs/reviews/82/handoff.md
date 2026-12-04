@@ -98,9 +98,9 @@ M	pnpm-lock.yaml
 - Base commit SHA: 41283001b11d2ab29e35768872467081e208e885
 - Implementation branch: 82-add-common-contract-types
 - Reviewed implementation commit SHA: 9857f9163222f299f0b42ec3e4c9ee54af985a8a
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/310
 
 ## 10. Instructions for Claude's review
 - Review range: `41283001b11d2ab29e35768872467081e208e885...9857f9163222f299f0b42ec3e4c9ee54af985a8a`
