@@ -79,3 +79,14 @@ Publish every cross-module facade interface from contracts.d.ts in `packages/con
 - Documentation consistency check needed: yes - header consumers vs the Contract-Catalogue
 - Commands to re-run: `pnpm --filter @chainops/contracts typecheck && pnpm --filter @chainops/contracts test`
 - Out of scope, don't review: files under `common/`, `errors/`, `jobs/` (unchanged, from #82)
+
+## Fix round 1 - 2026-12-05
+- Fixes squashed with `--autosquash` and rebased on the new main; pushed with `--force-with-lease`
+- New base commit SHA: b6347beb8339d44a804d8307ad0801423eeb70c9 (main moved; rebase was clean)
+- New reviewed implementation commit SHA: 1ac2470329fa033e388cc46a2638cfd5be1d8a7f (was 9150e44 on base 6f9238e)
+- Re-review range: `git range-diff 6f9238e..9150e44 b6347be..1ac2470`
+- R85-01: removed `SIGNER` from `m1/tokens.ts`. contracts.d.ts §18 and ADR-017 r1.2 say it is exported only from `@chainops/m1/signer-internal`, so M1 creates it there in its signer ticket. `facades.spec.ts` now checks that no provider folder exports it (31 public tokens + 1 internal)
+- R85-03: `m1/queue.ts` consumers → `m1, m2, m3, m5` (C-006); `m2/tokens.ts` consumers add `m3` (C-026)
+- R85-04: `facades.spec.ts` allows `common/` or `jobs/` only for the 30 names #82 ported (`PORTED_BY_82`)
+- Still open for the lead: R85-02 (where token values live, `Symbol.for`), R85-05 (follow-up ticket for `toWatcherDisplay` / `sha256OfStoredBytes`), R85-06 (PR size)
+- Verification: `pnpm --filter @chainops/contracts typecheck` PASS; `… test` PASS (7 files, 607 tests); `… lint` PASS; `npx prettier --check packages/contracts/src` PASS; pre-commit repo typecheck PASS
