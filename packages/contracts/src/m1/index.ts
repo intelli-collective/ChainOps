@@ -11,3 +11,4 @@ export type * from "./github-status.js";
 export type * from "./project-setup.js";
 export type * from "./lifecycle-hooks.js";
 export type * from "./dashboard.js";
+export * from "./tokens.js";

@@ -7,3 +7,4 @@ export type * from "./gate.js";
 export type * from "./policies.js";
 export type * from "./scans.js";
 export type * from "./dashboard.js";
+export * from "./tokens.js";
