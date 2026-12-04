@@ -1,3 +1,5 @@
 // @provider m3
-// @consumers (listed when the contract types are ported)
-export {};
+// @consumers m2, m5, web
+export type * from "./watcher-read.js";
+export type * from "./member-hooks.js";
+export type * from "./dashboard.js";

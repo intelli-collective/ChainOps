@@ -1,0 +1,58 @@
+// @provider m1
+// @consumers m1, m2, m3, m5
+// C-006 queue service (contracts.d.ts §8; ADR-008). Payloads and queue names: jobs/ (T-P-005).
+import type { JobId, Tx } from "../common/index.js";
+import type { ModulePrefix, QueueName, QueuePayloads } from "../jobs/index.js";
+
+/** pg-boss send options exposed by the wrapper (ADR-008 rules 14–16; ADR-017 rule 4.3). */
+export interface SendOptions {
+  readonly singletonKey?: string;
+  readonly startAfterSeconds?: number;
+}
+
+/** Registry entry for one queue (ADR-008 rule 3, JOB-03). */
+export interface QueueDefinition<Q extends QueueName = QueueName> {
+  readonly name: Q;
+  readonly owner: ModulePrefix;
+  readonly policy: "standard" | "key_strict_fifo";
+  readonly retryLimit: number;
+  readonly retryDelaySeconds: number;
+  readonly retryDelayMaxSeconds: number;
+  readonly retryBackoff: boolean;
+  readonly expireInSeconds: number;
+  readonly deleteAfterSeconds: number;
+  readonly heartbeatSeconds?: number;
+  readonly deadLetter: `${Q}.dead`;
+  /** Required when any value differs from the ADR-008 rule 14 defaults. */
+  readonly overrideReason?: string;
+}
+
+export interface JobContext<Q extends QueueName> {
+  readonly id: JobId;
+  readonly queue: Q;
+  readonly data: QueuePayloads[Q];
+  readonly retryCount: number;
+}
+
+/**
+ * C-006 — Queue service (only M1's QueueService imports pg-boss; ADR-008 rule 2).
+ * @provider m1  @consumers m1, m2, m3, m4, m5
+ * @mode `sendInTx` is sync inside the caller's transaction (outbox); handlers run only in the worker.
+ * DI token: QUEUE_SERVICE.
+ */
+export interface QueueService {
+  sendInTx<Q extends QueueName>(
+    tx: Tx,
+    queue: Q,
+    payload: QueuePayloads[Q],
+    options?: SendOptions,
+  ): Promise<JobId>;
+  /** Worker only. */
+  register<Q extends QueueName>(queue: Q, handler: (job: JobContext<Q>) => Promise<void>): void;
+  /** Worker only. Periodic work; aligned hourly sweep on DB_PROFILE=neon (ADR-008 rules 7, 10). */
+  every<Q extends QueueName>(
+    queue: Q,
+    intervalSeconds: number,
+    handler: (job: JobContext<Q>) => Promise<void>,
+  ): void;
+}
