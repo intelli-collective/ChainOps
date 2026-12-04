@@ -1,0 +1,12 @@
+# Keep secrets, local state and host builds out of the image build context.
+.git
+**/.env
+**/.env.*
+**/node_modules
+**/dist
+**/coverage
+.turbo
+**/.turbo
+.claude
+.agents
+docs
