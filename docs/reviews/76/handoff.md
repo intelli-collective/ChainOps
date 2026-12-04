@@ -63,3 +63,11 @@ A  docs/predev/07-Development-Plan/Spike-Results/SP-06.md
 - Documentation consistency check needed: yes - ADR-004 r5-r6 against the result
 - Commands to re-run: stale-history case with drizzle-kit 0.31.11
 - Out of scope, don't review: everything else
+
+## Fix round 1 - rebase onto newer main (4 Dec 2026)
+- New base commit SHA: 6f9238eb52dba4cbe713607afdfba1f8c86d848c
+- New reviewed commit SHA: 5e021d5330b58f7c5773e33e312932a2bb0efa7e (previous: 14ec054ef220d6959a27a4db6639f9efe2e88cad)
+- Old base/head: 41283001b11d2ab29e35768872467081e208e885 / e5b74309445de33f581b1b854d41b626cd828955
+- `git range-diff`: the three earlier commits are unchanged; the review report is the only added commit
+- Findings: none fixed here. R76-01 and R76-02 (Low) stay open as follow-ups
+- Commands re-run after the rebase: `pnpm lint` PASS, `pnpm typecheck` PASS
