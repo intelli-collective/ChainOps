@@ -164,3 +164,6 @@ Owner declares Gate 3 → T-P-000 (branch cleanup + ruleset + run the issue scri
 - Owner's updated skill set (phase-review handoff workflow) merged with the verified rules → **six skills**: implementation, testing, git-pr-workflow, code-review (Claude's entry point), security-deployment-review, documentation-consistency (the last two loaded by the review only when needed).
 - Owner decision: implement mainly in Antigravity / Codex (M4) / Claude B (M1); **Claude Code reviews**. ADR-031 d3/d4, AGENTS.md §9, Agent-Workflow §8/§14, T-P-016 updated.
 - Settled the set's open items: phase = ticket = PR, keyed by issue number; files `docs/reviews/<issue>/handoff.md` + `review.md`, committed on the ticket branch; finding IDs `R<issue>-NN`; handoff + Claude review required for M/L, lead-path and security tickets, optional for other S tickets; all UNVERIFIED rules replaced by `docs/predev/` pointers; `known-issues` dropped.
+
+## Session 4f — 4 Dec 2026
+- Review rule (owner): **module owner must approve every PR of their module** (CODEOWNERS-enforced), backups as in ADR-030 r5.1; lead `@Trishan0` on lead paths. Usernames recorded. ADR-030 r5, Scaffold spec, GitHub checklist §8, AGENTS.md, DoD, PR template, T-P-013 updated.
