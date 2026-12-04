@@ -134,7 +134,7 @@ Push to main / v* tag
 
 Required checks on `main`: lint, typecheck, test-unit, test-integration, migrations-check, openapi-drift, commitlint, commit-hygiene, pr-title, pr-body, build (+ e2e from Sprint 3). Ruleset: PR only, 1 approval (anyone but the author), Code Owner review (lead paths only), stale approvals dismissed, branch up to date, linear history, **rebase and merge only**, no bypass (ADR-030 rule 6).
 
-Git workflow reminder (DECIDED, ADR-030): ticket branch from the latest `main` (GitHub's suggested name, optional `m1/` prefix), Conventional Commits on every commit with `Refs #<n>`, PR to `main` with `Closes #<n>`, module owner approves, author rebases and merges. No AI co-author trailers.
+Git workflow reminder (DECIDED, ADR-030): ticket branch from the latest `main` (`<issue-no>-<short-slug>`, no prefixes), Conventional Commits on every commit with `Refs #<n>`, PR to `main` with `Closes #<n>`, module owner approves, author rebases and merges. No AI co-author trailers.
 
 ## OPEN / ASSUMPTIONS
 - F-5 repository name and visibility (affects free arm64 runners and CODEOWNERS on private repos).
