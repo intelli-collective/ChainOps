@@ -65,3 +65,22 @@ Not counted as requirements (proposals or open questions): the `Symbol.for` toke
 - CI: `gh pr checks 312` reports no checks on the branch. Verify once the CI workflow runs on the PR.
 - Repo-wide lint/typecheck, build and prettier: not re-run. Verify in CI.
 - Node 24 run: not available locally. Verify in CI.
+
+---
+
+## Review round 2 - 2026-12-05
+- Previous reviewed SHA: 9150e44 (base 6f9238e); new reviewed SHA: 1ac2470329fa033e388cc46a2638cfd5be1d8a7f (base b6347beb8339d44a804d8307ad0801423eeb70c9). Delta reviewed with `git range-diff 6f9238e..9150e44 b6347be..1ac2470`. `main` moved by docs only (SP-06, reviews/76), and the rebase was clean. `1ac2470..HEAD` touches only docs/reviews/85/.
+- Note: Claude also wrote the round 1 fixes at the developer's request, so this round is not an independent review. The lead's review on PR #312 is the independent check.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R85-01 | Open (High) | Fixed and verified | `SIGNER` is removed from `m1/tokens.ts`, and the header explains why. New test "SIGNER is not exported by any provider folder". The existing "tokens are not on the package root" test still covers all 32 §18 names. |
+| R85-02 | Open (Medium) | Not fixed - waiting for lead decision | Asked on PR #312 (issuecomment-7420596038) |
+| R85-03 | Open (Low) | Fixed and verified | `m1/queue.ts:2` = `m1, m2, m3, m5` (C-006); `m2/tokens.ts:2` adds `m3` (C-026) |
+| R85-04 | Open (Low) | Fixed and verified | `PORTED_BY_82` holds 30 names, which match the names the AST script found outside m1…m5. Any other name must sit in its provider folder. |
+| R85-05 | Open (Low) | Not fixed - asked lead for a follow-up ticket | PR #312 comment |
+| R85-06 | Open (Low) | Not fixed - asked lead to accept | PR #312 comment |
+
+- Re-run on HEAD: contracts typecheck PASS; contracts test PASS (7 files, 607 tests); contracts lint PASS; pre-commit repo typecheck PASS. CI: still no checks reported (UNVERIFIED).
+- New findings: none
+- Decision: **FAIL** - the code has no open finding above Medium, but AC-03 (lead approval, owners tagged) is still Not met, and R85-02 needs the lead's decision. Once the lead approves and the owners are tagged, the expected result is PASS WITH WARNINGS (R85-02, R85-05 and R85-06 tracked by the lead).
