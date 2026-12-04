@@ -8,14 +8,15 @@
     "node": "24.23.0"
   },
   "exports": {
+    "./commitlint-refs": "./commitlint-refs.js",
     "./eslint": "./eslint.preset.js",
     "./prettier": "./prettier.preset.js",
     "./tsconfig.base.json": "./tsconfig.base.json"
   },
   "scripts": {
     "lint": "eslint .",
-    "typecheck": "node --check eslint.preset.js && node --check eslint.boundaries.js",
-    "test": "node --test test/boundaries.test.js"
+    "typecheck": "node --check eslint.preset.js && node --check eslint.boundaries.js && node --check commitlint-refs.js",
+    "test": "node --test test/boundaries.test.js test/refs-footer.test.js"
   },
   "dependencies": {
     "@eslint/js": "10.0.1",

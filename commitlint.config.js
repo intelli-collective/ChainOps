@@ -1,11 +1,13 @@
 // Conventional Commits with the team's types, scopes and ticket footer (ADR-030 rule 2).
+import { hasRefsFooter } from "@chainops/config/commitlint-refs";
+
 export default {
   extends: ["@commitlint/config-conventional"],
   plugins: [
     {
       rules: {
         "refs-footer": ({ raw }) => [
-          /^Refs #\d+\s*$/m.test(raw ?? ""),
+          hasRefsFooter(raw ?? ""),
           "commit message needs a 'Refs #<issue>' footer",
         ],
       },
