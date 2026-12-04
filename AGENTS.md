@@ -106,7 +106,7 @@ Run one workspace: `pnpm --filter @chainops/api test` (package names PROPOSED in
 
 ## 6. Git workflow (DECIDED, ADR-030 — overrides anything else you have read)
 1. `main` is the only long-lived branch. **Never push to `main`. Never force-push to `main`.** There is no `dev` branch.
-2. One ticket = one branch = one PR. Branch from the latest `main` with GitHub's suggested name (optional `m1/` prefix):
+2. One ticket = one branch = one PR. Branch from the latest `main`, named `<issue-no>-<short-slug>` (3–5 words, no prefixes, ADR-030 r1.3):
    ✅ `git switch main && git pull --ff-only && git switch -c 123-verify-webhook-signatures`
    ❌ `git switch -c feature/webhooks dev`
 3. Every commit: `<type>(<scope>): <description>` — imperative, lower case, no full stop, ≤ 72 characters, footer `Refs #<n>`.
