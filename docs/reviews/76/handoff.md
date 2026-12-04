@@ -54,7 +54,7 @@ A  docs/predev/07-Development-Plan/Spike-Results/SP-06.md
 - Reviewed implementation commit SHA: 14ec054ef220d6959a27a4db6639f9efe2e88cad
 - Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/311
 
 ## 10. Instructions for Claude's review
 - Review range: `41283001b11d2ab29e35768872467081e208e885...14ec054ef220d6959a27a4db6639f9efe2e88cad`
