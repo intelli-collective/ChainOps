@@ -8,7 +8,24 @@
     "node": "24.23.0"
   },
   "exports": {
+    "./eslint": "./eslint.preset.js",
     "./prettier": "./prettier.preset.js",
     "./tsconfig.base.json": "./tsconfig.base.json"
+  },
+  "scripts": {
+    "lint": "eslint .",
+    "typecheck": "node --check eslint.preset.js && node --check eslint.boundaries.js",
+    "test": "node --test test/boundaries.test.js"
+  },
+  "dependencies": {
+    "@eslint/js": "10.0.1",
+    "eslint-plugin-boundaries": "7.4.5",
+    "typescript-eslint": "8.74.0"
+  },
+  "peerDependencies": {
+    "eslint": "10.16.0"
+  },
+  "devDependencies": {
+    "eslint": "10.16.0"
   }
 }
