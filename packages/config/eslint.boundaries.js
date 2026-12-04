@@ -50,6 +50,19 @@ const policies = [
   },
 ];
 
+const HTML_BAN = {
+  selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
+  message: "dangerouslySetInnerHTML is banned (ADR-021 rule 5).",
+};
+
+// no-restricted-imports does not look at import(), so the signer needs its own selectors.
+// "." stands for "/", which esquery cannot take inside a regular expression.
+const SIGNER_SPECIFIER = "/^@chainops.m1.signer-internal/";
+const SIGNER_DYNAMIC_BANS = [
+  `ImportExpression > Literal[value=${SIGNER_SPECIFIER}]`,
+  `ImportExpression > TemplateLiteral > TemplateElement[value.cooked=${SIGNER_SPECIFIER}]`,
+].map((selector) => ({ selector, message: SIGNER_MESSAGE }));
+
 /**
  * @param {string} rootDir absolute path of the repository root
  */
@@ -76,13 +89,7 @@ export function boundariesConfig(rootDir) {
       rules: {
         "boundaries/dependencies": ["error", { default: "allow", policies }],
         "no-restricted-imports": ["error", restrictSigner],
-        "no-restricted-syntax": [
-          "error",
-          {
-            selector: "JSXAttribute[name.name='dangerouslySetInnerHTML']",
-            message: "dangerouslySetInnerHTML is banned (ADR-021 rule 5).",
-          },
-        ],
+        "no-restricted-syntax": ["error", HTML_BAN, ...SIGNER_DYNAMIC_BANS],
       },
     },
     {
@@ -100,6 +107,7 @@ export function boundariesConfig(rootDir) {
       files: [SIGNER_HANDLER],
       rules: {
         "no-restricted-imports": "off",
+        "no-restricted-syntax": ["error", HTML_BAN],
         "boundaries/dependencies": [
           "error",
           {
