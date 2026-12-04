@@ -3,9 +3,9 @@
   "globalDependencies": ["eslint.config.js", "prettier.config.js", "packages/config/**"],
   "tasks": {
     "build": { "dependsOn": ["^build"], "outputs": ["dist/**"] },
-    "lint": {},
+    "lint": { "dependsOn": ["^build"] },
     "//#lint:root": { "cache": false },
-    "typecheck": { "dependsOn": ["^typecheck"] },
+    "typecheck": { "dependsOn": ["^build"] },
     "test": {},
     "dev": { "cache": false, "persistent": true }
   }
