@@ -75,9 +75,9 @@ M	pnpm-lock.yaml
 - Base commit SHA: 237c0312693ca6027a07d52790e55868510d6be5
 - Implementation branch: 81-add-nextjs-app-skeleton
 - Reviewed implementation commit SHA: 20d1e9d5615c6531e87eec404d2563df47e48a88
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/308
 
 ## 10. Instructions for Claude's review
 - Review range: `237c0312693ca6027a07d52790e55868510d6be5...20d1e9d5615c6531e87eec404d2563df47e48a88`
