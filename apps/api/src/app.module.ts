@@ -1,0 +1,19 @@
+import { Module } from "@nestjs/common";
+import { PipelineHttpModule } from "./modules/m1-pipeline/pipeline.http.module.js";
+import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.module.js";
+import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
+import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.module.js";
+import { PlatformAccessHttpModule } from "./modules/m5-platform/platform-access.http.module.js";
+import { PlatformModule } from "./platform/platform.module.js";
+
+@Module({
+  imports: [
+    PlatformModule,
+    PipelineHttpModule,
+    DeploymentHttpModule,
+    MonitoringHttpModule,
+    GovernanceHttpModule,
+    PlatformAccessHttpModule,
+  ],
+})
+export class AppModule {}

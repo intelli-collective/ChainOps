@@ -1,3 +1,6 @@
 packages:
   - apps/*
   - packages/*
+# The @swc/core install script is not needed: its prebuilt binary is an optional dependency.
+allowBuilds:
+  "@swc/core": false
