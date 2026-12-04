@@ -1,3 +1,5 @@
+// @provider platform (lead, packages/contracts)
+// @consumers m1, m2, m3, m4, m5, web
 export * from "./common/index.js";
 export * from "./errors/index.js";
 export * from "./jobs/index.js";
