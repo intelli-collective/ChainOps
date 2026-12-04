@@ -838,8 +838,9 @@
       "Root `CLAUDE.md` and `AGENTS.md` from 06-AI-Dev-Kit",
       "Module `CLAUDE.md`/`AGENTS.md` in `apps/api/src/modules/<mX>/` and `apps/web/src/features/<mX>/`",
       "`.claude/settings.json` from the kit's `claude-settings.json` (`attribution` commit/pr empty, `sessionUrl` false)",
-      "`.agents/skills/` (3 skills), `.agents/roles/reviewer.md`, `.agents/rules/chainops.md` from `06-AI-Dev-Kit/agent-files/`",
-      "`scripts/sync-agent-files.mjs`: copies `.agents/skills` → `.claude/skills` and `reviewer.md` → `.claude/agents/`; `--check` mode added to `ci.yml` (fails on drift)"
+      "Root `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` and the six skills (`.agents/skills/` + `.claude/skills/`) may land early in a separate lead-reviewed PR (`Refs` this issue); this ticket then adds the module files and the drift check",
+      "`.agents/rules/chainops.md` (Antigravity) from `06-AI-Dev-Kit/agent-files/`",
+      "CI step in `ci.yml`: `diff -r -x SKILL-INVENTORY.md .agents/skills .claude/skills` must print nothing"
     ],
     "out_of_scope": [
       "Other modules' internals: call their facade or stand-in only (TST-10)",
@@ -848,8 +849,8 @@
     "acceptance": [
       "Files present and identical to the kit",
       "`.claude/settings.json` contains the ADR-030 r3.3 values",
-      "`node scripts/sync-agent-files.mjs --check` passes; editing one copy only makes CI fail",
-      "Antigravity smoke test recorded in the PR: a new chat answers a question only found in `AGENTS.md`"
+      "Antigravity smoke test recorded in the PR: a new chat answers a question only found in `AGENTS.md`",
+      "Editing only one copy of a skill makes CI fail"
     ],
     "files": [
       "CLAUDE.md",
@@ -859,8 +860,7 @@
       ".claude/settings.json",
       ".agents/**",
       ".claude/skills/**",
-      ".claude/agents/reviewer.md",
-      "scripts/sync-agent-files.mjs"
+      ".agents/rules/chainops.md"
     ],
     "notes": "",
     "pool": "Free tool"

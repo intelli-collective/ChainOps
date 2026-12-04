@@ -72,7 +72,7 @@ cd ../chainops-124 && pnpm install       # each worktree needs its own node_modu
 ## 8. Cross-agent review before human review (PROPOSED)
 Before you mark the PR ready, let the *other* agent review it.
 - Wrote with Claude Code → review with Codex, or the reverse.
-- Review prompt: "Review PR #<n> (branch <name>) against docs/predev/06-AI-Dev-Kit/PR-Template.md reviewer checklist and Definition-of-Done.md. Report only concrete problems with file:line. Do not edit files."
+- Review prompt (in Claude Code): "Use chainops-code-review on #<issue>." It reads `docs/reviews/<issue>/handoff.md` first (written by the implementing tool with `chainops-implementation`), re-runs selected tests and writes `docs/reviews/<issue>/review.md`. Required for M/L, lead-path and security tickets (ADR-031 d4).
 - Fix real findings with fix-up commits. A human teammate's approval (and the lead's on lead paths) is still required (ADR-030 rule 5) — the agent review never replaces it.
 
 ## 9. Stand-ins for contracts not built yet (DECIDED, TST-10/11)
@@ -113,9 +113,9 @@ Before you mark the PR ready, let the *other* agent review it.
 ## 14. Budget and pools (DECIDED, ADR-031)
 | Pool | Who | Use it for |
 |---|---|---|
-| Claude A (shared) | M2, M3, M5 | M/L tickets, contracts, security, the review pass. Announce big sessions in chat. |
+| Claude A (shared) | M2, M3, M5 | Reviews (`chainops-code-review`) and the hard parts of M/L, contract and security tickets. Announce big sessions in chat. |
 | Claude B | M1 | Own tickets + overflow from Claude A |
 | Codex (ChatGPT Plus) | M4 | Own tickets + overflow; cross-review of Claude PRs when quota allows |
-| Antigravity free | all | Size-S tickets, UI tweaks, the AI pre-review; never the only path for a critical ticket |
+| Antigravity free | all | Main implementation tool for routine code (owner, 4 Dec); never the only path for a critical ticket |
 - §8 still applies: one AI pre-review in a fresh context, then a human approval.
 - Watch the shared quota: if Claude A runs out, move the next M/L ticket to M1 or M4 rather than waiting.
