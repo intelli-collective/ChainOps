@@ -109,3 +109,17 @@ M	pnpm-lock.yaml
 - Documentation consistency check needed: yes - names vs the four Rule-0 files (automated in `rule0-names.spec.ts`)
 - Commands to re-run: pnpm lint, pnpm typecheck, pnpm test, pnpm build
 - Out of scope, don't review: pnpm-lock.yaml contents; the generated lists line by line (covered by `rule0-names.spec.ts`)
+
+## Fix round 1
+- Previous reviewed SHA: 9857f9163222f299f0b42ec3e4c9ee54af985a8a; new reviewed SHA: 081ff3fa6f91e0f91051833e5f5860530df7338c
+- Base unchanged (41283001b11d2ab29e35768872467081e208e885). The fixes are squashed into their commits; compare with `git range-diff 41283001..9857f91 41283001..081ff3f` (commits 1 and 3 changed, commit 2 identical)
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R82-01 | contracts `test` task also hashes `$TURBO_ROOT$/docs/predev/**` and `$TURBO_ROOT$/apps/web/src/app/**` | packages/contracts/turbo.json (new) | `turbo run test --filter=@chainops/contracts`: unchanged → cache hit; RunStatus renamed in contracts.d.ts → cache miss + 1 failed; restored → hit; `notifications` route removed → miss + 1 failed; restored → hit |
+| R82-02 | `uuidOf` lowercases its output | packages/contracts/src/common/zod.ts, zod.spec.ts | test "uuidOf lowercases, so one entity has one key (R82-02)" |
+| R82-03 | the range refine skips non-decimals, so one bad value gives one issue | packages/contracts/src/common/zod.ts, zod.spec.ts | tests "a malformed … gets one format issue" (×3) and "above the limit gets one 'out of range' issue" |
+
+- Commands re-run: pnpm lint PASS; pnpm typecheck PASS; pnpm test PASS (contracts 252); pnpm build PASS; commit 1 on its own: tsc + vitest PASS (54)
+- Found while verifying, outside this ticket: root turbo.json `globalDependencies` includes `packages/config/**`, which contains `packages/config/.turbo/turbo-test.log`. That log is rewritten by every `pnpm test`, so the global hash changes and no task gets a cache hit after a full test run. It is not caused by this PR, and the root turbo.json belongs to the lead; to report on the PR for a follow-up (suggest excluding `packages/config/.turbo/**`)
+- Findings not fixed: none
