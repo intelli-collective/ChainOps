@@ -1,0 +1,327 @@
+---
+title: ChainOps shared tables (key fields only; schema prefix in comments; see Shared-Tables.md)
+---
+erDiagram
+    %% ===== M5 platform =====
+    users {
+        uuid id PK
+        text email UK "platform; normalized"
+        text full_name
+        timestamptz email_verified_at
+    }
+    sessions {
+        uuid id PK
+        text token_hash UK "platform; M5-only"
+        uuid user_id FK
+        timestamptz absolute_expires_at
+    }
+    password_reset_tokens {
+        uuid id PK
+        text token_hash UK "platform; M5-only"
+        uuid user_id FK
+        timestamptz expires_at
+        timestamptz used_at
+    }
+    organizations {
+        uuid id PK
+        text slug UK "platform; unique among not deleted"
+        text name
+        timestamptz deleted_at "tombstone"
+    }
+    organization_members {
+        uuid organization_id PK, FK
+        uuid user_id PK, FK
+        text role "owner admin member; one owner per org"
+    }
+    invitations {
+        uuid id PK
+        uuid organization_id FK
+        uuid project_id FK "null = org invitation"
+        text email
+        text role
+        text status "pending accepted revoked; expired derived"
+        timestamptz expires_at
+    }
+    projects {
+        uuid id PK
+        uuid organization_id FK
+        text name
+        bool allow_self_approval "PM only"
+        timestamptz archived_at
+        timestamptz deleted_at "tombstone"
+    }
+    project_members {
+        uuid project_id PK, FK
+        uuid user_id PK, FK
+        text role "pm developer"
+    }
+    project_run_approvers {
+        uuid project_id PK, FK
+        uuid user_id PK, FK
+        uuid added_by_user_id FK
+    }
+    audit_events {
+        uuid id PK
+        text actor_type "user system"
+        uuid actor_user_id FK
+        text action "closed catalogue"
+        text resource_type
+        uuid resource_id "polymorphic no FK"
+        uuid organization_id FK
+        uuid project_id FK
+        text operation_key "UK with action"
+    }
+    notifications {
+        uuid id PK
+        uuid recipient_user_id FK "UK with source_event_id"
+        uuid source_event_id
+        text type
+        uuid project_id FK
+        timestamptz read_at
+    }
+    idempotency_keys {
+        uuid actor_user_id PK, FK
+        text key PK
+        text request_fingerprint
+        text state "in_progress completed"
+        timestamptz expires_at
+    }
+
+    %% ===== M1 pipeline =====
+    github_installations {
+        uuid id PK
+        uuid organization_id FK
+        bigint github_installation_id "UK among linked"
+        text status "connected disconnected"
+    }
+    repositories {
+        uuid id PK
+        uuid project_id FK, UK "one repo per project"
+        uuid installation_id FK
+        bigint github_repo_id
+        text status "connected disconnected"
+    }
+    webhook_deliveries {
+        uuid id PK
+        text delivery_id UK "X-GitHub-Delivery"
+        uuid repository_id FK
+        uuid run_id FK
+        text result
+    }
+    pipeline_configs {
+        uuid id PK
+        uuid project_id FK "UK with version"
+        int version
+        text node_version "22 24 26"
+    }
+    pipeline_runs {
+        uuid id PK
+        uuid project_id FK "UK with run_number"
+        int run_number
+        text trigger "push manual rerun"
+        uuid triggered_by_user_id FK
+        text commit_sha
+        text branch
+        uuid config_version_id FK
+        text status "queued running finished"
+        text outcome "set once"
+    }
+    pipeline_stages {
+        uuid id PK
+        uuid run_id FK "UK with name"
+        text name
+        text status
+    }
+    artifacts {
+        uuid id PK
+        uuid run_id FK "UK with source_file and contract_name"
+        uuid project_id FK
+        text contract_name
+        text kind "deployable test_only"
+        text sha256
+        text storage_key
+    }
+    environments {
+        uuid id PK
+        uuid project_id FK
+        text network "local_hardhat sepolia"
+        bigint chain_id
+        text rpc_url_ciphertext "M1-only"
+        int confirmations
+        bool is_watcher_auto_start
+        text connection_status
+    }
+    deployer_wallets {
+        uuid id PK
+        uuid environment_id FK "UK with generation"
+        text address
+        int generation
+        text status "active retired"
+        text private_key_ciphertext "M1-only"
+    }
+
+    %% ===== M4 governance =====
+    security_scans {
+        uuid id PK
+        uuid run_id FK, UK
+        text status "running succeeded failed"
+        text failure_reason
+    }
+    findings {
+        uuid id PK
+        uuid project_id FK "UK with identity_hash"
+        text identity_hash
+        text severity
+        text presence "new still_present fixed"
+        timestamptz acknowledged_at
+        uuid first_seen_run_id FK
+        uuid last_seen_run_id FK
+        uuid fixed_in_run_id FK
+    }
+    policy_versions {
+        uuid id PK
+        uuid project_id FK "UK with version"
+        int version
+        bool require_human_approval
+        jsonb rules
+    }
+    policy_evaluations {
+        uuid id PK
+        uuid run_id FK "UK when trigger = stage"
+        uuid policy_version_id FK
+        uuid scan_id FK
+        text decision "allowed review_required blocked"
+        text trigger "stage reevaluation"
+    }
+    run_governance {
+        uuid run_id PK, FK
+        uuid project_id FK
+        text approval_status "pending_approval approved rejected"
+        text approval_source "human system"
+        uuid current_policy_evaluation_id FK
+        timestamptz closed_by_reevaluation_at
+    }
+    run_approvals {
+        uuid id PK
+        uuid run_id FK "one human and one system row max"
+        text decision "approved rejected"
+        text source "human system"
+        uuid reviewer_user_id FK
+        bool is_self_approval
+        uuid policy_version_id FK
+    }
+
+    %% ===== M2 deploy =====
+    deployments {
+        uuid id PK "attempt id"
+        uuid project_id FK
+        uuid run_id FK
+        uuid artifact_id FK
+        uuid environment_id FK
+        uuid wallet_id FK
+        text wallet_address
+        int wallet_generation
+        uuid requested_by_user_id FK
+        text status "pending confirmed failed unknown"
+        text stage "queued submitted confirming"
+        text failure_reason
+        bigint nonce
+        text raw_signed_tx
+        text registry_sync_status "sync_pending registered sync_failed"
+    }
+    transactions {
+        uuid id PK
+        uuid deployment_id FK, UK
+        uuid environment_id FK "UK with tx_hash"
+        text tx_hash
+        bigint block_number
+        text receipt_status "success reverted"
+    }
+    registry_entries {
+        uuid id PK "release id"
+        uuid deployment_id FK, UK
+        uuid run_id FK
+        uuid artifact_id FK
+        uuid environment_id FK
+        text contract_name "family with project and environment"
+        int version "UK per family"
+        text address
+        bigint deploy_block_number
+        text status "active superseded local_network_reset"
+    }
+
+    %% ===== M3 monitor (shared part) =====
+    watchers {
+        uuid id PK
+        uuid registry_entry_id FK, UK "monitored-contract link"
+        uuid environment_id FK
+        uuid project_id FK
+        text state "six watcher states"
+        text pause_reason
+        bigint last_indexed_block
+    }
+
+    %% ===== relationships: M5 =====
+    users ||--o{ sessions : "has"
+    users ||--o{ password_reset_tokens : "has"
+    organizations ||--o{ organization_members : "has"
+    users ||--o{ organization_members : "joins"
+    organizations ||--o{ invitations : "scopes"
+    projects |o--o{ invitations : "scopes"
+    organizations ||--o{ projects : "owns"
+    projects ||--o{ project_members : "has"
+    users ||--o{ project_members : "joins"
+    projects ||--o{ project_run_approvers : "lists"
+    users ||--o{ project_run_approvers : "listed"
+    organizations ||--o{ audit_events : "scopes"
+    projects |o--o{ audit_events : "scopes"
+    users |o--o{ audit_events : "acts"
+    users ||--o{ notifications : "receives"
+    users ||--o{ idempotency_keys : "sends"
+
+    %% ===== relationships: M1 =====
+    organizations ||--o{ github_installations : "links"
+    github_installations ||--o{ repositories : "grants"
+    projects ||--o| repositories : "uses"
+    repositories |o--o{ webhook_deliveries : "receives"
+    pipeline_runs |o--o{ webhook_deliveries : "created by"
+    projects ||--o{ pipeline_configs : "versions"
+    projects ||--o{ pipeline_runs : "runs"
+    pipeline_configs ||--o{ pipeline_runs : "binds"
+    users |o--o{ pipeline_runs : "triggers"
+    pipeline_runs ||--o{ pipeline_stages : "has six"
+    pipeline_runs ||--o{ artifacts : "produces"
+    projects ||--o{ environments : "has"
+    environments ||--o{ deployer_wallets : "generations"
+
+    %% ===== relationships: M4 =====
+    pipeline_runs ||--o| security_scans : "scanned by"
+    projects ||--o{ findings : "has"
+    pipeline_runs ||--o{ findings : "first last fixed"
+    projects ||--o{ policy_versions : "versions"
+    pipeline_runs ||--o{ policy_evaluations : "evaluated"
+    policy_versions ||--o{ policy_evaluations : "applied"
+    security_scans |o--o{ policy_evaluations : "input"
+    pipeline_runs ||--o| run_governance : "approval entry"
+    policy_evaluations ||--o{ run_governance : "current"
+    pipeline_runs ||--o{ run_approvals : "decisions"
+    users |o--o{ run_approvals : "reviews"
+    policy_versions ||--o{ run_approvals : "at decision"
+
+    %% ===== relationships: M2 =====
+    pipeline_runs ||--o{ deployments : "deployed from"
+    artifacts ||--o{ deployments : "deployed"
+    environments ||--o{ deployments : "targets"
+    deployer_wallets ||--o{ deployments : "signs"
+    users ||--o{ deployments : "requests"
+    deployments ||--o| transactions : "evidence"
+    environments ||--o{ transactions : "on"
+    deployments ||--o| registry_entries : "registers"
+    environments ||--o{ registry_entries : "on"
+    artifacts ||--o{ registry_entries : "abi"
+    registry_entries |o--o{ registry_entries : "superseded by"
+
+    %% ===== relationships: M3 =====
+    registry_entries ||--o| watchers : "monitored by"
+    environments ||--o{ watchers : "rpc via M1"
+    projects ||--o{ watchers : "scopes"
