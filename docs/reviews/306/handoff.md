@@ -66,9 +66,9 @@ M	turbo.json
 - Base commit SHA: ca07de78f01886bbb9a257b3fc08c1510083f210
 - Implementation branch: 306-close-review-gaps-from-72
 - Reviewed implementation commit SHA: fe49521d4bece21408e4c741da0f8ceb7ff8a9a3
-- Pushed to origin: no
-- Working tree at handoff: clean apart from this file
-- PR: UNAVAILABLE - not opened yet
+- Pushed to origin: yes
+- Working tree at handoff: clean
+- PR: https://github.com/intelli-collective/ChainOps/pull/307
 
 ## 10. Instructions for Claude's review
 - Review range: `ca07de78f01886bbb9a257b3fc08c1510083f210...fe49521d4bece21408e4c741da0f8ceb7ff8a9a3`
