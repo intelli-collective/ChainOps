@@ -1,0 +1,37 @@
+# M3 gaps and open decisions
+
+Classification distinguishes a demonstrated source conflict from a missing design state or undefined implementation detail. Figma is design evidence only.
+
+| ID | Type / priority | Description | Evidence | Proposed resolution / decision |
+|---|---|---|---|---|
+| GAP-M3-001 | CONFIRMED-CONFLICT / High | Current alert rule UI offers Email notification and displays Email as an active channel. | §7.5 p13; §7.6 p14; §9.7 p18; Figma 5266:44937, 5266:46127, 5266:46208, 5883:13520, 5266:44860 | Restrict current delivery UI to in-app or mark email as unavailable/future; do not implement it as mandatory scope. |
+| GAP-M3-002 | CONFIRMED-CONFLICT / High | Resolved alert Reopen navigates to an Acknowledged sample rather than Open. | §7.6 p15; Figma 5266:45204, 5266:45010, 5266:45037 | Provide an Open destination/state and bind Reopen to it; retain correct status history. |
+| GAP-M3-003 | DESIGN-GAP / Medium | Alert inbox table lacks a visible Occurrences column. | §7.6 p14; Figma 5266:44816, I5993:16201;5993:785;5040:710 | Add occurrence count to the inbox table with the alert’s grouping semantics. |
+| GAP-M3-004 | DESIGN-GAP / Medium | Contract Events has no visible network filter in the observed toolbar. | §7.3 p11; Figma 5266:44437 | Add network filter or explicitly define a visible shared network context fulfilling the requirement. |
+| GAP-M3-005 | DESIGN-GAP / Medium | Event overview omits explicit Network and Block Hash fields. | §7.3 p12; Figma 5266:44494, 5861:51092 | Expose explicit network and full/copyable block-hash evidence. |
+| GAP-M3-006 | DESIGN-GAP / Medium | Raw Log sample does not expose original topics or encoded data. | §7.3 p12; Figma 5266:44567 | Display the original raw log including address, topics and data; preserve decoded information separately. |
+| GAP-M3-007 | DESIGN-GAP / Medium | ABI tab shows unavailable data for a sample whose event is already decoded. | §7.3 p12; Figma 5861:51092, 5861:51165 | Provide the relevant decoding ABI in the normal view and retain unavailable as a separate failure state. |
+| GAP-M3-008 | UNRESOLVED-DESIGN-SCOPE / Medium | Infrastructure/Policy rule category tabs and a deployment-policy alert appear beyond the confirmed Event/Transaction rule types. | §7.5 p13; §7.6 p14; Figma 5266:44860, 5993:1003, 5266:44816 | Remove/defer unsupported categories/examples or record an explicit later scope decision. |
+| GAP-M3-009 | UNRESOLVED-DESIGN-SCOPE / Low | Delete rule and Create a similar rule are design-only additions. | §7.5 p14; Figma 5266:46127, 5883:13520 | Classify as proposed until confirmed; decide retention, references, confirmation and authorization before implementation. |
+| GAP-M3-010 | UNRESOLVED-SEMANTICS / Medium | Overview labels lag as 2 blocks behind head · Synced instead of explaining confirmed-height lag. | §7.2 p11; Figma 5266:44288 | Separate head, expected confirmed height and per-watcher lag; label stale/unavailable values and decide threshold. |
+| GAP-M3-011 | DESIGN-GAP / Medium | Starting and Paused normal visible watcher states are not demonstrated in inspected top-level samples. | §7.1 pp10–11; §12 p22; Figma 5266:44568, 5266:44638 | Add visible Starting/Paused state examples and explicit Resume Monitoring behavior. |
+| GAP-M3-012 | DESIGN-AMBIGUITY / Medium | Watcher Disconnect button has Reconnect node name and navigates to the watcher list. | §7.1 p11; Figma 5266:44686 | Normalize label/node semantics and show the specified Paused result before/alongside navigation. |
+| GAP-M3-013 | DESIGN-GAP / Medium | All ten event sample rows navigate to the same Released detail. | §7.3 pp11–12; Figma 5266:44437, 5266:44494 | Provide representative Deposited/Refunded detail states or annotate prototype sample limitation; implementation must bind selected identity. |
+| DEC-M3-001 | UNRESOLVED / High | Decide accepted indexing delay and status precedence. | §7.1 p10; §7.2 p11; Figma  | Record units, threshold, stale-height treatment and precedence under simultaneous lag/failure. |
+| DEC-M3-002 | UNRESOLVED / Medium | Decide network-level last-indexed aggregation and hourly/24-hour metric time basis. | §7.2 p11; Figma  | Define aggregation, indexing-time versus block-time, timezone and empty buckets. |
+| DEC-M3-003 | UNRESOLVED / High | Decide cursor/event atomicity, initial block and confirmation boundary. | §7.1 p10; Figma  | Specify transaction/checkpoint contract, start range and range batching. |
+| DEC-M3-004 | UNRESOLVED / High | Decide reorg detection/invalidation and alert correction strategy. | §7.1 p10; Figma  | Agree block-identity strategy, invalidation policy and dependent evidence correction contract. |
+| DEC-M3-005 | UNRESOLVED / High | Decide retry/backoff/failover and incident grouping/retention. | §7.1 p10; §7.4 p12; §12 p22; Figma  | Define per-failure retryability, schedule, endpoint fallback and incident recurrence behavior. |
+| DEC-M3-006 | UNRESOLVED / High | Decide runtime transaction acquisition, storage and internal-call trace coverage. | §7.5 pp13–14; §11 pp21–22; Figma  | Choose supported source/provider capabilities and logical persistence before marking transaction rules ready. |
+| DEC-M3-007 | UNRESOLVED / High | Decide exact condition/window/rate-denominator semantics. | §7.5 pp13–14; Figma  | Define typed condition contracts and acceptance examples for each supported condition. |
+| DEC-M3-008 | UNRESOLVED / High | Decide alert deduplication/grouping/reopening policy. | §7.6 pp14–15; Figma  | PARTLY RESOLVED 26 Nov 2026 (C-07): Reopen → Open; a new occurrence after resolution creates a new alert; same rule version + canonical event never duplicates. Still define occurrence identity, grouping window and concurrency behavior. (Updated Dec 2026 — RC-18/RC-13, E-0209; previous wording in [Superseded-Wording](../../13-Reconciliation-2026-12/Superseded-Wording.md)) |
+| DEC-M3-009 | UNRESOLVED / High | Expand logical data design for behavioral fields/evidence/history. | §7.1 p10; §7.6 p15; §11 p22; Figma  | Preserve behavioral obligations and propose detailed schema separately. |
+| DEC-M3-010 | UNRESOLVED / High | Decide exact shared payloads and handoff failure atomicity. | §10.2–10.4 pp19–20; §12 p22; Figma  | Define payload/version/idempotency and audit/notification failure outcomes with M1/M2/M5. |
+| DEC-M3-011 | RESOLVED BY PROJECT DECISION (2026-11-19) | Watcher initialization is mandatory after every successful Registry registration; asynchronous handoff; M3 owns recovery. | Agreed M2/M3 decision (2026-11-19) | Specify stable handoff payload/idempotency and watcher-specific configuration; do not make M2 wait for activation. |
+| DEC-M3-012 | UNRESOLVED / Medium | Decide reopen/note permissions and complete alert transition guards. | §3 pp3–4; §7.6 pp14–15; Figma  | Record role mapping and allowed transitions without adding project roles. |
+| DEC-M3-013 | UNRESOLVED / Medium | Decide event export/query semantics and live-update transport. | §7.3 pp11–12; Figma  | Agree scoped query/export contract and browser update behavior; preserve independent worker operation. |
+
+
+## Second-pass canonical authority
+
+Resolve existing IDs through [Decision-Aliases.csv](../../11-Audit-and-Reviews/Decision-Aliases.csv) and [FINAL-OPEN-DECISIONS](../../FINAL-OPEN-DECISIONS.md). The consolidated register is authoritative for duplicate cross-owner decisions; original notes above preserve source history, not separate adopted resolutions.

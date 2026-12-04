@@ -1,0 +1,11 @@
+id,producer,consumer,data_operation,trigger,capability,failure_implications,source,classification
+XMOD-001,M1,M2;M3;M5,Shared queue,Domain long work,INT-004,Retry/lease/unique key; caller owns business idempotency,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-002,M1,M2,Restricted signer,Pre-sign validation complete,INT-012,No private-key return; caller identity and transaction recovery unresolved,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-003,M1,M2;M3;M4;M5,Exact-run artifacts,Build saved / authorized read,INT-010,Immutable bytes/fingerprint; storage error must not fake evidence,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-004,M1,M5,Wizard repository/config steps,Project setup,INT-006,Missing GitHub grant and partial create/enqueue recovery,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-005,M4,M1,Slither and Policy stages,Worker reaches stage,INT-013;INT-014,Same source/container; failed scan never clean; invocation open,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-006,M4,M2,Run governance status,Immediate pre-sign eligibility,INT-016,Reject Blocked/Rejected/missing approval/evidence,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-007,M2,M3;M5,Confirmed Registry evidence,Receipt and confirmations,INT-020,No entry on revert/Unknown; asynchronous watcher start after Registry registration when the environment watcher setting is on (default; C-04),§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-008,M5,M1;M2;M3;M4,Shared audit,Baseline audited action,INT-002,Atomicity/redaction/retry payload unresolved,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-009,M1;M2;M3;M4,M5,Notification event,Baseline domain event,INT-003,M5 owns recipients/read state; durable/deduplication contract open,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED
+XMOD-010,M5,All modules,Backend membership and fixed roles,Every protected call and worker action,INT-001,Tenant scope checked; inherited org rights unresolved,§10.2–10.4 pp19–20,SPEC-CONFIRMED responsibility; exact payload UNRESOLVED

@@ -1,0 +1,14 @@
+%% DIAG-M4-002-Policy-and-Approval
+%% Scope: M4 governance with M1 execution, M2 deployment and M5 shared evidence where shown.
+%% Source: updated specification sections 8 and 10; policy/approval count consequence is DERIVED.
+flowchart TD
+    E["Exact run evidence and policy version"] --> P{"Policy result"}
+    P -->|Blocked| B["No approval queue; deployment denied"]
+    P -->|Allowed| Q["Run approval review"]
+    P -->|Review required with reason| Q
+    Q --> R{"Authorized PM decision"}
+    R -->|Reject with reason| X["Rejected; new run required"]
+    R -->|Approve| C["Count approvals without duplicates"]
+    C --> A["Approved when configured requirement met"]
+    A --> M["M2 target-specific pre-sign checks"]
+    X --> B

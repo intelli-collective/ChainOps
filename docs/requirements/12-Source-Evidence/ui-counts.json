@@ -1,0 +1,20 @@
+{
+  "top_level_objects": 119,
+  "top_level_frames": 99,
+  "top_level_instances": 7,
+  "top_level_component_sets": 3,
+  "nested_nodes": 19959,
+  "text_nodes": 6580,
+  "referenced_definitions": 179,
+  "definition_descendants": 2149,
+  "ui_candidates": 3933,
+  "reaction_nodes": 2325,
+  "prototype_actions": 2329,
+  "visible_actions": 2242,
+  "null_actions": 1,
+  "archived_actions": 4,
+  "unverified_destinations": 0,
+  "table_header_instances": 49,
+  "form_input_candidates": 57,
+  "frames_with_feature_mapping": 99
+}

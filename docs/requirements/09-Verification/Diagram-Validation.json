@@ -1,0 +1,326 @@
+[
+  {
+    "id": "DIA-M1-001",
+    "path": "02-Modules/M1-Pipeline-and-Execution/Diagrams/DIA-M1-001-Pipeline.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-002;DEC-M1-004;DEC-M1-014",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "DIA-M1-002",
+    "path": "02-Modules/M1-Pipeline-and-Execution/Diagrams/DIA-M1-002-Consumers.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-005;DEC-M4-007",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-M2-001",
+    "path": "02-Modules/M2-Deployment-and-Registry/Diagrams/D-M2-001-Submission-and-Confirmation.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M2-001;DEC-M2-003;DEC-M2-004;DEC-M2-008",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-M2-002",
+    "path": "02-Modules/M2-Deployment-and-Registry/Diagrams/D-M2-002-Registry-Lifecycle.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness; reset precedence reconciled to UNRESOLVED DEC-M2-006",
+    "open_decisions": "DEC-M2-005;DEC-M2-006",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-M3-01",
+    "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-01-Confirmed-Indexing.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-003;DEC-M3-004;DEC-M3-005",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-M3-02",
+    "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-02-Reorg-Recovery.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-003;DEC-M3-004;DEC-M3-005",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-M3-03",
+    "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-03-Alert-Notification-Handling.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-008;DEC-M3-010;DEC-M3-012;DEC-M5-009",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "DIAG-M4-001",
+    "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-001-Governance-Sequence.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-001;DEC-M4-004;DEC-M4-006;DEC-M4-007",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "DIAG-M4-002",
+    "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-002-Policy-and-Approval.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-004;DEC-M4-005;DEC-M4-006;DEC-M4-008",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "DIAG-M4-003",
+    "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-003-Finding-Evidence.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-002;DEC-M4-003",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "M5-D01",
+    "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D01-Invitation-Acceptance.puml",
+    "syntax_validation": "TOOL_UNAVAILABLE",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-006;DEC-M5-007",
+    "validation_detail": "No PlantUML executable or JAR installed; delimiter-only structural check is not a syntax pass"
+  },
+  {
+    "id": "M5-D02",
+    "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D02-Notification-Routing.puml",
+    "syntax_validation": "TOOL_UNAVAILABLE",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-009",
+    "validation_detail": "No PlantUML executable or JAR installed; delimiter-only structural check is not a syntax pass"
+  },
+  {
+    "id": "M5-D03",
+    "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D03-Release-Evidence.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-010",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-ARC-001",
+    "path": "08-Diagrams/Architecture/D-ARC-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-001;DEC-M1-002;DEC-M1-014",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-ARC-002",
+    "path": "08-Diagrams/Architecture/D-ARC-002.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-005;DEC-M4-007;DEC-M5-009",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-ARC-003",
+    "path": "08-Diagrams/Architecture/D-ARC-003.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-001;DEC-M1-006",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-DFD-001",
+    "path": "08-Diagrams/Architecture/D-DFD-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-005;DEC-M1-006;DEC-M1-018",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-DATA-001",
+    "path": "08-Diagrams/Data/D-DATA-001.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness; cardinalities DERIVED and not final DDL",
+    "open_decisions": "DEC-M2-005;DEC-M3-009;DEC-M5-003",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-STATE-001",
+    "path": "08-Diagrams/State-Machines/D-STATE-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-014",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-002",
+    "path": "08-Diagrams/State-Machines/D-STATE-002.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-006;DEC-M4-008",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-003",
+    "path": "08-Diagrams/State-Machines/D-STATE-003.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M2-001;DEC-M2-003;DEC-M2-004",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-004",
+    "path": "08-Diagrams/State-Machines/D-STATE-004.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness; reset precedence reconciled to UNRESOLVED DEC-M2-006",
+    "open_decisions": "DEC-M2-005;DEC-M2-006",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-005",
+    "path": "08-Diagrams/State-Machines/D-STATE-005.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-001;DEC-M3-005",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-006",
+    "path": "08-Diagrams/State-Machines/D-STATE-006.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-005",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-007",
+    "path": "08-Diagrams/State-Machines/D-STATE-007.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness; direct-resolve guards explicitly PROPOSED; Reopen target Open is confirmed",
+    "open_decisions": "DEC-M3-008;DEC-M3-012",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-008",
+    "path": "08-Diagrams/State-Machines/D-STATE-008.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-002;DEC-M4-003",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-STATE-009",
+    "path": "08-Diagrams/State-Machines/D-STATE-009.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M4-004;DEC-M4-005",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-SYS-001",
+    "path": "08-Diagrams/System/D-SYS-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-005",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-SYS-002",
+    "path": "08-Diagrams/System/D-SYS-002.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-001",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-SEQ-001",
+    "path": "08-Diagrams/UML/D-SEQ-001.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-004;DEC-M1-016",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-SEQ-002",
+    "path": "08-Diagrams/UML/D-SEQ-002.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M2-001;DEC-M2-003;DEC-M2-008",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-SEQ-003",
+    "path": "08-Diagrams/UML/D-SEQ-003.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-003;DEC-M3-004;DEC-M3-005",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-SEQ-004",
+    "path": "08-Diagrams/UML/D-SEQ-004.mmd",
+    "syntax_validation": "PASSED",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M3-007;DEC-M3-008;DEC-M5-009",
+    "validation_detail": "Actual Mermaid grammar parse passed; no render performed"
+  },
+  {
+    "id": "D-UML-001",
+    "path": "08-Diagrams/UML/D-UML-001.puml",
+    "syntax_validation": "TOOL_UNAVAILABLE",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-001;DEC-M5-002",
+    "validation_detail": "No PlantUML executable or JAR installed; delimiter-only structural check is not a syntax pass"
+  },
+  {
+    "id": "D-FLOW-001",
+    "path": "08-Diagrams/Workflows/D-FLOW-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M1-002;DEC-M1-004;DEC-M1-014",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  },
+  {
+    "id": "D-NAV-001",
+    "path": "08-Diagrams/Workflows/D-NAV-001.mmd",
+    "syntax_validation": "BLOCKED_RUNTIME_DOM",
+    "rendering_validation": "RENDERING_TOOL_UNAVAILABLE",
+    "semantic_validation": "Source-level review complete; does not establish approved guards, physical schema or code correctness",
+    "open_decisions": "DEC-M5-012",
+    "validation_detail": "TypeError: It.addHook is not a function"
+  }
+]

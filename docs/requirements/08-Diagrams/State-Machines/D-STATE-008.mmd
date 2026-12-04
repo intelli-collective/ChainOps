@@ -1,0 +1,6 @@
+flowchart TD
+ S["Successful current scan"] --> Q{"Finding compared to baseline"}
+ Q -->|"first report"| New["New"]
+ Q -->|"continues"| Present["Still present"]
+ Q -->|"absent from later scan"| Fixed["Fixed"]
+ Ack["PM acknowledges risk"] --> Audit["Audit acknowledgement; policy unchanged"]

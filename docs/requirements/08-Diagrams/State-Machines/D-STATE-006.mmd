@@ -1,0 +1,14 @@
+stateDiagram-v2
+ state "Error" as Error
+ state "Retrying" as Retrying
+ state "Recovered" as Recovered
+ Error --> Retrying: retryable failure recovery attempt
+ Retrying --> Recovered: operation or reconciliation succeeds
+ note right of Error
+ Non-retryable configuration may need intervention.
+ Full recurrence and grouping model unresolved.
+ end note
+ note right of Recovered
+ Does not resolve activity alerts.
+ Does not describe contract security.
+ end note

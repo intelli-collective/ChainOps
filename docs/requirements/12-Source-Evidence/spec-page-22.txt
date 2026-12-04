@@ -1,0 +1,65 @@
+Module 
+Table 
+Key fields 
+2 
+registry_entries 
+id, project_id, deployment_id, contract_name, version, 
+address, network, status (active / superseded / reset) 
+3 
+watchers 
+id, registry_entry_id, status, last_indexed_block, 
+poll_interval, confirmations 
+3 
+watcher_subscriptions 
+id, watcher_id, event_signature, enabled 
+3 
+contract_events 
+id, watcher_id, event_name, tx_hash, block_number, 
+log_index, block_time, decoded_data, raw_log 
+3 
+watcher_failures 
+id, watcher_id, type, status, last_seen_at, details 
+3 
+alert_rules 
+id, project_id, registry_entry_id, type, severity, name, 
+condition_type, params, window, channels, enabled 
+3 
+alerts 
+id, rule_id, severity, reason, occurrences, status, 
+first_triggered, last_triggered 
+3 
+alert_notes 
+id, alert_id, author_id, note, created_at 
+Files outside the database: pipeline logs and artifact JSON files, referenced by path. 
+12. Open decisions 
+These are still to settle before or during the deep dives. 
+• 
+☐ Backend language and framework (this decides pg-boss vs a jobs table) 
+• 
+☐ Open-source licence: MIT or Apache-2.0, or AGPL 
+• 
+☐ Run limits: time limit, CPU and memory, log size, artifact retention, retry count 
+• 
+☐ Whether "packages couldn't install" stays under Compile failed or gets its own outcome 
+• 
+☐ How Module 4's Slither and Policy stages plug into the run: direct call, or a job the run waits 
+for 
+• 
+☐ Exact payloads of the shared functions and events (signTransaction, recordAudit, 
+notification events) 
+• 
+☐ Wallet key encryption method and where the master key lives (proposed: AES-GCM, master 
+key in .env) 
+• 
+☐ Default number of required approvals per project (proposed: 1) 
+• 
+☐ Whether a watcher starts automatically after every deployment by default 
+• 
+☐ Watcher states Paused and Starting: add to Figma 
+• 
+☐ Email notification provider (later phase) 
+• 
+☐ A read-only Viewer role later, if supervisors need access 
+Figma updates already decided: 
+• 
+☐ Screen 21: remove the branch dropdown 

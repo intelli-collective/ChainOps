@@ -1,0 +1,3919 @@
+{
+  "module": "M3",
+  "features": [
+    {
+      "id": "M3.1.F01",
+      "module": "M3",
+      "submodule": "M3.1",
+      "name": "Create a watcher for a Registry contract",
+      "source_sections": [
+        "7.1"
+      ],
+      "source_pages": [
+        9,
+        10
+      ],
+      "workflow_id": "FLOW-M3-001",
+      "purpose": "Establish a logical monitoring instance for one Registry contract on one blockchain network.",
+      "user_problem": "A successful deployment needs an explicit connection to monitoring; deployment alone is not evidence that monitoring has started.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Monitoring \u203a + Add Contract, or the successful-deployment handoff when the environment Start a watcher option is enabled.",
+      "preconditions": "A Registry contract exists; its network/environment and ABI are available.",
+      "trigger": "A user selects a Registry contract and events, or a successful deployment occurs with Start a watcher enabled.",
+      "inputs": [
+        "Registry contract",
+        "Selected event subscriptions",
+        "Environment Start a watcher option for automatic creation"
+      ],
+      "validation": [
+        "The selectable target must be a Registry contract.",
+        "DERIVED: the selected contract and event configuration must belong to the authorized project; use M5 isolation checks."
+      ],
+      "business_rules": [
+        "One logical watcher follows one Registry contract on a specific network.",
+        "Automatic creation is conditional on the environment option; its default is explicitly undecided in \u00a712 p22."
+      ],
+      "main_flow": [
+        "Manual path: display Registry contracts; user selects a contract and its events.",
+        "Automatic path: receive a successful-deployment handoff only when the environment option is enabled.",
+        "Create watcher and subscription records; monitoring initialization is represented by Starting.",
+        "Arrange background polling through the M1 queue; publish watcher creation audit evidence through M5."
+      ],
+      "alternative_flows": [
+        "A deployment with the option disabled has no required automatic watcher creation.",
+        "Manual addition can initiate monitoring after deployment."
+      ],
+      "failure_conditions": [
+        "Registry target unavailable or outside project access.",
+        "ABI/environment unavailable; exact error contract is undefined."
+      ],
+      "outputs": [
+        "Watcher configuration associated with Registry contract and network",
+        "Selected subscriptions"
+      ],
+      "data": [
+        "watchers",
+        "watcher_subscriptions",
+        "registry_entries",
+        "environments"
+      ],
+      "ui_behavior": [
+        "Show Registry target/event selection; exact form labels and navigation remain Figma evidence-dependent.",
+        "Show Starting as initialization; do not claim every watcher becomes Active immediately."
+      ],
+      "backend_responsibility": [
+        "Create the logical watcher and subscriptions; use shared queue for polling."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "SPEC-CONFIRMED: watcher added or removed \u2192 M5 recordAudit (\u00a710.3 p19).",
+      "related_entities": [
+        "watchers",
+        "watcher_subscriptions",
+        "registry_entries",
+        "environments"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/read",
+        "M2 successful-deployment handoff",
+        "M1 queue",
+        "M1 environments",
+        "M5 role checks",
+        "M5 recordAudit"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44742",
+          "frame": "68 \u00b7 M3 \u00b7 addContract"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44779",
+          "frame": "69 \u00b7 M3 \u00b7 subscription"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44568",
+          "frame": "65 \u00b7 M3 \u00b7 watchers"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Given successful deployment with Start a watcher enabled, a watcher can be created automatically for its Registry contract.",
+        "Given manual addition, the selected Registry contract and selected events define the watcher.",
+        "Watcher creation calls the shared audit service."
+      ],
+      "unresolved_details": [
+        "Initial block/start-range policy.",
+        "Duplicate watcher policy for the same Registry contract/network.",
+        "Exact M2\u2192M3 handoff payload and idempotency key.",
+        "Environment option default remains open."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Creates M3 watcher and subscription records. Reads M2 Registry and M1 environment/ABI references; does not modify those owners. Calls M5 audit service for watcher added."
+    },
+    {
+      "id": "M3.1.F02",
+      "module": "M3",
+      "submodule": "M3.1",
+      "name": "Configure event subscriptions and watcher settings",
+      "source_sections": [
+        "7.1"
+      ],
+      "source_pages": [
+        10,
+        11
+      ],
+      "workflow_id": "FLOW-M3-001",
+      "purpose": "Control which ABI events a watcher indexes and the connection/confirmation configuration it uses.",
+      "user_problem": "Users need to change event coverage without treating a subscription as another deployed contract.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Watcher settings and its subscription/settings views.",
+      "preconditions": "An accessible watcher exists.",
+      "trigger": "Add Event, Enable, Disable, Remove or a settings change.",
+      "inputs": [
+        "Subscribed events",
+        "ABI source",
+        "Block confirmations",
+        "Advanced settings"
+      ],
+      "validation": [
+        "SPEC-CONFIRMED fields exist; exact per-field validation, allowed confirmation range, ABI-source options and advanced values are undefined.",
+        "DERIVED: event identity must be compatible with the chosen contract ABI to support decoding."
+      ],
+      "business_rules": [
+        "Subscriptions have enabled state.",
+        "Disabling an event subscription is distinct from pausing the watcher."
+      ],
+      "main_flow": [
+        "Load watcher target and subscriptions.",
+        "Present event subscription and settings controls.",
+        "Apply the requested subscription/settings operation.",
+        "Subsequent indexing uses the resulting enabled subscriptions and configured confirmations."
+      ],
+      "alternative_flows": [
+        "An event may remain configured but disabled.",
+        "Removing a subscription changes configuration; historical event deletion is not specified."
+      ],
+      "failure_conditions": [
+        "Invalid or unavailable ABI; decode issues are recorded as separate watcher failures.",
+        "Exact save concurrency and validation errors are unresolved."
+      ],
+      "outputs": [
+        "Updated subscriptions/settings"
+      ],
+      "data": [
+        "watchers",
+        "watcher_subscriptions",
+        "artifacts"
+      ],
+      "ui_behavior": [
+        "Expose + Add Event, Enable, Disable, Remove, ABI source, confirmations and advanced settings.",
+        "Exact save/cancel behavior and confirmation requirements are undefined unless observed in the prototype."
+      ],
+      "backend_responsibility": [
+        "Persist subscription enablement/event identity and watcher configuration; supply it to polling."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "watcher_subscriptions",
+        "artifacts"
+      ],
+      "cross_module_interactions": [
+        "M1 artifact ABI/read",
+        "M1 environment RPC/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44638",
+          "frame": "66 \u00b7 M3 \u00b7 watcherDetail"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5840:12849",
+          "frame": "Watcher \u00b7 Escrow \u2014 ABI Source"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5852:73950",
+          "frame": "Watcher \u00b7 Escrow \u2014 Confirmations"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5852:205133",
+          "frame": "Watcher \u00b7 Escrow \u2014 Advanced"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44779",
+          "frame": "69 \u00b7 M3 \u00b7 subscription"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44710",
+          "frame": "67 \u00b7 M3 \u00b7 watcherSaved"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Watcher settings expose all specified configuration groups.",
+        "Disabled subscriptions are distinguishable from paused monitoring."
+      ],
+      "unresolved_details": [
+        "Supported ABI sources and replacement validation.",
+        "Confirmation-change effect on previously indexed events.",
+        "Whether historical backfill follows adding/enabling a subscription.",
+        "Advanced settings schema and save semantics."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Modifies M3 watcher/subscription configuration. Reads M1 artifact ABI; no artifact mutation or historical-event deletion policy is implied."
+    },
+    {
+      "id": "M3.1.F03",
+      "module": "M3",
+      "submodule": "M3.1",
+      "name": "Test connection, pause and resume monitoring",
+      "source_sections": [
+        "7.1"
+      ],
+      "source_pages": [
+        10,
+        11
+      ],
+      "workflow_id": "FLOW-M3-001",
+      "purpose": "Distinguish deliberate monitoring suspension from unexpected RPC failure.",
+      "user_problem": "A user must know whether monitoring was intentionally stopped or lost connectivity.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Watcher settings: Test Connection, Disconnect, Resume Monitoring.",
+      "preconditions": "An accessible configured watcher exists.",
+      "trigger": "A user tests, disconnects or resumes monitoring; alternatively RPC connectivity fails.",
+      "inputs": [
+        "Watcher configuration",
+        "Environment RPC endpoint"
+      ],
+      "validation": [
+        "Backend project permission must be checked.",
+        "Connection-test success criteria and timeout are undefined."
+      ],
+      "business_rules": [
+        "User-initiated Disconnect places the watcher in Paused.",
+        "Unexpected RPC communication failure places it in Disconnected.",
+        "Resume Monitoring is supported; its exact intermediate transition is undefined."
+      ],
+      "main_flow": [
+        "Test Connection attempts communication using the configured environment RPC.",
+        "Disconnect intentionally stops monitoring and sets Paused.",
+        "Resume Monitoring requests monitoring continuation.",
+        "A recovered/resumed indexing operation uses the saved processing position rather than discarding progress."
+      ],
+      "alternative_flows": [
+        "Unexpected RPC connection loss is represented as Disconnected, not Paused.",
+        "A successful test is not specified to resume a paused watcher automatically."
+      ],
+      "failure_conditions": [
+        "RPC unreachable or timeout; record operational failure separately.",
+        "Non-retryable invalid configuration may require intervention."
+      ],
+      "outputs": [
+        "Connection result",
+        "Paused status for intentional disconnect",
+        "Resume request"
+      ],
+      "data": [
+        "watchers",
+        "watcher_failures"
+      ],
+      "ui_behavior": [
+        "Show deliberate Paused separately from Disconnected.",
+        "Do not use the Events Live toggle as a monitoring stop control."
+      ],
+      "backend_responsibility": [
+        "Apply connection control intent and preserve processing progress; use recovery rules for failures."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "watcher_failures"
+      ],
+      "cross_module_interactions": [
+        "M1 environment RPC/read",
+        "M1 queue",
+        "M5 role checks"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44638",
+          "frame": "66 \u00b7 M3 \u00b7 watcherDetail"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44568",
+          "frame": "65 \u00b7 M3 \u00b7 watchers"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Disconnect invoked by a permitted user results in Paused.",
+        "RPC communication failure results in Disconnected.",
+        "Turning Events Live off does not invoke Disconnect."
+      ],
+      "unresolved_details": [
+        "Resume target/intermediate status and transition timing.",
+        "Test Connection timeout/result detail.",
+        "Audit requirement for pause/resume is not explicitly listed."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Changes M3 watcher operating condition on user disconnect/resume intent. Connection tests may yield failure evidence; exact persistence of test results is undefined."
+    },
+    {
+      "id": "M3.1.F04",
+      "module": "M3",
+      "submodule": "M3.1",
+      "name": "Represent watcher operational status and health",
+      "source_sections": [
+        "7.1",
+        "7.2"
+      ],
+      "source_pages": [
+        10,
+        11
+      ],
+      "workflow_id": "FLOW-M3-001",
+      "purpose": "Explain the monitoring process condition without making a security claim about the smart contract.",
+      "user_problem": "A watcher may be unable to index even when the deployed contract and blockchain are functioning.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Monitoring overview and watcher details/status badges.",
+      "preconditions": "A watcher has been configured.",
+      "trigger": "Initialization, polling progress, a user pause, connection failure or processing failure.",
+      "inputs": [
+        "Watcher status",
+        "Last processed block",
+        "Expected confirmed height where available",
+        "Operational failures"
+      ],
+      "validation": [
+        "Accepted indexing delay is unspecified; do not hardcode a threshold."
+      ],
+      "business_rules": [
+        "Statuses are Starting, Active, Lagging, Paused, Disconnected and Error.",
+        "Health is operational, not contract security or blockchain health.",
+        "Active watchers within accepted indexing delay count as healthy."
+      ],
+      "main_flow": [
+        "Use Starting while initialization prepares monitoring.",
+        "Represent successful operation within accepted delay as Active.",
+        "Represent operation behind the expected position as Lagging.",
+        "Represent intentional suspension as Paused, RPC communication failure as Disconnected, unresolved configuration/indexing/decoding/processing failure as Error.",
+        "Derive healthy-watcher counts from the accepted operational definition."
+      ],
+      "alternative_flows": [
+        "RPC current height may be unavailable while saved progress remains available.",
+        "Several failure records may coexist with one current watcher status."
+      ],
+      "failure_conditions": [
+        "Unavailable metrics must not be presented as fresh measured health.",
+        "Exact precedence among simultaneous failure/lag conditions is unresolved."
+      ],
+      "outputs": [
+        "Operational watcher state",
+        "Health presentation"
+      ],
+      "data": [
+        "watchers",
+        "watcher_failures"
+      ],
+      "ui_behavior": [
+        "Use operational labels and explicit absence/staleness where defined.",
+        "Do not label a contract secure because its watcher is Active."
+      ],
+      "backend_responsibility": [
+        "Maintain operational state and independently track failure incidents/progress."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "watcher_failures"
+      ],
+      "cross_module_interactions": [
+        "M5 dashboard/read model",
+        "M5 release report/read model"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44244",
+          "frame": "62 \u00b7 M3 \u00b7 monitor"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44568",
+          "frame": "65 \u00b7 M3 \u00b7 watchers"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44638",
+          "frame": "66 \u00b7 M3 \u00b7 watcherDetail"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "All six defined statuses retain their source meanings.",
+        "A recovered failure record does not automatically imply an activity alert is Resolved.",
+        "Health count includes only Active watchers within the accepted delay."
+      ],
+      "unresolved_details": [
+        "Accepted delay and status precedence.",
+        "Complete status transition graph and terminal behavior.",
+        "Whether health has a separate persisted field or is derived."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Maintains M3 watcher condition. Health persistence is unresolved; reading failure incidents does not overwrite their individual states."
+    },
+    {
+      "id": "M3.2.F01",
+      "module": "M3",
+      "submodule": "M3.2",
+      "name": "Poll confirmed blockchain ranges and retain progress",
+      "source_sections": [
+        "7.1",
+        "7.2"
+      ],
+      "source_pages": [
+        10,
+        11
+      ],
+      "workflow_id": "FLOW-M3-002",
+      "purpose": "Continuously retrieve eligible blockchain logs and retain a durable restart position.",
+      "user_problem": "Transient outages and worker restarts must not silently lose historical activity.",
+      "actors": "Internal background worker under persisted project/watch scope; user configuration is authorized through M5.",
+      "entry_point": "Internal scheduled polling job; progress appears in Monitoring.",
+      "preconditions": "Watcher configuration, Registry target, ABI and environment RPC exist.",
+      "trigger": "Shared queue schedules polling at the configured 2-second interval.",
+      "inputs": [
+        "Watcher target and subscriptions",
+        "Environment RPC",
+        "Configured confirmations",
+        "Last successfully processed block"
+      ],
+      "validation": [
+        "DERIVED: avoid indexing unconfirmed blocks because \u00a77.1 explicitly requires waiting for configured confirmations.",
+        "Exact genesis/start-block handling and RPC range limits are undefined."
+      ],
+      "business_rules": [
+        "Polling uses M1 shared background queue, not a new queue service.",
+        "Configured interval is 2 seconds.",
+        "Only after configured confirmations are event logs indexed.",
+        "Each watcher retains its own last successfully processed block."
+      ],
+      "main_flow": [
+        "Read saved watcher progress and current network position from environment RPC.",
+        "Determine the eligible confirmed block range (exact boundary arithmetic unresolved).",
+        "Retrieve relevant logs for the watcher target and enabled subscriptions.",
+        "Pass logs to decoding/persistence.",
+        "Retain the last successfully processed block so continuation resumes correctly."
+      ],
+      "alternative_flows": [
+        "When no eligible new blocks exist, maintain progress and wait for later polling.",
+        "After restart or restored connection, resume from saved progress and retrieve missed blocks."
+      ],
+      "failure_conditions": [
+        "RPC failures, rate limits, decoding failures and database/processing failures.",
+        "Cursor advancement when partial processing fails needs an explicit transaction/recovery contract."
+      ],
+      "outputs": [
+        "Eligible log range",
+        "Durable per-watcher processing progress"
+      ],
+      "data": [
+        "watchers",
+        "contract_events",
+        "watcher_failures",
+        "environments"
+      ],
+      "ui_behavior": [
+        "Expose last indexed block and lag as separate values.",
+        "Show unavailable/last-known lag when current height cannot be retrieved."
+      ],
+      "backend_responsibility": [
+        "Schedule polling, respect confirmation depth, fetch logs, persist safe progress and recover interruptions."
+      ],
+      "authorization": "Internal background worker under persisted project/watch scope; user configuration is authorized through M5.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "contract_events",
+        "watcher_failures",
+        "environments"
+      ],
+      "cross_module_interactions": [
+        "M1 shared queue",
+        "M1 environment RPC/read",
+        "M2 Registry/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44244",
+          "frame": "62 \u00b7 M3 \u00b7 monitor"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5852:73950",
+          "frame": "Watcher \u00b7 Escrow \u2014 Confirmations"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5852:205133",
+          "frame": "Watcher \u00b7 Escrow \u2014 Advanced"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Polling uses the M1 queue and configured 2-second cadence.",
+        "An unconfirmed event is not indexed early.",
+        "After an interruption, missed blocks are processed from the saved successful position."
+      ],
+      "unresolved_details": [
+        "Confirmation boundary arithmetic and finality interpretation.",
+        "Start block and empty-block progress behavior.",
+        "Atomicity of event writes and cursor advancement.",
+        "RPC batch size, maximum catch-up range, concurrency/lease policy."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Updates M3 last-successful-block progress and supplies logs for event writes. Reads M1 environment and M2 Registry. Cursor/event atomicity requires decision."
+    },
+    {
+      "id": "M3.2.F02",
+      "module": "M3",
+      "submodule": "M3.2",
+      "name": "Decode, persist and deduplicate events",
+      "source_sections": [
+        "7.1",
+        "7.3",
+        "11"
+      ],
+      "source_pages": [
+        10,
+        12,
+        22
+      ],
+      "workflow_id": "FLOW-M3-002",
+      "purpose": "Store verifiable raw and decoded event evidence with blockchain identity and release context.",
+      "user_problem": "Retries and reprocessing must not multiply the apparent activity or hide decoding problems.",
+      "actors": "Internal worker writes; project-authorized users read via M5 access checks.",
+      "entry_point": "Internal log-processing stage; Events detail is its reader.",
+      "preconditions": "Relevant confirmed logs and the contract ABI are available.",
+      "trigger": "Polling retrieves a blockchain log.",
+      "inputs": [
+        "Raw address/topics/data log",
+        "Contract ABI",
+        "Contract/network identity",
+        "Block and transaction identity"
+      ],
+      "validation": [
+        "Decode using the configured contract ABI.",
+        "Deduplicate using blockchain identifiers including network, transaction hash and log index.",
+        "Incorrect ABI must surface as a decoding failure, not a clean empty event."
+      ],
+      "business_rules": [
+        "Persist contract, network, event name, tx hash, block number, block hash, log index, transaction index and timestamp.",
+        "Retain decoded parameters and original raw log.",
+        "The preliminary \u00a711 event table is not the final field list; \u00a77.1 behavior still applies."
+      ],
+      "main_flow": [
+        "Resolve the ABI associated with the monitored Registry contract.",
+        "Decode the retrieved log.",
+        "Check event blockchain identity to prevent duplicates.",
+        "Persist decoded parameters plus raw evidence and the required block/transaction/contract metadata.",
+        "Make valid indexed events available to Events, overview aggregations and rule evaluation."
+      ],
+      "alternative_flows": [
+        "A repeated log from retry or block reprocessing does not create another event record.",
+        "Reorg-invalidated data follows M3.2.F03 rather than ordinary duplicate suppression."
+      ],
+      "failure_conditions": [
+        "Log cannot be decoded; database or processing failure.",
+        "Precise duplicate conflict/reorg replacement semantics are unresolved."
+      ],
+      "outputs": [
+        "Valid raw/decoded event record",
+        "Reusable event identity"
+      ],
+      "data": [
+        "contract_events",
+        "watcher_subscriptions",
+        "watchers",
+        "registry_entries",
+        "artifacts"
+      ],
+      "ui_behavior": [
+        "Event detail exposes raw and decoded views and identifying metadata.",
+        "Do not represent a decode failure as a valid zero-activity result."
+      ],
+      "backend_responsibility": [
+        "Decode ABI data, persist required evidence and prevent duplicate records."
+      ],
+      "authorization": "Internal worker writes; project-authorized users read via M5 access checks.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "contract_events",
+        "watcher_subscriptions",
+        "watchers",
+        "registry_entries",
+        "artifacts"
+      ],
+      "cross_module_interactions": [
+        "M1 artifact ABI/read",
+        "M2 Registry/read",
+        "M3 alert evaluation/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44494",
+          "frame": "64 \u00b7 M3 \u00b7 decoded"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5861:51092",
+          "frame": "Released \u00b7 Decoded \u2014 ABI"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Retrying the same network/transaction/log identity does not increase valid event count.",
+        "Stored metadata includes block hash and transaction index even though the preliminary table omits their dedicated columns.",
+        "A decode failure creates operational failure evidence."
+      ],
+      "unresolved_details": [
+        "Exact event identity constraint scope when watchers overlap.",
+        "Reorg invalidation storage strategy.",
+        "Additional logical fields versus physical schema.",
+        "Raw-log serialization and decoded numeric display formats."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Creates/deduplicates M3 event records with raw/decoded/block/transaction evidence; operational failures create failure records. Reads immutable ABI/Registry provenance."
+    },
+    {
+      "id": "M3.2.F03",
+      "module": "M3",
+      "submodule": "M3.2",
+      "name": "Reconcile chain reorganizations",
+      "source_sections": [
+        "7.1",
+        "7.4"
+      ],
+      "source_pages": [
+        10,
+        12
+      ],
+      "workflow_id": "FLOW-M3-002",
+      "purpose": "Correct monitored history when previously processed blocks are replaced.",
+      "user_problem": "An event from a displaced block must not remain authoritative in monitoring totals or alerts.",
+      "actors": "Internal worker; incident/record views follow project access.",
+      "entry_point": "Internal indexing/recovery process; operational incident is visible in Watcher Failures.",
+      "preconditions": "Previously indexed blocks/events exist.",
+      "trigger": "A blockchain reorganization replaces processed blocks.",
+      "inputs": [
+        "Processed block identity",
+        "Current chain block identity",
+        "Affected logs/events",
+        "Related statistics and alerts"
+      ],
+      "validation": [
+        "The source requires detecting affected records and reprocessing; the detection algorithm and comparison window are unresolved."
+      ],
+      "business_rules": [
+        "Identify affected records, reconcile invalidated events and reprocess the affected block range.",
+        "Update related monitoring statistics and alerts where necessary.",
+        "Reorg Detected is a supported failure type."
+      ],
+      "main_flow": [
+        "Detect replacement of previously processed blockchain blocks.",
+        "Identify the invalidated monitored records.",
+        "Reconcile those records and reprocess affected blocks.",
+        "Update dependent statistics and affected alerts where necessary.",
+        "Track recovery of the reorg incident separately from current watcher condition."
+      ],
+      "alternative_flows": [
+        "An unaffected event remains valid.",
+        "A reorg may require alert correction without a user acknowledgement/resolution action."
+      ],
+      "failure_conditions": [
+        "Reorg detection/reconciliation itself can fail and require retry.",
+        "No maximum supported reorg depth or deep-reorg handling is specified."
+      ],
+      "outputs": [
+        "Reconciled event evidence",
+        "Corrected statistics/affected alerts",
+        "Reorg failure/recovery evidence"
+      ],
+      "data": [
+        "contract_events",
+        "watchers",
+        "watcher_failures",
+        "alerts"
+      ],
+      "ui_behavior": [
+        "Show Reorg Detected incident and recovery status.",
+        "Do not claim immutable event validity across reorganizations."
+      ],
+      "backend_responsibility": [
+        "Detect chain changes, reconcile invalidated events, reprocess ranges and coordinate dependent aggregates/alerts."
+      ],
+      "authorization": "Internal worker; incident/record views follow project access.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "contract_events",
+        "watchers",
+        "watcher_failures",
+        "alerts"
+      ],
+      "cross_module_interactions": [
+        "M1 queue",
+        "M3 statistics",
+        "M3 alert evaluation/reconciliation"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45989",
+          "frame": "76 \u00b7 M3 \u00b7 watcherFailures"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44244",
+          "frame": "62 \u00b7 M3 \u00b7 monitor"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "A replaced indexed block triggers reconciliation and affected-range reprocessing.",
+        "Invalidated events do not remain counted as valid 24-hour events.",
+        "Related alerts are updated where necessary without treating recovery as user resolution."
+      ],
+      "unresolved_details": [
+        "Reorg detection mechanism/depth.",
+        "Invalidation versus deletion/retention strategy.",
+        "How already-notified alerts and occurrence counts are corrected.",
+        "Atomicity across cursor, events, statistics and alert evidence."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Reconciles invalidated M3 event data and affected progress/statistics/alerts as necessary; writes operational failure/recovery evidence. Exact invalidation persistence is unresolved."
+    },
+    {
+      "id": "M3.2.F04",
+      "module": "M3",
+      "submodule": "M3.2",
+      "name": "Retry temporary failures and catch up missed blocks",
+      "source_sections": [
+        "7.1",
+        "7.4"
+      ],
+      "source_pages": [
+        10,
+        12
+      ],
+      "workflow_id": "FLOW-M3-002",
+      "purpose": "Restore indexing after temporary operational failure without losing progress.",
+      "user_problem": "An RPC outage or worker interruption must not require abandoning the watcher or creating duplicate events.",
+      "actors": "Internal worker; manual settings actions require PM/Developer.",
+      "entry_point": "Internal queue retry and watcher recovery.",
+      "preconditions": "Watcher has persisted target, subscriptions and last successful position.",
+      "trigger": "Temporary failure occurs or a failed connection becomes available again.",
+      "inputs": [
+        "Failure classification",
+        "Saved successful block",
+        "RPC configuration including alternatives when configured"
+      ],
+      "validation": [
+        "Retryability and backoff configuration are unspecified.",
+        "Non-retryable configuration issues may require manual intervention."
+      ],
+      "business_rules": [
+        "Retry temporary failures automatically with appropriate backoff.",
+        "After recovery, process missed blocks/events where necessary.",
+        "Configured alternative RPC endpoints may be used.",
+        "M1 queue supplies retries, leases and unique job keys."
+      ],
+      "main_flow": [
+        "Record the operational failure.",
+        "Use an automatic retry/backoff path when retryable.",
+        "Optionally use an alternative endpoint if configured.",
+        "Restore log retrieval and process missed blocks using persisted progress.",
+        "Mark the individual failure Recovered only after successful recovery/reconciliation."
+      ],
+      "alternative_flows": [
+        "A non-retryable configuration error remains unresolved pending intervention.",
+        "A failure may recover automatically while an activity alert still requires investigation."
+      ],
+      "failure_conditions": [
+        "Exhausted retry policy is not defined.",
+        "Database write failure must not lead to an invented successful cursor advance."
+      ],
+      "outputs": [
+        "Recovered or still-unresolved incident",
+        "Caught-up event records"
+      ],
+      "data": [
+        "watchers",
+        "watcher_failures",
+        "contract_events"
+      ],
+      "ui_behavior": [
+        "Represent Error/Retrying/Recovered incident status separately from watcher status.",
+        "Surface current progress after recovery."
+      ],
+      "backend_responsibility": [
+        "Classify temporary failures, retry safely through queue, resume progress and retain incident evidence."
+      ],
+      "authorization": "Internal worker; manual settings actions require PM/Developer.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "watcher_failures",
+        "contract_events"
+      ],
+      "cross_module_interactions": [
+        "M1 queue/retry/lease",
+        "M1 environment RPC",
+        "M3 failure records"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45989",
+          "frame": "76 \u00b7 M3 \u00b7 watcherFailures"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5869:13365",
+          "frame": "Watcher Failure \u2014 Escrow \u2014 Log Decode Failed"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "A temporary RPC outage retries automatically and later processes missed blocks.",
+        "Worker restart/lease recovery does not duplicate events.",
+        "Recovering a watcher does not auto-resolve an activity alert."
+      ],
+      "unresolved_details": [
+        "Backoff/retry count and endpoint failover policy.",
+        "RPC alternative field schema and source.",
+        "Manual recovery operations for non-retryable faults."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Updates M3 watcher progress and incident recovery state; creates missed event records after recovery. Does not resolve activity alerts merely because the watcher recovered."
+    },
+    {
+      "id": "M3.3.F01",
+      "module": "M3",
+      "submodule": "M3.3",
+      "name": "Show watcher health, valid-event count and indexing progress",
+      "source_sections": [
+        "7.2"
+      ],
+      "source_pages": [
+        11
+      ],
+      "workflow_id": "FLOW-M3-003",
+      "purpose": "Present defined operational metrics for the selected network while retaining each watcher\u2019s own progress.",
+      "user_problem": "A single latest block value can hide a lagging watcher unless the underlying per-watcher position is retained.",
+      "actors": "Project-authorized read access, including the \u00a73 viewing matrix; do not grant unrelated project data.",
+      "entry_point": "Monitoring Overview cards and network selector.",
+      "preconditions": "The viewer has project access; zero watchers is a supported condition.",
+      "trigger": "Open or update Monitoring Overview or select a network.",
+      "inputs": [
+        "Watchers and their status/progress",
+        "Valid indexed events in past 24 hours",
+        "Expected confirmed height",
+        "Current/last-known chain height"
+      ],
+      "validation": [
+        "The source defines the lag as expected confirmed height minus last successful block; confirmation arithmetic and accepted-delay threshold remain unresolved."
+      ],
+      "business_rules": [
+        "Healthy count is healthy watchers out of total configured watchers.",
+        "No watchers displays No watchers configured.",
+        "Events indexed counts valid successfully indexed events during past 24 hours.",
+        "Latest indexed block is shown for selected network; individual watcher progress remains separate.",
+        "If current chain height is unavailable, lag is unavailable or explicitly based on last-known value."
+      ],
+      "main_flow": [
+        "Authorize project data.",
+        "Restrict monitoring information to selected network.",
+        "Count healthy and total watchers using operational definition.",
+        "Count valid indexed events in the rolling 24-hour period.",
+        "Show indexed position, progress and lag without erasing per-watcher positions.",
+        "Present Synced only within accepted indexing delay."
+      ],
+      "alternative_flows": [
+        "No watchers \u2192 No watchers configured.",
+        "Height unavailable \u2192 unavailable/last-known lag, not a falsely fresh zero."
+      ],
+      "failure_conditions": [
+        "Database/RPC retrieval failure; exact read-error component unspecified.",
+        "Cross-watcher aggregation of last indexed block is not precisely defined."
+      ],
+      "outputs": [
+        "Operational health/progress metrics"
+      ],
+      "data": [
+        "watchers",
+        "contract_events",
+        "watcher_failures"
+      ],
+      "ui_behavior": [
+        "Display the specified cards and stale/unavailable distinction.",
+        "Example values 2 of 3, 248 and Sepolia are illustrative data, not required runtime values."
+      ],
+      "backend_responsibility": [
+        "Aggregate defined metrics with project/network scope and preserve individual progress."
+      ],
+      "authorization": "Project-authorized read access, including the \u00a73 viewing matrix; do not grant unrelated project data.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watchers",
+        "contract_events",
+        "watcher_failures"
+      ],
+      "cross_module_interactions": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44244",
+          "frame": "62 \u00b7 M3 \u00b7 monitor"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "An empty watcher set shows No watchers configured.",
+        "24-hour count excludes invalidated events.",
+        "A lagging watcher is not hidden by another watcher\u2019s newer indexed block.",
+        "Unknown height does not display an unqualified Synced value."
+      ],
+      "unresolved_details": [
+        "Accepted indexing-delay threshold and units.",
+        "Network-level latest indexed block/progress aggregation.",
+        "24-hour boundary/timezone and event-time versus indexing-time choice.",
+        "Freshness markers for last-known height."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Read-only monitoring metrics. No new confirmed entity/table or domain mutation is implied."
+    },
+    {
+      "id": "M3.3.F02",
+      "module": "M3",
+      "submodule": "M3.3",
+      "name": "Explore event throughput, monitored contracts and recent failures",
+      "source_sections": [
+        "7.2"
+      ],
+      "source_pages": [
+        11
+      ],
+      "workflow_id": "FLOW-M3-003",
+      "purpose": "Provide operational drill-in context alongside aggregate monitoring metrics.",
+      "user_problem": "Users need to locate an affected contract or failure rather than only see an aggregate number.",
+      "actors": "Project-authorized reading; Configure requires PM/Developer.",
+      "entry_point": "Monitoring Overview chart, network selector, monitored-contracts table and Recent failures.",
+      "preconditions": "Project monitoring read access.",
+      "trigger": "Open overview, select network, configure a contract or view complete failure history.",
+      "inputs": [
+        "Valid indexed events",
+        "Watcher/contract/network metadata",
+        "Recent watcher failure incidents"
+      ],
+      "validation": [
+        "Chart is indexed events per hour in past 24 hours grouped by event type.",
+        "Unspecified chart drilling, sort order or page size must not be inferred."
+      ],
+      "business_rules": [
+        "Monitored contracts columns: contract name, subscribed events, address, network, last indexed block, watcher status, Configure.",
+        "Recent failures include recovery status and View All history access.",
+        "Network selector changes monitoring information scope."
+      ],
+      "main_flow": [
+        "Read project/network monitoring data.",
+        "Aggregate event throughput hourly by event type over past 24 hours.",
+        "Display monitored contracts and their watcher information.",
+        "Provide Configure and View All actions as the specified capabilities."
+      ],
+      "alternative_flows": [
+        "No activity is a valid data condition; exact chart empty-state design is undefined.",
+        "No recent failures is distinct from inaccessible failure data."
+      ],
+      "failure_conditions": [
+        "Missing height, event-data fetch failure or unavailable configuration target."
+      ],
+      "outputs": [
+        "Throughput chart",
+        "Monitored contracts read model",
+        "Recent failure list"
+      ],
+      "data": [
+        "contract_events",
+        "watchers",
+        "watcher_subscriptions",
+        "watcher_failures",
+        "registry_entries"
+      ],
+      "ui_behavior": [
+        "Chart X axis: hourly buckets over past 24 hours; Y axis: number indexed; series: event type.",
+        "No confirmed click-to-filter chart behavior.",
+        "Configure and View All intended destinations require prototype verification."
+      ],
+      "backend_responsibility": [
+        "Supply scoped chart/table data and failure recovery state."
+      ],
+      "authorization": "Project-authorized reading; Configure requires PM/Developer.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "contract_events",
+        "watchers",
+        "watcher_subscriptions",
+        "watcher_failures",
+        "registry_entries"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/read",
+        "M3 failure history/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44244",
+          "frame": "62 \u00b7 M3 \u00b7 monitor"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44568",
+          "frame": "65 \u00b7 M3 \u00b7 watchers"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Overview presents specified columns and hourly event series.",
+        "Changing network scopes displayed monitoring information.",
+        "View All exposes complete failure history capability."
+      ],
+      "unresolved_details": [
+        "Hourly bucket boundaries/timezone, missing bucket representation and chart refresh transport.",
+        "Exact table sorting/search/pagination.",
+        "Recent failure count/order."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Read-only chart/table/failure summary. Configure navigation itself does not mutate records."
+    },
+    {
+      "id": "M3.4.F01",
+      "module": "M3",
+      "submodule": "M3.4",
+      "name": "Search, filter, freeze display and export events",
+      "source_sections": [
+        "7.3"
+      ],
+      "source_pages": [
+        11,
+        12
+      ],
+      "workflow_id": "FLOW-M3-004",
+      "purpose": "Help users find and export indexed contract events without stopping background monitoring.",
+      "user_problem": "An investigation needs a stable visible list while ingestion continues.",
+      "actors": "Project-authorized view/export; no separate export role is specified.",
+      "entry_point": "Contract Events search, filters, Live toggle and Export CSV.",
+      "preconditions": "Authorized project event records exist or an empty result is returned.",
+      "trigger": "Search/filter change, Live toggle or Export CSV.",
+      "inputs": [
+        "Search event name or transaction hash",
+        "Contract, event type, network, date-range filters",
+        "Selected or filtered event records",
+        "Live display preference"
+      ],
+      "validation": [
+        "Exact date-range, matching and export-selection precedence are undefined.",
+        "DERIVED: export must obey the same project access as the event view."
+      ],
+      "business_rules": [
+        "Search by event name or transaction hash.",
+        "Filter by contract, event type, network and date range.",
+        "Live controls automatic display updates only; it does not stop the watcher.",
+        "CSV export supports selected or filtered records."
+      ],
+      "main_flow": [
+        "Fetch the authorized indexed-event dataset.",
+        "Apply requested search/filter scope.",
+        "Render automatic updates while Live is enabled.",
+        "When Live is disabled, stop automatic list updates while background indexing continues.",
+        "Export the requested selected/filtered records as CSV."
+      ],
+      "alternative_flows": [
+        "Search may return no matches.",
+        "A frozen display may be stale while newly indexed events continue to exist in the backend."
+      ],
+      "failure_conditions": [
+        "Event query/export failure; exact error/loading UI unspecified.",
+        "CSV schema, quoting, limits and sensitive-field treatment not finalized."
+      ],
+      "outputs": [
+        "Filtered event list",
+        "Live display preference",
+        "CSV export"
+      ],
+      "data": [
+        "contract_events",
+        "watchers"
+      ],
+      "ui_behavior": [
+        "Keep Live and watcher monitoring controls separate.",
+        "Do not invent row selection/pagination details beyond specified selected/filtered export."
+      ],
+      "backend_responsibility": [
+        "Query/export authorized event data; keep background watcher independent of UI state."
+      ],
+      "authorization": "Project-authorized view/export; no separate export role is specified.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "contract_events",
+        "watchers"
+      ],
+      "cross_module_interactions": [
+        "M5 access checks",
+        "M3 indexed-event read/export"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44437",
+          "frame": "63 \u00b7 M3 \u00b7 events"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Search and all four filters work against indexed events.",
+        "After Live is disabled, new backend events can still be indexed.",
+        "CSV contains the selected/filtered records within authorized scope."
+      ],
+      "unresolved_details": [
+        "Search matching semantics and default ordering.",
+        "Pagination/page size and selection model.",
+        "CSV columns, selected-versus-filtered precedence and limits.",
+        "Live update transport and resume refresh behavior."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Reads event data and produces a CSV file on export. Live changes display preference only; it does not mutate watcher/background state. Preference persistence is undefined."
+    },
+    {
+      "id": "M3.4.F02",
+      "module": "M3",
+      "submodule": "M3.4",
+      "name": "Inspect event evidence and release context",
+      "source_sections": [
+        "7.3"
+      ],
+      "source_pages": [
+        12
+      ],
+      "workflow_id": "FLOW-M3-004",
+      "purpose": "Explain an indexed event using blockchain identity, decoded parameters, raw log, ABI and Registry provenance.",
+      "user_problem": "A decoded label alone is insufficient to trace an event to its deployed code and original chain record.",
+      "actors": "Project-authorized read access.",
+      "entry_point": "Contract Events event-detail view.",
+      "preconditions": "An indexed event is accessible within the project.",
+      "trigger": "Select/inspect an event; exact row click prototype is separate evidence.",
+      "inputs": [
+        "Event record",
+        "Original raw log",
+        "Decoding ABI",
+        "Registry contract version/deployment/release context"
+      ],
+      "validation": [
+        "Detailed event identity must refer to the selected record.",
+        "Exact tab labels/navigation and explorer-link behavior need observed evidence."
+      ],
+      "business_rules": [
+        "Overview: contract name/address, network, event name, tx hash, block number/hash/timestamp, log index and transaction index.",
+        "Decoded data is human-readable contract-specific parameters.",
+        "Raw log includes address, topics and encoded data.",
+        "ABI shows the ABI used for decoding.",
+        "Release context is obtained from Contract Registry."
+      ],
+      "main_flow": [
+        "Authorize selected event and target Registry contract.",
+        "Load complete event overview.",
+        "Expose decoded parameters and raw log evidence.",
+        "Show the relevant decoding ABI.",
+        "Resolve contract version, deployment and release provenance from M2 Registry."
+      ],
+      "alternative_flows": [
+        "Different events expose different parameter names/types; Escrow examples are not universal fixed columns.",
+        "Unavailable provenance is an error/unknown to identify, not permission to invent a version."
+      ],
+      "failure_conditions": [
+        "Missing ABI or Registry reference; exact UI fallback undefined.",
+        "Reorg-invalidated record representation unresolved."
+      ],
+      "outputs": [
+        "Inspectable event evidence with release trace"
+      ],
+      "data": [
+        "contract_events",
+        "registry_entries",
+        "deployments",
+        "artifacts"
+      ],
+      "ui_behavior": [
+        "Support all specified event evidence groups.",
+        "Do not invent a transaction-detail endpoint or clickable row unless verified."
+      ],
+      "backend_responsibility": [
+        "Join/resolve event metadata and M2/M1 provenance while preserving project isolation."
+      ],
+      "authorization": "Project-authorized read access.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "contract_events",
+        "registry_entries",
+        "deployments",
+        "artifacts"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/release context/read",
+        "M1 artifact ABI/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44494",
+          "frame": "64 \u00b7 M3 \u00b7 decoded"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5861:51092",
+          "frame": "Released \u00b7 Decoded \u2014 ABI"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Event detail contains every required identity field.",
+        "Raw log and decoding ABI correspond to the displayed decoded event.",
+        "Release context traces to the event\u2019s Registry contract version and deployment."
+      ],
+      "unresolved_details": [
+        "Precise release-context identifier contract.",
+        "Missing/invalidated evidence presentation.",
+        "Numeric/unit formatting for decoded values."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Read-only event/ABI/Registry/deployment evidence inspection. No record mutation."
+    },
+    {
+      "id": "M3.5.F01",
+      "module": "M3",
+      "submodule": "M3.5",
+      "name": "Record operational failure types and recovery status",
+      "source_sections": [
+        "7.4"
+      ],
+      "source_pages": [
+        12,
+        13
+      ],
+      "workflow_id": "FLOW-M3-005",
+      "purpose": "Retain individual monitoring incidents independently of current watcher status.",
+      "user_problem": "A currently Active watcher may still have a past failure worth investigating.",
+      "actors": "Internal workers write; authorized project users read.",
+      "entry_point": "Internal indexing/recovery failure reporting; Watcher Failures UI.",
+      "preconditions": "An operation is associated with a watcher.",
+      "trigger": "A supported monitoring failure occurs or a recovery attempt changes its state.",
+      "inputs": [
+        "Watcher",
+        "Failure type",
+        "Failure detail",
+        "Last-seen timestamp",
+        "Recovery result"
+      ],
+      "validation": [
+        "Classify the incident using the specified supported types.",
+        "Exact grouping/deduplication of recurring incidents is undefined."
+      ],
+      "business_rules": [
+        "Types: Log Decode Failed; RPC Timeout; Reorg Detected; Rate Limit Exceeded; RPC Connection Failed; Database or Processing Failure.",
+        "Failure states: Error (unresolved), Retrying (recovery attempt), Recovered (operation recovered/data reconciled).",
+        "Watcher current status and failure-record status are separate models."
+      ],
+      "main_flow": [
+        "Associate the failed operation with its watcher.",
+        "Record type, detail and last-seen evidence.",
+        "Represent an unresolved failure as Error.",
+        "Represent an active recovery attempt as Retrying.",
+        "After successful operation recovery/data reconciliation, represent the incident as Recovered."
+      ],
+      "alternative_flows": [
+        "Non-retryable issues may remain Error until configuration intervention.",
+        "Past Recovered records need not disappear when watcher is Active."
+      ],
+      "failure_conditions": [
+        "Failure-record persistence itself may fail; durable fallback unspecified.",
+        "Exhaustion/repeated recurrence transition policy undefined."
+      ],
+      "outputs": [
+        "Operational failure incident and recovery evidence"
+      ],
+      "data": [
+        "watcher_failures",
+        "watchers"
+      ],
+      "ui_behavior": [
+        "Label failure status independently from watcher status.",
+        "Recovered refers to an incident, not an activity alert or contract security."
+      ],
+      "backend_responsibility": [
+        "Record failure incidents and update their recovery status consistently with indexing results."
+      ],
+      "authorization": "Internal workers write; authorized project users read.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watcher_failures",
+        "watchers"
+      ],
+      "cross_module_interactions": [
+        "M3 indexing/recovery",
+        "M1 queue"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45989",
+          "frame": "76 \u00b7 M3 \u00b7 watcherFailures"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5869:13365",
+          "frame": "Watcher Failure \u2014 Escrow \u2014 Log Decode Failed"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "All six supported failure types can be distinguished.",
+        "Error, Retrying and Recovered preserve specified meanings.",
+        "An incident can be Recovered without overwriting the watcher\u2019s independent state or an alert\u2019s status."
+      ],
+      "unresolved_details": [
+        "Failure recurrence/grouping key and retention.",
+        "When an incident returns from Retrying to Error.",
+        "Failure details schema, actor attribution and history persistence."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Creates/updates M3 watcher_failure type/status/last-seen/details. Watcher condition and alert lifecycle remain separate."
+    },
+    {
+      "id": "M3.5.F02",
+      "module": "M3",
+      "submodule": "M3.5",
+      "name": "Inspect complete failure history",
+      "source_sections": [
+        "7.4"
+      ],
+      "source_pages": [
+        12
+      ],
+      "workflow_id": "FLOW-M3-005",
+      "purpose": "Make monitoring incidents and recovery outcomes reviewable by contract and time.",
+      "user_problem": "Users need evidence of an outage beyond an aggregate recent-failure count.",
+      "actors": "Project-authorized read access.",
+      "entry_point": "Monitoring Recent failures \u203a View All; Watcher Failures history \u203a View.",
+      "preconditions": "Project access; failure records may be empty.",
+      "trigger": "Open failure history or inspect a failure.",
+      "inputs": [
+        "Failure records",
+        "Associated watcher/Registry contract"
+      ],
+      "validation": [
+        "Last seen is explicitly displayed in UTC.",
+        "Search, filtering, sorting and pagination are not specified for this table."
+      ],
+      "business_rules": [
+        "History columns are contract, failure type, failure status, last seen timestamp (UTC), View.",
+        "Complete failure history is reachable from overview."
+      ],
+      "main_flow": [
+        "Authorize project history access.",
+        "Resolve failures to monitored contracts.",
+        "Display required columns and UTC timestamps.",
+        "Provide View to inspect the incident; exact detail content is undefined beyond failure record evidence."
+      ],
+      "alternative_flows": [
+        "No incidents is a valid empty result; design needs verification."
+      ],
+      "failure_conditions": [
+        "History read failure or broken target reference."
+      ],
+      "outputs": [
+        "Failure-history dataset",
+        "Incident view capability"
+      ],
+      "data": [
+        "watcher_failures",
+        "watchers",
+        "registry_entries"
+      ],
+      "ui_behavior": [
+        "Show complete history independently of recent overview limit.",
+        "Keep UTC explicit for last seen."
+      ],
+      "backend_responsibility": [
+        "Supply authorized failure history with contract linkage."
+      ],
+      "authorization": "Project-authorized read access.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "watcher_failures",
+        "watchers",
+        "registry_entries"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/read",
+        "M3 failure records/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45989",
+          "frame": "76 \u00b7 M3 \u00b7 watcherFailures"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5869:13365",
+          "frame": "Watcher Failure \u2014 Escrow \u2014 Log Decode Failed"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "History includes all specified columns.",
+        "View resolves the selected failure.",
+        "Last-seen timestamps are identified as UTC."
+      ],
+      "unresolved_details": [
+        "Failure detail fields beyond preliminary details column.",
+        "Sort/filter/pagination and history retention."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Read-only failure/contract history inspection. No domain mutation."
+    },
+    {
+      "id": "M3.6.F01",
+      "module": "M3",
+      "submodule": "M3.6",
+      "name": "Create, view, edit, enable and disable alert rules",
+      "source_sections": [
+        "7.5",
+        "10.4",
+        "11"
+      ],
+      "source_pages": [
+        13,
+        14,
+        20,
+        22
+      ],
+      "workflow_id": "FLOW-M3-006",
+      "purpose": "Configure an enabled valid activity rule for a Registry contract and notification recipients.",
+      "user_problem": "Users need explicit conditions and severity rather than a generic monitoring alarm.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Alert Rules page and create/detail/edit forms.",
+      "preconditions": "Project PM/Developer access; Registry contract and applicable ABI exist.",
+      "trigger": "Create/view/edit a rule or change enabled state.",
+      "inputs": [
+        "Type: Event or Transaction",
+        "Severity: Critical, Warning or Info",
+        "Name",
+        "Description",
+        "Registry target",
+        "Condition type",
+        "ABI event/function where applicable",
+        "Comparison operator",
+        "Threshold",
+        "Time window",
+        "In-app notification method",
+        "Enabled status",
+        "Named recipients (default PMs and Developers per \u00a710.4)"
+      ],
+      "validation": [
+        "Validate contract, ABI event/function, condition type, threshold and all other required parameters before enabling.",
+        "Exact field mandatory/optional rules, operator set, units and threshold ranges remain undefined."
+      ],
+      "business_rules": [
+        "Only Event and Transaction are specified rule types.",
+        "In-app notifications are current scope; email is future.",
+        "Rules can be created, viewed, edited, enabled and disabled.",
+        "Notification delivery belongs to M5."
+      ],
+      "main_flow": [
+        "Load or create rule configuration for authorized project.",
+        "Select Registry target and compatible type/condition and ABI member where applicable.",
+        "Set severity and condition values/window.",
+        "Validate required parameters before enabling.",
+        "Persist configuration/enabled state and emit rule-changed audit event."
+      ],
+      "alternative_flows": [
+        "Disabled rules remain configured but are not part of enabled-rule evaluation.",
+        "Invalid draft-save behavior is unspecified; only enabling validation is explicit."
+      ],
+      "failure_conditions": [
+        "Invalid contract/ABI selection, incompatible condition, invalid threshold or missing required parameters.",
+        "Concurrent edits/versioning semantics are not specified."
+      ],
+      "outputs": [
+        "Persisted rule configuration",
+        "Enabled/disabled state"
+      ],
+      "data": [
+        "alert_rules",
+        "registry_entries",
+        "artifacts"
+      ],
+      "ui_behavior": [
+        "Expose every confirmed rule field and five rule operations.",
+        "Do not silently introduce Infrastructure/Policy rule types if present in Figma."
+      ],
+      "backend_responsibility": [
+        "Persist and validate rule configuration; supply enabled rules to evaluation; record audit through M5."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "SPEC-CONFIRMED: alert rule changed \u2192 M5 recordAudit (\u00a710.3 p19).",
+      "related_entities": [
+        "alert_rules",
+        "registry_entries",
+        "artifacts"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44860",
+          "frame": "71 \u00b7 M3 \u00b7 rules"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44937",
+          "frame": "72 \u00b7 M3 \u00b7 createRule"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:46127",
+          "frame": "Alert Rule Details \u2014 High failed transaction rate"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:46208",
+          "frame": "Alert Rule Edit \u2014 High failed transaction rate"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5883:13520",
+          "frame": "Create Alert Rule \u2014 Similar \u2014 High failed transaction rate"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Invalid required parameters prevent enabling a rule.",
+        "Rule type and severity use only confirmed sets.",
+        "Disabled rules are excluded from enabled-rule evaluation.",
+        "Rule changes create shared audit evidence."
+      ],
+      "unresolved_details": [
+        "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.",
+        "Recipient selector and recipient-validation contract.",
+        "Rule change effect on existing alerts.",
+        "Email provider later phase."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Creates/updates M3 alert_rules configuration/enabled state. Calls shared audit; reads Registry/ABI/member context without modifying those owners."
+    },
+    {
+      "id": "M3.6.F02",
+      "module": "M3",
+      "submodule": "M3.6",
+      "name": "Define event-based conditions",
+      "source_sections": [
+        "7.5"
+      ],
+      "source_pages": [
+        13,
+        14
+      ],
+      "workflow_id": "FLOW-M3-006",
+      "purpose": "Evaluate meaningful event activity using configured rule conditions.",
+      "user_problem": "A contract can emit important events without a transaction deployment failure.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Event rule configuration; background evaluation consumes the resulting condition.",
+      "preconditions": "A valid event-type rule targets a Registry contract with suitable ABI events.",
+      "trigger": "An Event rule is configured/enabled and evaluated.",
+      "inputs": [
+        "Event volume",
+        "Event amount",
+        "Specific event detected",
+        "Event field match",
+        "Applicable event selector/operator/threshold/window"
+      ],
+      "validation": [
+        "Validate selected ABI event and condition parameters before enabling.",
+        "Exact aggregation/comparison semantics are not finalized."
+      ],
+      "business_rules": [
+        "Event-based conditions are event volume, event amount, specific event detected and event field match.",
+        "The Escrow >500 Deposited events in one hour Warning rule is an example, not a global default."
+      ],
+      "main_flow": [
+        "Choose an Event condition and relevant ABI event.",
+        "Configure applicable operator, threshold, fields and window.",
+        "Validate the rule.",
+        "Evaluate against indexed event evidence in the configured target scope."
+      ],
+      "alternative_flows": [
+        "Different condition types require different parameters; exact conditional field map remains open.",
+        "Reorg reconciliation can invalidate event evidence and require related alert updates."
+      ],
+      "failure_conditions": [
+        "Invalid ABI event/field or incompatible parameter.",
+        "Missing/reconciled data semantics are unresolved."
+      ],
+      "outputs": [
+        "Valid event-condition definition",
+        "Condition evaluation evidence"
+      ],
+      "data": [
+        "alert_rules",
+        "contract_events",
+        "alerts"
+      ],
+      "ui_behavior": [
+        "Show condition-specific inputs with validation; the exact dynamic form is not yet a confirmed implementation."
+      ],
+      "backend_responsibility": [
+        "Read indexed events and evaluate only enabled valid rules using agreed semantics."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "alert_rules",
+        "contract_events",
+        "alerts"
+      ],
+      "cross_module_interactions": [
+        "M3 indexed events/read",
+        "M3 alert evaluation"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44937",
+          "frame": "72 \u00b7 M3 \u00b7 createRule"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44860",
+          "frame": "71 \u00b7 M3 \u00b7 rules"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "All four specified event conditions are expressible.",
+        "A configured >500 Deposited/one-hour example uses that rule\u2019s values rather than a hardcoded global threshold."
+      ],
+      "unresolved_details": [
+        "Event amount units/decimals/field selection.",
+        "Window boundary semantics and late/reorg data handling.",
+        "Field-match type comparison."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Produces/updates event condition parameters as part of M3 rule configuration. Evaluation reads events; alert writes belong to M3.7.F01."
+    },
+    {
+      "id": "M3.6.F03",
+      "module": "M3",
+      "submodule": "M3.6",
+      "name": "Collect transaction evidence for transaction-based conditions",
+      "source_sections": [
+        "7.5"
+      ],
+      "source_pages": [
+        13,
+        14
+      ],
+      "workflow_id": "FLOW-M3-006",
+      "purpose": "Support conditions that cannot be inferred from emitted events alone.",
+      "user_problem": "Failed transactions and function calls may emit no matching event, so event-only monitoring misses required conditions.",
+      "actors": "Internal worker collection/evaluation; PM/Developer rule configuration.",
+      "entry_point": "Transaction rule configuration and internal transaction collection/evaluation boundary.",
+      "preconditions": "A Transaction rule targets a Registry contract; required transaction data can be obtained.",
+      "trigger": "A transaction condition is configured or a relevant transaction/receipt/call is collected.",
+      "inputs": [
+        "Transaction data",
+        "Transaction receipts",
+        "Decoded function-call information where applicable",
+        "Traces where required for internal calls"
+      ],
+      "validation": [
+        "Validate ABI function selection and condition parameters.",
+        "Data-source availability and tracing capabilities must be decided rather than assumed."
+      ],
+      "business_rules": [
+        "Conditions: failed transaction rate, failed transaction count and specific function called.",
+        "Event logs alone are insufficient to detect all failed transactions/function calls.",
+        "Traces may be required for internal calls; the baseline does not decide the trace provider or complete internal-call scope."
+      ],
+      "main_flow": [
+        "Resolve configured target/function/condition.",
+        "Obtain transaction data and receipts through an agreed collection mechanism (currently unresolved).",
+        "Decode applicable function-call information.",
+        "Where internal calls require tracing, identify the trace-capability decision.",
+        "Evaluate configured transaction conditions from collected transaction evidence, independently of event-log counts."
+      ],
+      "alternative_flows": [
+        "Event monitoring can proceed while transaction acquisition implementation is blocked.",
+        "A specific function call may be visible at top level; internal-call coverage requires an explicit capability decision."
+      ],
+      "failure_conditions": [
+        "RPC/provider cannot enumerate transactions or provide required traces.",
+        "Receipt missing, decoding impossible, failure-rate denominator unavailable."
+      ],
+      "outputs": [
+        "Transaction-rule evaluation evidence",
+        "Explicit monitoring-coverage limitation when evidence cannot be collected"
+      ],
+      "data": [
+        "alert_rules",
+        "alerts",
+        "transactions (M2 deployment tracking only; not assumed general runtime store)"
+      ],
+      "ui_behavior": [
+        "Show Transaction rule options; do not claim event-only backends support them.",
+        "Transaction evidence collection gaps must be surfaced as implementation decisions."
+      ],
+      "backend_responsibility": [
+        "Provide distinct transaction acquisition/receipt/function decoding responsibility in M3; exact persistence/source contract undefined."
+      ],
+      "authorization": "Internal worker collection/evaluation; PM/Developer rule configuration.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "alert_rules",
+        "alerts",
+        "transactions (M2 deployment tracking only; not assumed general runtime store)"
+      ],
+      "cross_module_interactions": [
+        "M1 queue",
+        "M1 environment RPC/read",
+        "M1 artifact ABI/read",
+        "M3 transaction-evidence collection (contract unresolved)"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:46127",
+          "frame": "Alert Rule Details \u2014 High failed transaction rate"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:46208",
+          "frame": "Alert Rule Edit \u2014 High failed transaction rate"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5883:13520",
+          "frame": "Create Alert Rule \u2014 Similar \u2014 High failed transaction rate"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Failed transaction count/rate do not derive solely from emitted events.",
+        "Specific function detection uses decoded call evidence where applicable.",
+        "Internal-call claims are limited to verified trace capability."
+      ],
+      "unresolved_details": [
+        "Transaction enumeration/acquisition approach.",
+        "Runtime transaction persistence model; M2 transactions table currently describes deployment transactions.",
+        "Failure-rate denominator and window semantics.",
+        "Trace provider/API/internal-call scope and reliability."
+      ],
+      "readiness": "BLOCKED BY DECISION",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Runtime transaction evidence collection/persistence is behaviorally needed, but schema is unresolved. Reads ABI/RPC. Does not silently repurpose or write M2 deployment transaction records."
+    },
+    {
+      "id": "M3.7.F01",
+      "module": "M3",
+      "submodule": "M3.7",
+      "name": "Evaluate enabled rules, create and group alerts",
+      "source_sections": [
+        "7.6"
+      ],
+      "source_pages": [
+        14,
+        15
+      ],
+      "workflow_id": "FLOW-M3-007",
+      "purpose": "Turn satisfied activity conditions into traceable alerts without redundant duplicates.",
+      "user_problem": "Repeated polling must not flood the inbox with equivalent alerts for the same occurrence.",
+      "actors": "Internal queue worker under authorized project/rule scope.",
+      "entry_point": "Internal background alert-evaluation job.",
+      "preconditions": "Enabled valid rules and indexed events/collected transaction evidence exist.",
+      "trigger": "An alert-evaluation job processes enabled rules.",
+      "inputs": [
+        "Enabled rule configuration",
+        "Indexed valid events",
+        "Collected transaction data",
+        "Evaluation window",
+        "Alert grouping policy"
+      ],
+      "validation": [
+        "Only enabled rules participate.",
+        "Grouping policy and evaluation semantics are unresolved; do not invent a key/window algorithm."
+      ],
+      "business_rules": [
+        "A matching condition creates severity, reason, source rule, affected contract/target, occurrence count and trigger timestamp.",
+        "Repeated evaluation must avoid unnecessary duplicates.",
+        "Related occurrences may group into an existing alert according to window/grouping policy.",
+        "Alert generation publishes a notification event to M5."
+      ],
+      "main_flow": [
+        "Schedule evaluation using M1 shared queue.",
+        "Evaluate enabled rules against the required evidence dataset.",
+        "When a condition is satisfied, create or group the occurrence according to the agreed policy.",
+        "Retain source rule, affected target, severity/reason, occurrence count and timing.",
+        "Create the newly generated alert in Open and publish the M5 notification event."
+      ],
+      "alternative_flows": [
+        "Unsatisfied condition creates no required alert.",
+        "Related repeat occurrence may update an existing alert; notification behavior on grouped updates is unresolved.",
+        "Reorg reconciliation may require alert/evidence correction."
+      ],
+      "failure_conditions": [
+        "Missing transaction evidence or indexing lag can affect correctness; behavior must be decided.",
+        "Concurrent evaluations may race unless idempotency is defined."
+      ],
+      "outputs": [
+        "Alert or grouped occurrence update",
+        "Notification event"
+      ],
+      "data": [
+        "alert_rules",
+        "alerts",
+        "contract_events"
+      ],
+      "ui_behavior": [
+        "Alert display distinguishes occurrence count and last-triggered time from acknowledgement/resolution state."
+      ],
+      "backend_responsibility": [
+        "Evaluate conditions asynchronously, prevent duplicates/group appropriately and hand notification generation to M5."
+      ],
+      "authorization": "Internal queue worker under authorized project/rule scope.",
+      "notifications": "SPEC-CONFIRMED: Alert triggered \u2192 M5; rule-named members, default project PMs/Developers (\u00a710.4 p20).",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "alert_rules",
+        "alerts",
+        "contract_events"
+      ],
+      "cross_module_interactions": [
+        "M1 shared queue",
+        "M3 event/transaction evidence",
+        "M5 notification events"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44816",
+          "frame": "70 \u00b7 M3 \u00b7 alerts"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45010",
+          "frame": "73 \u00b7 M3 \u00b7 alert"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "A satisfied enabled rule produces the specified alert evidence.",
+        "Repeated evaluation of the same occurrence does not create unnecessary duplicate alerts.",
+        "New alert notification event is published to M5."
+      ],
+      "unresolved_details": [
+        "Grouping/deduplication key and window boundaries.",
+        "Evaluation cadence, watermarks, lag and late-data semantics.",
+        "Atomicity of alert creation and notification publication.",
+        "Behavior on rule edits or recurrent condition after resolution."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Creates/updates M3 alerts and occurrence evidence under agreed grouping; reads rules/events/transaction evidence; publishes a notification event for M5 to create its own notification records."
+    },
+    {
+      "id": "M3.7.F02",
+      "module": "M3",
+      "submodule": "M3.7",
+      "name": "Search and filter the alert inbox",
+      "source_sections": [
+        "7.6"
+      ],
+      "source_pages": [
+        14
+      ],
+      "workflow_id": "FLOW-M3-007",
+      "purpose": "Provide a scoped operational inbox for generated activity alerts.",
+      "user_problem": "Users need to distinguish alerts requiring attention from investigated or resolved records.",
+      "actors": "Project-authorized read access; management requires PM/Developer.",
+      "entry_point": "Alerts inbox tabs, search and filters.",
+      "preconditions": "Authorized project access.",
+      "trigger": "Open inbox, change tab/search/filter.",
+      "inputs": [
+        "Tabs: All, Open, Acknowledged, Resolved",
+        "Search query",
+        "Severity, rule type, contract, status and time-range filters"
+      ],
+      "validation": [
+        "Search fields/matching, time boundaries and default sort are unspecified."
+      ],
+      "business_rules": [
+        "Table fields: severity, alert name, source, contract/target, occurrences, last triggered and current status.",
+        "Reopened is a return to Open behavior, not a fifth required inbox tab."
+      ],
+      "main_flow": [
+        "Load authorized alerts.",
+        "Apply tab/status and requested filter/search criteria.",
+        "Show required columns with current alert state and occurrence evidence.",
+        "Allow inspection through the defined alert-management capability; exact prototype row behavior is separate."
+      ],
+      "alternative_flows": [
+        "No matching alerts is a valid empty state.",
+        "Grouped alerts show accumulated occurrences rather than an invented row per poll."
+      ],
+      "failure_conditions": [
+        "Inbox retrieval failure; loading/error components unresolved."
+      ],
+      "outputs": [
+        "Filtered alert list"
+      ],
+      "data": [
+        "alerts",
+        "alert_rules",
+        "registry_entries"
+      ],
+      "ui_behavior": [
+        "Tabs and filters have the required labels/meaning.",
+        "No specified pagination or export capability should be assumed."
+      ],
+      "backend_responsibility": [
+        "Query scoped alerts and their source/target read models."
+      ],
+      "authorization": "Project-authorized read access; management requires PM/Developer.",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "No feature-specific audit event is explicitly listed; do not infer one.",
+      "related_entities": [
+        "alerts",
+        "alert_rules",
+        "registry_entries"
+      ],
+      "cross_module_interactions": [
+        "M2 Registry/read",
+        "M3 alerts/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44816",
+          "frame": "70 \u00b7 M3 \u00b7 alerts"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5993:738",
+          "frame": "ChainOps / Alerts status filters"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "All four tabs exist.",
+        "All five filter dimensions and search are supported.",
+        "The required columns are provided from alert/rule/Registry data."
+      ],
+      "unresolved_details": [
+        "Search target fields, sorting, pagination and page size.",
+        "Time-range basis: first trigger versus last trigger.",
+        "Selected network scope and detail navigation."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Read-only alerts/rule/Registry inbox projection. No mutation from filtering/tab changes."
+    },
+    {
+      "id": "M3.7.F03",
+      "module": "M3",
+      "submodule": "M3.7",
+      "name": "Acknowledge, resolve, reopen and investigate alerts",
+      "source_sections": [
+        "7.6",
+        "10.3",
+        "11"
+      ],
+      "source_pages": [
+        14,
+        15,
+        19,
+        22
+      ],
+      "workflow_id": "FLOW-M3-007",
+      "purpose": "Record human handling of an activity alert with notes, history and linked evidence.",
+      "user_problem": "Acknowledgement communicates awareness without pretending the underlying condition is fixed.",
+      "actors": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "entry_point": "Alert detail actions and investigation/history views.",
+      "preconditions": "An accessible alert exists; actor is authorized to manage alerts.",
+      "trigger": "Acknowledge, resolve, reopen, add note or inspect status/evidence history.",
+      "inputs": [
+        "Alert",
+        "Requested management action",
+        "Investigation note",
+        "Associated event/transaction records"
+      ],
+      "validation": [
+        "Backend checks authorization.",
+        "Exact note requirements, transition guards and reopen policy remain undefined."
+      ],
+      "business_rules": [
+        "Open is newly generated and requires attention.",
+        "Acknowledged means reviewed/aware; it does not resolve the underlying condition.",
+        "Resolved means authorized user marked handled after review/addressing issue.",
+        "Reopened returns previously resolved alert to Open when investigation/recurrence requires it under alert policy.",
+        "Watcher recovery and alert resolution are independent."
+      ],
+      "main_flow": [
+        "Load alert with source rule, target and associated evidence.",
+        "Authorize requested operation.",
+        "Apply acknowledge/resolve/reopen according to the specified semantics and agreed policy.",
+        "Retain investigation notes and status history.",
+        "Record acknowledged/resolved audit events through M5."
+      ],
+      "alternative_flows": [
+        "A watcher may recover automatically while an alert remains Open/Acknowledged.",
+        "A previously resolved alert can return to Open; whether recurrence auto-reopens is policy-dependent."
+      ],
+      "failure_conditions": [
+        "Unauthorized mutation is refused by authoritative backend.",
+        "Concurrent changes/invalid transition handling is unspecified."
+      ],
+      "outputs": [
+        "Updated alert state",
+        "Investigation note",
+        "Reviewable status history",
+        "Shared audit evidence for acknowledge/resolve"
+      ],
+      "data": [
+        "alerts",
+        "alert_notes",
+        "contract_events",
+        "alert_rules"
+      ],
+      "ui_behavior": [
+        "Expose acknowledge, resolve, reopen, notes, history and associated event/transaction records.",
+        "Do not merge failure-recovery badges with alert state."
+      ],
+      "backend_responsibility": [
+        "Authorize and persist management operations/history/notes; delegate audit storage to M5."
+      ],
+      "authorization": "Project PM or Developer; backend checks M5 membership/roles (\u00a73 pp3\u20134).",
+      "notifications": "No feature-specific notification is specified. Do not manufacture notification events.",
+      "audit_implications": "SPEC-CONFIRMED: alert acknowledged/resolved \u2192 M5 recordAudit (\u00a710.3 p19). Reopen/note audit policy UNRESOLVED.",
+      "related_entities": [
+        "alerts",
+        "alert_notes",
+        "contract_events",
+        "alert_rules"
+      ],
+      "cross_module_interactions": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45010",
+          "frame": "73 \u00b7 M3 \u00b7 alert"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45092",
+          "frame": "74 \u00b7 M3 \u00b7 ack"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45174",
+          "frame": "75 \u00b7 M3 \u00b7 resolved"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Acknowledgement never implies condition resolution.",
+        "Resolve/reopen preserve defined meanings.",
+        "Notes and status history are reviewable.",
+        "Acknowledged/resolved audit events use shared service.",
+        "Failure recovery does not force alert resolution."
+      ],
+      "unresolved_details": [
+        "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.",
+        "Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.",
+        "Recurrence policy and automatic versus manual reopen.",
+        "Status history persistence is not represented in preliminary \u00a711 columns.",
+        "Audit for reopen/notes not explicitly listed."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Updates M3 alert handling status, creates M3 alert_notes and retains reviewable status-history/evidence associations (exact schema unresolved). Calls shared M5 audit for acknowledge/resolve."
+    },
+    {
+      "id": "M3.7.F04",
+      "module": "M3",
+      "submodule": "M3.7",
+      "name": "Publish alert notifications and monitoring evidence to shared services",
+      "source_sections": [
+        "7.6",
+        "9.6",
+        "9.7",
+        "9.8",
+        "9.9",
+        "10.2",
+        "10.3",
+        "10.4"
+      ],
+      "source_pages": [
+        14,
+        18,
+        19,
+        20
+      ],
+      "workflow_id": "FLOW-M3-007",
+      "purpose": "Keep alert detection, recipient resolution, delivery and audit records under their authoritative owners.",
+      "user_problem": "An alert is the incident; a notification is a user delivery/read-state record, and neither is the audit log.",
+      "actors": "Internal module calls; M5 enforces recipient/read scope and role checks.",
+      "entry_point": "Internal alert-generated event and shared read/audit contracts.",
+      "preconditions": "An alert has been generated; role/recipient scope is known or resolvable.",
+      "trigger": "Alert generation, audit-relevant M3 operation, or M5 dashboard/report data request.",
+      "inputs": [
+        "Alert notification event",
+        "Rule-named recipients or default PMs/Developers",
+        "Audit actor/action/resource/project/details",
+        "Monitoring health/read data"
+      ],
+      "validation": [
+        "Exact event/function payloads are explicitly open in \u00a712.",
+        "DERIVED: never send another organization/project\u2019s data through shared recipients/read models."
+      ],
+      "business_rules": [
+        "M3 publishes alert-generated event to M5.",
+        "M5 decides recipients and stores read/unread; M3 does not own notification table.",
+        "M3 audit events use recordAudit; no M3 audit table.",
+        "Dashboard/report consume authorized module data and monitoring health.",
+        "Email is future support."
+      ],
+      "main_flow": [
+        "M3 creates/updates its domain evidence.",
+        "For generated alerts, publish notification event to M5.",
+        "M5 resolves rule recipients/default PMs+Developers and delivers in-app through shared queue.",
+        "For listed M3 audit actions call recordAudit.",
+        "Provide authorized monitoring information to platform dashboard/release report and M2 contract page."
+      ],
+      "alternative_flows": [
+        "A notification delivery retry does not require a new alert.",
+        "Grouped alert update notification policy is undefined."
+      ],
+      "failure_conditions": [
+        "Notification handoff/delivery failure; retry/idempotency payload needs agreement.",
+        "Audit write failure semantics unspecified."
+      ],
+      "outputs": [
+        "Shared notification request",
+        "Shared audit event",
+        "Monitoring read evidence"
+      ],
+      "data": [
+        "alerts",
+        "alert_rules",
+        "notifications (M5)",
+        "audit_events (M5)",
+        "watchers"
+      ],
+      "ui_behavior": [
+        "Platform bell/inbox belongs to M5; M3 inbox remains alert investigation.",
+        "Contract page/report health refers to monitoring operations."
+      ],
+      "backend_responsibility": [
+        "Publish domain events and shared audit/read contracts without taking ownership of M5 persistence."
+      ],
+      "authorization": "Internal module calls; M5 enforces recipient/read scope and role checks.",
+      "notifications": "Alert triggered only is the explicit M3 notification event. Email is future scope.",
+      "audit_implications": "Use M5 recordAudit(actor, action, resource, project, details) for \u00a710.3 M3 events.",
+      "related_entities": [
+        "alerts",
+        "alert_rules",
+        "notifications (M5)",
+        "audit_events (M5)",
+        "watchers"
+      ],
+      "cross_module_interactions": [
+        "M5 notification events",
+        "M5 recordAudit",
+        "M5 dashboard/report/read",
+        "M2 contract page/read"
+      ],
+      "figma_refs": [
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:44816",
+          "frame": "70 \u00b7 M3 \u00b7 alerts"
+        },
+        {
+          "page": "ChainOps-Final-Nov-18",
+          "node_id": "5266:45010",
+          "frame": "73 \u00b7 M3 \u00b7 alert"
+        }
+      ],
+      "evidence": "SPEC-CONFIRMED",
+      "acceptance_criteria": [
+        "Generated alert reaches rule-named/default recipients through M5.",
+        "M3 creates no duplicate private audit/notification store.",
+        "Report/contract-page health can reference watcher evidence without labeling contract secure."
+      ],
+      "unresolved_details": [
+        "Exact payloads/correlation/idempotency keys.",
+        "Failure atomicity and retry policy for audit/notification handoffs.",
+        "Notification frequency for grouped/reopened alerts."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "figma_coverage": "PARTIAL REPRESENTATION \u2014 observed design does not prove required backend behavior.",
+      "ui_evidence": "FIGMA-OBSERVED",
+      "data_effects": "Publishes domain notification events and calls shared audit. M5 owns/writes notifications and audit_events; M3 supplies monitoring read data without taking ownership of those tables."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-M3-001",
+      "statement": "A watcher follows one Registry contract on a specific network.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M2 Registry/read",
+        "M2 successful-deployment handoff",
+        "M1 queue",
+        "M1 environments",
+        "M5 role checks",
+        "M5 recordAudit"
+      ],
+      "acceptance": "A watcher resolves to the intended Registry contract and network.",
+      "ambiguity": "Initial block/start-range policy.; Duplicate watcher policy for the same Registry contract/network.; Exact M2\u2192M3 handoff payload and idempotency key.; Environment option default remains open.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-002",
+      "statement": "A watcher can be created automatically after successful deployment when Start a watcher is enabled.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F01",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M2 Registry/read",
+        "M2 successful-deployment handoff",
+        "M1 queue",
+        "M1 environments",
+        "M5 role checks",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Enabled successful-deployment path creates monitoring; disabled path does not imply auto-start.",
+      "ambiguity": "Initial block/start-range policy.; Duplicate watcher policy for the same Registry contract/network.; Exact M2\u2192M3 handoff payload and idempotency key.; Environment option default remains open.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-003",
+      "statement": "Manual + Add Contract selects a Registry contract and its events.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F01",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M2 Registry/read",
+        "M2 successful-deployment handoff",
+        "M1 queue",
+        "M1 environments",
+        "M5 role checks",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Manual creation preserves selected Registry target and subscribed events.",
+      "ambiguity": "Initial block/start-range policy.; Duplicate watcher policy for the same Registry contract/network.; Exact M2\u2192M3 handoff payload and idempotency key.; Environment option default remains open.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-004",
+      "statement": "Watcher addition and removal emit shared audit events.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M2 Registry/read",
+        "M2 successful-deployment handoff",
+        "M1 queue",
+        "M1 environments",
+        "M5 role checks",
+        "M5 recordAudit"
+      ],
+      "acceptance": "M5 receives watcher-added/removed evidence, without a separate M3 audit table.",
+      "ambiguity": "Initial block/start-range policy.; Duplicate watcher policy for the same Registry contract/network.; Exact M2\u2192M3 handoff payload and idempotency key.; Environment option default remains open.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-005",
+      "statement": "Watcher settings support + Add Event, Enable, Disable and Remove subscriptions.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F02",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M1 environment RPC/read"
+      ],
+      "acceptance": "All four operations are represented without conflating subscription and watcher state.",
+      "ambiguity": "Supported ABI sources and replacement validation.; Confirmation-change effect on previously indexed events.; Whether historical backfill follows adding/enabling a subscription.; Advanced settings schema and save semantics.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-006",
+      "statement": "Watcher settings expose ABI source, block confirmations and advanced settings.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F02",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M1 environment RPC/read"
+      ],
+      "acceptance": "The configuration capability exists; unspecified ranges/options are not invented.",
+      "ambiguity": "Supported ABI sources and replacement validation.; Confirmation-change effect on previously indexed events.; Whether historical backfill follows adding/enabling a subscription.; Advanced settings schema and save semantics.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-007",
+      "statement": "Test Connection, Disconnect and Resume Monitoring are supported watcher actions.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F03",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M1 environment RPC/read",
+        "M1 queue",
+        "M5 role checks"
+      ],
+      "acceptance": "All three operations are available to authorized project actors.",
+      "ambiguity": "Resume target/intermediate status and transition timing.; Test Connection timeout/result detail.; Audit requirement for pause/resume is not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-008",
+      "statement": "Intentional disconnection sets Paused while unexpected RPC failure sets Disconnected.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F03",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "M1 environment RPC/read",
+        "M1 queue",
+        "M5 role checks"
+      ],
+      "acceptance": "The same display state is not used for both causes.",
+      "ambiguity": "Resume target/intermediate status and transition timing.; Test Connection timeout/result detail.; Audit requirement for pause/resume is not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-009",
+      "statement": "Watcher status supports Starting, Active, Lagging, Paused, Disconnected and Error.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F04",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M5 dashboard/read model",
+        "M5 release report/read model"
+      ],
+      "acceptance": "Each status is represented with the \u00a77.1 meaning.",
+      "ambiguity": "Accepted delay and status precedence.; Complete status transition graph and terminal behavior.; Whether health has a separate persisted field or is derived.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-010",
+      "statement": "Watcher health describes monitoring operations, not contract or network security.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F04",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M5 dashboard/read model",
+        "M5 release report/read model"
+      ],
+      "acceptance": "Health copy and tests do not equate operational status to security.",
+      "ambiguity": "Accepted delay and status precedence.; Complete status transition graph and terminal behavior.; Whether health has a separate persisted field or is derived.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-011",
+      "statement": "Active watchers operating within accepted indexing delay are healthy.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.1",
+      "feature_id": "M3.1.F04",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M5 dashboard/read model",
+        "M5 release report/read model"
+      ],
+      "acceptance": "Healthy count uses this criterion and a configured/decided delay.",
+      "ambiguity": "Accepted delay and status precedence.; Complete status transition graph and terminal behavior.; Whether health has a separate persisted field or is derived.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-012",
+      "statement": "Watcher polling runs through the shared queue every configured 2 seconds.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F01",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M1 shared queue",
+        "M1 environment RPC/read",
+        "M2 Registry/read"
+      ],
+      "acceptance": "Polling job scheduling uses M1 and preserves the specified interval.",
+      "ambiguity": "Confirmation boundary arithmetic and finality interpretation.; Start block and empty-block progress behavior.; Atomicity of event writes and cursor advancement.; RPC batch size, maximum catch-up range, concurrency/lease policy.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-013",
+      "statement": "Watchers use the environment RPC to check blocks and retrieve relevant logs.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F01",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M1 shared queue",
+        "M1 environment RPC/read",
+        "M2 Registry/read"
+      ],
+      "acceptance": "Logs are requested for the selected contract/network/subscriptions.",
+      "ambiguity": "Confirmation boundary arithmetic and finality interpretation.; Start block and empty-block progress behavior.; Atomicity of event writes and cursor advancement.; RPC batch size, maximum catch-up range, concurrency/lease policy.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-014",
+      "statement": "A watcher waits for configured block confirmations before indexing events.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F01",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M1 shared queue",
+        "M1 environment RPC/read",
+        "M2 Registry/read"
+      ],
+      "acceptance": "Tests distinguish eligible confirmed from ineligible recent blocks.",
+      "ambiguity": "Confirmation boundary arithmetic and finality interpretation.; Start block and empty-block progress behavior.; Atomicity of event writes and cursor advancement.; RPC batch size, maximum catch-up range, concurrency/lease policy.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-015",
+      "statement": "Every watcher retains its last successfully processed block for restart/resumption.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F01",
+      "source_pages": [
+        10,
+        11
+      ],
+      "source_section": "7.1; 7.2",
+      "dependencies": [
+        "M1 shared queue",
+        "M1 environment RPC/read",
+        "M2 Registry/read"
+      ],
+      "acceptance": "Restart resumes from durable progress and processes missed blocks.",
+      "ambiguity": "Confirmation boundary arithmetic and finality interpretation.; Start block and empty-block progress behavior.; Atomicity of event writes and cursor advancement.; RPC batch size, maximum catch-up range, concurrency/lease policy.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-016",
+      "statement": "Retrieved logs are decoded with the contract ABI.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F02",
+      "source_pages": [
+        10,
+        12,
+        22
+      ],
+      "source_section": "7.1; 7.3; 11",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M2 Registry/read",
+        "M3 alert evaluation/read"
+      ],
+      "acceptance": "A known log decodes according to the applicable ABI.",
+      "ambiguity": "Exact event identity constraint scope when watchers overlap.; Reorg invalidation storage strategy.; Additional logical fields versus physical schema.; Raw-log serialization and decoded numeric display formats.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-017",
+      "statement": "Events store contract, network, event name, transaction hash, block number/hash, log/transaction index and timestamp.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F02",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1; 7.3; 11",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M2 Registry/read",
+        "M3 alert evaluation/read"
+      ],
+      "acceptance": "Every valid record retains the specified provenance.",
+      "ambiguity": "Exact event identity constraint scope when watchers overlap.; Reorg invalidation storage strategy.; Additional logical fields versus physical schema.; Raw-log serialization and decoded numeric display formats.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-018",
+      "statement": "Blockchain identifiers including network, tx hash and log index prevent duplicate records on retry/reprocessing.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F02",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1; 7.3; 11",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M2 Registry/read",
+        "M3 alert evaluation/read"
+      ],
+      "acceptance": "Replaying indexed logs does not create duplicate valid records.",
+      "ambiguity": "Exact event identity constraint scope when watchers overlap.; Reorg invalidation storage strategy.; Additional logical fields versus physical schema.; Raw-log serialization and decoded numeric display formats.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-019",
+      "statement": "Event details preserve decoded parameters and original raw address/topics/data evidence.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F02",
+      "source_pages": [
+        12
+      ],
+      "source_section": "7.1; 7.3; 11",
+      "dependencies": [
+        "M1 artifact ABI/read",
+        "M2 Registry/read",
+        "M3 alert evaluation/read"
+      ],
+      "acceptance": "Both decoded and raw views can be reconstructed.",
+      "ambiguity": "Exact event identity constraint scope when watchers overlap.; Reorg invalidation storage strategy.; Additional logical fields versus physical schema.; Raw-log serialization and decoded numeric display formats.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-020",
+      "statement": "Watchers reconcile invalidated records and reprocess affected block ranges after a reorg.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F03",
+      "source_pages": [
+        10,
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue",
+        "M3 statistics",
+        "M3 alert evaluation/reconciliation"
+      ],
+      "acceptance": "Replaced-block test corrects affected data and backfills the range.",
+      "ambiguity": "Reorg detection mechanism/depth.; Invalidation versus deletion/retention strategy.; How already-notified alerts and occurrence counts are corrected.; Atomicity across cursor, events, statistics and alert evidence.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-021",
+      "statement": "Monitoring statistics and alerts are updated where reorg reconciliation makes it necessary.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F03",
+      "source_pages": [
+        10,
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue",
+        "M3 statistics",
+        "M3 alert evaluation/reconciliation"
+      ],
+      "acceptance": "Invalidated occurrences no longer support unchanged authoritative totals/alert evidence.",
+      "ambiguity": "Reorg detection mechanism/depth.; Invalidation versus deletion/retention strategy.; How already-notified alerts and occurrence counts are corrected.; Atomicity across cursor, events, statistics and alert evidence.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-022",
+      "statement": "Temporary watcher failures retry automatically with backoff.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F04",
+      "source_pages": [
+        10,
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue/retry/lease",
+        "M1 environment RPC",
+        "M3 failure records"
+      ],
+      "acceptance": "A retryable outage enters recovery without requiring recreation.",
+      "ambiguity": "Backoff/retry count and endpoint failover policy.; RPC alternative field schema and source.; Manual recovery operations for non-retryable faults.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-023",
+      "statement": "After restored connection the watcher retrieves and processes missed blocks.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F04",
+      "source_pages": [
+        10,
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue/retry/lease",
+        "M1 environment RPC",
+        "M3 failure records"
+      ],
+      "acceptance": "A gap in connectivity does not create a permanent gap in indexed history.",
+      "ambiguity": "Backoff/retry count and endpoint failover policy.; RPC alternative field schema and source.; Manual recovery operations for non-retryable faults.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-024",
+      "statement": "Alternative RPC endpoints may be used when configured.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F04",
+      "source_pages": [
+        10,
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue/retry/lease",
+        "M1 environment RPC",
+        "M3 failure records"
+      ],
+      "acceptance": "Configured fallback can participate in recovery; no fallback is assumed otherwise.",
+      "ambiguity": "Backoff/retry count and endpoint failover policy.; RPC alternative field schema and source.; Manual recovery operations for non-retryable faults.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-025",
+      "statement": "Non-retryable configuration failures may require manual intervention.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.2",
+      "feature_id": "M3.2.F04",
+      "source_pages": [
+        12
+      ],
+      "source_section": "7.1; 7.4",
+      "dependencies": [
+        "M1 queue/retry/lease",
+        "M1 environment RPC",
+        "M3 failure records"
+      ],
+      "acceptance": "Such failures are not falsely marked Recovered.",
+      "ambiguity": "Backoff/retry count and endpoint failover policy.; RPC alternative field schema and source.; Manual recovery operations for non-retryable faults.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-026",
+      "statement": "Overview displays healthy watchers out of total configured watchers and no-watchers state.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F01",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "acceptance": "Both populated and empty cases follow \u00a77.2.",
+      "ambiguity": "Accepted indexing-delay threshold and units.; Network-level latest indexed block/progress aggregation.; 24-hour boundary/timezone and event-time versus indexing-time choice.; Freshness markers for last-known height.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-027",
+      "statement": "Events indexed counts valid successfully indexed events over the past 24 hours.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F01",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "acceptance": "Invalidated events are not counted as valid.",
+      "ambiguity": "Accepted indexing-delay threshold and units.; Network-level latest indexed block/progress aggregation.; 24-hour boundary/timezone and event-time versus indexing-time choice.; Freshness markers for last-known height.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-028",
+      "statement": "Last indexed block is shown per selected network while each watcher\u2019s progress is retained.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F01",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "acceptance": "A lagging watcher can be identified independently.",
+      "ambiguity": "Accepted indexing-delay threshold and units.; Network-level latest indexed block/progress aggregation.; 24-hour boundary/timezone and event-time versus indexing-time choice.; Freshness markers for last-known height.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-029",
+      "statement": "Indexing lag is expected confirmed height minus watcher last successful block.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F01",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "acceptance": "Lag is not calculated against an unconfirmed head without accounting for confirmations.",
+      "ambiguity": "Accepted indexing-delay threshold and units.; Network-level latest indexed block/progress aggregation.; 24-hour boundary/timezone and event-time versus indexing-time choice.; Freshness markers for last-known height.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-030",
+      "statement": "Synced means within accepted indexing delay; unavailable current height yields unavailable or last-known lag.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F01",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M1 environment/network/read",
+        "M5 dashboard/read",
+        "M5 release report/read"
+      ],
+      "acceptance": "Missing height is not fabricated as current synchronized data.",
+      "ambiguity": "Accepted indexing-delay threshold and units.; Network-level latest indexed block/progress aggregation.; 24-hour boundary/timezone and event-time versus indexing-time choice.; Freshness markers for last-known height.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-031",
+      "statement": "Throughput chart shows indexed event count per hour for past 24 hours grouped by event type.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F02",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 failure history/read"
+      ],
+      "acceptance": "Series and axes match the specified metric.",
+      "ambiguity": "Hourly bucket boundaries/timezone, missing bucket representation and chart refresh transport.; Exact table sorting/search/pagination.; Recent failure count/order.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-032",
+      "statement": "Monitoring supports selecting a network.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F02",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 failure history/read"
+      ],
+      "acceptance": "The selected network governs displayed monitoring information.",
+      "ambiguity": "Hourly bucket boundaries/timezone, missing bucket representation and chart refresh transport.; Exact table sorting/search/pagination.; Recent failure count/order.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-033",
+      "statement": "Monitored contracts table shows required contract/subscription/address/network/block/status/configure fields.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F02",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 failure history/read"
+      ],
+      "acceptance": "Each required field has a defined source.",
+      "ambiguity": "Hourly bucket boundaries/timezone, missing bucket representation and chart refresh transport.; Exact table sorting/search/pagination.; Recent failure count/order.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-034",
+      "statement": "Recent failures show recovery status with View All for full history.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.3",
+      "feature_id": "M3.3.F02",
+      "source_pages": [
+        11
+      ],
+      "source_section": "7.2",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 failure history/read"
+      ],
+      "acceptance": "Failure history access exists independently of watcher state.",
+      "ambiguity": "Hourly bucket boundaries/timezone, missing bucket representation and chart refresh transport.; Exact table sorting/search/pagination.; Recent failure count/order.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-035",
+      "statement": "Events search supports event name and transaction hash.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F01",
+      "source_pages": [
+        11,
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M5 access checks",
+        "M3 indexed-event read/export"
+      ],
+      "acceptance": "Both search keys return matching authorized indexed records.",
+      "ambiguity": "Search matching semantics and default ordering.; Pagination/page size and selection model.; CSV columns, selected-versus-filtered precedence and limits.; Live update transport and resume refresh behavior.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-036",
+      "statement": "Events filters include contract, event type, network and date range.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F01",
+      "source_pages": [
+        11,
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M5 access checks",
+        "M3 indexed-event read/export"
+      ],
+      "acceptance": "Each filter is available and scopes the dataset.",
+      "ambiguity": "Search matching semantics and default ordering.; Pagination/page size and selection model.; CSV columns, selected-versus-filtered precedence and limits.; Live update transport and resume refresh behavior.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-037",
+      "statement": "Disabling Live stops automatic displayed-record updates but not background watching.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F01",
+      "source_pages": [
+        11,
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M5 access checks",
+        "M3 indexed-event read/export"
+      ],
+      "acceptance": "Worker ingestion continues while the display is frozen.",
+      "ambiguity": "Search matching semantics and default ordering.; Pagination/page size and selection model.; CSV columns, selected-versus-filtered precedence and limits.; Live update transport and resume refresh behavior.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-038",
+      "statement": "Export CSV exports selected or filtered indexed event records.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F01",
+      "source_pages": [
+        11,
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M5 access checks",
+        "M3 indexed-event read/export"
+      ],
+      "acceptance": "Export follows intended selection/filter scope and project access.",
+      "ambiguity": "Search matching semantics and default ordering.; Pagination/page size and selection model.; CSV columns, selected-versus-filtered precedence and limits.; Live update transport and resume refresh behavior.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-039",
+      "statement": "Event overview exposes complete contract/network/transaction/block/log identity.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F02",
+      "source_pages": [
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M2 Registry/release context/read",
+        "M1 artifact ABI/read"
+      ],
+      "acceptance": "All \u00a77.3 overview fields appear for a selected event.",
+      "ambiguity": "Precise release-context identifier contract.; Missing/invalidated evidence presentation.; Numeric/unit formatting for decoded values.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-040",
+      "statement": "Event detail exposes decoded parameters, raw log, relevant ABI and Registry release context.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.4",
+      "feature_id": "M3.4.F02",
+      "source_pages": [
+        12
+      ],
+      "source_section": "7.3",
+      "dependencies": [
+        "M2 Registry/release context/read",
+        "M1 artifact ABI/read"
+      ],
+      "acceptance": "Each evidence group resolves to the selected event.",
+      "ambiguity": "Precise release-context identifier contract.; Missing/invalidated evidence presentation.; Numeric/unit formatting for decoded values.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-041",
+      "statement": "Failure records support the six operational failure types in \u00a77.4.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.5",
+      "feature_id": "M3.5.F01",
+      "source_pages": [
+        12,
+        13
+      ],
+      "source_section": "7.4",
+      "dependencies": [
+        "M3 indexing/recovery",
+        "M1 queue"
+      ],
+      "acceptance": "Tests cover decoding, timeout, reorg, rate limit, connection and processing/database faults.",
+      "ambiguity": "Failure recurrence/grouping key and retention.; When an incident returns from Retrying to Error.; Failure details schema, actor attribution and history persistence.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-042",
+      "statement": "Failure status is Error, Retrying or Recovered with specified meanings.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.5",
+      "feature_id": "M3.5.F01",
+      "source_pages": [
+        12,
+        13
+      ],
+      "source_section": "7.4",
+      "dependencies": [
+        "M3 indexing/recovery",
+        "M1 queue"
+      ],
+      "acceptance": "Status represents the incident recovery outcome.",
+      "ambiguity": "Failure recurrence/grouping key and retention.; When an incident returns from Retrying to Error.; Failure details schema, actor attribution and history persistence.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-043",
+      "statement": "Watcher status and individual failure status are maintained separately.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.5",
+      "feature_id": "M3.5.F01",
+      "source_pages": [
+        12,
+        13
+      ],
+      "source_section": "7.4",
+      "dependencies": [
+        "M3 indexing/recovery",
+        "M1 queue"
+      ],
+      "acceptance": "Updating incident status does not overwrite the watcher state model.",
+      "ambiguity": "Failure recurrence/grouping key and retention.; When an incident returns from Retrying to Error.; Failure details schema, actor attribution and history persistence.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-044",
+      "statement": "Failure history displays contract, type, recovery status, last seen UTC and View action.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.5",
+      "feature_id": "M3.5.F02",
+      "source_pages": [
+        12
+      ],
+      "source_section": "7.4",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 failure records/read"
+      ],
+      "acceptance": "Every specified column and selected incident-view capability is represented.",
+      "ambiguity": "Failure detail fields beyond preliminary details column.; Sort/filter/pagination and history retention.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-045",
+      "statement": "Alert rules include all \u00a77.5 fields and confirmed Event/Transaction types and Critical/Warning/Info severity.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        13,
+        14,
+        20,
+        22
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Form/model represents each field without silently adding types.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-046",
+      "statement": "Rules support create, view, edit, enable and disable.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        13,
+        14,
+        20,
+        22
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Each operation obeys project authorization.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-047",
+      "statement": "Contract, applicable ABI member, condition, threshold and required parameters are validated before enabling.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        13,
+        14,
+        20,
+        22
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Invalid rule cannot become enabled.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-048",
+      "statement": "Current notification method is in-app; email is future implementation.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        13,
+        14,
+        20,
+        22
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Email is not represented as an implemented required delivery channel.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-049",
+      "statement": "Alert-rule changes emit shared audit events.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "M5 recordAudit receives rule-change evidence.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-050",
+      "statement": "Alert notification recipients are rule-named members, default PMs and Developers.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F01",
+      "source_pages": [
+        20
+      ],
+      "source_section": "7.5; 10.4; 11",
+      "dependencies": [
+        "M2 Registry/read",
+        "M1 ABI/read",
+        "M5 roles/recipients",
+        "M5 recordAudit"
+      ],
+      "acceptance": "Recipient resolution follows \u00a710.4 rather than every platform user.",
+      "ambiguity": "Field conditional-required rules, allowed operators, threshold units/bounds and time-window units.; Recipient selector and recipient-validation contract.; Rule change effect on existing alerts.; Email provider later phase.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-051",
+      "statement": "Event rule conditions support volume, amount, specific event and event field match.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F02",
+      "source_pages": [
+        13,
+        14
+      ],
+      "source_section": "7.5",
+      "dependencies": [
+        "M3 indexed events/read",
+        "M3 alert evaluation"
+      ],
+      "acceptance": "Each condition has suitable validated configuration and can use indexed events.",
+      "ambiguity": "Event amount units/decimals/field selection.; Window boundary semantics and late/reorg data handling.; Field-match type comparison.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-052",
+      "statement": "Transaction conditions support failed rate, failed count and specific function called.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F03",
+      "source_pages": [
+        13,
+        14
+      ],
+      "source_section": "7.5",
+      "dependencies": [
+        "M1 queue",
+        "M1 environment RPC/read",
+        "M1 artifact ABI/read",
+        "M3 transaction-evidence collection (contract unresolved)"
+      ],
+      "acceptance": "All three conditions have defined evidence needs.",
+      "ambiguity": "Transaction enumeration/acquisition approach.; Runtime transaction persistence model; M2 transactions table currently describes deployment transactions.; Failure-rate denominator and window semantics.; Trace provider/API/internal-call scope and reliability.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-053",
+      "statement": "Transaction rules use transaction data, receipts and decoded function-call information where applicable.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F03",
+      "source_pages": [
+        13,
+        14
+      ],
+      "source_section": "7.5",
+      "dependencies": [
+        "M1 queue",
+        "M1 environment RPC/read",
+        "M1 artifact ABI/read",
+        "M3 transaction-evidence collection (contract unresolved)"
+      ],
+      "acceptance": "Tests include calls that emit no relevant event.",
+      "ambiguity": "Transaction enumeration/acquisition approach.; Runtime transaction persistence model; M2 transactions table currently describes deployment transactions.; Failure-rate denominator and window semantics.; Trace provider/API/internal-call scope and reliability.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-054",
+      "statement": "Event logs alone are not sufficient for all failed transactions/function calls.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F03",
+      "source_pages": [
+        13,
+        14
+      ],
+      "source_section": "7.5",
+      "dependencies": [
+        "M1 queue",
+        "M1 environment RPC/read",
+        "M1 artifact ABI/read",
+        "M3 transaction-evidence collection (contract unresolved)"
+      ],
+      "acceptance": "The implementation does not claim full transaction coverage from events alone.",
+      "ambiguity": "Transaction enumeration/acquisition approach.; Runtime transaction persistence model; M2 transactions table currently describes deployment transactions.; Failure-rate denominator and window semantics.; Trace provider/API/internal-call scope and reliability.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-055",
+      "statement": "Internal-call monitoring may require transaction traces.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.6",
+      "feature_id": "M3.6.F03",
+      "source_pages": [
+        13,
+        14
+      ],
+      "source_section": "7.5",
+      "dependencies": [
+        "M1 queue",
+        "M1 environment RPC/read",
+        "M1 artifact ABI/read",
+        "M3 transaction-evidence collection (contract unresolved)"
+      ],
+      "acceptance": "Trace capability/scope is an explicit decision before claiming internal-call coverage.",
+      "ambiguity": "Transaction enumeration/acquisition approach.; Runtime transaction persistence model; M2 transactions table currently describes deployment transactions.; Failure-rate denominator and window semantics.; Trace provider/API/internal-call scope and reliability.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-056",
+      "statement": "Background evaluation evaluates enabled rules against indexed events and collected transaction data.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F01",
+      "source_pages": [
+        14,
+        15
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M1 shared queue",
+        "M3 event/transaction evidence",
+        "M5 notification events"
+      ],
+      "acceptance": "Both evidence classes remain distinct and disabled rules do not evaluate.",
+      "ambiguity": "Grouping/deduplication key and window boundaries.; Evaluation cadence, watermarks, lag and late-data semantics.; Atomicity of alert creation and notification publication.; Behavior on rule edits or recurrent condition after resolution.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-057",
+      "statement": "Satisfied conditions create an alert with severity, reason, source rule, target, count and trigger time.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F01",
+      "source_pages": [
+        14,
+        15
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M1 shared queue",
+        "M3 event/transaction evidence",
+        "M5 notification events"
+      ],
+      "acceptance": "The alert retains traceable evidence.",
+      "ambiguity": "Grouping/deduplication key and window boundaries.; Evaluation cadence, watermarks, lag and late-data semantics.; Atomicity of alert creation and notification publication.; Behavior on rule edits or recurrent condition after resolution.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-058",
+      "statement": "Repeated evaluations avoid unnecessary duplicate alerts; related occurrences may group per window/policy.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F01",
+      "source_pages": [
+        14,
+        15
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M1 shared queue",
+        "M3 event/transaction evidence",
+        "M5 notification events"
+      ],
+      "acceptance": "Replay does not flood duplicate alert records.",
+      "ambiguity": "Grouping/deduplication key and window boundaries.; Evaluation cadence, watermarks, lag and late-data semantics.; Atomicity of alert creation and notification publication.; Behavior on rule edits or recurrent condition after resolution.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-059",
+      "statement": "Alert generation publishes a notification event to M5.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F01",
+      "source_pages": [
+        14,
+        15
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M1 shared queue",
+        "M3 event/transaction evidence",
+        "M5 notification events"
+      ],
+      "acceptance": "Notification storage/delivery remains M5 responsibility.",
+      "ambiguity": "Grouping/deduplication key and window boundaries.; Evaluation cadence, watermarks, lag and late-data semantics.; Atomicity of alert creation and notification publication.; Behavior on rule edits or recurrent condition after resolution.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-060",
+      "statement": "Alerts inbox provides All, Open, Acknowledged and Resolved tabs.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F02",
+      "source_pages": [
+        14
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 alerts/read"
+      ],
+      "acceptance": "Tab datasets follow current alert status.",
+      "ambiguity": "Search target fields, sorting, pagination and page size.; Time-range basis: first trigger versus last trigger.; Selected network scope and detail navigation.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-061",
+      "statement": "Alerts support search and severity/type/contract/status/time filters.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F02",
+      "source_pages": [
+        14
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 alerts/read"
+      ],
+      "acceptance": "Each specified filter scopes authorized alerts.",
+      "ambiguity": "Search target fields, sorting, pagination and page size.; Time-range basis: first trigger versus last trigger.; Selected network scope and detail navigation.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-062",
+      "statement": "Alert table displays severity, name, source, contract/target, occurrences, last triggered and status.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F02",
+      "source_pages": [
+        14
+      ],
+      "source_section": "7.6",
+      "dependencies": [
+        "M2 Registry/read",
+        "M3 alerts/read"
+      ],
+      "acceptance": "Every specified field is represented.",
+      "ambiguity": "Search target fields, sorting, pagination and page size.; Time-range basis: first trigger versus last trigger.; Selected network scope and detail navigation.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-063",
+      "statement": "New alerts are Open; acknowledgement means reviewed/aware without resolving the condition.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F03",
+      "source_pages": [
+        14,
+        15,
+        19,
+        22
+      ],
+      "source_section": "7.6; 10.3; 11",
+      "dependencies": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "acceptance": "Acknowledge leaves condition handling separate.",
+      "ambiguity": "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.; Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.; Recurrence policy and automatic versus manual reopen.; Status history persistence is not represented in preliminary \u00a711 columns.; Audit for reopen/notes not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-064",
+      "statement": "Authorized users can resolve and reopen alerts; reopen returns resolved alert to Open under policy.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F03",
+      "source_pages": [
+        14,
+        15,
+        19,
+        22
+      ],
+      "source_section": "7.6; 10.3; 11",
+      "dependencies": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "acceptance": "The model does not persist an invented terminal Reopened state.",
+      "ambiguity": "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.; Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.; Recurrence policy and automatic versus manual reopen.; Status history persistence is not represented in preliminary \u00a711 columns.; Audit for reopen/notes not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-065",
+      "statement": "Authorized users add investigation notes and review status history and associated event/transaction records.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F03",
+      "source_pages": [
+        14,
+        15,
+        19,
+        22
+      ],
+      "source_section": "7.6; 10.3; 11",
+      "dependencies": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "acceptance": "Evidence/history/notes are accessible for selected alert.",
+      "ambiguity": "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.; Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.; Recurrence policy and automatic versus manual reopen.; Status history persistence is not represented in preliminary \u00a711 columns.; Audit for reopen/notes not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-066",
+      "statement": "Watcher recovery is independent of alert acknowledgement/resolution.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F03",
+      "source_pages": [
+        14,
+        15,
+        19,
+        22
+      ],
+      "source_section": "7.6; 10.3; 11",
+      "dependencies": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "acceptance": "Recovered operational fault does not auto-resolve activity alert.",
+      "ambiguity": "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.; Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.; Recurrence policy and automatic versus manual reopen.; Status history persistence is not represented in preliminary \u00a711 columns.; Audit for reopen/notes not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-067",
+      "statement": "Alert acknowledge and resolve emit shared audit events.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F03",
+      "source_pages": [
+        19
+      ],
+      "source_section": "7.6; 10.3; 11",
+      "dependencies": [
+        "M5 roles",
+        "M5 recordAudit",
+        "M3 event/transaction evidence"
+      ],
+      "acceptance": "M5 receives those operations.",
+      "ambiguity": "Complete allowed transition/guard graph and direct Open\u2192Resolved allowance.; Reopen authorization row is not explicit in \u00a73, although \u00a77.6 authorizes it generally.; Recurrence policy and automatic versus manual reopen.; Status history persistence is not represented in preliminary \u00a711 columns.; Audit for reopen/notes not explicitly listed.",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-068",
+      "statement": "M5 resolves alert-triggered recipients from rule-named members, default PMs/Developers.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F04",
+      "source_pages": [
+        20
+      ],
+      "source_section": "7.6; 9.6; 9.7; 9.8; 9.9; 10.2; 10.3; 10.4",
+      "dependencies": [
+        "M5 notification events",
+        "M5 recordAudit",
+        "M5 dashboard/report/read",
+        "M2 contract page/read"
+      ],
+      "acceptance": "M3 supplies context and M5 delivers/stores read state.",
+      "ambiguity": "Exact payloads/correlation/idempotency keys.; Failure atomicity and retry policy for audit/notification handoffs.; Notification frequency for grouped/reopened alerts.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-069",
+      "statement": "M3 uses shared audit function for watcher add/remove, rule change and alert acknowledge/resolve.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F04",
+      "source_pages": [
+        19
+      ],
+      "source_section": "7.6; 9.6; 9.7; 9.8; 9.9; 10.2; 10.3; 10.4",
+      "dependencies": [
+        "M5 notification events",
+        "M5 recordAudit",
+        "M5 dashboard/report/read",
+        "M2 contract page/read"
+      ],
+      "acceptance": "No separate M3 audit table is introduced.",
+      "ambiguity": "Exact payloads/correlation/idempotency keys.; Failure atomicity and retry policy for audit/notification handoffs.; Notification frequency for grouped/reopened alerts.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M3-070",
+      "statement": "Monitoring health is available to contract page, project dashboard and release report.",
+      "type": "Functional",
+      "module": "M3",
+      "submodule": "M3.7",
+      "feature_id": "M3.7.F04",
+      "source_pages": [
+        9,
+        18
+      ],
+      "source_section": "7.6; 9.6; 9.7; 9.8; 9.9; 10.2; 10.3; 10.4",
+      "dependencies": [
+        "M5 notification events",
+        "M5 recordAudit",
+        "M5 dashboard/report/read",
+        "M2 contract page/read"
+      ],
+      "acceptance": "Read contracts retain correct project and provenance context.",
+      "ambiguity": "Exact payloads/correlation/idempotency keys.; Failure atomicity and retry policy for audit/notification handoffs.; Notification frequency for grouped/reopened alerts.",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED"
+    }
+  ],
+  "submodules": [
+    {
+      "id": "M3.1",
+      "name": "Watcher management",
+      "slug": "Watcher-Management",
+      "purpose": "Connect a Registry contract and its subscribed ABI events to a deliberate monitoring configuration.",
+      "data": "watchers; watcher_subscriptions",
+      "dependencies": "M2 Registry; M1 environments; M5 role checks",
+      "workflow_id": "FLOW-M3-001"
+    },
+    {
+      "id": "M3.2",
+      "name": "Confirmed indexing and recovery",
+      "slug": "Indexing-and-Recovery",
+      "purpose": "Retrieve confirmed logs, retain processing progress, reconcile reorgs and recover interruptions without duplicate events.",
+      "data": "watchers; contract_events; watcher_failures",
+      "dependencies": "M1 shared PostgreSQL job queue and environment RPC; M2 Registry; M1 artifact ABI",
+      "workflow_id": "FLOW-M3-002"
+    },
+    {
+      "id": "M3.3",
+      "name": "Monitoring overview",
+      "slug": "Monitoring-Overview",
+      "purpose": "Explain contract activity and monitoring operations with metrics whose definitions are independent of contract security.",
+      "data": "Read models over watchers, contract_events and watcher_failures; no new confirmed table",
+      "dependencies": "M3 indexing; M1 environment/network configuration; M5 dashboard and release report consumers",
+      "workflow_id": "FLOW-M3-003"
+    },
+    {
+      "id": "M3.4",
+      "name": "Contract events",
+      "slug": "Contract-Events",
+      "purpose": "Find, export and explain indexed events with raw/decoded evidence and release provenance.",
+      "data": "contract_events read capability; event storage owned by M3.2",
+      "dependencies": "M2 Registry for release context; M1 artifacts for ABI",
+      "workflow_id": "FLOW-M3-004"
+    },
+    {
+      "id": "M3.5",
+      "name": "Watcher failure incidents",
+      "slug": "Watcher-Failures",
+      "purpose": "Keep a specific operational incident and its recovery history distinct from the current watcher condition and activity alerts.",
+      "data": "watcher_failures",
+      "dependencies": "M3.2 indexing/recovery; M3.1 watcher state",
+      "workflow_id": "FLOW-M3-005"
+    },
+    {
+      "id": "M3.6",
+      "name": "Alert rule definition and transaction evidence",
+      "slug": "Alert-Rules",
+      "purpose": "Define valid Event or Transaction conditions against Registry contracts, and obtain the distinct evidence required for each.",
+      "data": "alert_rules; transaction evidence persistence is unresolved",
+      "dependencies": "M2 Registry; M1 artifacts/queue/environment; M5 role checks",
+      "workflow_id": "FLOW-M3-006"
+    },
+    {
+      "id": "M3.7",
+      "name": "Alert evaluation and handling",
+      "slug": "Alerts",
+      "purpose": "Raise, group and investigate activity alerts while delegating notification delivery and audit storage to shared services.",
+      "data": "alerts; alert_notes; alert status-history storage unresolved",
+      "dependencies": "M3 event and transaction evidence; M1 queue; M5 recipients, notifications and audit",
+      "workflow_id": "FLOW-M3-007"
+    }
+  ]
+}

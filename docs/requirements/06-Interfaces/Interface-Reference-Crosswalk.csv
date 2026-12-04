@@ -1,0 +1,374 @@
+requirement_id,original_module_interface_refs,canonical_capability_ids,classification
+FR-M1-001,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-002,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-003,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-004,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-005,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-006,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-007,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-008,"[""IF-M1-1-F02""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-009,"[""IF-M1-1-F02""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-010,"[""IF-M1-1-F02""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-011,"[""IF-M1-1-F02""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-012,"[""IF-M1-1-F02""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-013,"[""IF-M1-2-F01""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-014,"[""IF-M1-2-F01""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-015,"[""IF-M1-2-F01""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-016,"[""IF-M1-2-F01""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-017,"[""IF-M1-2-F02""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-018,"[""IF-M1-2-F02""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-019,"[""IF-M1-2-F02""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-020,"[""IF-M1-2-F02""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-021,"[""IF-M1-3-F01""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-022,"[""IF-M1-3-F01""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-023,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-024,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-025,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-026,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-027,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-028,"[""IF-M1-3-F02""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-029,"[""IF-M1-3-F03""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-030,"[""IF-M1-3-F03""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-031,"[""IF-M1-3-F03""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-032,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-033,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-034,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-035,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-036,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-037,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-038,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-039,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-040,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-041,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-042,"[""IF-M1-4-F01""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-043,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-044,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-045,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-046,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-047,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-048,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-049,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-050,"[""IF-M1-4-F03""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-051,"[""IF-M1-4-F03""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-052,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-053,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-054,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-055,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-056,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-057,"[""IF-M1-5-F01""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-058,"[""IF-M1-5-F02""]","[""INT-010""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-059,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-060,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-061,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-062,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-063,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-064,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-065,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-066,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-067,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-068,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-069,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-070,"[""IF-M1-6-F03""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-071,"[""IF-M1-6-F03""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-072,"[""IF-M1-7-F01""]","[""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-073,"[""IF-M1-7-F01""]","[""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-074,"[""IF-M1-7-F01""]","[""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-075,"[""IF-M1-7-F01""]","[""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-076,"[""IF-M1-7-F02""]","[""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-077,"[""IF-M1-1-F01""]","[""INT-005"", ""INT-006""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-078,"[""IF-M1-2-F01""]","[""INT-006"", ""INT-011""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-079,"[""IF-M1-3-F03""]","[""INT-007"", ""INT-008""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-080,"[""IF-M1-4-F03""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-081,"[""IF-M1-6-F01""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-082,"[""IF-M1-6-F02""]","[""INT-011"", ""INT-012""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M1-083,"[""IF-M1-4-F02""]","[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-001,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-002,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-003,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-004,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-005,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-006,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-007,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-008,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-009,"[""CAP-M2-002"", ""CAP-M1-environments"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-010,"[""CAP-M2-002"", ""CAP-M1-environments"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-011,"[""CAP-M2-002"", ""CAP-M1-environments"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-012,"[""CAP-M2-002"", ""CAP-M1-environments"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-013,"[""CAP-M2-002"", ""CAP-M1-environments"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-014,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-015,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-016,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-017,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-018,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-019,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-020,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-021,"[""CAP-M2-003"", ""CAP-M1-balance""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-022,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-023,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-024,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-025,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-026,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-027,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-028,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-029,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-030,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-031,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-032,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-033,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-034,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-035,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-036,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-037,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-038,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-039,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-040,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-041,"[""CAP-M2-004"", ""signTransaction(environmentId, tx)"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-042,"[""CAP-M2-005"", ""CAP-M1-queue"", ""CAP-M5-notification"", ""recordAudit(actor, action, resource, project, details)""]","[""INT-012"", ""INT-016"", ""INT-018"", ""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-043,"[""CAP-M2-006"", ""CAP-M5-release-report""]","[""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-044,"[""CAP-M2-006"", ""CAP-M5-release-report""]","[""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-045,"[""CAP-M2-006"", ""CAP-M5-release-report""]","[""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-046,"[""CAP-M2-006"", ""CAP-M5-release-report""]","[""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-047,"[""CAP-M2-006"", ""CAP-M5-release-report""]","[""INT-019""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-048,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-049,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-050,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-051,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-052,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-053,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-054,"[""CAP-M2-008"", ""CAP-M3-runtime-context"", ""CAP-M5-release-report""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-055,"[""CAP-M2-008"", ""CAP-M3-runtime-context"", ""CAP-M5-release-report""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-056,"[""CAP-M2-008"", ""CAP-M3-runtime-context"", ""CAP-M5-release-report""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-057,"[""CAP-M2-008"", ""CAP-M3-runtime-context"", ""CAP-M5-release-report""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-058,"[""CAP-M2-007"", ""CAP-M2-registry"", ""CAP-M1-artifacts""]","[""INT-010"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M2-059,"[""CAP-M2-001"", ""CAP-M1-artifacts"", ""CAP-M4-approval""]","[""INT-010"", ""INT-011"", ""INT-016"", ""INT-017""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-001,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-002,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-003,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-004,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-005,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-006,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-007,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-008,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-009,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-010,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-011,[],"[""INT-011"", ""INT-020"", ""INT-021""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-012,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-013,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-014,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-015,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-016,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-017,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-018,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-019,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-020,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-021,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-022,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-023,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-024,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-025,[],"[""INT-004"", ""INT-022""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-026,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-027,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-028,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-029,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-030,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-031,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-032,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-033,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-034,[],"[""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-035,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-036,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-037,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-038,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-039,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-040,[],"[""INT-010"", ""INT-020"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-041,[],"[""INT-022"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-042,[],"[""INT-022"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-043,[],"[""INT-022"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-044,[],"[""INT-022"", ""INT-023""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-045,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-046,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-047,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-048,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-049,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-050,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-051,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-052,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-053,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-054,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-055,[],"[""INT-022"", ""INT-024"", ""INT-025""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-056,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-057,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-058,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-059,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-060,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-061,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-062,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-063,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-064,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-065,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-066,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-067,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-068,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-069,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M3-070,[],"[""INT-003"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-001,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-002,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-003,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-004,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-005,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-006,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-007,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-008,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-009,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-010,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-011,"[""IF-M4-001""]","[""INT-009"", ""INT-010"", ""INT-013""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-012,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-013,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-014,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-015,"[""IF-M4-002""]","[""INT-015""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-016,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-017,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-018,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-019,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-020,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-021,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-022,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-023,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-024,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-025,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-026,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-027,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-028,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-029,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-030,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-031,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-032,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-033,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-034,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-035,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-036,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-037,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-038,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-039,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-040,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-041,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-042,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-043,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-044,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-045,"[""IF-M4-005""]","[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-046,"[""IF-M4-004""]","[""INT-009"", ""INT-010"", ""INT-016""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M4-047,"[""IF-M4-003""]","[""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-001,"[""IF-M5-001""]",[],DERIVED cross-reference; original labels retained here for traceability
+FR-M5-002,"[""IF-M5-002""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-003,"[""IF-M5-003""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-004,"[""IF-M5-004""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-005,"[""IF-M5-005""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-006,"[""IF-M5-006""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-007,"[""IF-M5-007"", ""IF-M5-013""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-008,"[""IF-M5-008"", ""IF-M1-GITHUB""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-009,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-010,"[""IF-M5-010"", ""IF-M5-013""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-011,"[""IF-M5-011""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-012,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-013,"[""IF-M5-014""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-014,"[""IF-M5-015"", ""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-015,"[""IF-M5-016""]","[""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-016,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-017,"[""IF-M5-018""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-018,"[""IF-M5-019""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-019,"[""IF-M5-020""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-020,"[""IF-M5-021""]","[""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-021,"[""IF-M5-001""]",[],DERIVED cross-reference; original labels retained here for traceability
+FR-M5-022,"[""IF-M5-001""]",[],DERIVED cross-reference; original labels retained here for traceability
+FR-M5-023,"[""IF-M5-002""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-024,"[""IF-M5-002""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-025,"[""IF-M5-002""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-026,"[""IF-M5-003""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-027,"[""IF-M5-003""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-028,"[""IF-M5-004""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-029,"[""IF-M5-004""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-030,"[""IF-M5-004""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-031,"[""IF-M5-005""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-032,"[""IF-M5-005""]","[""INT-028""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-033,"[""IF-M5-006""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-034,"[""IF-M5-006""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-035,"[""IF-M5-006""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-036,"[""IF-M5-007"", ""IF-M5-013""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-037,"[""IF-M5-007"", ""IF-M5-013""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-038,"[""IF-M5-008"", ""IF-M1-GITHUB""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-039,"[""IF-M5-008"", ""IF-M1-GITHUB""]","[""INT-001"", ""INT-005"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-040,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-041,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-042,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-043,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-044,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-045,"[""IF-M5-009"", ""IF-M1-REPOSITORY"", ""IF-M1-PIPELINE"", ""IF-M1-FIRST-RUN""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-046,"[""IF-M5-010"", ""IF-M5-013""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-047,"[""IF-M5-010"", ""IF-M5-013""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-048,"[""IF-M5-010"", ""IF-M5-013""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-049,"[""IF-M5-011""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-050,"[""IF-M5-011""]","[""INT-001"", ""INT-006"", ""INT-008"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-051,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-052,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-053,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-054,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-055,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-056,"[""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-057,"[""IF-M5-014""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-058,"[""IF-M5-014""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-059,"[""IF-M5-014""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-060,"[""IF-M5-014""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-061,"[""IF-M5-015"", ""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-062,"[""IF-M5-015"", ""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-063,"[""IF-M5-015"", ""IF-M5-013""]","[""INT-001"", ""INT-029""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-064,"[""IF-M5-016""]","[""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-065,"[""IF-M5-016""]","[""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-066,"[""IF-M5-016""]","[""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-067,"[""IF-M5-016""]","[""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-068,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-069,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-070,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-071,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-072,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-073,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-074,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-075,"[""IF-M5-017""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-076,"[""IF-M5-018""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-077,"[""IF-M5-018""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-078,"[""IF-M5-018""]","[""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-079,"[""IF-M5-019""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-080,"[""IF-M5-019""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-081,"[""IF-M5-019""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-082,"[""IF-M5-020""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-083,"[""IF-M5-020""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-084,"[""IF-M5-020""]","[""INT-002"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-085,"[""IF-M5-021""]","[""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-086,"[""IF-M5-021""]","[""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-087,"[""IF-M5-021""]","[""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+FR-M5-088,"[""IF-M5-021""]","[""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-001,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004"", ""INT-005"", ""INT-006"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-028"", ""INT-029"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-002,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004"", ""INT-005"", ""INT-006"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-028"", ""INT-029"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-003,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-004,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-005,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-006,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-007,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-008,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-009,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-010,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-011,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-012,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-013,[],"[""INT-010"", ""INT-011"", ""INT-012"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-014,[],"[""INT-010"", ""INT-011"", ""INT-012"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-015,[],"[""INT-003"", ""INT-004"", ""INT-010"", ""INT-011"", ""INT-020"", ""INT-021"", ""INT-022"", ""INT-023"", ""INT-024"", ""INT-025"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-016,[],"[""INT-003"", ""INT-004"", ""INT-010"", ""INT-011"", ""INT-020"", ""INT-021"", ""INT-022"", ""INT-023"", ""INT-024"", ""INT-025"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-017,[],"[""INT-003"", ""INT-004"", ""INT-010"", ""INT-011"", ""INT-020"", ""INT-021"", ""INT-022"", ""INT-023"", ""INT-024"", ""INT-025"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-018,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004"", ""INT-005"", ""INT-006"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-028"", ""INT-029"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-019,[],"[""INT-003"", ""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014"", ""INT-020"", ""INT-021"", ""INT-022"", ""INT-023"", ""INT-024"", ""INT-025"", ""INT-026"", ""INT-027""]",DERIVED cross-reference; original labels retained here for traceability
+NFR-020,[],"[""INT-002"", ""INT-003"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014"", ""INT-015"", ""INT-016"", ""INT-017"", ""INT-018"", ""INT-019"", ""INT-020""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-001,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-002,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-003,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-004,[],"[""INT-004"", ""INT-005"", ""INT-006"", ""INT-007"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-011"", ""INT-012"", ""INT-013"", ""INT-014""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-005,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004"", ""INT-005"", ""INT-006"", ""INT-008"", ""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023"", ""INT-028"", ""INT-029"", ""INT-030""]",DERIVED cross-reference; original labels retained here for traceability
+SYS-006,[],"[""INT-001"", ""INT-002"", ""INT-003"", ""INT-004""]",DERIVED cross-reference; original labels retained here for traceability

@@ -1,0 +1,50 @@
+monitoring internal contract calls. Event logs alone are not sufficient to detect all failed 
+transactions or function calls. 
+• 
+Rule example: Generate a Warning alert when the Escrow contract records more than 500 
+Deposited events within one hour. 
+• 
+Rule validation: The system validates the selected contract, ABI event or function, condition 
+type, threshold, and other required parameters before enabling the rule. 
+• 
+Rules page: Displays the configured alert rules and provides functionality to create, view, edit, 
+enable, and disable rules. 
+7.6 Alerts 
+Alerts inform users when monitored smart contract activity satisfies the conditions defined in an 
+enabled alert rule. 
+• 
+Alert creation: A background alert evaluation job evaluates enabled rules against indexed 
+events and collected transaction data. When a configured condition is satisfied, the system 
+creates an alert containing its severity, reason, source rule, affected contract or target, 
+occurrence count, and trigger timestamp. 
+• 
+Duplicate alert prevention: Repeated evaluations of the same condition must not create 
+unnecessary duplicate alerts. Related occurrences may be grouped into an existing alert 
+according to the rule's evaluation window and alert grouping policy. 
+• 
+Notification integration: When an alert is generated, the system publishes a notification event 
+to Module 5 for in-app notification delivery. Email notifications are planned for future 
+implementation. 
+• 
+Alert inbox: Provides the following tabs: 
+o 
+All 
+o 
+Open 
+o 
+Acknowledged 
+o 
+Resolved 
+• 
+Search and filtering: Supports searching alerts and filtering by severity, rule type, contract, 
+status, and time range. 
+• 
+Alert table: Displays severity, alert name, source, contract or target, occurrences, last triggered 
+timestamp, and current status. 
+• 
+Alert lifecycle: 
+o 
+Open: A newly generated alert that requires attention. 
+o 
+Acknowledged: An authorized user has reviewed the alert and is aware of the issue. 
+Acknowledging an alert does not resolve the underlying condition. 

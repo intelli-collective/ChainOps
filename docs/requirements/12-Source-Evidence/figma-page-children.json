@@ -1,0 +1,721 @@
+{
+  "id": "5266:40942",
+  "name": "ChainOps-Final-Nov-18",
+  "type": "PAGE",
+  "children": [
+    {
+      "id": "5266:40943",
+      "name": "01 · M5 · landing",
+      "type": "FRAME",
+      "children": 8
+    },
+    {
+      "id": "5266:41080",
+      "name": "02 · M5 · signin",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:41144",
+      "name": "03 · M5 · signup",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:41207",
+      "name": "03 · M5 · signup",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:41270",
+      "name": "06 · M5 · orgSetup",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:41305",
+      "name": "07 · M5 · projects",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41335",
+      "name": "08 · M5 · empty",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41361",
+      "name": "09 · M5 · orgPeople",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41413",
+      "name": "10 · M5 · orgSettings",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41447",
+      "name": "11 · M5 · projectDetails",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41488",
+      "name": "12 · M5 · team",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41537",
+      "name": "13 · M5 · projectReview",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41580",
+      "name": "15 · M5 · dashboard",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41695",
+      "name": "16 · M5 · environments",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41746",
+      "name": "17 · M5 · envVars",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:41784",
+      "name": "18 · M5 · notifications",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42006",
+      "name": "21 · M1 · repo",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42048",
+      "name": "22 · M1 · ciSetup",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42089",
+      "name": "23 · M1 · runs",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42129",
+      "name": "24 · M1 · runStart",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42168",
+      "name": "25 · M1 · running",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42203",
+      "name": "26 · M1 · passed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42244",
+      "name": "27 · M1 · buildLogs",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42285",
+      "name": "28 · M1 · testLogs",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42326",
+      "name": "28b · M1 · pipelineArtifacts",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42370",
+      "name": "29 · M1 · runFailed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42403",
+      "name": "32 · M1 · ciSettings",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42486",
+      "name": "33 · M4 · security",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42530",
+      "name": "34 · M4 · blockedFindings",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42621",
+      "name": "34 · M4 · SecurityFindingsOverview",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42791",
+      "name": "ChainOps / Run Security Scan / Popup",
+      "type": "INSTANCE",
+      "children": 12
+    },
+    {
+      "id": "5266:42792",
+      "name": "35 · M4 · finding",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:42989",
+      "name": "36 · M4 · policy",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43043",
+      "name": "36 · M4 · policy",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43138",
+      "name": "38 · M4 · approvals",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43172",
+      "name": "39 · M4 · review",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43289",
+      "name": "41 · M4 · approved",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43323",
+      "name": "42 · M4 · rejected",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43356",
+      "name": "43 · M4 · audit",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43404",
+      "name": "44 · M4 · report",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43456",
+      "name": "45 · M2 · deployments",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43658",
+      "name": "50 · M2 · invalidParams",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43768",
+      "name": "52 · M2 · preflightBlocked",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43868",
+      "name": "54 · M2 · pending",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43904",
+      "name": "55 · M2 · confirmed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43938",
+      "name": "56 · M2 · deployFailed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:43972",
+      "name": "57 · M2 · unknown",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44006",
+      "name": "58 · M2 · transaction",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44090",
+      "name": "59 · M2 · registry",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44173",
+      "name": "61 · M2 · contract",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44244",
+      "name": "62 · M3 · monitor",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44437",
+      "name": "63 · M3 · events",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44494",
+      "name": "64 · M3 · decoded",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44568",
+      "name": "65 · M3 · watchers",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44638",
+      "name": "66 · M3 · watcherDetail",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5840:12849",
+      "name": "Watcher · Escrow — ABI Source",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5852:73950",
+      "name": "Watcher · Escrow — Confirmations",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5852:205133",
+      "name": "Watcher · Escrow — Advanced",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44710",
+      "name": "67 · M3 · watcherSaved",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44742",
+      "name": "68 · M3 · addContract",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44779",
+      "name": "69 · M3 · subscription",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44816",
+      "name": "70 · M3 · alerts",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44860",
+      "name": "71 · M3 · rules",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5861:51092",
+      "name": "Released · Decoded — ABI",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5869:13365",
+      "name": "Watcher Failure — Escrow — Log Decode Failed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:44937",
+      "name": "72 · M3 · createRule",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45010",
+      "name": "73 · M3 · alert",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45092",
+      "name": "74 · M3 · ack",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45174",
+      "name": "75 · M3 · resolved",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45258",
+      "name": "48 · M2 · contractABI",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45295",
+      "name": "31 · M5 · teamInfo",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45347",
+      "name": "04 · M5 · orgIntegrations",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45371",
+      "name": "05 · M5 · projectSettings",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45450",
+      "name": "05 · M5 · projectSettings / integrations",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45549",
+      "name": "05 · M5 · projectSettings / danger zone",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45633",
+      "name": "Contribution / M5 / title",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45634",
+      "name": "Contribution / M5 / description",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45635",
+      "name": "Contribution / M1 / title",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45636",
+      "name": "Contribution / M1 / description",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45637",
+      "name": "Contribution / M4 / title",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45638",
+      "name": "Contribution / M4 / description",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45639",
+      "name": "Contribution / M2 / title",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45640",
+      "name": "Contribution / M2 / description",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45641",
+      "name": "Contribution / M3 / title",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45642",
+      "name": "Contribution / M3 / description",
+      "type": "TEXT",
+      "children": 0
+    },
+    {
+      "id": "5266:45643",
+      "name": "02 · M5 · signin · password visible",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:45691",
+      "name": "03 · Reset password",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:45705",
+      "name": "04 · Reset confirmation",
+      "type": "FRAME",
+      "children": 2
+    },
+    {
+      "id": "5266:45716",
+      "name": "76 · M1 · Build Artifacts — Project List",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45780",
+      "name": "76b · M1 · artifactsDashboard",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45881",
+      "name": "77 · M1 · Build Artifacts — Artifact Summary",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:45988",
+      "name": "Create Alert Rule — Layout Fix",
+      "type": "INSTANCE",
+      "children": 1
+    },
+    {
+      "id": "5266:45989",
+      "name": "76 · M3 · watcherFailures",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:46026",
+      "name": "Public · Workflow",
+      "type": "FRAME",
+      "children": 3
+    },
+    {
+      "id": "5266:46059",
+      "name": "Public · Security",
+      "type": "FRAME",
+      "children": 3
+    },
+    {
+      "id": "5266:46093",
+      "name": "Public · Documentation",
+      "type": "FRAME",
+      "children": 3
+    },
+    {
+      "id": "5266:46127",
+      "name": "Alert Rule Details — High failed transaction rate",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:46208",
+      "name": "Alert Rule Edit — High failed transaction rate",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5883:13520",
+      "name": "Create Alert Rule — Similar — High failed transaction rate",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5266:46302",
+      "name": "ChainOps / Profile / Popup",
+      "type": "INSTANCE",
+      "children": 2
+    },
+    {
+      "id": "5266:46303",
+      "name": "ChainOps / Projects / Popup",
+      "type": "INSTANCE",
+      "children": 3
+    },
+    {
+      "id": "5266:46304",
+      "name": "ChainOps / Organizations / Popup",
+      "type": "INSTANCE",
+      "children": 3
+    },
+    {
+      "id": "5266:46307",
+      "name": "ChainOps / Notifications / Popup",
+      "type": "INSTANCE",
+      "children": 4
+    },
+    {
+      "id": "5266:46308",
+      "name": "ChainOps / Delete Project / Popup",
+      "type": "INSTANCE",
+      "children": 1
+    },
+    {
+      "id": "5531:13238",
+      "name": "36b · M4 · policyDecision",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5562:52438",
+      "name": "34a · M4 · securityScans",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5562:52959",
+      "name": "34b · M4 · scanDetail",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5569:12758",
+      "name": "16a · M5 · addEnvironment",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:2939",
+      "name": "Deployment summary · Pending",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3032",
+      "name": "Deployment summary · Failed",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3125",
+      "name": "61 · M2 · Escrow · Activity",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3215",
+      "name": "61 · M2 · Escrow · Versions",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3869",
+      "name": "46 · M2 · artifact",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3919",
+      "name": "47 · M2 · network",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:3964",
+      "name": "49 · M2 · params",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5965:4031",
+      "name": "51 · M2 · deployReview",
+      "type": "FRAME",
+      "children": 1
+    },
+    {
+      "id": "5993:618",
+      "name": "ChainOps / Release report sections",
+      "type": "COMPONENT_SET",
+      "children": 7
+    },
+    {
+      "id": "5993:738",
+      "name": "ChainOps / Alerts status filters",
+      "type": "COMPONENT_SET",
+      "children": 4
+    },
+    {
+      "id": "5993:1003",
+      "name": "ChainOps / Rules category filters",
+      "type": "COMPONENT_SET",
+      "children": 5
+    }
+  ]
+}

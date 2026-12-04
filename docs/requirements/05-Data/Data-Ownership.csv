@@ -1,0 +1,36 @@
+entity,entity_id,owner,readers,writers,relationships,ui_consumers,source
+users,ENT-001,M5,M5; M1–M4 via authorized actor/membership context,M5 logical authority,organizations.owner_id; organization_members.user_id; project_members.user_id; reset token user_id; invitations accepted by matching email,Sign up; sign in; profile/account settings,§11 p20
+password_reset_tokens,ENT-002,M5,M5,M5 logical authority,user_id → users; standalone token identifier not listed,Request reset; reset form,§11 p20
+organizations,ENT-003,M5,M5; M1 organization integration,M5 logical authority,owner_id → users; project and membership scope,Organization setup/switcher/settings,§11 p20
+organization_members,ENT-004,M5,M5; all through membership checks,M5 logical authority,organization_id → organizations; user_id → users,Organization people; organization settings,§11 p20
+projects,ENT-005,M5,M1; M2; M3; M4; M5,M5 logical authority,organization_id → organizations; referenced by owner-module records,Project cards/wizard/settings/dashboard,§11 p20
+project_members,ENT-006,M5,all via M5,M5 logical authority,project_id → projects; user_id → users,Team Info; invite members; project settings,§11 p20
+invitations,ENT-007,M5,M5,M5 logical authority,Organization/project scope; project_id optionality not finalized; matching user identity at acceptance,Invite flow; Team Info pending invitations,§11 p20
+notifications,ENT-008,M5,M5; recipient only via authorized UI,M5 logical authority,recipient_id → users; scoped organization/project; link to related resource,Bell popup; All/Unread inbox,§11 p20
+audit_events,ENT-009,M5,M5; Owner/Admin/PM authorized viewers,M5 logical authority,actor_id → users where applicable; resource polymorphic reference; project scope; worker/system actor shape open,Audit search/filters/details; release report,§11 p20
+github_installations,ENT-010,M1,M1; M5 integration shell,M1 logical authority,organization_id → organizations; repositories.installation_id,Organization Integrations GitHub card,§11 p20
+repositories,ENT-011,M1,M1; M5 wizard/dashboard,M1 logical authority,project_id → projects; installation_id → github_installations; stable GitHub repo ID survives rename,Repository picker; integration status,§11 p20
+pipeline_configs,ENT-012,M1,M1; M5 wizard,M1 logical authority,project_id → projects; pipeline_runs.config_id points at used version,Pipeline creation/configuration form,§11 p21
+webhook_deliveries,ENT-013,M1,M1,M1 logical authority,repository_id → repositories; run_id → pipeline_runs where created,Recent webhook events,§11 p21
+pipeline_runs,ENT-014,M1,M1; M2; M3 through Registry; M4; M5,M1 logical authority,project_id → projects; config_id → pipeline_configs; stages/artifacts/scans/policy_results/approvals/deployments reference run,Runs/live/logs/artifacts; review; deploy selection; report,§11 p21
+pipeline_stages,ENT-015,M1,M1; M4; M5,M1 logical authority,run_id → pipeline_runs; log_path → external file,Live stages; logs; approval evidence,§11 p21
+artifacts,ENT-016,M1,M1; M2; M3; M4; M5 report,M1 logical authority,run_id → pipeline_runs; file_path → artifact JSON holding ABI/bytecode; M2 deployments reference artifact,Run Artifacts; overview/all/detail; review; wizard; Registry ABI,§11 p21
+environments,ENT-017,M1,M1; M2; M3; M5 authorized summaries,M1 logical authority,project_id → projects; wallet.environment_id; deployments.environment_id; watcher accesses RPC through Registry deployment,Environment list/add/edit; deploy target selection,§11 p21
+deployer_wallets,ENT-018,M1,M1 secret owner; M2 address/balance and signing only,M1 logical authority,environment_id → environments; transaction signer address retained by M2,Wallet address/balance/top-up/Replace key,§11 p21
+environment_variables,ENT-019,M1,M1; run container with masking,M1 logical authority,project_id → projects; injected into run container; not RPC/key storage,Environment Variables page,§11 p21
+jobs (if not pg-boss),ENT-020,M1,M1 shared queue; M2; M3; M5 workers,M1 logical authority,Owner IDs in payload contract undecided; pg-boss alternative when API backend Node.js,No required public queue UI,§11 p21
+security_scans,ENT-021,M4,M4; M1 stage; M5 report,M4 logical authority,run_id → pipeline_runs; commit_sha must match exact run,Security Scans list/detail/overview,§11 p21
+findings,ENT-022,M4,M4; M1 outcome evidence; M2 governance gate reference; M5 report,M4 logical authority,project_id → projects; first/last/fixed run references; scan occurrence/matching model not finalized,Findings filters/detail/history; approval evidence,§11 p21
+release_policies,ENT-023,M4,M4; M1 evaluation integration; M2 evidence; M5 report,M4 logical authority,project_id → projects; created_by → users; policy_results records policy version,Release policy settings,§11 p21
+policy_results,ENT-024,M4,M4; M1; M2; M5,M4 logical authority,run_id → pipeline_runs; policy_version binds evaluated rules,Policy decision; approvals; report,§11 p21
+approvals,ENT-025,M4,M4; M2; M5,M4 logical authority,run_id → pipeline_runs; reviewer_id → users; not artifact or deployment approval,Approvals list/review/approved/rejected; report,§11 p21
+deployments,ENT-026,M2,M2; M3 through Registry; M5,M2 logical authority,project_id → projects; run/artifact/environment refs; requested_by → users; transactions refer attempt,Release CD history/wizard/result/transaction/report,§11 p21
+transactions,ENT-027,M2,M2; M5 report; M3 release context,M2 logical authority,deployment_id → deployments; signer address; does not itself define M3 activity transaction store,Transaction detail; deployment result/history,§11 p21
+registry_entries,ENT-028,M2,M2; M3; M5,M2 logical authority,project_id → projects; deployment_id → deployments; artifact/run/commit/ABI/bytecode resolved through deployment,Registry list; contract detail/activity/versions; report,§11 p22
+watchers,ENT-029,M3,M3; M2 contract health; M5 dashboard/report,M3 logical authority,registry_entry_id → registry_entries; subscriptions/events/failures reference watcher,Monitoring overview; Watchers/config tabs,§11 p22
+watcher_subscriptions,ENT-030,M3,M3,M3 logical authority,watcher_id → watchers; event signature tied to ABI,Watcher event subscriptions,§11 p22
+contract_events,ENT-031,M3,M3; M2 contract activity; M5 report,M3 logical authority,watcher_id → watchers → Registry/deployment/artifact; expanded behavior also requires network/block hash/tx index,Events/search/filter/CSV/detail decoded/raw/ABI/context,§11 p22
+watcher_failures,ENT-032,M3,M3; M5/Registry health views,M3 logical authority,watcher_id → watchers; failure status distinct from current watcher status,Recent failures/history/detail,§11 p22
+alert_rules,ENT-033,M3,M3; M5 recipient routing input,M3 logical authority,project_id → projects; registry_entry_id → Registry; source of alerts,Rules list/create/view/edit,§11 p22
+alerts,ENT-034,M3,M3; M5 notification delivery,M3 logical authority,rule_id → alert_rules; contract/target via rule; alert_notes.alert_id; associated event/transaction linkage model open,All/Open/Acknowledged/Resolved inbox/detail,§11 p22
+alert_notes,ENT-035,M3,M3; authorized alert viewers,M3 logical authority,alert_id → alerts; author_id → users,Alert detail notes/history,§11 p22

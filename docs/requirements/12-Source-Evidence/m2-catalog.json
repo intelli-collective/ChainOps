@@ -1,0 +1,2603 @@
+{
+  "module": "M2",
+  "submodules": [
+    {
+      "id": "M2.1",
+      "name": "Deployment preparation",
+      "folder": "Preparation"
+    },
+    {
+      "id": "M2.2",
+      "name": "Deployment execution and reconciliation",
+      "folder": "Deployment-Execution"
+    },
+    {
+      "id": "M2.3",
+      "name": "Deployment history and evidence",
+      "folder": "Deployment-History"
+    },
+    {
+      "id": "M2.4",
+      "name": "Contract Registry and evidence access",
+      "folder": "Contract-Registry"
+    }
+  ],
+  "features": [
+    {
+      "id": "M2.1.F01",
+      "name": "Select an eligible run and deployable artifact",
+      "submodule": "M2.1",
+      "folder": "Preparation",
+      "source_pages": [
+        8,
+        18,
+        19
+      ],
+      "source_sections": [
+        "6.1",
+        "6.2",
+        "10.1"
+      ],
+      "workflow_id": "FLOW-M2-001",
+      "data": [
+        "pipeline_runs",
+        "artifacts",
+        "environments",
+        "approvals"
+      ],
+      "interfaces": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Identify the exact validated contract output that a project member intends to deploy.",
+      "User problem solved": "A successful-looking build is not enough: a mock artifact, altered file, failed run, or missing required approval must not reach a deployment transaction.",
+      "Actor": "A PM or Developer assigned to the selected project. Organization membership alone is not deployment authorization (\u00a73, p3).",
+      "Entry point": "Release (CD) Pipelines \u2192 New deployment (\u00a76.2, p8).",
+      "Preconditions": "The actor has project deployment permission. M1 supplies a recorded run and immutable artifacts; M4 supplies run-level policy and approval evidence. A target environment is required before the full eligibility predicate can be decided.",
+      "Trigger": "The actor opens the deployment wizard and selects a run and contract.",
+      "Inputs": "Project context; run reference; artifact reference; later environment reference. Run references identify commit, outcome, policy result and approval status. Artifact references identify contract, kind and SHA-256 fingerprint.",
+      "Validation": "Only Local Hardhat and Sepolia targets are supported. The selected artifact must belong to the selected run and be Deployable; Test only artifacts can never deploy (\u00a75.5, p7). The cross-reference check is DERIVED from choosing a contract \u201cfrom it\u201d and preserving run evidence, not a specified endpoint validation schema.",
+      "Business rules": "SPEC-CONFIRMED: run outcome Passed AND artifact kind Deployable AND fingerprint matches AND (environment accepts any passed run OR run approval Approved). Approval/deployability live on the run, with no Release Candidate or artifact approval lifecycle. \u00a78.4/8.5 also explicitly prohibit rejected/blocked runs; apply that prohibition. The compact \u00a710.1 formula does not explicitly exclude a Passed/Rejected run on Local Hardhat; this source ambiguity is recorded in Open-Decisions.md.",
+      "Main execution flow": "1. Obtain project-authorized run/artifact evidence. 2. Let the actor choose an eligible run and one Deployable contract. 3. Retain the exact run/artifact selection for subsequent environment, constructor and review steps. 4. Re-evaluate environment-dependent eligibility once an environment is selected. 5. Recheck again in the worker immediately before signing; wizard visibility never grants permission.",
+      "Alternative flows": "The same eligible run can support multiple later deployment attempts (\u00a76.4, p9). Local Hardhat has no approval requirement; Sepolia requires an Approved run. How the first wizard step displays runs before the environment choice is UNRESOLVED.",
+      "Failure conditions": "Unauthorized project actor; non-Passed outcome; Test only artifact; missing evidence; rejected or policy-blocked run; fingerprint mismatch; missing Sepolia approval. A clear blocking reason is required; no transaction is signed.",
+      "Outputs": "A selected run/artifact context for the remaining wizard steps. No confirmed Registry entry is created by selection.",
+      "Data changes": "Selection does not itself require a persistent entity in the specification. Deployment-attempt creation timing is unresolved; do not invent a draft-deployment table.",
+      "UI behavior": "Required: choose eligible run and Deployable contract. Disabled/hidden presentation of ineligible options and exact eligibility error copy are not finalized. Figma observations will be bound from the final page evidence separately.",
+      "Backend responsibility": "Read evidence from M1/M4, enforce project scope and the deployability rules. Do not compile or scan in M2 (\u00a76 introduction, p8).",
+      "Authorization": "Backend checks PM or Developer project membership for deployment. The organization Owner/Admin role does not itself grant the project action (\u00a73, p3).",
+      "Notifications": "No notification is specified for wizard selection or ineligible selection.",
+      "Audit implications": "Deployment requested is required for an attempt (\u00a710.3, p19); the exact point when selection becomes a request is unresolved. Do not claim every wizard visit is audited.",
+      "Related entities": "M1 pipeline_runs/artifacts/environments; M4 approvals/policy_results; M5 projects/project_members.",
+      "Cross-module interactions": "M1 owns artifact bytes and fingerprint; M4 owns approval decisions; M5 owns membership checks. M2 consumes these and must not take over ownership.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 45 \u00b7 M2 \u00b7 deployments (5266:43456; history list); 46 \u00b7 M2 \u00b7 artifact (5965:3869; wizard artifact selection). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Given a PM/Developer and an eligible run/artifact/environment, selection can advance. Given Test only, non-Passed, rejected/blocked, mismatched fingerprint, missing governance evidence, or an unapproved Sepolia run, deployment is refused. A cross-project actor is rejected by the backend. Run approval does not mutate artifact kind or bytes.",
+      "Unresolved details": "Run-list filter semantics before target selection; behavior for manual non-main runs requiring Sepolia approval; exact HTTP/API shape; draft persistence; compact Local eligibility formula versus explicit rejected-run prohibition.",
+      "figma_frame_ids": [
+        "5266:43456",
+        "5965:3869"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43456",
+          "frame_name": "45 \u00b7 M2 \u00b7 deployments",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.1.F01"
+          ],
+          "state": "history list",
+          "purpose": "Inspect deployment attempts and begin another deployment",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "11",
+            "6.1",
+            "6.2",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            8,
+            9,
+            18,
+            19,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3869",
+          "frame_name": "46 \u00b7 M2 \u00b7 artifact",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F01"
+          ],
+          "state": "wizard artifact selection",
+          "purpose": "Approved-run and run-artifact selection evidence",
+          "source_sections": [
+            "10.1",
+            "6.1",
+            "6.2"
+          ],
+          "source_pages": [
+            8,
+            18,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.1.F02",
+      "name": "Choose environment and validate ABI constructor values",
+      "submodule": "M2.1",
+      "folder": "Preparation",
+      "source_pages": [
+        7,
+        8,
+        9
+      ],
+      "source_sections": [
+        "5.6",
+        "6.1",
+        "6.2",
+        "6.5"
+      ],
+      "workflow_id": "FLOW-M2-001",
+      "data": [
+        "environments",
+        "artifacts",
+        "deployments"
+      ],
+      "interfaces": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Bind the deployment to a supported chain and encode valid constructor values from the selected artifact ABI.",
+      "User problem solved": "A developer needs to know the network, deploy rule and wallet funding context, and cannot submit malformed constructor inputs.",
+      "Actor": "Project PM or Developer.",
+      "Entry point": "Environment and Constructor parameters steps following run/contract selection.",
+      "Preconditions": "The wizard has a selected run and Deployable artifact; M1 provides an environment belonging to the project and the artifact ABI.",
+      "Trigger": "Choose an environment; enter or change constructor parameters.",
+      "Inputs": "Environment reference; ABI constructor input definitions; user-entered values (for Escrow, an arbiter address). The environment supplies network, deploy rule, confirmation count, status and wallet balance.",
+      "Validation": "SPEC-CONFIRMED: only Local Hardhat or Sepolia; ABI-based input checking as the actor types. Non-payable constructors send 0 ETH (\u00a76.2). Exact encodings, nested ABI type UI, empty-constructor handling and address normalization are UNRESOLVED implementation details.",
+      "Business rules": "Constructor values cannot change after deployment. The contract\u2019s owner/admin powers come from its constructor parameters, such as Escrow\u2019s arbiter; the ChainOps deployer wallet has no special contract authority merely because it deployed (\u00a76.5).",
+      "Main execution flow": "1. Read authorized environment summaries from M1. 2. Show deploy rule, confirmations, status and wallet balance. 3. Select Local Hardhat or Sepolia. 4. Build constructor fields from the chosen artifact ABI. 5. Validate values as entered. 6. Carry the exact validated inputs and environment into cost estimation and review.",
+      "Alternative flows": "A contract with different ABI inputs produces a different form. DERIVED: a constructor without inputs needs no user parameter values; exact display is not specified.",
+      "Failure conditions": "Unsupported network; inaccessible/missing environment; invalid ABI parameter value. \u00a76.6 requires invalid parameters to block submission with a clear reason. ABI corruption and RPC mismatch handling are required design questions, not specified algorithms.",
+      "Outputs": "Validated constructor values and environment context; eventual transaction data consists of saved creation bytecode plus encoded constructor values.",
+      "Data changes": "Final constructor_args are recorded on deployments; environment configuration remains owned by M1. No key material enters the form or deployment record.",
+      "UI behavior": "Environment summary table and dynamic form are required. Exact field defaults, required flags for individual ABI types, disabled states, cancel behavior and loading presentation remain unresolved.",
+      "Backend responsibility": "Check inputs again before submission, use saved artifact bytecode/ABI rather than rebuilding source, and preserve values in the attempt history. Server-side type/encoding library is undecided.",
+      "Authorization": "PM/Developer deployment permission; M5 project scope is authoritative. Creating/changing environments remains an M1 settings permission, not implied by selecting an environment.",
+      "Notifications": "No parameter-validation or environment-selection notification is specified.",
+      "Audit implications": "Values belong in deployment evidence; required request/submission audit events are written through M5. Secret RPC credentials and private keys must not be added to user-visible audit details.",
+      "Related entities": "M1 environments/artifacts; M2 deployments.constructor_args; M5 projects/project_members.",
+      "Cross-module interactions": "M1 supplies read-only environment/ABI data. The Registry later retains the resulting contract\u2019s traceability. M2 does not change wallet ownership or grant contract administration.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 50 \u00b7 M2 \u00b7 invalidParams (5266:43658; invalid parameters); 47 \u00b7 M2 \u00b7 network (5965:3919; wizard environment selection); 49 \u00b7 M2 \u00b7 params (5965:3964; valid parameters/funded). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "A non-supported network is rejected. An invalid Escrow arbiter input blocks submission with a reason. A non-payable constructor carries zero value. A recorded deployment preserves its constructor values; later actions do not edit them. Selection never displays a private key.",
+      "Unresolved details": "ABI type widget coverage; value field semantics for payable constructors; environment status vocabulary; final constructor validation messages; chain-ID/RPC mismatch policy; freeze timing relative to request/submission.",
+      "figma_frame_ids": [
+        "5266:43658",
+        "5965:3919",
+        "5965:3964"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43658",
+          "frame_name": "50 \u00b7 M2 \u00b7 invalidParams",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F02"
+          ],
+          "state": "invalid parameters",
+          "purpose": "Constructor address validation error and correction path",
+          "source_sections": [
+            "5.6",
+            "6.1",
+            "6.2",
+            "6.5"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3919",
+          "frame_name": "47 \u00b7 M2 \u00b7 network",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F02"
+          ],
+          "state": "wizard environment selection",
+          "purpose": "Local/Sepolia target, confirmations and wallet context",
+          "source_sections": [
+            "5.6",
+            "6.1",
+            "6.2",
+            "6.5"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3964",
+          "frame_name": "49 \u00b7 M2 \u00b7 params",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F02",
+            "M2.1.F03"
+          ],
+          "state": "valid parameters/funded",
+          "purpose": "ABI constructor and cost/funding display",
+          "source_sections": [
+            "5.6",
+            "6.1",
+            "6.2",
+            "6.3",
+            "6.5",
+            "6.6"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.1.F03",
+      "name": "Estimate cost, verify funding and review deployment",
+      "submodule": "M2.1",
+      "folder": "Preparation",
+      "source_pages": [
+        8,
+        9
+      ],
+      "source_sections": [
+        "6.2",
+        "6.3",
+        "6.6"
+      ],
+      "workflow_id": "FLOW-M2-001",
+      "data": [
+        "environments",
+        "deployer_wallets",
+        "deployments"
+      ],
+      "interfaces": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Show the monetary requirements of a testnet deployment and prevent an underfunded wallet from being submitted.",
+      "User problem solved": "An estimated fee alone does not show whether a wallet can cover the maximum cost at the configured gas cap.",
+      "Actor": "Project PM or Developer; users fund their own environment wallets with test ETH.",
+      "Entry point": "Cost and funding, then Review in the deployment wizard.",
+      "Preconditions": "A run, Deployable contract, supported environment and validated constructor values have been selected.",
+      "Trigger": "The wizard reaches cost/funding; the actor refreshes balance or requests final submission.",
+      "Inputs": "Gas estimate, gas price, gas cap, environment wallet balance, transaction value and selected deployment evidence. The source does not define the RPC estimator implementation, fee-market transaction format or cap defaults.",
+      "Validation": "Compare balance with maximum cost at the gas cap; below maximum cost blocks the step. Non-payable constructor value is 0 ETH. The pre-signing worker repeats the balance and eligibility checks to address changed state.",
+      "Business rules": "Show estimated cost = gas \u00d7 gas price, maximum cost at cap, wallet balance, balance after deployment and value sent. Display the top-up amount when insufficient. The precise inclusion of payable constructor value in \u201cmaximum cost\u201d needs a decision and must not be guessed.",
+      "Main execution flow": "1. Obtain cost and balance information for the selected environment. 2. Display all specified cost figures. 3. If insufficient, block advancement and show top-up amount, address, Copy address, faucet link and Refresh balance. 4. After sufficient funding, display commit, artifact/fingerprint, environment, wallet, parameters, gas and checks. 5. The actor invokes Deploy now. 6. The worker repeats all authoritative checks before signing.",
+      "Alternative flows": "The user tops up test ETH outside ChainOps and refreshes the balance; funding can happen before or during this workflow. Changed balance or gas at execution time can still block a previously valid review.",
+      "Failure conditions": "Insufficient balance; estimation/RPC failure; invalid inputs; an eligibility or fingerprint change during review. Clear pre-submission blocking reasons are required; exact retry UI for estimation failure is unresolved.",
+      "Outputs": "An informed deployment request or a funding block with top-up guidance. An estimate or review confirmation is not a confirmed deployment.",
+      "Data changes": "Attempt history records parameters, transaction gas/fee and approval reference; persistence of intermediate estimates/gas caps is not finalized in \u00a711.",
+      "UI behavior": "Required funding actions are Copy address, faucet link and Refresh balance. Review ends with Deploy now. Actual Figma labels/connections are documented independently; the required labels do not establish an observed prototype.",
+      "Backend responsibility": "Estimate/check funding using environment data, return blocking reasons and recheck immediately before signing. No private key is returned to the browser.",
+      "Authorization": "Only project PM/Developer can request deployment. Funding an address externally does not grant access to ChainOps.",
+      "Notifications": "M1 emits Deployer balance low to PMs below its 0.02 ETH warning threshold (\u00a75.6, \u00a710.4). That warning threshold is distinct from M2\u2019s maximum-cost submission gate; M2 does not own a duplicate warning system.",
+      "Audit implications": "Deployment requested is sent through recordAudit. Exact request audit payload and whether failed preflight requests produce a deployment record remain unresolved.",
+      "Related entities": "M1 environment/deployer wallet references; M2 deployments/transactions; M4 approval reference.",
+      "Cross-module interactions": "M1 wallet/address/balance; M4 run approval; M5 request audit. External faucet/wallet funding and RPC estimation are separate services/actions.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 52 \u00b7 M2 \u00b7 preflightBlocked (5266:43768; insufficient funding); 49 \u00b7 M2 \u00b7 params (5965:3964; valid parameters/funded); 51 \u00b7 M2 \u00b7 deployReview (5965:4031; review/funded). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "If balance is below maximum cost, Deploy now cannot lead to signing; show required top-up guidance. If funded after refresh, the review can proceed. Review displays the selected immutable fingerprint and commit. A balance reduction after review is caught by the worker. A low-balance warning is not treated as the exact deployment-cost gate.",
+      "Unresolved details": "Gas cap policy/defaults; EIP-1559 versus other fee form; estimator provider/library; payable value inclusion; freshness/expiry of an estimate; copied-address feedback; RPC-error UI.",
+      "figma_frame_ids": [
+        "5266:43768",
+        "5965:3964",
+        "5965:4031"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43768",
+          "frame_name": "52 \u00b7 M2 \u00b7 preflightBlocked",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F03"
+          ],
+          "state": "insufficient funding",
+          "purpose": "Preflight blocks submission and supplies funding guidance",
+          "source_sections": [
+            "6.2",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            8,
+            9
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3964",
+          "frame_name": "49 \u00b7 M2 \u00b7 params",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F02",
+            "M2.1.F03"
+          ],
+          "state": "valid parameters/funded",
+          "purpose": "ABI constructor and cost/funding display",
+          "source_sections": [
+            "5.6",
+            "6.1",
+            "6.2",
+            "6.3",
+            "6.5",
+            "6.6"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:4031",
+          "frame_name": "51 \u00b7 M2 \u00b7 deployReview",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F03",
+            "M2.2.F01"
+          ],
+          "state": "review/funded",
+          "purpose": "Final evidence review and Deploy now navigation",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "5.6",
+            "5.7",
+            "6.2",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.2.F01",
+      "name": "Recheck, sign and submit contract creation",
+      "submodule": "M2.2",
+      "folder": "Deployment-Execution",
+      "source_pages": [
+        7,
+        8,
+        9,
+        19
+      ],
+      "source_sections": [
+        "5.6",
+        "5.7",
+        "6.3",
+        "10.1",
+        "10.2",
+        "10.3"
+      ],
+      "workflow_id": "FLOW-M2-002",
+      "data": [
+        "deployments",
+        "transactions",
+        "jobs",
+        "artifacts",
+        "approvals"
+      ],
+      "interfaces": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Turn a valid user request into one safely signed and submitted contract-creation transaction.",
+      "User problem solved": "A request may become unauthorized, ineligible, underfunded or corrupted after the user reviewed it; the backend must not trust browser checks.",
+      "Actor": "The request is initiated by a project PM/Developer. M2\u2019s deployment worker performs the privileged execution.",
+      "Entry point": "Deploy now at final review; background deployment submit job through M1\u2019s PostgreSQL-backed shared queue.",
+      "Preconditions": "A validated request exists with exact run/artifact/environment/constructor references. M1 queue, artifact storage and signing capability are available; M4 approval evidence and M5 membership checks can be obtained.",
+      "Trigger": "The actor requests submission and the background worker claims the submit work.",
+      "Inputs": "environmentId and transaction inputs including saved creation bytecode, encoded constructor values, gas and nonce; actor/project/run/artifact references; current eligibility, fingerprint and balance evidence.",
+      "Validation": "Immediately before signing, recheck permission, run eligibility, artifact fingerprint, allowed environment and balance. Every failure blocks deployment with a clear reason (\u00a76.3). Missing evidence never permits deployment (\u00a78.5).",
+      "Business rules": "Only M2\u2019s deployment worker may call signTransaction(environmentId, tx). M1 decrypts the environment key internally; M2 never holds the key. M2 does not compile or scan. Unique queue job keys, leases and safe retries must not create duplicate deployments.",
+      "Main execution flow": "1. Claim deployment submit work. 2. Revalidate all pre-signing checks. 3. Build contract-creation transaction from bytecode plus encoded constructor values, gas and nonce. 4. Invoke M1\u2019s internal signer. 5. Send the signed transaction through the selected environment RPC. 6. Record transaction hash and status Submitted. 7. Record required requested/submitted audit events through M5. 8. Continue confirmation tracking independently of the browser.",
+      "Alternative flows": "A failed pre-signing check produces a block without sending. Temporary RPC/worker failures use the shared queue\u2019s reliability behavior. If sending may already have occurred, reconcile chain evidence before attempting another submission.",
+      "Failure conditions": "Permission revoked; artifact bytes differ; unsupported target; missing approval; insufficient balance; signing unavailable; RPC failure; worker restart or ambiguous send result. Exactly-once transaction safety across signing/send/persistence crash windows is a required outcome with an unresolved algorithm.",
+      "Outputs": "Signed transaction is sent; hash and submission evidence recorded. A hash is not proof of deployment success and produces no confirmed Registry entry by itself.",
+      "Data changes": "M2 deployments/transactions record references, requested_by, tx_hash and status. The exact persistence transaction boundaries and pre-send attempt status names are unresolved. M1 wallet key data is not copied into M2 entities.",
+      "UI behavior": "The UI reflects submission/pending rather than immediate success. Exact loading spinner, button-disable and duplicate-click display are unresolved; the backend duplicate prevention must work regardless.",
+      "Backend responsibility": "Orchestrate submission and call M1 for signing; own transaction evidence and M2 audit events; obtain M4 and M5 authoritative decisions.",
+      "Authorization": "User deployment permission and internal signer caller restriction are distinct checks. Browser possession of an environment ID must not grant signing access. This is an internal capability, not a confirmed public endpoint.",
+      "Notifications": "No \u201csubmitted\u201d notification is specified; confirmed/failed notification is handled on final outcome.",
+      "Audit implications": "Deployment requested and submitted are specified M2 audit events. M5 stores the shared audit record. Payload details remain open in \u00a712.",
+      "Related entities": "M2 deployments/transactions; M1 environments/deployer_wallets/artifacts/jobs; M4 approvals/policy_results; M5 membership/audit_events.",
+      "Cross-module interactions": "M1 supplies queue, artifacts and signTransaction; M4 supplies approval; M5 authorizes and records audit. External environment RPC receives the signed transaction.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 54 \u00b7 M2 \u00b7 pending (5266:43868; submitted/pending); 51 \u00b7 M2 \u00b7 deployReview (5965:4031; review/funded). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Each pre-signing check is exercised with a changed value after review and must block. M2 never receives a plaintext private key. A worker restart or repeated request does not create duplicate deployment execution. Submission records a hash and audit event but does not mark Confirmed before receipt/confirmation checks.",
+      "Unresolved details": "Shared payloads; signed-transaction return type; idempotency key scope; nonce concurrency; crash-safe send/reconciliation algorithm; request status naming; serialization of fee fields; exact API routes.",
+      "figma_frame_ids": [
+        "5266:43868",
+        "5965:4031"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43868",
+          "frame_name": "54 \u00b7 M2 \u00b7 pending",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F01",
+            "M2.2.F02"
+          ],
+          "state": "submitted/pending",
+          "purpose": "Show transaction submitted without confirmed success",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "10.4",
+            "4",
+            "5.6",
+            "5.7",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            5,
+            7,
+            8,
+            9,
+            19,
+            20
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:4031",
+          "frame_name": "51 \u00b7 M2 \u00b7 deployReview",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.1.F03",
+            "M2.2.F01"
+          ],
+          "state": "review/funded",
+          "purpose": "Final evidence review and Deploy now navigation",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "5.6",
+            "5.7",
+            "6.2",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            7,
+            8,
+            9,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.2.F02",
+      "name": "Track confirmations and reconcile uncertain outcomes",
+      "submodule": "M2.2",
+      "folder": "Deployment-Execution",
+      "source_pages": [
+        5,
+        9,
+        19,
+        20
+      ],
+      "source_sections": [
+        "4",
+        "6.3",
+        "6.6",
+        "10.1",
+        "10.3",
+        "10.4"
+      ],
+      "workflow_id": "FLOW-M2-003",
+      "data": [
+        "deployments",
+        "transactions",
+        "jobs",
+        "registry_entries"
+      ],
+      "interfaces": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Determine whether a submitted transaction actually created a contract, failed, or remains unknown.",
+      "User problem solved": "A transaction hash, RPC timeout or browser interruption must not be mistaken for success or cause a duplicate retry.",
+      "Actor": "M2 confirmation worker; project viewers inspect the result; original deployer/PMs receive specified notifications.",
+      "Entry point": "After submission; deployment pending/transaction/history views; a recovery job after ambiguous failure.",
+      "Preconditions": "There is a recorded attempt/transaction or enough evidence of a potentially submitted attempt to reconcile it. The environment identifies the network and required confirmations.",
+      "Trigger": "Submission returns a hash; a confirmation job polls/rechecks; a worker or RPC recovers; an unknown outcome is reconsidered before another attempt.",
+      "Inputs": "Transaction hash/attempt context; RPC receipt and chain confirmation evidence; environment requirement (Local 1, Sepolia 2).",
+      "Validation": "A receipt and required confirmations are needed for Confirmed. Reverted transactions remain Failed with reason and no Registry entry. No receipt yet is Unknown. A hash alone is never success.",
+      "Business rules": "SPEC-CONFIRMED statuses in \u00a76.3: Pending (submitted), Confirmed, Failed, Unknown. The preceding step separately says set status Submitted; whether Submitted is an alias or distinct stored state is UNRESOLVED. Do not invent a canonical transition through both. Unknown must be reconciled against the chain before another attempt.",
+      "Main execution flow": "1. Use RPC to seek the receipt for the submitted transaction. 2. If receipt is absent, retain an uncertain/pending outcome under the unresolved timing policy. 3. If it reverted, record Failed and reason. 4. If it succeeded, wait for Local 1 or Sepolia 2 confirmations. 5. On confirmed success record address and trigger one Registry entry. 6. Send confirmed/failed audit event and notification event to M5.",
+      "Alternative flows": "A late receipt can resolve a previously Unknown result. RPC errors, dropped/replaced transactions and worker restarts are handled safely with retries/reconciliation. Exact transitions for replacements and post-confirmation chain changes are not specified.",
+      "Failure conditions": "No receipt; RPC unavailable; dropped/replaced transaction; worker crash; reverted execution. Unknown is not an instruction to blindly sign a new transaction.",
+      "Outputs": "Resolved confirmation/failure evidence or an explicit unresolved outcome; receipt, address, gas/fee data where available; Registry creation only for confirmed success.",
+      "Data changes": "transactions.hash/status/block_number/confirmations/gas_used/fee/receipt and deployments.status/error; confirmed result creates registry_entries through M2. No write back to run outcome/approval or immutable artifact bytes.",
+      "UI behavior": "Pending/submitted, Confirmed, Failed and Unknown must be distinguishable. Failed displays reason; confirmed includes address; transaction detail exposes evidence. Poll timing, pending-to-unknown timeout and automatic live UI protocol are unspecified.",
+      "Backend responsibility": "Track until the transaction is resolved; reconcile uncertainty before another attempt; guarantee no duplicate deployment or Registry entry when jobs retry.",
+      "Authorization": "Background workers act on an authorized stored request. Read access follows project visibility; repeating/redeploying still requires current PM/Developer authorization and eligibility.",
+      "Notifications": "M2 emits Deployment confirmed or failed to Module5; recipients are the person who deployed plus project PMs (\u00a710.4, p20). No notification for Unknown is defined.",
+      "Audit implications": "Deployment confirmed or failed through shared M5 recordAudit. Submitted is a separate event from confirmed. Unknown/reconciliation audit event naming remains unspecified.",
+      "Related entities": "deployments, transactions, registry_entries; M1 jobs/environments; M5 audit_events/notifications.",
+      "Cross-module interactions": "M1 queue/RPC environment; M5 notifications/audit; M3 can use confirmed Registry output for optional watcher creation, never submission alone.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 54 \u00b7 M2 \u00b7 pending (5266:43868; submitted/pending); 55 \u00b7 M2 \u00b7 confirmed (5266:43904; confirmed); 56 \u00b7 M2 \u00b7 deployFailed (5266:43938; failed/reverted); 57 \u00b7 M2 \u00b7 unknown (5266:43972; unknown); 58 \u00b7 M2 \u00b7 transaction (5266:44006; confirmed detail); Deployment summary \u00b7 Pending (5965:2939; pending detail); Deployment summary \u00b7 Failed (5965:3032; failed detail). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Hash-only response leaves deployment unconfirmed. Local waits for one confirmation and Sepolia for two. Reverted receipt yields Failed, reason, history and no Registry entry. An Unknown outcome is reconciled before retry. Reprocessing a confirmed receipt does not create a second Registry entry. Final notifications address deployer and PMs.",
+      "Unresolved details": "Submitted versus Pending naming; pending-to-unknown timing; replacement identity/nonce rules; terminal treatment of dropped transactions; RPC retry/backoff budget; late receipt conflict policy; reorg after confirmation.",
+      "figma_frame_ids": [
+        "5266:43868",
+        "5266:43904",
+        "5266:43938",
+        "5266:43972",
+        "5266:44006",
+        "5965:2939",
+        "5965:3032"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43868",
+          "frame_name": "54 \u00b7 M2 \u00b7 pending",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F01",
+            "M2.2.F02"
+          ],
+          "state": "submitted/pending",
+          "purpose": "Show transaction submitted without confirmed success",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "10.4",
+            "4",
+            "5.6",
+            "5.7",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            5,
+            7,
+            8,
+            9,
+            19,
+            20
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:43904",
+          "frame_name": "55 \u00b7 M2 \u00b7 confirmed",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F02",
+            "M2.4.F01"
+          ],
+          "state": "confirmed",
+          "purpose": "Confirm deployment and expose transaction/Registry paths",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "10.4",
+            "11",
+            "2",
+            "4",
+            "6.3",
+            "6.5",
+            "6.6"
+          ],
+          "source_pages": [
+            2,
+            5,
+            9,
+            19,
+            20,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:43938",
+          "frame_name": "56 \u00b7 M2 \u00b7 deployFailed",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F02"
+          ],
+          "state": "failed/reverted",
+          "purpose": "Failed outcome and no Registry result",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "4",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            5,
+            9,
+            19,
+            20
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:43972",
+          "frame_name": "57 \u00b7 M2 \u00b7 unknown",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F02"
+          ],
+          "state": "unknown",
+          "purpose": "Explicit uncertain outcome and reconciliation instruction",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "4",
+            "6.3",
+            "6.6"
+          ],
+          "source_pages": [
+            5,
+            9,
+            19,
+            20
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:44006",
+          "frame_name": "58 \u00b7 M2 \u00b7 transaction",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "confirmed detail",
+          "purpose": "Transaction receipt/timeline and governance evidence",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:2939",
+          "frame_name": "Deployment summary \u00b7 Pending",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "pending detail",
+          "purpose": "Historical pending Local deployment with absent receipt data",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3032",
+          "frame_name": "Deployment summary \u00b7 Failed",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "failed detail",
+          "purpose": "Historical reverted attempt; explicit missing prototype evidence",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.3.F01",
+      "name": "Preserve every deployment attempt and its transaction evidence",
+      "submodule": "M2.3",
+      "folder": "Deployment-History",
+      "source_pages": [
+        9,
+        18,
+        19,
+        21
+      ],
+      "source_sections": [
+        "6.4",
+        "6.6",
+        "9.9",
+        "10.3",
+        "11"
+      ],
+      "workflow_id": "FLOW-M2-004",
+      "data": [
+        "deployments",
+        "transactions",
+        "approvals"
+      ],
+      "interfaces": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Provide an inspectable history of every attempt and the evidence behind it.",
+      "User problem solved": "A newer deployment or failure must not erase who deployed an earlier version, which run was used, or what happened to its transaction.",
+      "Actor": "Users with project read access; PM/Developer initiating another eligible attempt.",
+      "Entry point": "Release (CD) Pipelines deployment history and transaction/deployment details.",
+      "Preconditions": "Recorded deployment attempts exist; the actor is authorized to view the project.",
+      "Trigger": "Open history; inspect an attempt/transaction; initiate another deployment of the same run.",
+      "Inputs": "Authorized project and selected deployment/transaction references. Search, pagination, export and list-default sorting are not specified by \u00a76.4.",
+      "Validation": "Do not return another organization/project\u2019s records. A new attempt must still satisfy current eligibility; an existing Unknown attempt must be reconciled before another attempt (\u00a76.6).",
+      "Business rules": "Every attempt stays in history. The same run may be deployed again; every attempt is separately recorded. History includes run, artifact, environment, parameters, transaction, gas used, fee, deployer, approval reference and timestamps. Reverted attempts remain and create no Registry entry.",
+      "Main execution flow": "1. Retrieve project-authorized attempts. 2. Show the attempt\u2019s run/artifact/environment and status. 3. On inspection expose saved constructor values, transaction/receipt evidence, fee, deployer, approval reference and timestamps. 4. Permit navigation to the release report where supported. 5. A repeat deployment follows the full new request workflow rather than overwriting the prior record.",
+      "Alternative flows": "An attempt with no successful transaction still remains a historical failure/block where the request was recorded. Exact treatment of wizard-only preflight failures is unresolved.",
+      "Failure conditions": "Forbidden project read; missing selected record; transaction data not yet available; an unknown outcome prevents a blind new attempt. Display missing evidence honestly rather than fabricated gas/fee values.",
+      "Outputs": "Attempt list and inspectable evidence; separate new attempt if authorized and eligible.",
+      "Data changes": "Read paths do not mutate immutable historical identity or constructor values. Status/receipt evidence updates while unresolved. New attempts create additional records; no history replacement.",
+      "UI behavior": "The specification establishes history content, not exact table columns, row click, filters, sorts, page sizes or export. Observe those separately in Figma and retain undefined behavior as gaps.",
+      "Backend responsibility": "Serve scoped deployment/transaction evidence, preserve every attempt, join M1/M4 references and supply M5 reporting.",
+      "Authorization": "Read permissions follow \u00a73, p3, and organization/project isolation. PM/Developer permission is needed for the action of redeployment. Organization Owner/Admin visibility versus general non-inherited PM rights must follow the separately documented source ambiguity.",
+      "Notifications": "History viewing causes no notification. Final deployment outcomes use M2.2.F02.",
+      "Audit implications": "Request/submitted/confirmed/failed events remain in shared M5 audit. No separate M2 audit table and no history-view audit event is specified.",
+      "Related entities": "deployments, transactions; references to runs/artifacts/environments/approvals; shared users/projects/audit.",
+      "Cross-module interactions": "M1 supplies reproducible build references, M4 governance references, M5 release report and access checks. M2 owns attempt truth.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 45 \u00b7 M2 \u00b7 deployments (5266:43456; history list); 58 \u00b7 M2 \u00b7 transaction (5266:44006; confirmed detail); Deployment summary \u00b7 Pending (5965:2939; pending detail); Deployment summary \u00b7 Failed (5965:3032; failed detail). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Two deployments from one run remain two attempts. A reverted attempt is still visible with reason and no Registry entry. A new confirmation does not overwrite the older attempt. Authorized detail includes all \u00a76.4 evidence when available. Users outside project/organization scope cannot retrieve the records.",
+      "Unresolved details": "Attempt creation boundary for blocked wizard submissions; filters/sort/pagination/export; incomplete evidence display; status-history storage; deletion policy under project deletion; full timestamps/timezone formatting.",
+      "figma_frame_ids": [
+        "5266:43456",
+        "5266:44006",
+        "5965:2939",
+        "5965:3032"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43456",
+          "frame_name": "45 \u00b7 M2 \u00b7 deployments",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.1.F01"
+          ],
+          "state": "history list",
+          "purpose": "Inspect deployment attempts and begin another deployment",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "11",
+            "6.1",
+            "6.2",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            8,
+            9,
+            18,
+            19,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:44006",
+          "frame_name": "58 \u00b7 M2 \u00b7 transaction",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "confirmed detail",
+          "purpose": "Transaction receipt/timeline and governance evidence",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:2939",
+          "frame_name": "Deployment summary \u00b7 Pending",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "pending detail",
+          "purpose": "Historical pending Local deployment with absent receipt data",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3032",
+          "frame_name": "Deployment summary \u00b7 Failed",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.3.F01",
+            "M2.2.F02"
+          ],
+          "state": "failed detail",
+          "purpose": "Historical reverted attempt; explicit missing prototype evidence",
+          "source_sections": [
+            "10.1",
+            "10.3",
+            "10.4",
+            "11",
+            "4",
+            "6.3",
+            "6.4",
+            "6.6",
+            "9.9"
+          ],
+          "source_pages": [
+            5,
+            9,
+            18,
+            19,
+            20,
+            21
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.4.F01",
+      "name": "Register confirmed contracts and maintain version/reset history",
+      "submodule": "M2.4",
+      "folder": "Contract-Registry",
+      "source_pages": [
+        2,
+        9,
+        19,
+        22
+      ],
+      "source_sections": [
+        "2",
+        "6.5",
+        "6.6",
+        "10.2",
+        "11"
+      ],
+      "workflow_id": "FLOW-M2-005",
+      "data": [
+        "registry_entries",
+        "deployments",
+        "transactions",
+        "artifacts"
+      ],
+      "interfaces": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Maintain a versioned record of what was actually deployed, where, and from which validated build.",
+      "User problem solved": "A contract address without immutable commit/artifact/governance references cannot prove what code reached the chain.",
+      "Actor": "M2 confirmation/Registry logic; authorized project readers; M3/M5 consumers.",
+      "Entry point": "Confirmed deployment completion; Contract Registry list; detection of Local Hardhat reset.",
+      "Preconditions": "Receipt and required confirmations establish successful creation and address. Registry creation references a specific deployment. A reset path applies only to entries on the reset Local Hardhat chain.",
+      "Trigger": "A deployment becomes Confirmed; a newer confirmed version is registered; Hardhat restart/reset is detected.",
+      "Inputs": "Contract name/version, address, network, artifact/run/commit, deployment transaction, deployer/time; references to ABI and bytecode. For reset, affected local chain context.",
+      "Validation": "Exactly one Registry entry per confirmed deployment; no entry for reverted or unconfirmed attempts. Preserve deployment/artifact/run references. How version identifiers and supersession families are determined is unresolved.",
+      "Business rules": "Newer confirmed version becomes Active and older one Superseded; history is never overwritten. Local Hardhat restart makes affected entries \u201cLocal network reset\u201d. \u00a711 uses stored statuses active/superseded/reset. This is Registry status, not run approval, deployment status or watcher health.",
+      "Main execution flow": "1. Receive confirmed deployment evidence. 2. Create one Registry record linking address to network, deployment, run, commit and saved artifact. 3. Retain ABI/bytecode references. 4. Mark newer confirmed version Active and older version Superseded using the agreed version-family rule. 5. On local reset detection mark affected local entries Local network reset; keep their evidence.",
+      "Alternative flows": "A confirmed deployment may trigger M3 watcher creation if Start a watcher is enabled; its default remains open (\u00a712, p22). Registry creation itself does not mean a watcher is healthy or active.",
+      "Failure conditions": "Duplicate confirmation delivery; failed attempt; missing address/receipt; uncertain outcome; local reset. Safe job retries must not duplicate Registry entries. Reset detection algorithm is not specified.",
+      "Outputs": "Traceable Active/Superseded/reset Registry entry; shared read model for monitoring, dashboard and release report.",
+      "Data changes": "registry_entries creation and lifecycle status updates. Historical deployment/run/artifact evidence is not overwritten. Source does not prescribe SQL constraint implementation or foreign-key deletion actions.",
+      "UI behavior": "Registry represents confirmed contracts and versions. Show reset identity distinctly from a failed contract deployment. Exact default list sort, version labels and reset recovery actions remain undefined.",
+      "Backend responsibility": "Own Registry lifecycle and confirmed deployment relationship; make read data available to M3/M5; preserve no-duplicate/no-overwrite guarantees.",
+      "Authorization": "System worker creates entries from authorized confirmed attempts. Readers follow project visibility. No manual arbitrary-address Registry import is confirmed; M3 Add Contract selects an existing Registry contract.",
+      "Notifications": "No Registry-created/superseded/reset notification is specified. Deployment confirmed notification remains owned by M2.2.F02.",
+      "Audit implications": "Deployment confirmed is required. A separate Registry-created/superseded/reset audit event is not listed; additional event types would be a proposal.",
+      "Related entities": "registry_entries, deployments, transactions; M1 artifacts/pipeline_runs; M3 watchers/contract_events.",
+      "Cross-module interactions": "M1 artifact references support M3 ABI decoding; M2 Registry is consumed by M3 watchers and M5 dashboard/report. Local chain is a shared stack service, not the user\u2019s own laptop process.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 55 \u00b7 M2 \u00b7 confirmed (5266:43904; confirmed); 59 \u00b7 M2 \u00b7 registry (5266:44090; Registry list); 61 \u00b7 M2 \u00b7 Escrow \u00b7 Versions (5965:3215; versions tab). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Confirmed success creates one entry with all traceability references. Replayed confirmation creates none extra. A newer confirmed version preserves the older record as Superseded. Restart/reset detection marks only affected Local entries, preserving history. No unconfirmed or reverted attempt creates an entry.",
+      "Unresolved details": "Version assignment/source; supersession family key across environments/networks; reset detection; status ordering when a superseded local entry resets; Registry persistence failure recovery; project-deletion interaction.",
+      "figma_frame_ids": [
+        "5266:43904",
+        "5266:44090",
+        "5965:3215"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:43904",
+          "frame_name": "55 \u00b7 M2 \u00b7 confirmed",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.2.F02",
+            "M2.4.F01"
+          ],
+          "state": "confirmed",
+          "purpose": "Confirm deployment and expose transaction/Registry paths",
+          "source_sections": [
+            "10.1",
+            "10.2",
+            "10.3",
+            "10.4",
+            "11",
+            "2",
+            "4",
+            "6.3",
+            "6.5",
+            "6.6"
+          ],
+          "source_pages": [
+            2,
+            5,
+            9,
+            19,
+            20,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:44090",
+          "frame_name": "59 \u00b7 M2 \u00b7 registry",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F01",
+            "M2.4.F02"
+          ],
+          "state": "Registry list",
+          "purpose": "Confirmed contract identities, versions and operational monitoring summary",
+          "source_sections": [
+            "10.2",
+            "11",
+            "2",
+            "6.5",
+            "6.6",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            2,
+            9,
+            12,
+            18,
+            19,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3215",
+          "frame_name": "61 \u00b7 M2 \u00b7 Escrow \u00b7 Versions",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F01",
+            "M2.4.F02"
+          ],
+          "state": "versions tab",
+          "purpose": "Preserved contract version identities and statuses",
+          "source_sections": [
+            "10.2",
+            "11",
+            "2",
+            "6.5",
+            "6.6",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            2,
+            9,
+            12,
+            18,
+            19,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    },
+    {
+      "id": "M2.4.F02",
+      "name": "Expose contract evidence, runtime context and release links",
+      "submodule": "M2.4",
+      "folder": "Contract-Registry",
+      "source_pages": [
+        9,
+        12,
+        18,
+        19
+      ],
+      "source_sections": [
+        "6.5",
+        "7.3",
+        "9.9",
+        "10.2"
+      ],
+      "workflow_id": "FLOW-M2-006",
+      "data": [
+        "registry_entries",
+        "artifacts",
+        "contract_events",
+        "watchers"
+      ],
+      "interfaces": [
+        "CAP-M2-008",
+        "CAP-M3-runtime-context",
+        "CAP-M5-release-report"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "Purpose": "Give developers one contract record that links deployment provenance with current monitoring evidence.",
+      "User problem solved": "A contract user should be able to navigate from an on-chain address to its ABI/build/release and recent runtime activity without treating monitoring health as security assurance.",
+      "Actor": "Project-authorized readers; M3/M5 consuming the Registry context.",
+      "Entry point": "Contract page from the Contract Registry or related deployment evidence.",
+      "Preconditions": "A confirmed deployment has a Registry entry; actor can view the project. Monitoring data may not exist if watcher creation was not enabled.",
+      "Trigger": "Open contract details or follow a Monitoring/release-report link.",
+      "Inputs": "Registry reference, compiler metadata and ABI artifact references; recent events and watcher operational health from M3; release report reference from M5.",
+      "Validation": "Every reference must remain in the correct organization/project context. Monitoring data is drawn from the Registry-linked contract/network, not an unrelated latest deployment.",
+      "Business rules": "The contract page includes details, compiler metadata, ABI, recent events and monitoring health, linking to Monitoring and release report. Registry provenance is durable while monitoring health is current operational information. A deployer wallet does not automatically own contract business privileges (\u00a76.5).",
+      "Main execution flow": "1. Read selected Registry evidence and artifact/compiler metadata. 2. Obtain recent event and monitoring health context from M3 when available. 3. Present the contract\u2019s address/network/version and build/deployment references. 4. Let authorized users reach Monitoring and the release report. 5. M5 report traces commit \u2192 build/tests \u2192 scan/policy/approval \u2192 transaction/Registry \u2192 monitoring.",
+      "Alternative flows": "With no watcher, Registry details remain valid; the source does not specify exact no-monitoring copy. A local-reset entry retains provenance but does not imply an extant on-chain contract.",
+      "Failure conditions": "Missing/inaccessible Registry reference; unavailable artifact file; absent or failing monitoring; local reset. Proposed UI: distinguish unavailable evidence from empty event activity; exact design remains a gap unless observed.",
+      "Outputs": "Authorized evidence view and source-backed links. No deployment, approval or monitoring mutation occurs solely by viewing.",
+      "Data changes": "None required for read/navigation. M3 continues monitoring independently; viewing a contract does not create an implied watcher.",
+      "UI behavior": "Required sections and links are \u00a76.5-confirmed. Figma tabs, copy/download actions, histories and prototypes are separately classified; no guessed route is an existing API contract.",
+      "Backend responsibility": "Join Registry/artifact references and consume M3 runtime context and M5 report without duplicating their ownership.",
+      "Authorization": "Project read access from M5. Followed destinations must check access independently; a link is not permission.",
+      "Notifications": "No notification specified for opening details or navigating.",
+      "Audit implications": "No read-view audit requirement is specified. Links may expose existing M5 audit/release evidence; no M2-specific audit storage.",
+      "Related entities": "registry_entries, deployments, transactions, artifacts; M3 watchers/contract_events; M5 report aggregate.",
+      "Cross-module interactions": "M1 compiler/ABI/bytecode source; M3 events/operational health; M5 report/dashboard and access. M2 owns the contract identity binding across those sources.",
+      "Figma evidence": "FIGMA-OBSERVED on page ChainOps-Final-Nov-18 (5266:40942): 59 \u00b7 M2 \u00b7 registry (5266:44090; Registry list); 61 \u00b7 M2 \u00b7 contract (5266:44173; contract overview); 48 \u00b7 M2 \u00b7 contractABI (5266:45258; ABI tab); 61 \u00b7 M2 \u00b7 Escrow \u00b7 Activity (5965:3125; activity tab); 61 \u00b7 M2 \u00b7 Escrow \u00b7 Versions (5965:3215; versions tab). Nested text and prototype records were inspected from the complete final-page export. Connections represent design navigation rather than executed backend behavior. See [Observed UI](../../Observed-UI.md) for exact element evidence.",
+      "Acceptance criteria": "Contract details trace back to the exact deployment/run/commit/artifact. The ABI corresponds to that entry. Recent events and health refer to the same contract/network. Monitoring and release report links preserve context and authorization. A missing watcher is not displayed as evidence of a secure contract.",
+      "Unresolved details": "Exact read contracts; event preview size/time range; data staleness; no-watcher/error UI; report export format; ABI download/copy behavior.",
+      "figma_frame_ids": [
+        "5266:44090",
+        "5266:44173",
+        "5266:45258",
+        "5965:3125",
+        "5965:3215"
+      ],
+      "figma_frames": [
+        {
+          "frame_id": "5266:44090",
+          "frame_name": "59 \u00b7 M2 \u00b7 registry",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F01",
+            "M2.4.F02"
+          ],
+          "state": "Registry list",
+          "purpose": "Confirmed contract identities, versions and operational monitoring summary",
+          "source_sections": [
+            "10.2",
+            "11",
+            "2",
+            "6.5",
+            "6.6",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            2,
+            9,
+            12,
+            18,
+            19,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:44173",
+          "frame_name": "61 \u00b7 M2 \u00b7 contract",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F02"
+          ],
+          "state": "contract overview",
+          "purpose": "Contract/compiler/ABI/provenance and recent event context",
+          "source_sections": [
+            "10.2",
+            "6.5",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            9,
+            12,
+            18,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5266:45258",
+          "frame_name": "48 \u00b7 M2 \u00b7 contractABI",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F02"
+          ],
+          "state": "ABI tab",
+          "purpose": "Contract ABI and link to build artifacts",
+          "source_sections": [
+            "10.2",
+            "6.5",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            9,
+            12,
+            18,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3125",
+          "frame_name": "61 \u00b7 M2 \u00b7 Escrow \u00b7 Activity",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F02"
+          ],
+          "state": "activity tab",
+          "purpose": "Contract-linked event list and decoded detail navigation",
+          "source_sections": [
+            "10.2",
+            "6.5",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            9,
+            12,
+            18,
+            19
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        },
+        {
+          "frame_id": "5965:3215",
+          "frame_name": "61 \u00b7 M2 \u00b7 Escrow \u00b7 Versions",
+          "page_id": "5266:40942",
+          "page": "ChainOps-Final-Nov-18",
+          "feature_ids": [
+            "M2.4.F01",
+            "M2.4.F02"
+          ],
+          "state": "versions tab",
+          "purpose": "Preserved contract version identities and statuses",
+          "source_sections": [
+            "10.2",
+            "11",
+            "2",
+            "6.5",
+            "6.6",
+            "7.3",
+            "9.9"
+          ],
+          "source_pages": [
+            2,
+            9,
+            12,
+            18,
+            19,
+            22
+          ],
+          "evidence": "FIGMA-OBSERVED"
+        }
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-M2-001",
+      "statement": "Only project PMs and Developers may deploy an eligible run.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        3,
+        8
+      ],
+      "source_section": "6.1;3",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Backend denies deployment to actors without a project PM/Developer role.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-002",
+      "statement": "Reject deployment to networks other than Local Hardhat and Sepolia.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.1",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Unsupported network never reaches signing.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-003",
+      "statement": "Open the deployment wizard from Release (CD) Pipelines, New deployment.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "The deployment entry point reaches the wizard.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-004",
+      "statement": "Select an eligible run and a Deployable contract from that run.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Selected artifact belongs to selected eligible run; Test only is rejected.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-005",
+      "statement": "Run approval and deployability are run-level; no Release Candidate or artifact state chain.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        18,
+        19
+      ],
+      "source_section": "10.1",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "No per-artifact approval lifecycle is required or used.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-006",
+      "statement": "Deploy only a Passed run with Deployable artifact, matching fingerprint and the environment-required approval.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.1",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "All predicate clauses are checked before signing.",
+      "ambiguity": "Compact predicate does not explicitly exclude Passed/Rejected on Local; \u00a7\u00a78.4/8.5 explicitly prohibit rejected runs.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-007",
+      "statement": "Approval decisions are supplied by Module 4 rather than made by Module 2.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        8,
+        19
+      ],
+      "source_section": "6.1;10.2",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Deployment consumes the M4 run approval without creating its own approval.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-008",
+      "statement": "Blocked, failed or rejected runs must never deploy.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        5,
+        16
+      ],
+      "source_section": "4;8.4;8.5",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Each prohibited run is rejected on backend, including a Local attempt.",
+      "ambiguity": "Reconcile explicit prohibition with abbreviated \u00a710.1 predicate.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-009",
+      "statement": "The environment selection table shows deploy rule, confirmations, status and wallet balance.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F02",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Each listed target exposes all four context fields.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-010",
+      "statement": "Build the constructor parameter form from the contract ABI.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F02",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Changing selected contract changes fields according to its ABI.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-011",
+      "statement": "Validate constructor values as entered.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F02",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Invalid ABI constructor value produces feedback and blocks submission.",
+      "ambiguity": "Detailed ABI type validation and messages unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-012",
+      "statement": "Constructor values cannot change after deployment.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F02",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Recorded values remain unchanged for a deployed attempt.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-013",
+      "statement": "Contract owner/admin authority comes from constructor parameters; deployer wallet has no special power.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-002",
+        "CAP-M1-environments",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Escrow arbiter is the supplied constructor value; no platform-admin power is implied.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-014",
+      "statement": "Show estimated deployment cost as gas multiplied by gas price.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Displayed estimated cost corresponds to the specified product.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-015",
+      "statement": "Show maximum deployment cost at the gas cap.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Review distinguishes maximum cost from the estimate.",
+      "ambiguity": "Gas cap/default and fee-market mechanics unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-016",
+      "statement": "Show current wallet balance and balance after deploying.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Cost/funding exposes before and after balance.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-017",
+      "statement": "Show value sent; non-payable constructor value is zero ETH.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Non-payable deployment cannot send nonzero value.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-018",
+      "statement": "Block the cost/funding step if balance is below maximum cost.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Underfunded request cannot proceed to signing.",
+      "ambiguity": "How payable value contributes to maximum cost needs definition.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-019",
+      "statement": "An insufficient-funding block shows top-up amount and wallet address.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "Underfunded state exposes the amount and destination for test ETH.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-020",
+      "statement": "Insufficient funding exposes Copy address, faucet link and Refresh balance.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "All three recovery actions are available; refresh obtains updated funding evidence.",
+      "ambiguity": "Copy feedback, faucet target and refresh error states unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-021",
+      "statement": "Final review lists commit, artifact/fingerprint, environment, wallet, parameters, gas and checks before Deploy now.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F03",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.2",
+      "dependencies": [
+        "CAP-M2-003",
+        "CAP-M1-balance"
+      ],
+      "acceptance": "The review presents the selected evidence before submission.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-022",
+      "statement": "Immediately before signing recheck current permission.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8,
+        19
+      ],
+      "source_section": "6.3;10.1",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Revoked project permission after review blocks execution.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-023",
+      "statement": "Immediately before signing recheck run eligibility and required approval.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8,
+        19
+      ],
+      "source_section": "6.3;10.1",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Changed/missing governance evidence blocks execution.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-024",
+      "statement": "Immediately before signing recheck artifact fingerprint.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8,
+        19
+      ],
+      "source_section": "6.3;10.1",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Artifact tampering after review blocks execution.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-025",
+      "statement": "Immediately before signing recheck allowed environment and wallet balance.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Unsupported target or changed insufficient balance blocks execution.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-026",
+      "statement": "Any failed backend preflight check blocks deployment with its reason.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8,
+        9
+      ],
+      "source_section": "6.3;6.6",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "No failing preflight reaches signing; caller receives reason.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-027",
+      "statement": "Prepare contract creation using saved bytecode plus encoded constructor values, gas and nonce.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "The transaction represents the reviewed artifact/values without M2 recompilation.",
+      "ambiguity": "Nonce/fee encoding algorithm unspecified.",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-028",
+      "statement": "M2 deployment worker signs only through M1 signTransaction(environmentId, tx).",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        7,
+        9,
+        19
+      ],
+      "source_section": "5.6;6.3;10.2",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Only the M2 worker can invoke signer capability.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-029",
+      "statement": "Module 2 never holds the environment private key.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "M2 receives no plaintext key and stores none in deployment records.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-030",
+      "statement": "Send through environment RPC, save hash and record Submitted.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "A submitted request records the network transaction hash.",
+      "ambiguity": "Submitted versus Pending naming unresolved.",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-031",
+      "statement": "Use shared queue deployment submit/confirm work with leases, unique keys and temporary-error retries.",
+      "type": "reliability",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "5.7",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Worker restarts/retries recover without duplicate deployment.",
+      "ambiguity": "Exact key, lease, retries and crash boundaries unspecified.",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-032",
+      "statement": "Wait for transaction receipt and required confirmations.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "No receipt/insufficient confirmations never produces Confirmed.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-033",
+      "statement": "Local Hardhat requires one confirmation; Sepolia requires two.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9,
+        19
+      ],
+      "source_section": "6.3;10.1",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Network-specific confirmation gate is exercised for both targets.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-034",
+      "statement": "Distinguish Pending/submitted, Confirmed, Failed and Unknown outcomes.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Each outcome is represented without treating hash as success.",
+      "ambiguity": "Submitted/Pending alias versus separate state; Pending-to-Unknown timing unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-035",
+      "statement": "Confirmed records the contract address.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Confirmed deployment exposes address from successful chain evidence.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-036",
+      "statement": "A reverted transaction is Failed with recorded reason.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3;6.6",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Reverted receipt persists failure reason and attempt.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-037",
+      "statement": "A missing receipt is an Unknown outcome rather than proof of failure/success.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.3",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Receipt absence is explicit uncertainty.",
+      "ambiguity": "Time boundary distinguishing Pending and Unknown unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-038",
+      "statement": "Reconcile Unknown outcomes against the chain before another attempt.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.6",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Retry does not blindly submit a second creation transaction.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-039",
+      "statement": "Safely retry RPC errors, dropped/replaced transactions and worker restarts without duplicate deployments/Registry entries.",
+      "type": "reliability",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.6",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Failure injection in each class preserves no-duplicate guarantees.",
+      "ambiguity": "Replacement/dropped reconciliation strategy unspecified.",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-040",
+      "statement": "Emit confirmed/failed notification events to Module 5 for deployer plus PMs.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        20
+      ],
+      "source_section": "10.4",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Final outcome notification recipient set includes deployer and PMs.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-041",
+      "statement": "Record deployment requested and submitted via shared Module 5 audit.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F01",
+      "source_pages": [
+        18,
+        19
+      ],
+      "source_section": "10.3;9.8",
+      "dependencies": [
+        "CAP-M2-004",
+        "signTransaction(environmentId, tx)",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Both specified audit events use the shared audit function/table.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-042",
+      "statement": "Record deployment confirmed or failed via shared Module 5 audit.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.2",
+      "feature_id": "M2.2.F02",
+      "source_pages": [
+        18,
+        19
+      ],
+      "source_section": "10.3;9.8",
+      "dependencies": [
+        "CAP-M2-005",
+        "CAP-M1-queue",
+        "CAP-M5-notification",
+        "recordAudit(actor, action, resource, project, details)"
+      ],
+      "acceptance": "Final outcome is present in the single shared log.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-043",
+      "statement": "Retain every deployment attempt in Release (CD) Pipelines.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.3",
+      "feature_id": "M2.3.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.4",
+      "dependencies": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "A later attempt does not remove an earlier attempt.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-044",
+      "statement": "History preserves run, artifact, environment, constructor parameters and transaction.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.3",
+      "feature_id": "M2.3.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.4",
+      "dependencies": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Each attempt traces exact input evidence.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-045",
+      "statement": "History preserves gas used, fee, deployer, approval reference and timestamps.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.3",
+      "feature_id": "M2.3.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.4",
+      "dependencies": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Attempt detail exposes the available recorded execution/governance evidence.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-046",
+      "statement": "Allow another deployment of the same run while recording every attempt.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.3",
+      "feature_id": "M2.3.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.4",
+      "dependencies": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Two valid attempts against one run remain distinct records.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-047",
+      "statement": "Keep reverted transactions in history without creating a Registry entry.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.3",
+      "feature_id": "M2.3.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.6",
+      "dependencies": [
+        "CAP-M2-006",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Failure history survives and Registry count does not increase.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-048",
+      "statement": "Create exactly one Registry entry per confirmed deployment.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5;6.6",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Confirmation retry cannot create a second entry.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-049",
+      "statement": "Registry stores contract name/version, address/network and run/artifact/commit/deployment transaction/deployer/time traceability.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Selected entry identifies each provenance item.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-050",
+      "statement": "Registry retains references to the ABI and bytecode.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Runtime decoding and inspection use the saved artifact references.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-051",
+      "statement": "A newer confirmed version is Active and older one Superseded; never overwrite history.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "New version preserves prior entry and updates lifecycle state.",
+      "ambiguity": "Version/family/supersession scope unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-052",
+      "statement": "Detect Local Hardhat reset and mark affected entries Local network reset.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        2,
+        9
+      ],
+      "source_section": "2;6.5",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Reset entries remain inspectable as reset and do not claim a current contract.",
+      "ambiguity": "Reset detection algorithm and reset/superseded precedence unspecified.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-053",
+      "statement": "Provide Registry entries for M3 watchers and M5 dashboard/release report.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.2",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "Consumers access the M2-owned Registry context.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-054",
+      "statement": "Contract page shows details, compiler metadata and ABI.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-008",
+        "CAP-M3-runtime-context",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Evidence corresponds to the selected Registry version.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-055",
+      "statement": "Contract page shows recent events and monitoring health.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F02",
+      "source_pages": [
+        9
+      ],
+      "source_section": "6.5",
+      "dependencies": [
+        "CAP-M2-008",
+        "CAP-M3-runtime-context",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Runtime context comes from M3 for this contract/network; absent data is not fabricated.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-056",
+      "statement": "Contract page links to Monitoring and release report.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F02",
+      "source_pages": [
+        9,
+        18
+      ],
+      "source_section": "6.5;9.9",
+      "dependencies": [
+        "CAP-M2-008",
+        "CAP-M3-runtime-context",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Each destination preserves the selected release/contract context.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-057",
+      "statement": "Supply deployment evidence for exportable release report tracing commit through monitoring.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F02",
+      "source_pages": [
+        18
+      ],
+      "source_section": "9.9",
+      "dependencies": [
+        "CAP-M2-008",
+        "CAP-M3-runtime-context",
+        "CAP-M5-release-report"
+      ],
+      "acceptance": "Report can link transaction/Registry evidence to upstream run and downstream monitoring.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-058",
+      "statement": "Automatic watcher creation occurs after successful deployment when Start a watcher is enabled.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.4",
+      "feature_id": "M2.4.F01",
+      "source_pages": [
+        10
+      ],
+      "source_section": "7.1",
+      "dependencies": [
+        "CAP-M2-007",
+        "CAP-M2-registry",
+        "CAP-M1-artifacts"
+      ],
+      "acceptance": "A configured auto-start path receives confirmed Registry context.",
+      "ambiguity": "Default enablement and location of option storage unspecified.",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M2-059",
+      "statement": "Module 2 verifies Module 1/4 results and does not compile or scan.",
+      "type": "functional",
+      "module": "M2",
+      "submodule": "M2.1",
+      "feature_id": "M2.1.F01",
+      "source_pages": [
+        8
+      ],
+      "source_section": "6 introduction",
+      "dependencies": [
+        "CAP-M2-001",
+        "CAP-M1-artifacts",
+        "CAP-M4-approval"
+      ],
+      "acceptance": "Deployment path consumes saved outputs without replacing build/security ownership.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    }
+  ]
+}

@@ -1,0 +1,3599 @@
+{
+  "module": "M5",
+  "submodules": [
+    {
+      "id": "M5.1",
+      "slug": "Public-Product-Pages",
+      "name": "Public entry and explanation",
+      "purpose": "Explain the product and provide account entry without exposing private project data."
+    },
+    {
+      "id": "M5.2",
+      "slug": "Identity-and-Account",
+      "name": "Identity and account",
+      "purpose": "Establish an individual identity, recover account access and maintain own details."
+    },
+    {
+      "id": "M5.3",
+      "slug": "Organizations-and-Context",
+      "name": "Organization tenancy and context",
+      "purpose": "Create and select the organization boundary that protects every project."
+    },
+    {
+      "id": "M5.4",
+      "slug": "Project-Lifecycle",
+      "name": "Project lifecycle",
+      "purpose": "Compose M1 setup capabilities into a project and manage its settings."
+    },
+    {
+      "id": "M5.5",
+      "slug": "Membership-and-Authorization",
+      "name": "Membership, invitations and fixed access",
+      "purpose": "Apply separate organization and project roles through shared backend checks."
+    },
+    {
+      "id": "M5.6",
+      "slug": "Project-Dashboard",
+      "name": "Project dashboard",
+      "purpose": "Assemble a current project view from the modules that own its evidence."
+    },
+    {
+      "id": "M5.7",
+      "slug": "Notifications",
+      "name": "In-app notifications",
+      "purpose": "Turn module events into recipient-specific inbox records."
+    },
+    {
+      "id": "M5.8",
+      "slug": "Shared-Audit",
+      "name": "Shared audit",
+      "purpose": "Provide a single attributable record and authorized evidence explorer."
+    },
+    {
+      "id": "M5.9",
+      "slug": "Release-Evidence",
+      "name": "Release evidence report",
+      "purpose": "Follow a release from exact commit to deployed address and monitoring health."
+    }
+  ],
+  "features": [
+    {
+      "id": "M5.1.F01",
+      "submodule": "M5.1",
+      "name": "Public product pages",
+      "source_pages": [
+        17
+      ],
+      "source_sections": [
+        "9.1"
+      ],
+      "workflow_id": "FLOW-M5-001",
+      "actors": "Unauthenticated visitor",
+      "entry": "Homepage; Workflow, Security, Documentation",
+      "preconditions": "None stated",
+      "trigger": "Open public page or account entry",
+      "inputs": "Page selection",
+      "validation": "No form validation defined",
+      "business_rules": "Public page set is Homepage, Workflow, Security and Documentation; account actions Get Started and Sign in",
+      "main_flow": "Show the requested explanation page; expose account entry actions",
+      "alternative_flows": "Visitor chooses Sign in or Get Started",
+      "failure_conditions": "Content-fetch and navigation failures not defined",
+      "outputs": "Public product information",
+      "data": [],
+      "ui": "Required pages and account actions; exact routes are undefined",
+      "backend": "Serve public content independently of private workspace data",
+      "authorization": "No authentication prerequisite is stated",
+      "notifications": "None specified",
+      "audit": "None specified",
+      "cross_module": "Account actions hand off to M5.2",
+      "acceptance": [
+        "All four specified public pages are available; account entry actions reach the appropriate account capability."
+      ],
+      "unresolved": "Content ownership, exact copy, accessibility target and routes.",
+      "interfaces": [
+        "IF-M5-001"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:40943",
+          "name": "01 \u00b7 M5 \u00b7 landing"
+        },
+        {
+          "id": "5266:46026",
+          "name": "Public \u00b7 Workflow"
+        },
+        {
+          "id": "5266:46059",
+          "name": "Public \u00b7 Security"
+        },
+        {
+          "id": "5266:46093",
+          "name": "Public \u00b7 Documentation"
+        }
+      ],
+      "purpose": "Explain ChainOps and provide account entry.",
+      "user_problem": "A visitor needs a clear product explanation and a way into their workspace."
+    },
+    {
+      "id": "M5.2.F01",
+      "submodule": "M5.2",
+      "name": "Create account",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_sections": [
+        "9.2",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-002",
+      "actors": "New user",
+      "entry": "Create an account",
+      "preconditions": "User is registering a new identity",
+      "trigger": "Submit account form",
+      "inputs": "Full name; email; password; acceptance of terms and privacy policy",
+      "validation": "Email unique; password at least 8 characters with a number and symbol; acceptance required; hash before saving",
+      "business_rules": "Plaintext password is not the stored identity credential",
+      "main_flow": "Validate submitted fields; reject invalid input; hash password; store identity and acceptance evidence; continue to first-time organization setup as applicable",
+      "alternative_flows": "Invited user creates an account before accepting the invitation",
+      "failure_conditions": "Duplicate email; insufficient password; missing acceptance; storage failure",
+      "outputs": "Account identity",
+      "data": [
+        "users"
+      ],
+      "ui": "Show registration fields and validation; error text beyond wrong credentials is unspecified",
+      "backend": "Enforce the same validations server-side and store password_hash",
+      "authorization": "Creation is a public identity operation; does not itself grant organization/project membership",
+      "notifications": "No account verification or welcome event specified",
+      "audit": "Account-created audit event is not listed in \u00a710.3; do not silently require it",
+      "cross_module": "Invitation acceptance is a distinct subsequent operation; organization setup follows for new users",
+      "acceptance": [
+        "Duplicate email is refused.",
+        "Passwords below eight characters or lacking a number or symbol are refused.",
+        "Stored credential is hashed; terms acceptance is represented.",
+        "An invitation still grants no access until accepted."
+      ],
+      "unresolved": "Email normalization, password hash algorithm, terms versioning, session creation and verification policy.",
+      "interfaces": [
+        "IF-M5-002"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41144",
+          "name": "03 \u00b7 M5 \u00b7 signup"
+        },
+        {
+          "id": "5266:41207",
+          "name": "03 \u00b7 M5 \u00b7 signup"
+        }
+      ],
+      "purpose": "Create a validated individual identity.",
+      "user_problem": "A new teammate needs an account before membership can grant project access."
+    },
+    {
+      "id": "M5.2.F02",
+      "submodule": "M5.2",
+      "name": "Sign in",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_sections": [
+        "9.2",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-003",
+      "actors": "Existing user",
+      "entry": "Sign in",
+      "preconditions": "Stored account exists",
+      "trigger": "Submit credentials",
+      "inputs": "Email and password",
+      "validation": "Compare submitted password with stored password hash",
+      "business_rules": "Wrong credentials show an error; authentication does not expand membership",
+      "main_flow": "Receive credentials; locate identity; verify password hash; establish authenticated access according to the chosen authentication mechanism",
+      "alternative_flows": "Invitation flow signs in before acceptance",
+      "failure_conditions": "Wrong credentials; account lookup/storage/authentication mechanism failure",
+      "outputs": "Authenticated identity; error on failure",
+      "data": [
+        "users"
+      ],
+      "ui": "Email/password form; wrong-credential error required",
+      "backend": "Verify credential and provide authenticated identity for M5 authorization",
+      "authorization": "Only valid credentials authenticate the user",
+      "notifications": "None specified",
+      "audit": "Sign-in audit event is not explicitly required",
+      "cross_module": "All modules consume the resulting identity through shared authorization",
+      "acceptance": [
+        "Correct credentials authenticate.",
+        "Wrong credentials show an error.",
+        "Authentication alone does not expose organizations the user has not joined."
+      ],
+      "unresolved": "Session versus token mechanism, expiry, throttling, credential-error specificity and sign-in recovery details.",
+      "interfaces": [
+        "IF-M5-003"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41080",
+          "name": "02 \u00b7 M5 \u00b7 signin"
+        },
+        {
+          "id": "5266:45643",
+          "name": "02 \u00b7 M5 \u00b7 signin \u00b7 password visible"
+        }
+      ],
+      "purpose": "Authenticate an existing individual.",
+      "user_problem": "An existing teammate needs access to their authorized workspaces using their own credentials."
+    },
+    {
+      "id": "M5.2.F03",
+      "submodule": "M5.2",
+      "name": "Recover password",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_sections": [
+        "9.2",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-004",
+      "actors": "Account holder",
+      "entry": "Reset password",
+      "preconditions": "User can receive the reset link for their email",
+      "trigger": "Request link; submit new password through link",
+      "inputs": "Email; secure token; new password",
+      "validation": "Token is secure, time-limited and invalidated after use; token_hash, expires_at and used_at are baseline fields",
+      "business_rules": "Reset email is current required behavior, despite general notification email being later scope",
+      "main_flow": "Accept email; create secure time-limited reset token; send link; user opens link; validate token; replace password hash; invalidate token",
+      "alternative_flows": "Invalid/expired/used token must not complete a reset (DERIVED from token validity requirement)",
+      "failure_conditions": "Email delivery failure; expired token; replay; storage failure",
+      "outputs": "Password changed once for valid reset",
+      "data": [
+        "users",
+        "password_reset_tokens"
+      ],
+      "ui": "Request-email, link-entry and new-password states required; precise confirmations and expiry messages unspecified",
+      "backend": "Generate and validate reset token; hash new credential; prevent token reuse",
+      "authorization": "Possession of a valid token authorizes the reset; exact token-to-account checks require contract design",
+      "notifications": "Reset link is sent by email; delivery provider is unresolved",
+      "audit": "No reset audit event explicitly listed",
+      "cross_module": "External reset email transport is needed independently of optional later notification email",
+      "acceptance": [
+        "A valid unexpired token supports reset.",
+        "The same token cannot be used twice.",
+        "Expired tokens do not authorize password replacement.",
+        "Stored token is represented by token_hash in the baseline model."
+      ],
+      "unresolved": "Provider and delivery setup, token lifetime, token format, invalid-token UI, whether new password repeats registration policy, and account-enumeration behavior.",
+      "interfaces": [
+        "IF-M5-004"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:45691",
+          "name": "03 \u00b7 Reset password"
+        },
+        {
+          "id": "5266:45705",
+          "name": "04 \u00b7 Reset confirmation"
+        }
+      ],
+      "purpose": "Recover account access with a scoped single-use link.",
+      "user_problem": "A user who forgot a password needs a secure way back into their account."
+    },
+    {
+      "id": "M5.2.F04",
+      "submodule": "M5.2",
+      "name": "Profile, own account settings and sign out",
+      "source_pages": [
+        17
+      ],
+      "source_sections": [
+        "9.2"
+      ],
+      "workflow_id": "FLOW-M5-005",
+      "actors": "Authenticated user",
+      "entry": "Profile/account settings",
+      "preconditions": "Signed in",
+      "trigger": "View or save own details; sign out",
+      "inputs": "Own account details; exact editable fields unspecified",
+      "validation": "Changes are restricted to own account; exact field validation not defined",
+      "business_rules": "A user can view and edit own details and sign out",
+      "main_flow": "Load own details; accept supported edits; save; sign out when requested",
+      "alternative_flows": "User leaves the form without submitting; cancellation semantics undefined",
+      "failure_conditions": "Unauthorized account edit; invalid data once validation is agreed; persistence failure",
+      "outputs": "Own profile update; ended authenticated access",
+      "data": [
+        "users"
+      ],
+      "ui": "Profile/account UI; exact fields, confirmation and loading states undefined",
+      "backend": "Return and update only the authenticated user record; invalidate authentication on sign out using chosen mechanism",
+      "authorization": "Own-account scope",
+      "notifications": "None specified",
+      "audit": "No profile-edit or sign-out audit event explicitly listed",
+      "cross_module": "Other modules obtain updated identity via M5; no domain ownership transfer",
+      "acceptance": [
+        "Users can view/edit their own supported details.",
+        "An edit targeting another account is refused.",
+        "Sign out ends authenticated access."
+      ],
+      "unresolved": "Editable fields, email-change verification, credential-change flow and sign-out session scope.",
+      "interfaces": [
+        "IF-M5-005"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:46302",
+          "name": "ChainOps / Profile / Popup"
+        }
+      ],
+      "purpose": "Maintain own identity details and end authenticated access.",
+      "user_problem": "A user needs to correct personal details and leave a shared or personal session."
+    },
+    {
+      "id": "M5.3.F01",
+      "submodule": "M5.3",
+      "name": "Create organization",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_sections": [
+        "9.3",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-006",
+      "actors": "Authenticated user",
+      "entry": "First-time setup; organization menu",
+      "preconditions": "Authenticated identity",
+      "trigger": "Submit organization creation",
+      "inputs": "Name; unique slug; team size",
+      "validation": "Slug unique; validation for name, slug syntax and team size unspecified",
+      "business_rules": "Creator becomes organization Owner; new users do this during first-time setup",
+      "main_flow": "Validate fields and uniqueness; create organization; add creator as Owner; make organization available for selection",
+      "alternative_flows": "Existing users create another organization through organization menu",
+      "failure_conditions": "Duplicate slug; invalid fields once limits decided; persistence failure",
+      "outputs": "Organization and Owner membership",
+      "data": [
+        "organizations",
+        "organization_members"
+      ],
+      "ui": "Create organization form; success makes the organization available",
+      "backend": "Persist organization with owner_id and role membership consistently (atomicity is DERIVED requirement for coherent ownership)",
+      "authorization": "Authenticated creator",
+      "notifications": "None specified",
+      "audit": "Organization-created audit is not explicitly in \u00a710.3",
+      "cross_module": "Organization context scopes M1 GitHub installation and all projects",
+      "acceptance": [
+        "A successful creation records the creator as Owner.",
+        "Duplicate slugs are refused.",
+        "Existing users can create another organization."
+      ],
+      "unresolved": "Slug normalization and reserved names, team-size meaning/limits and ownership consistency transaction details.",
+      "interfaces": [
+        "IF-M5-006"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41270",
+          "name": "06 \u00b7 M5 \u00b7 orgSetup"
+        },
+        {
+          "id": "5266:46304",
+          "name": "ChainOps / Organizations / Popup"
+        }
+      ],
+      "purpose": "Create a distinct organization with an accountable Owner.",
+      "user_problem": "A team needs its own workspace boundary before creating projects."
+    },
+    {
+      "id": "M5.3.F02",
+      "submodule": "M5.3",
+      "name": "Select organizations and isolate resources",
+      "source_pages": [
+        2,
+        17
+      ],
+      "source_sections": [
+        "2",
+        "9.3"
+      ],
+      "workflow_id": "FLOW-M5-007",
+      "actors": "Authenticated organization member",
+      "entry": "Organization menu/workspace",
+      "preconditions": "Membership in the selected organization",
+      "trigger": "List or switch organizations; request resource",
+      "inputs": "Current identity; organization/project/resource identifiers",
+      "validation": "Every resource access must remain inside user organizations; project-level checks also apply",
+      "business_rules": "A user may belong to several organizations; each organization sees only its own data",
+      "main_flow": "List organizations available to identity; select context; load organization projects; check membership for every resource request",
+      "alternative_flows": "A user switches to another organization they belong to",
+      "failure_conditions": "Unknown organization; removed membership; cross-organization resource ID",
+      "outputs": "Authorized organization context",
+      "data": [
+        "organizations",
+        "organization_members",
+        "projects",
+        "project_members"
+      ],
+      "ui": "Organization switcher and project list must reflect selected context",
+      "backend": "Apply membership and organization/project isolation to all resource operations; selected UI context alone is not authority",
+      "authorization": "Membership required for private organization resources; specific action requires appropriate fixed role",
+      "notifications": "Notification deep links must also be authorized",
+      "audit": "No switch event explicitly listed",
+      "cross_module": "All module APIs consume verified organization/project scope",
+      "acceptance": [
+        "Switching organizations shows that organization\u2019s accessible projects.",
+        "A resource from an unrelated organization is rejected even if its identifier is known.",
+        "Removing membership prevents subsequent authorized resource access."
+      ],
+      "unresolved": "Org Owner/Admin visibility relative to project membership, selection persistence and behavior after access removal.",
+      "interfaces": [
+        "IF-M5-007",
+        "IF-M5-013"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:46304",
+          "name": "ChainOps / Organizations / Popup"
+        },
+        {
+          "id": "5266:41305",
+          "name": "07 \u00b7 M5 \u00b7 projects"
+        },
+        {
+          "id": "5266:41335",
+          "name": "08 \u00b7 M5 \u00b7 empty"
+        },
+        {
+          "id": "5266:46303",
+          "name": "ChainOps / Projects / Popup"
+        }
+      ],
+      "purpose": "Select an authorized organization without mixing tenant data.",
+      "user_problem": "A user working with several teams must not see or change the wrong team\u2019s resources."
+    },
+    {
+      "id": "M5.3.F03",
+      "submodule": "M5.3",
+      "name": "Manage organization details and integration shell",
+      "source_pages": [
+        3,
+        17
+      ],
+      "source_sections": [
+        "3",
+        "9.3"
+      ],
+      "workflow_id": "FLOW-M5-008",
+      "actors": "Org Owner or Admin",
+      "entry": "Organization settings; organization integrations",
+      "preconditions": "User belongs to organization with management role",
+      "trigger": "Save organization details; open integrations",
+      "inputs": "Supported organization details; integration context",
+      "validation": "Owner/Admin required for organization updates; detailed edit constraints unspecified",
+      "business_rules": "M5 owns Integrations page; M1 owns GitHub card and actual GitHub connection",
+      "main_flow": "Load settings and integration shell; edit organization details; authorize save; invoke embedded M1 card for GitHub actions",
+      "alternative_flows": "Repo permissions and reconnect are handled by M1 instead of duplicated in M5",
+      "failure_conditions": "Unauthorized mutation; conflicting slug if edited; M1 connection failure",
+      "outputs": "Updated organization; integration surface",
+      "data": [
+        "organizations"
+      ],
+      "ui": "Organization details form and GitHub integration card surface",
+      "backend": "Persist owned details; delegate connection installation/metadata to M1",
+      "authorization": "Owner/Admin management role; org Member cannot manage",
+      "notifications": "None specified",
+      "audit": "M1 writes GitHub connected/disconnected events through M5; organization-detail event not explicitly listed",
+      "cross_module": "M1 receives verified organization context; M5 must not store a separate GitHub connection",
+      "acceptance": [
+        "Organization Owner/Admin can update details.",
+        "Member cannot update settings.",
+        "GitHub connection remains M1-owned within the M5 integration page."
+      ],
+      "unresolved": "Exact editable fields, transfer/delete organization behavior and integration availability/error presentation.",
+      "interfaces": [
+        "IF-M5-008",
+        "IF-M1-GITHUB"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41413",
+          "name": "10 \u00b7 M5 \u00b7 orgSettings"
+        },
+        {
+          "id": "5266:45347",
+          "name": "04 \u00b7 M5 \u00b7 orgIntegrations"
+        }
+      ],
+      "purpose": "Maintain organization identity and expose owned integrations.",
+      "user_problem": "An organization administrator needs to update team details and find its GitHub integration."
+    },
+    {
+      "id": "M5.4.F01",
+      "submodule": "M5.4",
+      "name": "Create project through five-step setup",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_sections": [
+        "4",
+        "5.1",
+        "5.2",
+        "5.3",
+        "9.4",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-009",
+      "actors": "Org Owner or Admin",
+      "entry": "Create project",
+      "preconditions": "Authorized organization; GitHub repository access when selected",
+      "trigger": "Review and create",
+      "inputs": "Details: name, description, Hardhat; M1 repository; M1 pipeline configuration; invitees with PM/Developer roles",
+      "validation": "Organization Owner/Admin creation permission; repository and pipeline validation delegated to M1; invitation tied to email/role",
+      "business_rules": "Steps are Details \u2192 Repository \u2192 Pipeline \u2192 Invite members \u2192 Review; no repository branch picker; first run starts after creation",
+      "main_flow": "Capture details; choose repository via M1; configure pipeline via M1; invite members; review; persist project; land on dashboard; request first run on latest main commit, recorded Manual by creator",
+      "alternative_flows": "GitHub not connected: M1 Install GitHub App flow; existing connection permits repository selection",
+      "failure_conditions": "Unauthorized creator; no repository access; invalid settings; project save or first-run enqueue failure",
+      "outputs": "Project dashboard; initial M1 run; invitation records",
+      "data": [
+        "projects",
+        "project_members",
+        "invitations"
+      ],
+      "ui": "Five-step wizard; branch selection belongs only to manual run, not repository step",
+      "backend": "Coordinate project persistence and M1 repository/config association and initial-run handoff",
+      "authorization": "Org Owner/Admin per \u00a7\u00a73/9.4; \u00a75.1 Developer-picker wording conflicts and requires decision",
+      "notifications": "Initial-run failure follows M1 failure notification; no invitation channel specified",
+      "audit": "Project created; member invited (\u00a710.3)",
+      "cross_module": "M1 owns repository and pipeline steps/first run; M5 owns wizard, memberships and project",
+      "acceptance": [
+        "Only authorized organization creators can create projects.",
+        "Wizard follows the specified five steps.",
+        "Successful creation lands on project dashboard and starts first run.",
+        "Invitees have no project access until acceptance."
+      ],
+      "unresolved": "Creator project-role assignment; \u00a75.1 Developer wording; transaction/compensation for failed first-run enqueue; default branch other than main.",
+      "interfaces": [
+        "IF-M5-009",
+        "IF-M1-REPOSITORY",
+        "IF-M1-PIPELINE",
+        "IF-M1-FIRST-RUN"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41305",
+          "name": "07 \u00b7 M5 \u00b7 projects"
+        },
+        {
+          "id": "5266:41335",
+          "name": "08 \u00b7 M5 \u00b7 empty"
+        },
+        {
+          "id": "5266:41447",
+          "name": "11 \u00b7 M5 \u00b7 projectDetails"
+        },
+        {
+          "id": "5266:42006",
+          "name": "21 \u00b7 M1 \u00b7 repo"
+        },
+        {
+          "id": "5266:42048",
+          "name": "22 \u00b7 M1 \u00b7 ciSetup"
+        },
+        {
+          "id": "5266:41488",
+          "name": "12 \u00b7 M5 \u00b7 team"
+        },
+        {
+          "id": "5266:41537",
+          "name": "13 \u00b7 M5 \u00b7 projectReview"
+        },
+        {
+          "id": "5266:46303",
+          "name": "ChainOps / Projects / Popup"
+        }
+      ],
+      "purpose": "Compose repository, pipeline and membership setup into one project.",
+      "user_problem": "An authorized project creator needs a complete setup path rather than disconnected module forms."
+    },
+    {
+      "id": "M5.4.F02",
+      "submodule": "M5.4",
+      "name": "Manage project settings and governance controls",
+      "source_pages": [
+        3,
+        4,
+        17,
+        20,
+        22,
+        23
+      ],
+      "source_sections": [
+        "3",
+        "9.4",
+        "11",
+        "12"
+      ],
+      "workflow_id": "FLOW-M5-010",
+      "actors": "PM; Org Owner/Admin according to \u00a73 matrix",
+      "entry": "Project settings: General, Integrations",
+      "preconditions": "Authorized access to project",
+      "trigger": "Save settings",
+      "inputs": "Project details; Allow self-approval; required approvals; membership management handed to M5.5",
+      "validation": "Allow self-approval is off by default; role checks backend; exact required-approval range unspecified",
+      "business_rules": "Project settings include General, Integrations and Danger zone; no custom per-person permissions",
+      "main_flow": "Load current settings; present editable fields; authorize change; persist project values; M4 consumes governance settings",
+      "alternative_flows": "Integrations page delegates module-specific GitHub behavior to M1",
+      "failure_conditions": "Unauthorized save; invalid approval count once limits defined; concurrent changes behavior undefined",
+      "outputs": "Updated project and governance configuration",
+      "data": [
+        "projects"
+      ],
+      "ui": "Show self-approval and required-approvals controls; default approval count remains undecided",
+      "backend": "Persist project settings as owner of projects; supply current governance values to M4",
+      "authorization": "\u00a73 matrix grants Owner/Admin/PM; prose says Owner/Admin do not automatically get PM rights; narrow settings authority needs resolution",
+      "notifications": "No settings notification specified",
+      "audit": "Role changes separate; policy changed is M4; project-settings-change event unspecified",
+      "cross_module": "M4 checks self-approval and approval requirements; M1 owns environment/wallet settings",
+      "acceptance": [
+        "Self-approval defaults off.",
+        "Configured required approvals are supplied to M4.",
+        "Backend rejects unauthorized setting changes."
+      ],
+      "unresolved": "Approval-count default/range, effect on existing pending/approved runs, settings authority conflict, exact integration operations.",
+      "interfaces": [
+        "IF-M5-010",
+        "IF-M5-013"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:45371",
+          "name": "05 \u00b7 M5 \u00b7 projectSettings"
+        },
+        {
+          "id": "5266:45450",
+          "name": "05 \u00b7 M5 \u00b7 projectSettings / integrations"
+        }
+      ],
+      "purpose": "Maintain project identity and governance configuration.",
+      "user_problem": "A project administrator needs explicit self-approval and approval-count settings that M4 can enforce."
+    },
+    {
+      "id": "M5.4.F03",
+      "submodule": "M5.4",
+      "name": "Delete project with confirmation",
+      "source_pages": [
+        3,
+        17,
+        19
+      ],
+      "source_sections": [
+        "3",
+        "9.4",
+        "10.3"
+      ],
+      "workflow_id": "FLOW-M5-011",
+      "actors": "Project settings administrator; precise deletion actor unresolved",
+      "entry": "Project settings Danger zone",
+      "preconditions": "Authorized project context",
+      "trigger": "Confirm project deletion",
+      "inputs": "Target project; confirmation data format unspecified",
+      "validation": "Delete confirmation is mandatory; exact wording/type-to-confirm undefined",
+      "business_rules": "Deleting a project is in scope; runs never edited/deleted (\u00a75.4), so cascade/retention behavior cannot be guessed",
+      "main_flow": "Open Danger zone; request deletion; show confirmation; authorize confirmed operation; record project deleted audit; execute agreed deletion policy",
+      "alternative_flows": "User declines confirmation: no deletion (DERIVED from confirmation requirement)",
+      "failure_conditions": "Unauthorized delete; deletion conflicts with immutable evidence; worker/deployment in progress",
+      "outputs": "Project deletion result and audit record",
+      "data": [
+        "projects",
+        "audit_events"
+      ],
+      "ui": "Danger zone and confirmation popup required; safe cancellation",
+      "backend": "Enforce authorization and confirmed intent; preserve evidence according to an unresolved deletion model",
+      "authorization": "Settings privileges suggest Owner/Admin/PM; explicit destructive permission not separately enumerated",
+      "notifications": "No deletion notification specified",
+      "audit": "Project deleted required (\u00a710.3)",
+      "cross_module": "All modules reference project and historical evidence; no foreign-key cascade has been approved",
+      "acceptance": [
+        "A project is not deleted without confirmation.",
+        "Authorized deletion produces project deleted audit.",
+        "Immutable run/history requirements are reconciled before physical cascade is implemented."
+      ],
+      "unresolved": "Soft versus hard delete, retained evidence access, running-job handling, exact authorized roles and confirmation contract.",
+      "interfaces": [
+        "IF-M5-011"
+      ],
+      "readiness": "BLOCKED BY DECISION",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:45549",
+          "name": "05 \u00b7 M5 \u00b7 projectSettings / danger zone"
+        },
+        {
+          "id": "5266:46308",
+          "name": "ChainOps / Delete Project / Popup"
+        }
+      ],
+      "purpose": "Remove project access/configuration through a confirmed operation.",
+      "user_problem": "A project administrator needs a deliberate deletion path whose evidence consequences are understood."
+    },
+    {
+      "id": "M5.5.F01",
+      "submodule": "M5.5",
+      "name": "Fixed roles and shared backend authorization",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_sections": [
+        "3",
+        "9.3",
+        "9.4",
+        "10.2",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-012",
+      "actors": "All authenticated users; calling modules",
+      "entry": "Every protected resource operation",
+      "preconditions": "Authenticated identity and target context",
+      "trigger": "Protected read or mutation",
+      "inputs": "User; organization/project; required operation",
+      "validation": "Only organization Owner/Admin/Member and project PM/Developer; no custom/per-person permission",
+      "business_rules": "Org Owner/Admin are not automatically PMs; solo user is org Owner plus project PM; backend authoritative",
+      "main_flow": "Resolve organization membership; resolve project role when required; evaluate fixed operation permission; allow or refuse; calling module executes domain action",
+      "alternative_flows": "One user can hold different project roles and multiple organization memberships",
+      "failure_conditions": "Unknown resource; wrong organization; missing project membership/role; revoked access",
+      "outputs": "Allow/refuse result; authoritative context",
+      "data": [
+        "organization_members",
+        "project_members",
+        "organizations",
+        "projects"
+      ],
+      "ui": "Hide/disable policy itself unspecified; visible controls never replace backend checks",
+      "backend": "Provide one reusable role/membership capability consumed by every module; domain-specific conditions remain module-owned",
+      "authorization": "Exact matrix in \u00a73; no Viewer/Security Reviewer/Operations User roles in current scope",
+      "notifications": "Recipient routing rechecks authorized members (DERIVED from isolation and authorized dashboard requirements; implementation detail unresolved)",
+      "audit": "Role changed required; unauthorized approvals specifically refused/recorded by M4",
+      "cross_module": "M1 run/config; M2 deploy; M3 monitoring/alerts; M4 governance; M5 administration all call shared check",
+      "acceptance": [
+        "Custom roles and per-person permissions are not accepted.",
+        "Developer cannot approve runs, acknowledge findings or read audit trail under \u00a73.",
+        "Project PM can approve subject to M4 self-approval rules.",
+        "Forged UI role state cannot authorize protected backend operations."
+      ],
+      "unresolved": "Org Owner/Admin matrix-versus-prose boundaries; inherited org Member read wording; authorization interface payload; access-revocation caching.",
+      "interfaces": [
+        "IF-M5-013"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41361",
+          "name": "09 \u00b7 M5 \u00b7 orgPeople"
+        }
+      ],
+      "purpose": "Provide consistent fixed role and membership checks to every module.",
+      "user_problem": "A caller must not gain privileges through a screen, stale role label or unrelated organization role."
+    },
+    {
+      "id": "M5.5.F02",
+      "submodule": "M5.5",
+      "name": "Invite and accept memberships",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_sections": [
+        "9.5",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-013",
+      "actors": "Inviter with member-management permission; invited email holder",
+      "entry": "Project team setup/Team Info; invitation link",
+      "preconditions": "Inviter authorized; invitation identifies one email and role",
+      "trigger": "Send invitation; accept invitation",
+      "inputs": "Organization/project; email; exactly one applicable role",
+      "validation": "Invitation email and role are fixed; user signs in or creates account before accepting; access only after acceptance",
+      "business_rules": "Pending invitations are listed in Team Info; invitation expiry is a baseline field but expiry duration is unspecified",
+      "main_flow": "Authorize inviter; record invitation; display pending item; invitee authenticates; validate invitation; accept; create applicable membership",
+      "alternative_flows": "New invitee creates account first; existing user signs in",
+      "failure_conditions": "Unauthorized inviter; wrong email identity; expired/duplicate invitation semantics unresolved",
+      "outputs": "Accepted membership or pending invitation",
+      "data": [
+        "invitations",
+        "organization_members",
+        "project_members"
+      ],
+      "ui": "Pending invitations in Team Info; accept flow; delivery channel unspecified",
+      "backend": "Bind invitation to email/role and gate membership grant on valid acceptance",
+      "authorization": "Org member management Owner/Admin; project invite Owner/Admin/PM per \u00a73",
+      "notifications": "Invitation delivery required by workflow implication but email/channel explicitly unresolved; not a \u00a710.4 notification event",
+      "audit": "Member invited; subsequent role changed if separate action",
+      "cross_module": "M5 memberships become input to all modules only after acceptance",
+      "acceptance": [
+        "Pending invitations confer no access.",
+        "Existing user accepts after sign-in; new user creates account first.",
+        "Accepted membership uses invitation role.",
+        "Team Info lists pending invitations."
+      ],
+      "unresolved": "Invitation channel, token/expiry policy, account-email matching normalization, resend/revoke/decline/duplicate behavior.",
+      "interfaces": [
+        "IF-M5-014"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41361",
+          "name": "09 \u00b7 M5 \u00b7 orgPeople"
+        },
+        {
+          "id": "5266:41488",
+          "name": "12 \u00b7 M5 \u00b7 team"
+        },
+        {
+          "id": "5266:41537",
+          "name": "13 \u00b7 M5 \u00b7 projectReview"
+        },
+        {
+          "id": "5266:45295",
+          "name": "31 \u00b7 M5 \u00b7 teamInfo"
+        }
+      ],
+      "purpose": "Offer and accept a specific membership grant.",
+      "user_problem": "An inviter needs to reserve a role without granting access before the intended recipient accepts."
+    },
+    {
+      "id": "M5.5.F03",
+      "submodule": "M5.5",
+      "name": "Manage members and fixed role assignments",
+      "source_pages": [
+        3,
+        17,
+        19,
+        20
+      ],
+      "source_sections": [
+        "3",
+        "9.3",
+        "9.4",
+        "10.3",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-014",
+      "actors": "Org Owner/Admin; project PM for project members",
+      "entry": "Organization people; project Team Info/settings",
+      "preconditions": "Authorized membership administration",
+      "trigger": "Invite or change role",
+      "inputs": "Member identity; organization/project; applicable fixed role",
+      "validation": "Org role values owner/admin/member; project pm/developer; no custom roles",
+      "business_rules": "Role assignment per project; org management does not imply PM",
+      "main_flow": "Load members in correct context; authorize operation; select applicable fixed role; persist assignment; record role changed",
+      "alternative_flows": "Project roles differ between projects; pending invitations remain separate",
+      "failure_conditions": "Unauthorized role change; invalid role; last-owner/ownership-transfer behavior unspecified",
+      "outputs": "Updated membership roles",
+      "data": [
+        "organization_members",
+        "project_members"
+      ],
+      "ui": "Organization people and project team views; supported remove action not fully defined by final specification",
+      "backend": "Validate context and role assignment server-side and notify other module authorization reads",
+      "authorization": "Owner/Admin manage org roles; Owner/Admin/PM invite/set project roles per matrix",
+      "notifications": "No role-change notification specified",
+      "audit": "Role changed; member invited when applicable",
+      "cross_module": "M4 approval identity and M2/M3 capabilities consume current role",
+      "acceptance": [
+        "Organization and project role vocabularies remain separate.",
+        "Project role change affects correct project only.",
+        "Authorized change records role changed audit event."
+      ],
+      "unresolved": "Owner transfer/removal, member removal semantics, role changes during active work, email changes and pending invitations.",
+      "interfaces": [
+        "IF-M5-015",
+        "IF-M5-013"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41361",
+          "name": "09 \u00b7 M5 \u00b7 orgPeople"
+        },
+        {
+          "id": "5266:45295",
+          "name": "31 \u00b7 M5 \u00b7 teamInfo"
+        }
+      ],
+      "purpose": "Maintain scoped organization and project role assignments.",
+      "user_problem": "A team needs to change access responsibilities without mixing organization administration and project work."
+    },
+    {
+      "id": "M5.6.F01",
+      "submodule": "M5.6",
+      "name": "Aggregate authorized project dashboard",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_sections": [
+        "9.6",
+        "10.2"
+      ],
+      "workflow_id": "FLOW-M5-015",
+      "actors": "User authorized to view selected project",
+      "entry": "Project dashboard; after project creation",
+      "preconditions": "Selected accessible project",
+      "trigger": "Load/refresh dashboard",
+      "inputs": "Selected project and current identity",
+      "validation": "Fetch and show only data user can access",
+      "business_rules": "Summary sources remain with owner modules; no independent release lifecycle",
+      "main_flow": "Retrieve project repository/framework/branch; M1 run/build data; M4 scan/approval data; M2 latest deployment/release; recent activity; present summary",
+      "alternative_flows": "New project may have no release/deployment; exact empty states undefined",
+      "failure_conditions": "Unauthorized project; one or more source modules unavailable; stale data",
+      "outputs": "Authorized dashboard view",
+      "data": [
+        "projects"
+      ],
+      "ui": "Repository/framework/branch, latest release, build/scan/approval/deploy status, pending reviews, recent runs with status/duration/date, latest deployment, activity",
+      "backend": "Compose read models from module sources while preserving access rules",
+      "authorization": "Project read access per \u00a73; pending-review action permission separate from viewing metric",
+      "notifications": "Dashboard does not generate a new notification event",
+      "audit": "Recent activity can consume audit but dashboard viewing not listed audit event",
+      "cross_module": "M1 runs, M2 deployment/Registry, M4 scans/approval, M5 activity; M3 health where report/latest release exposes it",
+      "acceptance": [
+        "All specified dashboard fields are sourced from appropriate owners.",
+        "No inaccessible project data appears.",
+        "Build/scan/approval/deployment remain separate statuses."
+      ],
+      "unresolved": "Refresh/live cadence, latest release definition, partial-source errors, empty states and dashboard metric aggregation.",
+      "interfaces": [
+        "IF-M5-016"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41580",
+          "name": "15 \u00b7 M5 \u00b7 dashboard"
+        }
+      ],
+      "purpose": "Present an authorized current view across module sources.",
+      "user_problem": "A developer needs to know build, review and deployment progress without guessing from unrelated screens."
+    },
+    {
+      "id": "M5.7.F01",
+      "submodule": "M5.7",
+      "name": "Route module events to in-app notifications",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_sections": [
+        "5.7",
+        "9.7",
+        "10.2",
+        "10.4",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-016",
+      "actors": "Modules1\u20134 event producers; M5 notification worker",
+      "entry": "Internal module notification event",
+      "preconditions": "Source event and resource context available",
+      "trigger": "Specified event is published",
+      "inputs": "Event type; resource/project; actor/author/deployer as applicable; rule recipients as applicable",
+      "validation": "Resolve recipients from \u00a710.4; retain organization/project scope; exact payload schemas open",
+      "business_rules": "M5 decides recipients; stores per-recipient read/unread state; email later; notification jobs use M1 PostgreSQL queue",
+      "main_flow": "Receive source event; determine recipients; schedule/process background notification job; persist recipient-specific notification and resource link",
+      "alternative_flows": "Rule defines named members; otherwise alert defaults PMs and Developers",
+      "failure_conditions": "Malformed event; missing/removed recipient; inaccessible/deleted resource; worker crash",
+      "outputs": "In-app notifications",
+      "data": [
+        "notifications"
+      ],
+      "ui": "Bell unread indicator and inbox consume records; producer does not own inbox",
+      "backend": "Implement event ingestion/routing/storage using shared queue; exact idempotency keys unresolved",
+      "authorization": "Internal event-source authorization undefined; recipients must remain within allowed organization/project scope",
+      "notifications": "Run failed\u2192pusher/starter; low balance\u2192PMs; waiting approval\u2192PMs; approved/rejected\u2192author; deployment confirmed/failed\u2192deployer+PMs; alert\u2192rule members/default PMs+Developers",
+      "audit": "Notification delivery audit not listed",
+      "cross_module": "All modules publish; M1 queue delivers; M5 owns recipients/read state",
+      "acceptance": [
+        "Each six event categories reaches specified recipients.",
+        "A deployment actor who is also PM is not unnecessarily duplicated (PROPOSED distinct-recipient acceptance).",
+        "Alert default recipients are PMs/Developers.",
+        "Failure retries use shared queue; recipient isolation is preserved."
+      ],
+      "unresolved": "Exact payloads, producer trust, duplicate suppression and recipient deduplication policy, retry/dead-letter behavior, resource access on delivery versus click.",
+      "interfaces": [
+        "IF-M5-017"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [],
+      "purpose": "Deliver each specified domain event to its defined recipients.",
+      "user_problem": "People responsible for failed runs, approvals, deployments or alerts need the right event in their inbox."
+    },
+    {
+      "id": "M5.7.F02",
+      "submodule": "M5.7",
+      "name": "Notification bell, popup and inbox",
+      "source_pages": [
+        18,
+        20
+      ],
+      "source_sections": [
+        "9.7",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-017",
+      "actors": "Authenticated notification recipient",
+      "entry": "Bell; notification popup; full inbox",
+      "preconditions": "Recipient identity",
+      "trigger": "Open latest items; filter All/Unread; Mark all read; open related page",
+      "inputs": "Recipient notifications; selected item/filter",
+      "validation": "Read-state changes apply to recipient records; resource target access checked separately",
+      "business_rules": "Unread dot/count, latest-items popup and full inbox are required; each notification links to related page",
+      "main_flow": "Load unread count/latest items; open popup or inbox; select All/Unread; mark all read; follow item link after resource authorization",
+      "alternative_flows": "No notifications or no unread items; exact empty presentation unspecified",
+      "failure_conditions": "Notification fetch failure; invalid/deleted target; unauthorized read-state mutation",
+      "outputs": "Inbox view; updated read_at",
+      "data": [
+        "notifications"
+      ],
+      "ui": "Bell with unread dot/count, popup latest items, All/Unread inbox, Mark all read and resource links",
+      "backend": "Query only recipient notifications; update own read state; do not bypass resource authorization on deep link",
+      "authorization": "Own notifications only (DERIVED from recipient-specific model and isolation)",
+      "notifications": "Consumes delivery records; creates no extra domain notification",
+      "audit": "No read/view notification audit explicitly listed",
+      "cross_module": "Deep links target M1/M2/M3/M4/M5 resources governed by shared authorization",
+      "acceptance": [
+        "Recipient sees only their own inbox records.",
+        "Mark all read changes own unread state.",
+        "Unread filter reflects updated state.",
+        "Notification link cannot expose an unauthorized resource."
+      ],
+      "unresolved": "When opening a single item marks read, bulk scope, count consistency, pagination, ordering, empty/error/loading states.",
+      "interfaces": [
+        "IF-M5-018"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:41784",
+          "name": "18 \u00b7 M5 \u00b7 notifications"
+        },
+        {
+          "id": "5266:46307",
+          "name": "ChainOps / Notifications / Popup"
+        }
+      ],
+      "purpose": "Expose unread notifications and authorized resource links.",
+      "user_problem": "A recipient needs to distinguish unread work and reach the evidence behind a notification."
+    },
+    {
+      "id": "M5.8.F01",
+      "submodule": "M5.8",
+      "name": "Record shared cross-module audit events",
+      "source_pages": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "source_sections": [
+        "8.5",
+        "9.8",
+        "10.2",
+        "10.3",
+        "11"
+      ],
+      "workflow_id": "FLOW-M5-018",
+      "actors": "Every module via shared internal function",
+      "entry": "recordAudit(actor, action, resource, project, details)",
+      "preconditions": "An audited domain action occurs or unauthorized approval is refused",
+      "trigger": "Module calls audit function",
+      "inputs": "Actor, action, resource, project, details",
+      "validation": "Resource and project context; exact validation/payload open",
+      "business_rules": "One shared table and function; no module-specific audit tables",
+      "main_flow": "Caller supplies attributable action/context; M5 validates agreed contract; write shared audit_events record; expose to permitted explorer/report",
+      "alternative_flows": "System/worker action actor representation unresolved; unauthorized approvals specifically recorded",
+      "failure_conditions": "Audit write failure; absent actor or project; transaction coupling unspecified",
+      "outputs": "Shared attributable evidence",
+      "data": [
+        "audit_events"
+      ],
+      "ui": "Audit explorer and release evidence consume records; no separate module log UI needed",
+      "backend": "Own single audit storage and shared write API; retain actor/resource/project/details attribution",
+      "authorization": "All modules call internally; user audit read permission is separate",
+      "notifications": "No audit-generated notification specified",
+      "audit": "Exact events are in \u00a710.3; M4 also records unauthorized approvals under \u00a78.5",
+      "cross_module": "M1 integration/config/manual/cancel/env/key; M2 request/submit/confirm/fail; M3 watcher/rules/alert ack/resolve; M4 policy/approval/risk/self; M5 invited/role/project create-delete",
+      "acceptance": [
+        "All listed event categories use the same audit storage.",
+        "Actor/action/resource/project/details are passed through shared function.",
+        "Unauthorized approval is recorded.",
+        "No module keeps a competing audit table."
+      ],
+      "unresolved": "System actor model, audit immutability/retention, append privileges, failure coupling to domain mutation, payload details and redaction.",
+      "interfaces": [
+        "IF-M5-019"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [],
+      "purpose": "Record cross-module actions through one attributable audit capability.",
+      "user_problem": "Reviewers need one coherent account of who changed or executed a resource across the product."
+    },
+    {
+      "id": "M5.8.F02",
+      "submodule": "M5.8",
+      "name": "Search audit trail and follow evidence",
+      "source_pages": [
+        3,
+        18
+      ],
+      "source_sections": [
+        "3",
+        "9.8"
+      ],
+      "workflow_id": "FLOW-M5-019",
+      "actors": "Org Owner/Admin; project PM",
+      "entry": "Audit page",
+      "preconditions": "Authorized audit scope",
+      "trigger": "Search/filter; select resource",
+      "inputs": "Search; actor/event/project/date filters",
+      "validation": "Enforce audit read permission; Developer denied under \u00a73",
+      "business_rules": "Audit links must preserve resource permissions",
+      "main_flow": "Authorize audit read; apply actor/event/project/date filters and search; show records; follow resource link with resource authorization",
+      "alternative_flows": "No matching entries; inaccessible historical resource after deletion",
+      "failure_conditions": "Unauthorized reader; invalid date semantics; query failure; missing resource",
+      "outputs": "Filtered audit view",
+      "data": [
+        "audit_events"
+      ],
+      "ui": "Searchable/filterable table and resource links; columns beyond baseline event fields undefined",
+      "backend": "Query authorized audit evidence and resolve links without permitting unauthorized resource access",
+      "authorization": "Owner/Admin and PM per \u00a73; Org Member/Developer denied",
+      "notifications": "None specified",
+      "audit": "Viewing audit itself not explicitly audited",
+      "cross_module": "Resources from all modules and release report may be targets",
+      "acceptance": [
+        "Developer cannot read audit by directly calling backend.",
+        "Authorized filters restrict displayed records.",
+        "Resource links do not grant permissions beyond target checks."
+      ],
+      "unresolved": "Organization vs project audit scope, date timezone/bounds, search matching, sorting/pagination/export and historical-resource links.",
+      "interfaces": [
+        "IF-M5-020"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:43356",
+          "name": "43 \u00b7 M4 \u00b7 audit"
+        }
+      ],
+      "purpose": "Find authorized audit evidence by actor, action, project and date.",
+      "user_problem": "An authorized reviewer needs to investigate a specific action and follow its underlying resource."
+    },
+    {
+      "id": "M5.9.F01",
+      "submodule": "M5.9",
+      "name": "Compose and export release evidence report",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_sections": [
+        "6.5",
+        "9.9",
+        "10.2"
+      ],
+      "workflow_id": "FLOW-M5-020",
+      "actors": "User authorized to release evidence; exact report role not separately listed",
+      "entry": "Audit trail; deployment record; contract page",
+      "preconditions": "A release and traceable records exist",
+      "trigger": "Open report; export",
+      "inputs": "Release/deployment/Registry context",
+      "validation": "Read each source only within authorized scope; no Release Candidate entity",
+      "business_rules": "One report per release; links connect commit\u2192build\u2192tests\u2192scan\u2192policy\u2192approval\u2192transaction\u2192Registry\u2192monitoring health",
+      "main_flow": "Resolve release identity; collect M1 build/tests/artifacts; M4 scan/policy/approval; M2 transaction/Registry; M3 operational health; render evidence links; export",
+      "alternative_flows": "Local deployment may have approval Not needed; watcher may not exist if optional monitoring disabled; show available evidence without fabricating",
+      "failure_conditions": "Missing evidence; inaccessible source; ambiguous release identity; export failure",
+      "outputs": "Linked report and exported representation",
+      "data": [],
+      "ui": "Evidence report plus Export; links from audit/deployment/contract required",
+      "backend": "Compose authorized read model from module-owned records; export format unspecified",
+      "authorization": "Report-specific permission unresolved; underlying evidence authorization remains authoritative",
+      "notifications": "None specified",
+      "audit": "Report read/export audit not listed",
+      "cross_module": "M1+M2+M3+M4 evidence; M5 report owner; monitoring health means watcher operation, not contract security",
+      "acceptance": [
+        "Each specified lifecycle step links to its actual evidence.",
+        "Report reachable from audit trail, deployment and contract page.",
+        "Export is available.",
+        "Approval Not needed and absent watcher are not fabricated as approvals or healthy contract results."
+      ],
+      "unresolved": "Release identifier/schema, version assignment, report permission, export format, snapshot vs live health, missing/inaccessible evidence display.",
+      "interfaces": [
+        "IF-M5-021"
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        {
+          "id": "5266:43404",
+          "name": "44 \u00b7 M4 \u00b7 report"
+        },
+        {
+          "id": "5993:618",
+          "name": "ChainOps / Release report sections"
+        }
+      ],
+      "purpose": "Assemble and export one release\u2019s evidence chain.",
+      "user_problem": "A reviewer needs to connect the deployed address back to the exact source, checks and decisions."
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-M5-001",
+      "statement": "Public product pages: Public page set is Homepage, Workflow, Security and Documentation; account actions Get Started and Sign in",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.1",
+      "feature_id": "M5.1.F01",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.1",
+      "dependencies": "",
+      "acceptance": "All four specified public pages are available; account entry actions reach the appropriate account capability.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:40943",
+        "5266:46026",
+        "5266:46059",
+        "5266:46093"
+      ]
+    },
+    {
+      "id": "FR-M5-002",
+      "statement": "Create account: Plaintext password is not the stored identity credential",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Duplicate email is refused.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41144",
+        "5266:41207"
+      ]
+    },
+    {
+      "id": "FR-M5-003",
+      "statement": "Sign in: Wrong credentials show an error; authentication does not expand membership",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Correct credentials authenticate.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41080",
+        "5266:45643"
+      ]
+    },
+    {
+      "id": "FR-M5-004",
+      "statement": "Recover password: Reset email is current required behavior, despite general notification email being later scope",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F03",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "A valid unexpired token supports reset.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45691",
+        "5266:45705"
+      ]
+    },
+    {
+      "id": "FR-M5-005",
+      "statement": "Profile, own account settings and sign out: A user can view and edit own details and sign out",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F04",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.2",
+      "dependencies": "",
+      "acceptance": "Users can view/edit their own supported details.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46302"
+      ]
+    },
+    {
+      "id": "FR-M5-006",
+      "statement": "Create organization: Creator becomes organization Owner; new users do this during first-time setup",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.3; 11",
+      "dependencies": "",
+      "acceptance": "A successful creation records the creator as Owner.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41270",
+        "5266:46304"
+      ]
+    },
+    {
+      "id": "FR-M5-007",
+      "statement": "Select organizations and isolate resources: A user may belong to several organizations; each organization sees only its own data",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F02",
+      "source_pages": [
+        2,
+        17
+      ],
+      "source_section": "2; 9.3",
+      "dependencies": "",
+      "acceptance": "Switching organizations shows that organization\u2019s accessible projects.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46304",
+        "5266:41305",
+        "5266:41335",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-008",
+      "statement": "Manage organization details and integration shell: M5 owns Integrations page; M1 owns GitHub card and actual GitHub connection",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F03",
+      "source_pages": [
+        3,
+        17
+      ],
+      "source_section": "3; 9.3",
+      "dependencies": "",
+      "acceptance": "Organization Owner/Admin can update details.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41413",
+        "5266:45347"
+      ]
+    },
+    {
+      "id": "FR-M5-009",
+      "statement": "Create project through five-step setup: Steps are Details \u2192 Repository \u2192 Pipeline \u2192 Invite members \u2192 Review; no repository branch picker; first run starts after creation",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Only authorized organization creators can create projects.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-010",
+      "statement": "Manage project settings and governance controls: Project settings include General, Integrations and Danger zone; no custom per-person permissions",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F02",
+      "source_pages": [
+        3,
+        4,
+        17,
+        20,
+        22,
+        23
+      ],
+      "source_section": "3; 9.4; 11; 12",
+      "dependencies": "",
+      "acceptance": "Self-approval defaults off.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45371",
+        "5266:45450"
+      ]
+    },
+    {
+      "id": "FR-M5-011",
+      "statement": "Delete project with confirmation: Deleting a project is in scope; runs never edited/deleted (\u00a75.4), so cascade/retention behavior cannot be guessed",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F03",
+      "source_pages": [
+        3,
+        17,
+        19
+      ],
+      "source_section": "3; 9.4; 10.3",
+      "dependencies": "",
+      "acceptance": "A project is not deleted without confirmation.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45549",
+        "5266:46308"
+      ]
+    },
+    {
+      "id": "FR-M5-012",
+      "statement": "Fixed roles and shared backend authorization: Org Owner/Admin are not automatically PMs; solo user is org Owner plus project PM; backend authoritative",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Custom roles and per-person permissions are not accepted.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-013",
+      "statement": "Invite and accept memberships: Pending invitations are listed in Team Info; invitation expiry is a baseline field but expiry duration is unspecified",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.5; 11",
+      "dependencies": "",
+      "acceptance": "Pending invitations confer no access.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:41488",
+        "5266:41537",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-014",
+      "statement": "Manage members and fixed role assignments: Role assignment per project; org management does not imply PM",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F03",
+      "source_pages": [
+        3,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Organization and project role vocabularies remain separate.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-015",
+      "statement": "Aggregate authorized project dashboard: Summary sources remain with owner modules; no independent release lifecycle",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.6",
+      "feature_id": "M5.6.F01",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_section": "9.6; 10.2",
+      "dependencies": "",
+      "acceptance": "All specified dashboard fields are sourced from appropriate owners.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41580"
+      ]
+    },
+    {
+      "id": "FR-M5-016",
+      "statement": "Route module events to in-app notifications: M5 decides recipients; stores per-recipient read/unread state; email later; notification jobs use M1 PostgreSQL queue",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Each six event categories reaches specified recipients.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-017",
+      "statement": "Notification bell, popup and inbox: Unread dot/count, latest-items popup and full inbox are required; each notification links to related page",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F02",
+      "source_pages": [
+        18,
+        20
+      ],
+      "source_section": "9.7; 11",
+      "dependencies": "",
+      "acceptance": "Recipient sees only their own inbox records.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41784",
+        "5266:46307"
+      ]
+    },
+    {
+      "id": "FR-M5-018",
+      "statement": "Record shared cross-module audit events: One shared table and function; no module-specific audit tables",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F01",
+      "source_pages": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "source_section": "8.5; 9.8; 10.2; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "All listed event categories use the same audit storage.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-019",
+      "statement": "Search audit trail and follow evidence: Audit links must preserve resource permissions",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F02",
+      "source_pages": [
+        3,
+        18
+      ],
+      "source_section": "3; 9.8",
+      "dependencies": "",
+      "acceptance": "Developer cannot read audit by directly calling backend.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43356"
+      ]
+    },
+    {
+      "id": "FR-M5-020",
+      "statement": "Compose and export release evidence report: One report per release; links connect commit\u2192build\u2192tests\u2192scan\u2192policy\u2192approval\u2192transaction\u2192Registry\u2192monitoring health",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.9",
+      "feature_id": "M5.9.F01",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_section": "6.5; 9.9; 10.2",
+      "dependencies": "",
+      "acceptance": "Each specified lifecycle step links to its actual evidence.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404",
+        "5993:618"
+      ]
+    },
+    {
+      "id": "FR-M5-021",
+      "statement": "Provide Homepage, Workflow, Security and Documentation pages.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.1",
+      "feature_id": "M5.1.F01",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.1",
+      "dependencies": "",
+      "acceptance": "Provide Homepage, Workflow, Security and Documentation pages.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:40943",
+        "5266:46026",
+        "5266:46059",
+        "5266:46093"
+      ]
+    },
+    {
+      "id": "FR-M5-022",
+      "statement": "Provide Get Started and Sign in account entry actions.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.1",
+      "feature_id": "M5.1.F01",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.1",
+      "dependencies": "",
+      "acceptance": "Provide Get Started and Sign in account entry actions.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:40943",
+        "5266:46026",
+        "5266:46059",
+        "5266:46093"
+      ]
+    },
+    {
+      "id": "FR-M5-023",
+      "statement": "Capture full name, unique email, password and terms/privacy acceptance.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Capture full name, unique email, password and terms/privacy acceptance.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41144",
+        "5266:41207"
+      ]
+    },
+    {
+      "id": "FR-M5-024",
+      "statement": "Require a password of at least eight characters containing a number and a symbol.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Require a password of at least eight characters containing a number and a symbol.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41144",
+        "5266:41207"
+      ]
+    },
+    {
+      "id": "FR-M5-025",
+      "statement": "Hash the password before saving it.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Hash the password before saving it.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41144",
+        "5266:41207"
+      ]
+    },
+    {
+      "id": "FR-M5-026",
+      "statement": "Compare sign-in credentials against the stored password hash.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Compare sign-in credentials against the stored password hash.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41080",
+        "5266:45643"
+      ]
+    },
+    {
+      "id": "FR-M5-027",
+      "statement": "Show an error for wrong sign-in credentials.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Show an error for wrong sign-in credentials.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41080",
+        "5266:45643"
+      ]
+    },
+    {
+      "id": "FR-M5-028",
+      "statement": "Send a reset link containing a secure, time-limited token to the entered email.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F03",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Send a reset link containing a secure, time-limited token to the entered email.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45691",
+        "5266:45705"
+      ]
+    },
+    {
+      "id": "FR-M5-029",
+      "statement": "Allow setting a new password through the valid reset link.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F03",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Allow setting a new password through the valid reset link.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45691",
+        "5266:45705"
+      ]
+    },
+    {
+      "id": "FR-M5-030",
+      "statement": "Invalidate the reset token after it is used.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F03",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.2; 11",
+      "dependencies": "",
+      "acceptance": "Invalidate the reset token after it is used.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45691",
+        "5266:45705"
+      ]
+    },
+    {
+      "id": "FR-M5-031",
+      "statement": "Allow users to view and edit their own account details.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F04",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.2",
+      "dependencies": "",
+      "acceptance": "Allow users to view and edit their own account details.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46302"
+      ]
+    },
+    {
+      "id": "FR-M5-032",
+      "statement": "Provide sign out.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.2",
+      "feature_id": "M5.2.F04",
+      "source_pages": [
+        17
+      ],
+      "source_section": "9.2",
+      "dependencies": "",
+      "acceptance": "Provide sign out.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46302"
+      ]
+    },
+    {
+      "id": "FR-M5-033",
+      "statement": "Create organization from name, unique slug and team size.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.3; 11",
+      "dependencies": "",
+      "acceptance": "Create organization from name, unique slug and team size.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41270",
+        "5266:46304"
+      ]
+    },
+    {
+      "id": "FR-M5-034",
+      "statement": "Make the organization creator its Owner.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.3; 11",
+      "dependencies": "",
+      "acceptance": "Make the organization creator its Owner.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41270",
+        "5266:46304"
+      ]
+    },
+    {
+      "id": "FR-M5-035",
+      "statement": "Support organization creation during first-time setup and through organization menu.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F01",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.3; 11",
+      "dependencies": "",
+      "acceptance": "Support organization creation during first-time setup and through organization menu.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41270",
+        "5266:46304"
+      ]
+    },
+    {
+      "id": "FR-M5-036",
+      "statement": "Allow one user to belong to several organizations and switch between them.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F02",
+      "source_pages": [
+        2,
+        17
+      ],
+      "source_section": "2; 9.3",
+      "dependencies": "",
+      "acceptance": "Allow one user to belong to several organizations and switch between them.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46304",
+        "5266:41305",
+        "5266:41335",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-037",
+      "statement": "Restrict resource visibility to organizations the user belongs to.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F02",
+      "source_pages": [
+        2,
+        17
+      ],
+      "source_section": "2; 9.3",
+      "dependencies": "",
+      "acceptance": "Restrict resource visibility to organizations the user belongs to.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:46304",
+        "5266:41305",
+        "5266:41335",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-038",
+      "statement": "Permit organization Owner/Admin to update organization details.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F03",
+      "source_pages": [
+        3,
+        17
+      ],
+      "source_section": "3; 9.3",
+      "dependencies": "",
+      "acceptance": "Permit organization Owner/Admin to update organization details.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41413",
+        "5266:45347"
+      ]
+    },
+    {
+      "id": "FR-M5-039",
+      "statement": "Keep Integrations page under M5 and GitHub card under M1.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.3",
+      "feature_id": "M5.3.F03",
+      "source_pages": [
+        3,
+        17
+      ],
+      "source_section": "3; 9.3",
+      "dependencies": "",
+      "acceptance": "Keep Integrations page under M5 and GitHub card under M1.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41413",
+        "5266:45347"
+      ]
+    },
+    {
+      "id": "FR-M5-040",
+      "statement": "Permit project creation by organization Owner or Admin.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Permit project creation by organization Owner or Admin.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-041",
+      "statement": "Use Details, Repository, Pipeline, Invite members, Review steps.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Use Details, Repository, Pipeline, Invite members, Review steps.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-042",
+      "statement": "Capture name, description and Hardhat framework in project details.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Capture name, description and Hardhat framework in project details.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-043",
+      "statement": "Use M1-owned repository picker and pipeline settings.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Use M1-owned repository picker and pipeline settings.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-044",
+      "statement": "Invite project members with PM or Developer role.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "Invite project members with PM or Developer role.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-045",
+      "statement": "After project creation open its dashboard and start the first M1 run.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F01",
+      "source_pages": [
+        4,
+        5,
+        6,
+        17,
+        20
+      ],
+      "source_section": "4; 5.1; 5.2; 5.3; 9.4; 11",
+      "dependencies": "",
+      "acceptance": "After project creation open its dashboard and start the first M1 run.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41305",
+        "5266:41335",
+        "5266:41447",
+        "5266:42006",
+        "5266:42048",
+        "5266:41488",
+        "5266:41537",
+        "5266:46303"
+      ]
+    },
+    {
+      "id": "FR-M5-046",
+      "statement": "Provide General, Integrations and Danger zone project settings.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F02",
+      "source_pages": [
+        3,
+        4,
+        17,
+        20,
+        22,
+        23
+      ],
+      "source_section": "3; 9.4; 11; 12",
+      "dependencies": "",
+      "acceptance": "Provide General, Integrations and Danger zone project settings.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45371",
+        "5266:45450"
+      ]
+    },
+    {
+      "id": "FR-M5-047",
+      "statement": "Expose Allow self-approval and required-approvals settings.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F02",
+      "source_pages": [
+        3,
+        4,
+        17,
+        20,
+        22,
+        23
+      ],
+      "source_section": "3; 9.4; 11; 12",
+      "dependencies": "",
+      "acceptance": "Expose Allow self-approval and required-approvals settings.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45371",
+        "5266:45450"
+      ]
+    },
+    {
+      "id": "FR-M5-048",
+      "statement": "Default Allow self-approval to off.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F02",
+      "source_pages": [
+        3,
+        4,
+        17,
+        20,
+        22,
+        23
+      ],
+      "source_section": "3; 9.4; 11; 12",
+      "dependencies": "",
+      "acceptance": "Default Allow self-approval to off.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45371",
+        "5266:45450"
+      ]
+    },
+    {
+      "id": "FR-M5-049",
+      "statement": "Require confirmation for project deletion.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F03",
+      "source_pages": [
+        3,
+        17,
+        19
+      ],
+      "source_section": "3; 9.4; 10.3",
+      "dependencies": "",
+      "acceptance": "Require confirmation for project deletion.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45549",
+        "5266:46308"
+      ]
+    },
+    {
+      "id": "FR-M5-050",
+      "statement": "Record project deleted in shared audit.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.4",
+      "feature_id": "M5.4.F03",
+      "source_pages": [
+        3,
+        17,
+        19
+      ],
+      "source_section": "3; 9.4; 10.3",
+      "dependencies": "",
+      "acceptance": "Record project deleted in shared audit.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:45549",
+        "5266:46308"
+      ]
+    },
+    {
+      "id": "FR-M5-051",
+      "statement": "Support only Owner, Admin and Member organization roles.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Support only Owner, Admin and Member organization roles.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-052",
+      "statement": "Support only PM and Developer project roles.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Support only PM and Developer project roles.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-053",
+      "statement": "Do not provide custom or per-person permissions.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Do not provide custom or per-person permissions.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-054",
+      "statement": "Do not automatically grant PM rights to organization Owner/Admin.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Do not automatically grant PM rights to organization Owner/Admin.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-055",
+      "statement": "Check every permission on the backend.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Check every permission on the backend.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-056",
+      "statement": "Provide roles and membership checks as shared M5 capability to all modules.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F01",
+      "source_pages": [
+        3,
+        4,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.2; 11",
+      "dependencies": "",
+      "acceptance": "Provide roles and membership checks as shared M5 capability to all modules.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361"
+      ]
+    },
+    {
+      "id": "FR-M5-057",
+      "statement": "Tie each invitation to one email and one role.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.5; 11",
+      "dependencies": "",
+      "acceptance": "Tie each invitation to one email and one role.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:41488",
+        "5266:41537",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-058",
+      "statement": "Existing users sign in and accept; new users create an account first.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.5; 11",
+      "dependencies": "",
+      "acceptance": "Existing users sign in and accept; new users create an account first.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:41488",
+        "5266:41537",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-059",
+      "statement": "Grant access only after invitation acceptance.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.5; 11",
+      "dependencies": "",
+      "acceptance": "Grant access only after invitation acceptance.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:41488",
+        "5266:41537",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-060",
+      "statement": "List pending invitations in Team Info.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F02",
+      "source_pages": [
+        17,
+        20
+      ],
+      "source_section": "9.5; 11",
+      "dependencies": "",
+      "acceptance": "List pending invitations in Team Info.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:41488",
+        "5266:41537",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-061",
+      "statement": "Permit Owner/Admin organization member and role management.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F03",
+      "source_pages": [
+        3,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Permit Owner/Admin organization member and role management.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-062",
+      "statement": "Permit Owner/Admin/PM project invites and project role assignment per \u00a73 matrix.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F03",
+      "source_pages": [
+        3,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Permit Owner/Admin/PM project invites and project role assignment per \u00a73 matrix.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-063",
+      "statement": "Record member invited and role changed audit events.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.5",
+      "feature_id": "M5.5.F03",
+      "source_pages": [
+        3,
+        17,
+        19,
+        20
+      ],
+      "source_section": "3; 9.3; 9.4; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Record member invited and role changed audit events.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41361",
+        "5266:45295"
+      ]
+    },
+    {
+      "id": "FR-M5-064",
+      "statement": "Display repository, framework, branch and latest release for selected project.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.6",
+      "feature_id": "M5.6.F01",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_section": "9.6; 10.2",
+      "dependencies": "",
+      "acceptance": "Display repository, framework, branch and latest release for selected project.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41580"
+      ]
+    },
+    {
+      "id": "FR-M5-065",
+      "statement": "Display separate build, scan, approval and deploy status.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.6",
+      "feature_id": "M5.6.F01",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_section": "9.6; 10.2",
+      "dependencies": "",
+      "acceptance": "Display separate build, scan, approval and deploy status.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41580"
+      ]
+    },
+    {
+      "id": "FR-M5-066",
+      "statement": "Display pending reviews, recent runs with status/duration/date, latest deployment and recent activity.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.6",
+      "feature_id": "M5.6.F01",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_section": "9.6; 10.2",
+      "dependencies": "",
+      "acceptance": "Display pending reviews, recent runs with status/duration/date, latest deployment and recent activity.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41580"
+      ]
+    },
+    {
+      "id": "FR-M5-067",
+      "statement": "Fetch dashboard data from source modules and show only authorized information.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.6",
+      "feature_id": "M5.6.F01",
+      "source_pages": [
+        17,
+        18,
+        19
+      ],
+      "source_section": "9.6; 10.2",
+      "dependencies": "",
+      "acceptance": "Fetch dashboard data from source modules and show only authorized information.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41580"
+      ]
+    },
+    {
+      "id": "FR-M5-068",
+      "statement": "M5 determines recipients of module notification events.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "M5 determines recipients of module notification events.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-069",
+      "statement": "Use M1 shared PostgreSQL job queue for background notification work.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Use M1 shared PostgreSQL job queue for background notification work.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-070",
+      "statement": "Notify pusher/starter when a run fails.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Notify pusher/starter when a run fails.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-071",
+      "statement": "Notify project PMs of low deployer balance and runs waiting for approval.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Notify project PMs of low deployer balance and runs waiting for approval.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-072",
+      "statement": "Notify run author of approval/rejection.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Notify run author of approval/rejection.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-073",
+      "statement": "Notify deployer plus PMs of confirmed/failed deployment.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Notify deployer plus PMs of confirmed/failed deployment.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-074",
+      "statement": "Notify rule-named members of alerts; default PMs and Developers.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "Notify rule-named members of alerts; default PMs and Developers.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-075",
+      "statement": "General notification email is a later phase when a provider is configured.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F01",
+      "source_pages": [
+        8,
+        18,
+        19,
+        20
+      ],
+      "source_section": "5.7; 9.7; 10.2; 10.4; 11",
+      "dependencies": "",
+      "acceptance": "General notification email is a later phase when a provider is configured.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-076",
+      "statement": "Provide bell unread dot/count, latest-items popup and full notification inbox.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F02",
+      "source_pages": [
+        18,
+        20
+      ],
+      "source_section": "9.7; 11",
+      "dependencies": "",
+      "acceptance": "Provide bell unread dot/count, latest-items popup and full notification inbox.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41784",
+        "5266:46307"
+      ]
+    },
+    {
+      "id": "FR-M5-077",
+      "statement": "Provide All and Unread inbox filters and Mark all read.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F02",
+      "source_pages": [
+        18,
+        20
+      ],
+      "source_section": "9.7; 11",
+      "dependencies": "",
+      "acceptance": "Provide All and Unread inbox filters and Mark all read.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41784",
+        "5266:46307"
+      ]
+    },
+    {
+      "id": "FR-M5-078",
+      "statement": "Store recipient-specific read/unread status and link each notification to its related page.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.7",
+      "feature_id": "M5.7.F02",
+      "source_pages": [
+        18,
+        20
+      ],
+      "source_section": "9.7; 11",
+      "dependencies": "",
+      "acceptance": "Store recipient-specific read/unread status and link each notification to its related page.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:41784",
+        "5266:46307"
+      ]
+    },
+    {
+      "id": "FR-M5-079",
+      "statement": "Provide recordAudit(actor, action, resource, project, details) to every module.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F01",
+      "source_pages": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "source_section": "8.5; 9.8; 10.2; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Provide recordAudit(actor, action, resource, project, details) to every module.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-080",
+      "statement": "Use one audit_events table; no separate per-module audit tables.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F01",
+      "source_pages": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "source_section": "8.5; 9.8; 10.2; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Use one audit_events table; no separate per-module audit tables.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-081",
+      "statement": "Store all \u00a710.3 audit action categories.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F01",
+      "source_pages": [
+        16,
+        18,
+        19,
+        20
+      ],
+      "source_section": "8.5; 9.8; 10.2; 10.3; 11",
+      "dependencies": "",
+      "acceptance": "Store all \u00a710.3 audit action categories.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": []
+    },
+    {
+      "id": "FR-M5-082",
+      "statement": "Provide audit search and actor/event/project/date filters.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F02",
+      "source_pages": [
+        3,
+        18
+      ],
+      "source_section": "3; 9.8",
+      "dependencies": "",
+      "acceptance": "Provide audit search and actor/event/project/date filters.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43356"
+      ]
+    },
+    {
+      "id": "FR-M5-083",
+      "statement": "Link audit records to their related resources.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F02",
+      "source_pages": [
+        3,
+        18
+      ],
+      "source_section": "3; 9.8",
+      "dependencies": "",
+      "acceptance": "Link audit records to their related resources.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43356"
+      ]
+    },
+    {
+      "id": "FR-M5-084",
+      "statement": "Restrict audit reading to roles granted by \u00a73.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.8",
+      "feature_id": "M5.8.F02",
+      "source_pages": [
+        3,
+        18
+      ],
+      "source_section": "3; 9.8",
+      "dependencies": "",
+      "acceptance": "Restrict audit reading to roles granted by \u00a73.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43356"
+      ]
+    },
+    {
+      "id": "FR-M5-085",
+      "statement": "Provide one report per release linking commit, build, tests, scan, policy, approval, transaction, Registry and monitoring health.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.9",
+      "feature_id": "M5.9.F01",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_section": "6.5; 9.9; 10.2",
+      "dependencies": "",
+      "acceptance": "Provide one report per release linking commit, build, tests, scan, policy, approval, transaction, Registry and monitoring health.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404",
+        "5993:618"
+      ]
+    },
+    {
+      "id": "FR-M5-086",
+      "statement": "Link report steps to underlying evidence.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.9",
+      "feature_id": "M5.9.F01",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_section": "6.5; 9.9; 10.2",
+      "dependencies": "",
+      "acceptance": "Link report steps to underlying evidence.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404",
+        "5993:618"
+      ]
+    },
+    {
+      "id": "FR-M5-087",
+      "statement": "Allow report export.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.9",
+      "feature_id": "M5.9.F01",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_section": "6.5; 9.9; 10.2",
+      "dependencies": "",
+      "acceptance": "Allow report export.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404",
+        "5993:618"
+      ]
+    },
+    {
+      "id": "FR-M5-088",
+      "statement": "Make report reachable from audit trail, deployment record and contract page.",
+      "type": "functional",
+      "module": "M5",
+      "submodule": "M5.9",
+      "feature_id": "M5.9.F01",
+      "source_pages": [
+        9,
+        18,
+        19
+      ],
+      "source_section": "6.5; 9.9; 10.2",
+      "dependencies": "",
+      "acceptance": "Make report reachable from audit trail, deployment record and contract page.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "classification": "SPEC-CONFIRMED",
+      "figma_frames": [
+        "5266:43404",
+        "5993:618"
+      ]
+    }
+  ],
+  "interfaces": [
+    {
+      "id": "IF-M5-001",
+      "feature": "M5.1.F01",
+      "operation": "Public product pages",
+      "caller": "Unauthenticated visitor",
+      "inputs": "Page selection",
+      "outputs": "Public product information",
+      "authorization": "No authentication prerequisite is stated",
+      "preconditions": "None stated",
+      "errors": "Content-fetch and navigation failures not defined",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.1; PDF pp. 17"
+    },
+    {
+      "id": "IF-M5-002",
+      "feature": "M5.2.F01",
+      "operation": "Create account",
+      "caller": "New user",
+      "inputs": "Full name; email; password; acceptance of terms and privacy policy",
+      "outputs": "Account identity",
+      "authorization": "Creation is a public identity operation; does not itself grant organization/project membership",
+      "preconditions": "User is registering a new identity",
+      "errors": "Duplicate email; insufficient password; missing acceptance; storage failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.2, \u00a711; PDF pp. 17, 20"
+    },
+    {
+      "id": "IF-M5-003",
+      "feature": "M5.2.F02",
+      "operation": "Sign in",
+      "caller": "Existing user",
+      "inputs": "Email and password",
+      "outputs": "Authenticated identity; error on failure",
+      "authorization": "Only valid credentials authenticate the user",
+      "preconditions": "Stored account exists",
+      "errors": "Wrong credentials; account lookup/storage/authentication mechanism failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.2, \u00a711; PDF pp. 17, 20"
+    },
+    {
+      "id": "IF-M5-004",
+      "feature": "M5.2.F03",
+      "operation": "Recover password",
+      "caller": "Account holder",
+      "inputs": "Email; secure token; new password",
+      "outputs": "Password changed once for valid reset",
+      "authorization": "Possession of a valid token authorizes the reset; exact token-to-account checks require contract design",
+      "preconditions": "User can receive the reset link for their email",
+      "errors": "Email delivery failure; expired token; replay; storage failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Reset token single use",
+      "source": "Updated specification \u00a79.2, \u00a711; PDF pp. 17, 20"
+    },
+    {
+      "id": "IF-M5-005",
+      "feature": "M5.2.F04",
+      "operation": "Profile, own account settings and sign out",
+      "caller": "Authenticated user",
+      "inputs": "Own account details; exact editable fields unspecified",
+      "outputs": "Own profile update; ended authenticated access",
+      "authorization": "Own-account scope",
+      "preconditions": "Signed in",
+      "errors": "Unauthorized account edit; invalid data once validation is agreed; persistence failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.2; PDF pp. 17"
+    },
+    {
+      "id": "IF-M5-006",
+      "feature": "M5.3.F01",
+      "operation": "Create organization",
+      "caller": "Authenticated user",
+      "inputs": "Name; unique slug; team size",
+      "outputs": "Organization and Owner membership",
+      "authorization": "Authenticated creator",
+      "preconditions": "Authenticated identity",
+      "errors": "Duplicate slug; invalid fields once limits decided; persistence failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.3, \u00a711; PDF pp. 17, 20"
+    },
+    {
+      "id": "IF-M5-007",
+      "feature": "M5.3.F02",
+      "operation": "Select organizations and isolate resources",
+      "caller": "Authenticated organization member",
+      "inputs": "Current identity; organization/project/resource identifiers",
+      "outputs": "Authorized organization context",
+      "authorization": "Membership required for private organization resources; specific action requires appropriate fixed role",
+      "preconditions": "Membership in the selected organization",
+      "errors": "Unknown organization; removed membership; cross-organization resource ID",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a72, \u00a79.3; PDF pp. 2, 17"
+    },
+    {
+      "id": "IF-M5-013",
+      "feature": "M5.3.F02",
+      "operation": "Select organizations and isolate resources",
+      "caller": "Authenticated organization member",
+      "inputs": "Current identity; organization/project/resource identifiers",
+      "outputs": "Authorized organization context",
+      "authorization": "Membership required for private organization resources; specific action requires appropriate fixed role",
+      "preconditions": "Membership in the selected organization",
+      "errors": "Unknown organization; removed membership; cross-organization resource ID",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a72, \u00a79.3; PDF pp. 2, 17"
+    },
+    {
+      "id": "IF-M5-008",
+      "feature": "M5.3.F03",
+      "operation": "Manage organization details and integration shell",
+      "caller": "Org Owner or Admin",
+      "inputs": "Supported organization details; integration context",
+      "outputs": "Updated organization; integration surface",
+      "authorization": "Owner/Admin management role; org Member cannot manage",
+      "preconditions": "User belongs to organization with management role",
+      "errors": "Unauthorized mutation; conflicting slug if edited; M1 connection failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a73, \u00a79.3; PDF pp. 3, 17"
+    },
+    {
+      "id": "IF-M5-009",
+      "feature": "M5.4.F01",
+      "operation": "Create project through five-step setup",
+      "caller": "Org Owner or Admin",
+      "inputs": "Details: name, description, Hardhat; M1 repository; M1 pipeline configuration; invitees with PM/Developer roles",
+      "outputs": "Project dashboard; initial M1 run; invitation records",
+      "authorization": "Org Owner/Admin per \u00a7\u00a73/9.4; \u00a75.1 Developer-picker wording conflicts and requires decision",
+      "preconditions": "Authorized organization; GitHub repository access when selected",
+      "errors": "Unauthorized creator; no repository access; invalid settings; project save or first-run enqueue failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a74, \u00a75.1, \u00a75.2, \u00a75.3, \u00a79.4, \u00a711; PDF pp. 4, 5, 6, 17, 20"
+    },
+    {
+      "id": "IF-M5-010",
+      "feature": "M5.4.F02",
+      "operation": "Manage project settings and governance controls",
+      "caller": "PM; Org Owner/Admin according to \u00a73 matrix",
+      "inputs": "Project details; Allow self-approval; required approvals; membership management handed to M5.5",
+      "outputs": "Updated project and governance configuration",
+      "authorization": "\u00a73 matrix grants Owner/Admin/PM; prose says Owner/Admin do not automatically get PM rights; narrow settings authority needs resolution",
+      "preconditions": "Authorized access to project",
+      "errors": "Unauthorized save; invalid approval count once limits defined; concurrent changes behavior undefined",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a73, \u00a79.4, \u00a711, \u00a712; PDF pp. 3, 4, 17, 20, 22, 23"
+    },
+    {
+      "id": "IF-M5-011",
+      "feature": "M5.4.F03",
+      "operation": "Delete project with confirmation",
+      "caller": "Project settings administrator; precise deletion actor unresolved",
+      "inputs": "Target project; confirmation data format unspecified",
+      "outputs": "Project deletion result and audit record",
+      "authorization": "Settings privileges suggest Owner/Admin/PM; explicit destructive permission not separately enumerated",
+      "preconditions": "Authorized project context",
+      "errors": "Unauthorized delete; deletion conflicts with immutable evidence; worker/deployment in progress",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a73, \u00a79.4, \u00a710.3; PDF pp. 3, 17, 19"
+    },
+    {
+      "id": "IF-M5-014",
+      "feature": "M5.5.F02",
+      "operation": "Invite and accept memberships",
+      "caller": "Inviter with member-management permission; invited email holder",
+      "inputs": "Organization/project; email; exactly one applicable role",
+      "outputs": "Accepted membership or pending invitation",
+      "authorization": "Org member management Owner/Admin; project invite Owner/Admin/PM per \u00a73",
+      "preconditions": "Inviter authorized; invitation identifies one email and role",
+      "errors": "Unauthorized inviter; wrong email identity; expired/duplicate invitation semantics unresolved",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.5, \u00a711; PDF pp. 17, 20"
+    },
+    {
+      "id": "IF-M5-015",
+      "feature": "M5.5.F03",
+      "operation": "Manage members and fixed role assignments",
+      "caller": "Org Owner/Admin; project PM for project members",
+      "inputs": "Member identity; organization/project; applicable fixed role",
+      "outputs": "Updated membership roles",
+      "authorization": "Owner/Admin manage org roles; Owner/Admin/PM invite/set project roles per matrix",
+      "preconditions": "Authorized membership administration",
+      "errors": "Unauthorized role change; invalid role; last-owner/ownership-transfer behavior unspecified",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a73, \u00a79.3, \u00a79.4, \u00a710.3, \u00a711; PDF pp. 3, 17, 19, 20"
+    },
+    {
+      "id": "IF-M5-016",
+      "feature": "M5.6.F01",
+      "operation": "Aggregate authorized project dashboard",
+      "caller": "User authorized to view selected project",
+      "inputs": "Selected project and current identity",
+      "outputs": "Authorized dashboard view",
+      "authorization": "Project read access per \u00a73; pending-review action permission separate from viewing metric",
+      "preconditions": "Selected accessible project",
+      "errors": "Unauthorized project; one or more source modules unavailable; stale data",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.6, \u00a710.2; PDF pp. 17, 18, 19"
+    },
+    {
+      "id": "IF-M5-017",
+      "feature": "M5.7.F01",
+      "operation": "Route module events to in-app notifications",
+      "caller": "Modules1\u20134 event producers; M5 notification worker",
+      "inputs": "Event type; resource/project; actor/author/deployer as applicable; rule recipients as applicable",
+      "outputs": "In-app notifications",
+      "authorization": "Internal event-source authorization undefined; recipients must remain within allowed organization/project scope",
+      "preconditions": "Source event and resource context available",
+      "errors": "Malformed event; missing/removed recipient; inaccessible/deleted resource; worker crash",
+      "async_behavior": "Background notification job through M1 queue",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a75.7, \u00a79.7, \u00a710.2, \u00a710.4, \u00a711; PDF pp. 8, 18, 19, 20"
+    },
+    {
+      "id": "IF-M5-018",
+      "feature": "M5.7.F02",
+      "operation": "Notification bell, popup and inbox",
+      "caller": "Authenticated notification recipient",
+      "inputs": "Recipient notifications; selected item/filter",
+      "outputs": "Inbox view; updated read_at",
+      "authorization": "Own notifications only (DERIVED from recipient-specific model and isolation)",
+      "preconditions": "Recipient identity",
+      "errors": "Notification fetch failure; invalid/deleted target; unauthorized read-state mutation",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a79.7, \u00a711; PDF pp. 18, 20"
+    },
+    {
+      "id": "IF-M5-019",
+      "feature": "M5.8.F01",
+      "operation": "Record shared cross-module audit events",
+      "caller": "Every module via shared internal function",
+      "inputs": "Actor, action, resource, project, details",
+      "outputs": "Shared attributable evidence",
+      "authorization": "All modules call internally; user audit read permission is separate",
+      "preconditions": "An audited domain action occurs or unauthorized approval is refused",
+      "errors": "Audit write failure; absent actor or project; transaction coupling unspecified",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a78.5, \u00a79.8, \u00a710.2, \u00a710.3, \u00a711; PDF pp. 16, 18, 19, 20"
+    },
+    {
+      "id": "IF-M5-020",
+      "feature": "M5.8.F02",
+      "operation": "Search audit trail and follow evidence",
+      "caller": "Org Owner/Admin; project PM",
+      "inputs": "Search; actor/event/project/date filters",
+      "outputs": "Filtered audit view",
+      "authorization": "Owner/Admin and PM per \u00a73; Org Member/Developer denied",
+      "preconditions": "Authorized audit scope",
+      "errors": "Unauthorized reader; invalid date semantics; query failure; missing resource",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a73, \u00a79.8; PDF pp. 3, 18"
+    },
+    {
+      "id": "IF-M5-021",
+      "feature": "M5.9.F01",
+      "operation": "Compose and export release evidence report",
+      "caller": "User authorized to release evidence; exact report role not separately listed",
+      "inputs": "Release/deployment/Registry context",
+      "outputs": "Linked report and exported representation",
+      "authorization": "Report-specific permission unresolved; underlying evidence authorization remains authoritative",
+      "preconditions": "A release and traceable records exist",
+      "errors": "Missing evidence; inaccessible source; ambiguous release identity; export failure",
+      "async_behavior": "Transport and exact request/response undefined; interactive capability or internal function as specified",
+      "idempotency": "Exact key/duplicate policy unresolved; shared queue unique job keys apply to queued work",
+      "source": "Updated specification \u00a76.5, \u00a79.9, \u00a710.2; PDF pp. 9, 18, 19"
+    }
+  ]
+}

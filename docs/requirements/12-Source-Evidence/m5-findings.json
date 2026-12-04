@@ -1,0 +1,259 @@
+[
+  {
+    "id": "DEC-M5-001",
+    "classification": "UNRESOLVED",
+    "description": "Organization Owner/Admin project privileges differ between \u00a73 prose and permission matrix; cannot treat them as automatic PMs.",
+    "source": "\u00a73 p.3",
+    "severity": "High",
+    "proposal": "Clarify specific inherited settings/read permissions and require explicit project roles for project work."
+  },
+  {
+    "id": "DEC-M5-002",
+    "classification": "UNRESOLVED",
+    "description": "Project creation is Owner/Admin in \u00a7\u00a73/9.4 but \u00a75.1 says Developer selects repository in project creation.",
+    "source": "\u00a73 p.3; \u00a75.1 p.5; \u00a79.4 p.17",
+    "severity": "High",
+    "proposal": "Confirm owner/admin wizard actor and distinguish editing pipeline from creating a project."
+  },
+  {
+    "id": "DEC-M5-003",
+    "classification": "UNRESOLVED",
+    "description": "Project deletion confirmation conflicts with any assumed cascade over immutable run records; deletion semantics are undefined.",
+    "source": "\u00a75.4 p.7; \u00a79.4 p.17",
+    "severity": "High",
+    "proposal": "Decide logical archive/tombstone and evidence retention before physical deletion schema."
+  },
+  {
+    "id": "DEC-M5-004",
+    "classification": "UNRESOLVED",
+    "description": "Authentication/session technology, credential hashing algorithm and security configuration are unspecified.",
+    "source": "\u00a79.2 p.17; \u00a712 p.22",
+    "severity": "High",
+    "proposal": "Agree identity/session and hash controls before integration."
+  },
+  {
+    "id": "DEC-M5-005",
+    "classification": "UNRESOLVED",
+    "description": "Password-reset email is required now while general notification email/provider is later; reset transport setup remains undefined.",
+    "source": "\u00a79.2 p.17; \u00a79.7 p.18; \u00a712 p.22",
+    "severity": "High",
+    "proposal": "Provide a reset email delivery contract separately from optional general notification email."
+  },
+  {
+    "id": "DEC-M5-006",
+    "classification": "UNRESOLVED",
+    "description": "Invitation delivery, identity matching, lifetime and full states are not defined.",
+    "source": "\u00a79.5 p.17; \u00a711 p.20",
+    "severity": "Medium",
+    "proposal": "Define invitation acceptance and expiry contract; do not infer email/channel or revoke/resend operations."
+  },
+  {
+    "id": "DEC-M5-007",
+    "classification": "UNRESOLVED",
+    "description": "Creator project role assignment and an Owner-only solo project setup are not operationally defined.",
+    "source": "\u00a73 p.3; \u00a79.4 p.17",
+    "severity": "High",
+    "proposal": "Confirm explicit PM assignment for solo/creator without assuming admin becomes PM."
+  },
+  {
+    "id": "DEC-M5-008",
+    "classification": "UNRESOLVED",
+    "description": "Default required approval count and effect of changed settings on existing runs are not finalized.",
+    "source": "\u00a73 p.4; \u00a79.4 p.17; \u00a712 p.22",
+    "severity": "High",
+    "proposal": "Decide initial value and evaluation/version semantics with M4."
+  },
+  {
+    "id": "DEC-M5-009",
+    "classification": "UNRESOLVED",
+    "description": "Shared audit and notification payloads, error atomicity and deduplication contracts are unspecified.",
+    "source": "\u00a79.7\u20139.8 p.18; \u00a710.2 p.19; \u00a712 p.22",
+    "severity": "High",
+    "proposal": "Agree payloads and failure coupling before producers integrate."
+  },
+  {
+    "id": "DEC-M5-010",
+    "classification": "UNRESOLVED",
+    "description": "Release identity/version/report permission/export format/snapshot policy are undefined.",
+    "source": "\u00a76.5 p.9; \u00a79.9 p.18",
+    "severity": "Medium",
+    "proposal": "Define report lookup and evidence projection without inventing Release Candidate lifecycle."
+  },
+  {
+    "id": "DEC-M5-011",
+    "classification": "UNRESOLVED",
+    "description": "Audit retention, immutability, system actor attribution and detail redaction are undefined.",
+    "source": "\u00a79.8 p.18; \u00a711 p.20",
+    "severity": "High",
+    "proposal": "Agree recordAudit security and retention contract."
+  },
+  {
+    "id": "DEC-M5-012",
+    "classification": "UNRESOLVED",
+    "description": "UI hide-versus-disable behavior and loading/error/empty coverage is not specified for most platform flows.",
+    "source": "\u00a73 p.4; \u00a79 pp.17\u201318",
+    "severity": "Medium",
+    "proposal": "Design explicit states while preserving authoritative backend checks."
+  },
+  {
+    "id": "GAP-M5-001",
+    "classification": "SPEC/FIGMA CONFLICT",
+    "description": "Organization people, project invitation and Team Info designs use Security Reviewer/Operations User and combined Org Admin + Reviewer, excluded by final fixed role model.",
+    "source": "\u00a73 p.3; \u00a712 p.23",
+    "figma": [
+      "5266:41361",
+      "5266:41488",
+      "5266:41537",
+      "5266:45295"
+    ],
+    "nodes": [
+      "I5266:41389;87:14",
+      "I5266:41390;87:14",
+      "I5266:41411;4963:141"
+    ],
+    "severity": "High",
+    "feature": "M5.5.F01",
+    "proposal": "Replace role fixtures/choices with organization Owner/Admin/Member and project PM/Developer; remap review/operations capabilities to PM/Developer per matrix.",
+    "decision_needed": false
+  },
+  {
+    "id": "GAP-M5-002",
+    "classification": "SPEC/FIGMA CONFLICT",
+    "description": "Invite-step text says nobody can approve their own triggered run without the specified self-approval exception.",
+    "source": "\u00a73 p.4; \u00a78.4 p.16",
+    "figma": [
+      "5266:41488"
+    ],
+    "nodes": [
+      "5266:41516"
+    ],
+    "severity": "High",
+    "feature": "M5.4.F02",
+    "proposal": "Explain default denial and configurable Allow self-approval exception with audit attribution.",
+    "decision_needed": false
+  },
+  {
+    "id": "GAP-M5-003",
+    "classification": "DESIGN GAP",
+    "description": "Project general settings lacks observed Allow self-approval and required-approval controls.",
+    "source": "\u00a79.4 p.17; \u00a712 pp.22\u201323",
+    "figma": [
+      "5266:45371"
+    ],
+    "nodes": [
+      "5266:45412"
+    ],
+    "severity": "High",
+    "feature": "M5.4.F02",
+    "proposal": "Add controls with default self-approval off; decide required count default/range with M4.",
+    "decision_needed": true
+  },
+  {
+    "id": "GAP-M5-004",
+    "classification": "DESIGN GAP",
+    "description": "Reset request and confirmation exist but no observed new-password token form or invalid/expired/used-token states.",
+    "source": "\u00a79.2 p.17",
+    "figma": [
+      "5266:45691",
+      "5266:45705"
+    ],
+    "nodes": [
+      "5266:45713"
+    ],
+    "severity": "High",
+    "feature": "M5.2.F03",
+    "proposal": "Add token-entry/new-password and failure-state design; preserve prototype-versus-email distinction.",
+    "decision_needed": true
+  },
+  {
+    "id": "GAP-M5-005",
+    "classification": "DESIGN GAP",
+    "description": "Full notification inbox lacks explicit All/Unread and Mark all read controls even though popup shows them; full inbox content controls have no retrieved reactions.",
+    "source": "\u00a79.7 p.18",
+    "figma": [
+      "5266:41784",
+      "5266:46307"
+    ],
+    "nodes": [
+      "5266:41815",
+      "I5266:46307;5066:626",
+      "I5266:46307;5066:629",
+      "I5266:46307;5066:631"
+    ],
+    "severity": "Medium",
+    "feature": "M5.7.F02",
+    "proposal": "Add required inbox filters/bulk-read and prototype intended resource actions; do not infer backend behavior.",
+    "decision_needed": false
+  },
+  {
+    "id": "GAP-M5-006",
+    "classification": "UNCONFIRMED DESIGN SCOPE",
+    "description": "Project settings offers automated dependency updates and editable default branch without finalized behavior; these are not confirmed current features.",
+    "source": "\u00a75.1 p.5; \u00a79.4 p.17",
+    "figma": [
+      "5266:45371"
+    ],
+    "nodes": [
+      "5266:45422",
+      "5266:45433"
+    ],
+    "severity": "Medium",
+    "feature": "M5.4.F02",
+    "proposal": "Remove speculative controls or explicitly decide scope and behavior; default branch comes from GitHub.",
+    "decision_needed": true
+  },
+  {
+    "id": "GAP-M5-007",
+    "classification": "DESIGN GAP",
+    "description": "Profile and Account Settings popup entries have no retrieved prototype destination and no corresponding top-level editor frame; Sign Out only navigates to landing.",
+    "source": "\u00a79.2 p.17",
+    "figma": [
+      "5266:46302"
+    ],
+    "nodes": [
+      "I5266:46302;4919:156814",
+      "I5266:46302;4919:156851"
+    ],
+    "severity": "Medium",
+    "feature": "M5.2.F04",
+    "proposal": "Specify own-account editor and link actions; sign-out implementation must invalidate chosen auth mechanism.",
+    "decision_needed": true
+  },
+  {
+    "id": "GAP-M5-008",
+    "classification": "DESIGN GAP",
+    "description": "Delete confirmation warns artifacts/records may disappear while final run records are immutable; destructive confirmation button has no retrieved reaction.",
+    "source": "\u00a75.4 p.7; \u00a79.4 p.17",
+    "figma": [
+      "5266:46308"
+    ],
+    "nodes": [
+      "I5266:46308;5078:633",
+      "I5266:46308;5078:641"
+    ],
+    "severity": "High",
+    "feature": "M5.4.F03",
+    "proposal": "Resolve deletion/retention model and align wording; define post-confirmation outcome separately from Cancel/Close.",
+    "decision_needed": true
+  },
+  {
+    "id": "GAP-M5-009",
+    "classification": "FIGMA INTERNAL INCONSISTENCY",
+    "description": "Dashboard latest release banner says Escrow v1.4 from run128 while same run has Approval Waiting/Deploy Not started and latest deployment v1.3.",
+    "source": "\u00a79.6 p.18",
+    "figma": [
+      "5266:41580"
+    ],
+    "nodes": [
+      "I5266:41618;5089:10940",
+      "I5266:41618;5089:10944",
+      "5266:41632",
+      "5266:41635",
+      "5266:41670"
+    ],
+    "severity": "Medium",
+    "feature": "M5.6.F01",
+    "proposal": "Use consistent run/release fixtures or clearly label latest successful release separately from latest run.",
+    "decision_needed": false
+  }
+]

@@ -1,0 +1,13 @@
+%% DIAG-M4-003-Finding-Evidence
+%% Scope: M4 governance with M1 execution, M2 deployment and M5 shared evidence where shown.
+%% Source: updated specification sections 8 and 10; policy/approval count consequence is DERIVED.
+flowchart TD
+    S["Successful exact-run scan"] --> C{"Compare finding evidence"}
+    C -->|First report| N["New"]
+    C -->|Continues| P["Still present with since-run context"]
+    C -->|Absent in later scan| F["Fixed automatically"]
+    N --> D["Finding detail and history"]
+    P --> D
+    D --> K["PM acknowledges accepted risk"]
+    K --> A["M5 shared audit; policy unchanged"]
+    U["Failed scan"] --> Z["Execution error; no clean result"]

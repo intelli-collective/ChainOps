@@ -1,0 +1,16 @@
+erDiagram
+ ORGANIZATIONS ||--o{ PROJECTS : contains
+ PROJECTS ||--o{ PIPELINE_RUNS : records
+ PIPELINE_RUNS ||--o{ ARTIFACTS : produces
+ PIPELINE_RUNS ||--o{ SECURITY_SCANS : references
+ PIPELINE_RUNS ||--o{ APPROVALS : receives
+ PIPELINE_RUNS ||--o{ DEPLOYMENTS : supports
+ ARTIFACTS ||--o{ DEPLOYMENTS : supplies
+ DEPLOYMENTS ||--o{ TRANSACTIONS : tracks
+ DEPLOYMENTS ||--o| REGISTRY_ENTRIES : confirms
+ REGISTRY_ENTRIES ||--o{ WATCHERS : monitors
+ WATCHERS ||--o{ CONTRACT_EVENTS : indexes
+ WATCHERS ||--o{ WATCHER_FAILURES : records
+ REGISTRY_ENTRIES ||--o{ ALERT_RULES : targets
+ ALERT_RULES ||--o{ ALERTS : generates
+ ALERTS ||--o{ ALERT_NOTES : contains

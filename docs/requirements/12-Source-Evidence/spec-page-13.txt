@@ -1,0 +1,53 @@
+Watcher statuses and failure statuses are maintained separately. A watcher represents the current 
+monitoring condition, while a failure record represents a specific operational incident. 
+7.5 Alert Rules 
+Alert Rules allow users to define conditions that identify important, unexpected, or potentially 
+suspicious smart contract activity. 
+• 
+Rule fields: 
+o 
+Rule type — Event or Transaction 
+o 
+Severity — Critical, Warning, or Info 
+o 
+Rule name 
+o 
+Description 
+o 
+Target contract from the Contract Registry 
+o 
+Condition type 
+o 
+Event or function selected from the contract ABI, where applicable 
+o 
+Comparison operator 
+o 
+Threshold 
+o 
+Time window 
+o 
+Notification method — In-app notifications, with email support planned for future 
+implementation 
+o 
+Enabled or disabled status 
+• 
+Event-based condition types: 
+o 
+Event volume 
+o 
+Event amount 
+o 
+Specific event detected 
+o 
+Event field match 
+• 
+Transaction-based condition types: 
+o 
+Failed transaction rate 
+o 
+Failed transaction count 
+o 
+Specific function called 
+• 
+Transaction monitoring: Transaction-based rules use transaction data, transaction receipts, and 
+decoded function call information where applicable. Transaction traces may be required for 

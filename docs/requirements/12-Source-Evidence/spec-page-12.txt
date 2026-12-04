@@ -1,0 +1,52 @@
+o 
+Overview: Contract name, contract address, network, event name, transaction hash, 
+block number, block hash, block timestamp, log index, and transaction index. 
+o 
+Decoded event data: Displays human-readable event parameters, such as sender, 
+recipient, amount, and other contract-specific fields. 
+o 
+Raw log: Displays the original blockchain event log, including the contract address, 
+topics, and encoded data. 
+o 
+ABI: Displays the relevant Application Binary Interface used to decode the event. 
+o 
+Release context: Displays the associated contract version, deployment, and release 
+information obtained from the Contract Registry. 
+7.4 Watcher Failures 
+The Watcher Failures section records operational issues encountered during contract monitoring and 
+tracks their recovery progress. 
+• 
+Failure types: 
+o 
+Log Decode Failed: The retrieved event log could not be decoded using the configured 
+contract ABI. 
+o 
+RPC Timeout: The RPC endpoint did not respond within the configured time limit. 
+o 
+Reorg Detected: Previously processed blockchain blocks have been replaced, requiring 
+affected events to be reconciled and reprocessed. 
+o 
+Rate Limit Exceeded: The number of RPC requests exceeded the provider's allowed 
+request limit. 
+o 
+RPC Connection Failed: The watcher could not establish or maintain communication 
+with the RPC endpoint. 
+o 
+Database or Processing Failure: The monitoring system could not process or persist the 
+retrieved blockchain data successfully. 
+• 
+Failure statuses: 
+o 
+Error: The failure remains unresolved. 
+o 
+Retrying: The system is attempting to recover from the failure. 
+o 
+Recovered: The failed operation has been successfully recovered or the affected 
+monitoring data has been reconciled. 
+• 
+Failure recovery: Retryable failures are handled automatically. After successful recovery, missed 
+blocks and events are processed where necessary. Non-retryable configuration issues may 
+require manual intervention. 
+• 
+Failure history table: Displays the contract, failure type, failure status, last seen timestamp 
+(UTC), and View action. 

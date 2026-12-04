@@ -1,0 +1,770 @@
+[
+  {
+    "frame_id": "5266:40943",
+    "frame_name": "01 \u00b7 M5 \u00b7 landing",
+    "feature_ids": [
+      "M5.1.F01"
+    ],
+    "state": "Public homepage",
+    "purpose": "Public homepage",
+    "source_sections": [
+      "9.1"
+    ],
+    "source_pages": [
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46026",
+    "frame_name": "Public \u00b7 Workflow",
+    "feature_ids": [
+      "M5.1.F01"
+    ],
+    "state": "Public workflow explanation",
+    "purpose": "Public workflow explanation",
+    "source_sections": [
+      "9.1"
+    ],
+    "source_pages": [
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46059",
+    "frame_name": "Public \u00b7 Security",
+    "feature_ids": [
+      "M5.1.F01"
+    ],
+    "state": "Public security explanation",
+    "purpose": "Public security explanation",
+    "source_sections": [
+      "9.1"
+    ],
+    "source_pages": [
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46093",
+    "frame_name": "Public \u00b7 Documentation",
+    "feature_ids": [
+      "M5.1.F01"
+    ],
+    "state": "Public documentation explanation",
+    "purpose": "Public documentation explanation",
+    "source_sections": [
+      "9.1"
+    ],
+    "source_pages": [
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41080",
+    "frame_name": "02 \u00b7 M5 \u00b7 signin",
+    "feature_ids": [
+      "M5.2.F02"
+    ],
+    "state": "Sign-in password masked",
+    "purpose": "Sign-in password masked",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45643",
+    "frame_name": "02 \u00b7 M5 \u00b7 signin \u00b7 password visible",
+    "feature_ids": [
+      "M5.2.F02"
+    ],
+    "state": "Sign-in password visible",
+    "purpose": "Sign-in password visible",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41144",
+    "frame_name": "03 \u00b7 M5 \u00b7 signup",
+    "feature_ids": [
+      "M5.2.F01"
+    ],
+    "state": "Registration password masked",
+    "purpose": "Registration password masked",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41207",
+    "frame_name": "03 \u00b7 M5 \u00b7 signup",
+    "feature_ids": [
+      "M5.2.F01"
+    ],
+    "state": "Registration password visible",
+    "purpose": "Registration password visible",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45691",
+    "frame_name": "03 \u00b7 Reset password",
+    "feature_ids": [
+      "M5.2.F03"
+    ],
+    "state": "Reset link request",
+    "purpose": "Reset link request",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45705",
+    "frame_name": "04 \u00b7 Reset confirmation",
+    "feature_ids": [
+      "M5.2.F03"
+    ],
+    "state": "Reset link confirmation prototype",
+    "purpose": "Reset link confirmation prototype",
+    "source_sections": [
+      "11",
+      "9.2"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46302",
+    "frame_name": "ChainOps / Profile / Popup",
+    "feature_ids": [
+      "M5.2.F04"
+    ],
+    "state": "Profile and account entry overlay",
+    "purpose": "Profile and account entry overlay",
+    "source_sections": [
+      "9.2"
+    ],
+    "source_pages": [
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41270",
+    "frame_name": "06 \u00b7 M5 \u00b7 orgSetup",
+    "feature_ids": [
+      "M5.3.F01"
+    ],
+    "state": "Organization setup",
+    "purpose": "Organization setup",
+    "source_sections": [
+      "11",
+      "9.3"
+    ],
+    "source_pages": [
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46304",
+    "frame_name": "ChainOps / Organizations / Popup",
+    "feature_ids": [
+      "M5.3.F01",
+      "M5.3.F02"
+    ],
+    "state": "Organization selection overlay",
+    "purpose": "Organization selection overlay",
+    "source_sections": [
+      "11",
+      "2",
+      "9.3"
+    ],
+    "source_pages": [
+      2,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41305",
+    "frame_name": "07 \u00b7 M5 \u00b7 projects",
+    "feature_ids": [
+      "M5.3.F02",
+      "M5.4.F01"
+    ],
+    "state": "Populated project list",
+    "purpose": "Populated project list",
+    "source_sections": [
+      "11",
+      "2",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.3",
+      "9.4"
+    ],
+    "source_pages": [
+      2,
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41335",
+    "frame_name": "08 \u00b7 M5 \u00b7 empty",
+    "feature_ids": [
+      "M5.3.F02",
+      "M5.4.F01"
+    ],
+    "state": "Empty organization/project list",
+    "purpose": "Empty organization/project list",
+    "source_sections": [
+      "11",
+      "2",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.3",
+      "9.4"
+    ],
+    "source_pages": [
+      2,
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41361",
+    "frame_name": "09 \u00b7 M5 \u00b7 orgPeople",
+    "feature_ids": [
+      "M5.5.F01",
+      "M5.5.F02",
+      "M5.5.F03"
+    ],
+    "state": "Organization people and roles with legacy role conflicts",
+    "purpose": "Organization people and roles with legacy role conflicts",
+    "source_sections": [
+      "10.2",
+      "10.3",
+      "11",
+      "3",
+      "9.3",
+      "9.4",
+      "9.5"
+    ],
+    "source_pages": [
+      3,
+      4,
+      17,
+      19,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41413",
+    "frame_name": "10 \u00b7 M5 \u00b7 orgSettings",
+    "feature_ids": [
+      "M5.3.F03"
+    ],
+    "state": "Organization settings",
+    "purpose": "Organization settings",
+    "source_sections": [
+      "3",
+      "9.3"
+    ],
+    "source_pages": [
+      3,
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45347",
+    "frame_name": "04 \u00b7 M5 \u00b7 orgIntegrations",
+    "feature_ids": [
+      "M5.3.F03"
+    ],
+    "state": "Organization integration shell with M1 GitHub card",
+    "purpose": "Organization integration shell with M1 GitHub card",
+    "source_sections": [
+      "3",
+      "9.3"
+    ],
+    "source_pages": [
+      3,
+      17
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41447",
+    "frame_name": "11 \u00b7 M5 \u00b7 projectDetails",
+    "feature_ids": [
+      "M5.4.F01"
+    ],
+    "state": "Wizard step1 details",
+    "purpose": "Wizard step1 details",
+    "source_sections": [
+      "11",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.4"
+    ],
+    "source_pages": [
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:42006",
+    "frame_name": "21 \u00b7 M1 \u00b7 repo",
+    "feature_ids": [
+      "M5.4.F01"
+    ],
+    "state": "Wizard step2 repository supplied by M1",
+    "purpose": "Wizard step2 repository supplied by M1",
+    "source_sections": [
+      "11",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.4"
+    ],
+    "source_pages": [
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:42048",
+    "frame_name": "22 \u00b7 M1 \u00b7 ciSetup",
+    "feature_ids": [
+      "M5.4.F01"
+    ],
+    "state": "Wizard step3 pipeline supplied by M1",
+    "purpose": "Wizard step3 pipeline supplied by M1",
+    "source_sections": [
+      "11",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.4"
+    ],
+    "source_pages": [
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41488",
+    "frame_name": "12 \u00b7 M5 \u00b7 team",
+    "feature_ids": [
+      "M5.4.F01",
+      "M5.5.F02"
+    ],
+    "state": "Wizard step4 invite",
+    "purpose": "Wizard step4 invite",
+    "source_sections": [
+      "11",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.4",
+      "9.5"
+    ],
+    "source_pages": [
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41537",
+    "frame_name": "13 \u00b7 M5 \u00b7 projectReview",
+    "feature_ids": [
+      "M5.4.F01",
+      "M5.5.F02"
+    ],
+    "state": "Wizard step5 review/create",
+    "purpose": "Wizard step5 review/create",
+    "source_sections": [
+      "11",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.4",
+      "9.5"
+    ],
+    "source_pages": [
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45295",
+    "frame_name": "31 \u00b7 M5 \u00b7 teamInfo",
+    "feature_ids": [
+      "M5.5.F02",
+      "M5.5.F03"
+    ],
+    "state": "Pending project invitations",
+    "purpose": "Pending project invitations",
+    "source_sections": [
+      "10.3",
+      "11",
+      "3",
+      "9.3",
+      "9.4",
+      "9.5"
+    ],
+    "source_pages": [
+      3,
+      17,
+      19,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45371",
+    "frame_name": "05 \u00b7 M5 \u00b7 projectSettings",
+    "feature_ids": [
+      "M5.4.F02"
+    ],
+    "state": "Project general settings",
+    "purpose": "Project general settings",
+    "source_sections": [
+      "11",
+      "12",
+      "3",
+      "9.4"
+    ],
+    "source_pages": [
+      3,
+      4,
+      17,
+      20,
+      22,
+      23
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45450",
+    "frame_name": "05 \u00b7 M5 \u00b7 projectSettings / integrations",
+    "feature_ids": [
+      "M5.4.F02"
+    ],
+    "state": "Project integration settings",
+    "purpose": "Project integration settings",
+    "source_sections": [
+      "11",
+      "12",
+      "3",
+      "9.4"
+    ],
+    "source_pages": [
+      3,
+      4,
+      17,
+      20,
+      22,
+      23
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:45549",
+    "frame_name": "05 \u00b7 M5 \u00b7 projectSettings / danger zone",
+    "feature_ids": [
+      "M5.4.F03"
+    ],
+    "state": "Project danger zone",
+    "purpose": "Project danger zone",
+    "source_sections": [
+      "10.3",
+      "3",
+      "9.4"
+    ],
+    "source_pages": [
+      3,
+      17,
+      19
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46308",
+    "frame_name": "ChainOps / Delete Project / Popup",
+    "feature_ids": [
+      "M5.4.F03"
+    ],
+    "state": "Delete confirmation overlay",
+    "purpose": "Delete confirmation overlay",
+    "source_sections": [
+      "10.3",
+      "3",
+      "9.4"
+    ],
+    "source_pages": [
+      3,
+      17,
+      19
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46303",
+    "frame_name": "ChainOps / Projects / Popup",
+    "feature_ids": [
+      "M5.4.F01",
+      "M5.3.F02"
+    ],
+    "state": "Project selection and create entry overlay",
+    "purpose": "Project selection and create entry overlay",
+    "source_sections": [
+      "11",
+      "2",
+      "4",
+      "5.1",
+      "5.2",
+      "5.3",
+      "9.3",
+      "9.4"
+    ],
+    "source_pages": [
+      2,
+      4,
+      5,
+      6,
+      17,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41580",
+    "frame_name": "15 \u00b7 M5 \u00b7 dashboard",
+    "feature_ids": [
+      "M5.6.F01"
+    ],
+    "state": "Project dashboard",
+    "purpose": "Project dashboard",
+    "source_sections": [
+      "10.2",
+      "9.6"
+    ],
+    "source_pages": [
+      17,
+      18,
+      19
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:41784",
+    "frame_name": "18 \u00b7 M5 \u00b7 notifications",
+    "feature_ids": [
+      "M5.7.F02"
+    ],
+    "state": "Full notification inbox populated",
+    "purpose": "Full notification inbox populated",
+    "source_sections": [
+      "11",
+      "9.7"
+    ],
+    "source_pages": [
+      18,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:46307",
+    "frame_name": "ChainOps / Notifications / Popup",
+    "feature_ids": [
+      "M5.7.F02"
+    ],
+    "state": "Notification popup populated",
+    "purpose": "Notification popup populated",
+    "source_sections": [
+      "11",
+      "9.7"
+    ],
+    "source_pages": [
+      18,
+      20
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:43356",
+    "frame_name": "43 \u00b7 M4 \u00b7 audit",
+    "feature_ids": [
+      "M5.8.F02"
+    ],
+    "state": "Audit list with detail drawer",
+    "purpose": "Audit list with detail drawer",
+    "source_sections": [
+      "3",
+      "9.8"
+    ],
+    "source_pages": [
+      3,
+      18
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5266:43404",
+    "frame_name": "44 \u00b7 M4 \u00b7 report",
+    "feature_ids": [
+      "M5.9.F01"
+    ],
+    "state": "Release evidence report",
+    "purpose": "Release evidence report",
+    "source_sections": [
+      "10.2",
+      "6.5",
+      "9.9"
+    ],
+    "source_pages": [
+      9,
+      18,
+      19
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  },
+  {
+    "frame_id": "5993:618",
+    "frame_name": "ChainOps / Release report sections",
+    "feature_ids": [
+      "M5.9.F01"
+    ],
+    "state": "Release report section variants component set",
+    "purpose": "Release report section variants component set",
+    "source_sections": [
+      "10.2",
+      "6.5",
+      "9.9"
+    ],
+    "source_pages": [
+      9,
+      18,
+      19
+    ],
+    "page": "ChainOps-Final-Nov-18",
+    "classification": "FIGMA-OBSERVED; functional mapping DERIVED"
+  }
+]

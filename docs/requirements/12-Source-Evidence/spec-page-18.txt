@@ -1,0 +1,53 @@
+9.6 Dashboard 
+For the selected project: 
+• 
+repository, framework and branch 
+• 
+latest release 
+• 
+current status: build, scan, approval, deploy 
+• 
+pending reviews 
+• 
+recent runs with status, duration and date 
+• 
+latest deployment 
+• 
+recent activity 
+Data is fetched from each module and shown only if the user has access. 
+9.7 Notifications 
+• 
+Where they appear: in-app, through the bell with an unread dot and count, a popup with the 
+latest items, and a full inbox (All and Unread, Mark all read). Each one links to the related page. 
+Email is added later, when a provider is configured. 
+• 
+How they're made: modules send events; Module 5 decides who receives each one and stores 
+read or unread status. The events are listed in section 10. 
+9.8 Audit trail 
+• 
+One shared log: a table plus one function, recordAudit(actor, action, resource, 
+project, details), that every module calls. No module keeps its own audit table. 
+• 
+Audit page: search and filters by actor, event, project and date; links to the resource. 
+9.9 Release report 
+One page per release (e.g. Escrow v1.4): commit → build → tests → scan → policy → approval → 
+transaction → Registry entry → monitoring health. Each step links to its evidence, and the report can be 
+exported. It's reachable from the audit trail, the deployment record and the contract page. 
+10. Shared rules and integrations 
+These rules connect the modules; every module follows them. 
+10.1 Run state and deployability 
+Approval and deployability live on the run, not on the artifact. There is no "Release Candidate" status 
+and no artifact state chain. 
+On the run 
+Values 
+Set by 
+Outcome 
+Passed, Policy blocked, Compile failed, Test failed, Cancelled, 
+Execution error 
+Module 1 
+Policy result 
+Allowed, Review required, Blocked 
+Module 4 
+Approval 
+Not needed, Pending, Approved, Rejected 
+Module 4 

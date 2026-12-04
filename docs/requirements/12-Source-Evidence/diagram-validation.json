@@ -1,0 +1,107 @@
+[
+  {
+    "file": "Architecture/D-ARC-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "Architecture/D-ARC-002.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "Architecture/D-ARC-003.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "Architecture/D-DFD-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "Data/D-DATA-001.mmd",
+    "passed": true
+  },
+  {
+    "file": "State-Machines/D-STATE-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-002.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-003.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-004.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-005.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-006.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-007.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-008.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "State-Machines/D-STATE-009.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "System/D-SYS-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "System/D-SYS-002.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "UML/D-SEQ-001.mmd",
+    "passed": true
+  },
+  {
+    "file": "UML/D-SEQ-002.mmd",
+    "passed": true
+  },
+  {
+    "file": "UML/D-SEQ-003.mmd",
+    "passed": true
+  },
+  {
+    "file": "UML/D-SEQ-004.mmd",
+    "passed": true
+  },
+  {
+    "file": "Workflows/D-FLOW-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  },
+  {
+    "file": "Workflows/D-NAV-001.mmd",
+    "passed": false,
+    "error": "TypeError: It.addHook is not a function"
+  }
+]

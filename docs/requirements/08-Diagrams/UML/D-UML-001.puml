@@ -1,0 +1,25 @@
+@startuml
+left to right direction
+actor "Org Owner/Admin" as Org
+actor "Project PM" as PM
+actor "Project Developer" as Dev
+rectangle ChainOps {
+ usecase "Manage org and GitHub access" as U1
+ usecase "Create project and invite members" as U2
+ usecase "Configure/start/cancel/re-run pipeline" as U3
+ usecase "Review and approve/reject run" as U4
+ usecase "Deploy eligible run" as U5
+ usecase "Configure monitoring and handle alerts" as U6
+ usecase "Acknowledge finding risk" as U7
+}
+Org --> U1
+Org --> U2
+PM --> U3
+Dev --> U3
+PM --> U4
+PM --> U5
+Dev --> U5
+PM --> U6
+Dev --> U6
+PM --> U7
+@enduml

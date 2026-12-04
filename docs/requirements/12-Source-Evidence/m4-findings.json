@@ -1,0 +1,397 @@
+[
+  {
+    "id": "GAP-M4-001",
+    "kind": "specification ambiguity",
+    "severity": "High",
+    "feature": "M4.5.F03",
+    "description": "The \u00a710.1 deployment formula allows any Passed Local run without explicitly excluding Rejected; \u00a7\u00a78.4/8.5 and \u00a74 forbid rejected runs from deploying.",
+    "source_pages": [
+      5,
+      16,
+      19
+    ],
+    "source_sections": [
+      "4",
+      "8.4",
+      "8.5",
+      "10.1"
+    ],
+    "figma": [],
+    "resolution": "Clarify formula with explicit rejection veto, preserving no-approval-required Local behavior for non-rejected runs.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "GAP-M4-002",
+    "kind": "permission ambiguity",
+    "severity": "High",
+    "feature": "M4.3.F01",
+    "description": "\u00a73 table grants Org Owner/Admin project settings/environments/wallets/release-policy rights while prose says they do not automatically have project PM rights and \u00a78.3 names PM policy editing.",
+    "source_pages": [
+      3,
+      16
+    ],
+    "source_sections": [
+      "3",
+      "8.3"
+    ],
+    "figma": [],
+    "resolution": "Distinguish explicit configuration privileges from PM-only approvals; clarify project scope for Org-only configuration access.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-001",
+    "kind": "architecture decision",
+    "severity": "High",
+    "feature": "M4.1.F01",
+    "description": "M1 integration of Slither and Policy may be direct call or a job the run waits for.",
+    "source_pages": [
+      22
+    ],
+    "source_sections": [
+      "12"
+    ],
+    "figma": [],
+    "resolution": "Choose after backend architecture is selected; preserve same-container exact-run behavior and explicit failures.",
+    "product_decision": false,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-002",
+    "kind": "data/algorithm decision",
+    "severity": "High",
+    "feature": "M4.2.F01",
+    "description": "Cross-scan finding identity, branch baseline, partial scan handling and reappearance semantics are not defined.",
+    "source_pages": [
+      15,
+      21
+    ],
+    "source_sections": [
+      "8.2",
+      "11"
+    ],
+    "figma": [],
+    "resolution": "Define stable identity and successful-scan comparison rules before implementing history/fix automation.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-003",
+    "kind": "state model decision",
+    "severity": "Medium",
+    "feature": "M4.2.F02",
+    "description": "Acknowledged risk acceptance and New/Still present/Fixed presence dimensions have no specified overlap/undo model.",
+    "source_pages": [
+      15,
+      21
+    ],
+    "source_sections": [
+      "8.2",
+      "11"
+    ],
+    "figma": [],
+    "resolution": "Define storage/display dimensions while retaining acknowledgement has no policy effect.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-004",
+    "kind": "policy decision",
+    "severity": "High",
+    "feature": "M4.3.F02",
+    "description": "Policy version selection instant, reevaluation behavior and rule precedence/defaults are not defined.",
+    "source_pages": [
+      16,
+      21
+    ],
+    "source_sections": [
+      "8.3",
+      "11"
+    ],
+    "figma": [],
+    "resolution": "Document version binding and evaluator truth table without rewriting historical evidence silently.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-005",
+    "kind": "workflow decision",
+    "severity": "High",
+    "feature": "M4.4.F01",
+    "description": "Generic Allowed/Review required routing conflicts in scope with the main-branch-only approval list; non-main manual run approval path is undefined.",
+    "source_pages": [
+      6,
+      16
+    ],
+    "source_sections": [
+      "5.3",
+      "8.3",
+      "8.4"
+    ],
+    "figma": [],
+    "resolution": "Decide approval eligibility for non-main manual runs, especially Sepolia.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-006",
+    "kind": "approval decision",
+    "severity": "High",
+    "feature": "M4.4.F03",
+    "description": "Default required approval count remains proposed 1; distinct-reviewer counting, mixed concurrent decisions and settings changes during review are unspecified.",
+    "source_pages": [
+      4,
+      16,
+      22
+    ],
+    "source_sections": [
+      "3",
+      "8.4",
+      "12"
+    ],
+    "figma": [],
+    "resolution": "Finalize aggregate approval semantics, count default and concurrency contract.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-007",
+    "kind": "integration decision",
+    "severity": "High",
+    "feature": "M4.5.F01",
+    "description": "Exact audit/notification/gate payloads, write atomicity, retry/deduplication and aggregate approval notification timing are undefined.",
+    "source_pages": [
+      18,
+      19,
+      20,
+      22
+    ],
+    "source_sections": [
+      "9.7",
+      "9.8",
+      "10.2",
+      "10.4",
+      "12"
+    ],
+    "figma": [],
+    "resolution": "Agree shared contracts with M1/M2/M5 and failure semantics before integration.",
+    "product_decision": false,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "DEC-M4-008",
+    "kind": "state/UX decision",
+    "severity": "Medium",
+    "feature": "M4.4.F01",
+    "description": "Run approval Not needed exists in \u00a710.1 while approval need is environment-specific; one run may target Local and Sepolia.",
+    "source_pages": [
+      16,
+      18,
+      19
+    ],
+    "source_sections": [
+      "8.4",
+      "10.1"
+    ],
+    "figma": [],
+    "resolution": "Define how Not needed is represented without losing Sepolia approval state for the same run.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "GAP-M4-004",
+    "kind": "ownership label discrepancy",
+    "severity": "Low",
+    "feature": "M4.5.F01",
+    "description": "Figma audit/report frame names use M4 although authoritative ownership is M5.",
+    "source_pages": [
+      18
+    ],
+    "source_sections": [
+      "9.8",
+      "9.9"
+    ],
+    "figma": [
+      "5266:43356",
+      "5266:43404"
+    ],
+    "resolution": "Keep functional ownership M5; treat frame authoring labels as design metadata, not module boundaries.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-003",
+    "kind": "design behavior unresolved",
+    "severity": "High",
+    "feature": "M4.1.F01",
+    "description": "Run security scan popup selects a completed pinned run and offers Start scan; PDF only defines Slither inside the run and does not define post-run rescanning or its effect on immutable evidence.",
+    "source_pages": [
+      6,
+      7,
+      15
+    ],
+    "source_sections": [
+      "5.4",
+      "8.1"
+    ],
+    "figma": [
+      "5266:42791",
+      "I5266:42791;5208:662"
+    ],
+    "resolution": "Decide whether independent rescanning is supported and how it preserves immutable run/policy/approval evidence.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  },
+  {
+    "id": "GAP-M4-005",
+    "kind": "confirmed specification/Figma conflict",
+    "severity": "High",
+    "feature": "M4.4.F02",
+    "description": "Visible release policy says Required role: Security Reviewer and policy detail says 2 Security Reviewers. Final roles are PM/Developer and PM performs approvals.",
+    "source_pages": [
+      3,
+      16
+    ],
+    "source_sections": [
+      "3",
+      "8.4"
+    ],
+    "figma": [
+      "5266:43041",
+      "I5531:13281;4963:393"
+    ],
+    "resolution": "Replace Security Reviewer with Project Manager/PM; preserve valid configured multi-approval count.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-006",
+    "kind": "conditional behavior wording conflict",
+    "severity": "Medium",
+    "feature": "M4.4.F03",
+    "description": "Visible policy/approval text states reviewers cannot approve/review their own runs without representing the allowed Allow self-approval-on exception.",
+    "source_pages": [
+      4,
+      16
+    ],
+    "source_sections": [
+      "3",
+      "8.4"
+    ],
+    "figma": [
+      "5266:43041",
+      "5266:43164"
+    ],
+    "resolution": "Make copy conditional on project self-approval setting and distinguish reviewing evidence from approving; default off remains.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-007",
+    "kind": "prototype context conflict",
+    "severity": "High",
+    "feature": "M4.1.F01",
+    "description": "Start scan for selected Run #128 a3f9c2e navigates to analysis-complete screen showing Pipeline #130 b74a1d0; result context differs from selected pinned input.",
+    "source_pages": [
+      15
+    ],
+    "source_sections": [
+      "8.1"
+    ],
+    "figma": [
+      "I5266:42791;5208:630",
+      "I5266:42791;5208:658",
+      "I5266:42791;5208:662",
+      "5266:43074"
+    ],
+    "resolution": "Use matching run/commit result or make current-run scope explicit after deciding independent rescan semantics.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-008",
+    "kind": "prototype navigation error",
+    "severity": "Medium",
+    "feature": "M4.4.F01",
+    "description": "Visible Back to Approvals action on approved page targets the individual review frame instead of Approvals queue.",
+    "source_pages": [
+      16
+    ],
+    "source_sections": [
+      "8.4"
+    ],
+    "figma": [
+      "5266:43322",
+      "5266:43172",
+      "5266:43138"
+    ],
+    "resolution": "Target 5266:43138 or change the visible label to describe returning to review.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-009",
+    "kind": "missing interaction/validation design",
+    "severity": "High",
+    "feature": "M4.4.F02",
+    "description": "Reject click directly navigates to canned rejected result; no required-reason entry/validation interaction is exposed in this flow.",
+    "source_pages": [
+      16
+    ],
+    "source_sections": [
+      "8.4"
+    ],
+    "figma": [
+      "5266:43198",
+      "5266:43323"
+    ],
+    "resolution": "Add rejection-reason input/error state before recording decision; keep backend validation mandatory.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-010",
+    "kind": "unconnected required actions",
+    "severity": "Medium",
+    "feature": "M4.2.F02",
+    "description": "Acknowledge and Save Policy are visible action nodes without reactions in current export; functional success/error/permission flows remain undefined.",
+    "source_pages": [
+      15,
+      16
+    ],
+    "source_sections": [
+      "8.2",
+      "8.3"
+    ],
+    "figma": [
+      "5266:42817",
+      "5266:43015"
+    ],
+    "resolution": "Define acknowledgement and versioned policy save interactions and feedback, with authoritative backend checks.",
+    "product_decision": false,
+    "classification": "FIGMA-OBSERVED"
+  },
+  {
+    "id": "GAP-M4-011",
+    "kind": "unconfirmed design scope",
+    "severity": "Medium",
+    "feature": "M4.3.F01",
+    "description": "Minimum test coverage 80% and fork-test evidence are visible but not confirmed as required capabilities by final PDF.",
+    "source_pages": [
+      16
+    ],
+    "source_sections": [
+      "8.3",
+      "8.4"
+    ],
+    "figma": [
+      "5266:43031",
+      "5266:43220",
+      "5531:13294"
+    ],
+    "resolution": "Confirm scope before implementing coverage enforcement or dedicated fork-test behavior; retain as design-only until then.",
+    "product_decision": true,
+    "classification": "UNRESOLVED"
+  }
+]

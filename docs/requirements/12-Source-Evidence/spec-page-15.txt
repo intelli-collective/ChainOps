@@ -1,0 +1,49 @@
+o 
+Resolved: An authorized user has marked the alert as handled after reviewing or 
+addressing the underlying issue. 
+o 
+Reopened: A previously resolved alert is returned to the Open state when further 
+investigation is required or the underlying condition recurs, according to the defined 
+alert policy. 
+• 
+Alert management: Authorized users can acknowledge, resolve, and reopen alerts, add 
+investigation notes, and review the alert's status history and associated event or transaction 
+records. 
+Watcher recovery and alert resolution are managed separately. An operational watcher failure may 
+recover automatically, while an activity-based alert follows its own acknowledgement and resolution 
+lifecycle. 
+ 
+8. Module 4 — Security & Governance 
+Module 4 analyses each run's source, records findings, applies the project's release policy, and manages 
+approval or rejection of runs. Its decisions decide whether a run's artifacts can be deployed to 
+environments that need approval. 
+Inputs come from Module 1 and the project: exact commit and run details, build and test results with 
+logs, the source for Slither (inside the run's container), artifact references and fingerprints, the release 
+policy and project roles. 
+Outputs: findings and scan status, the policy result with its evidence and version, approval decisions and 
+notes, and governance audit events. 
+8.1 Security analysis 
+• 
+Inside the run: Slither runs against the run's exact commit, in the run's container. The result is 
+attached to that run and commit. 
+• 
+Findings: the output becomes ChainOps finding records: severity, title, file and line, contract. 
+• 
+Scan status is stored separately from findings. If Slither fails or times out, that's a scan failure 
+(the run ends as Execution error), never an empty clean result. 
+8.2 Findings across scans 
+• 
+New: first reported in this scan. 
+• 
+Still present: "Since #122" and so on. 
+• 
+Fixed: set automatically when a later scan no longer reports it. 
+• 
+Acknowledged: a PM accepted the risk. This doesn't change the policy result. 
+Screens: 
+• 
+Overview: open now, new and fixed this week, and open findings after each scan. 
+• 
+Scans: a list with "vs previous scan", plus scan detail. 
+• 
+Findings: every finding with status, first seen and last scan, with filters. 

@@ -1,0 +1,3258 @@
+{
+  "module": "M1",
+  "submodules": [
+    {
+      "id": "M1.1",
+      "name": "GitHub Integration",
+      "slug": "GitHub-Integration",
+      "purpose": "GitHub connection and repository identity",
+      "dependencies": "M5 organization/project shell; GitHub App/API/webhook",
+      "data": "github_installations, repositories"
+    },
+    {
+      "id": "M1.2",
+      "name": "Pipeline Configuration",
+      "slug": "Pipeline-Configuration",
+      "purpose": "Versioned executable configuration and build-only variables",
+      "dependencies": "M5 wizard and membership; container execution",
+      "data": "pipeline_configs, environment_variables"
+    },
+    {
+      "id": "M1.3",
+      "name": "Run Triggering",
+      "slug": "Run-Triggering",
+      "purpose": "First-run, authenticated push and manual run scheduling",
+      "dependencies": "GitHub access; configurations; durable queue",
+      "data": "webhook_deliveries, pipeline_runs"
+    },
+    {
+      "id": "M1.4",
+      "name": "Run Execution",
+      "slug": "Run-Execution",
+      "purpose": "Isolated ordered stage execution and immutable evidence",
+      "dependencies": "M4 scan/policy; Docker; GitHub; shared queue",
+      "data": "pipeline_runs, pipeline_stages"
+    },
+    {
+      "id": "M1.5",
+      "name": "Artifact Management",
+      "slug": "Artifact-Management",
+      "purpose": "Immutable contract outputs and provenance views",
+      "dependencies": "Build stage; file storage; M2/M3/M4 consumers",
+      "data": "artifacts"
+    },
+    {
+      "id": "M1.6",
+      "name": "Environments and Wallets",
+      "slug": "Environments-and-Wallets",
+      "purpose": "Network configuration, protected wallets and restricted signing",
+      "dependencies": "M5 authorization; M2 deployment worker; EVM RPC",
+      "data": "environments, deployer_wallets"
+    },
+    {
+      "id": "M1.7",
+      "name": "Background Jobs",
+      "slug": "Background-Jobs",
+      "purpose": "Durable shared work and cleanup recovery",
+      "dependencies": "PostgreSQL; worker; M2/M3/M5 job producers",
+      "data": "jobs if non-pg-boss backend"
+    }
+  ],
+  "features": [
+    {
+      "id": "M1.1.F01",
+      "name": "Install and manage the organization GitHub App",
+      "module": "M1",
+      "submodule": "M1.1",
+      "source_sections": [
+        "2",
+        "5.1"
+      ],
+      "source_pages": [
+        2,
+        5
+      ],
+      "workflow_id": "FLOW-M1-001",
+      "purpose": "An organization GitHub connection and accessible repository metadata.",
+      "user_problem": "The installation needs a GitHub App and an organization whose repository access can be granted.",
+      "actor": "Org Owner or Admin; install operator for manifest setup",
+      "entry": "Organization > Integrations > Connect GitHub; Install GitHub App in project repository step",
+      "preconditions": "The installation needs a GitHub App and an organization whose repository access can be granted.",
+      "trigger": "Connect GitHub / Configure on GitHub / Manage GitHub connection",
+      "inputs": "GitHub installation redirect containing installation ID; selected GitHub account or organization; all or selected repositories.",
+      "validation": "Backend must check the organization role. Exact callback validation and GitHub App permission set are UNRESOLVED.",
+      "business_rules": "One connection per organization; one app per ChainOps installation, not one per repository. Store the installation ID against the ChainOps organization; no GitHub password or personal token is stored.",
+      "main_flow": "For a new ChainOps installation, use GitHub app-manifest setup. Owner/Admin starts organization connection; GitHub lets them select account and repository grant; GitHub redirects with installation ID; ChainOps stores the association; repository picker can retrieve accessible repositories.",
+      "alternative_flows": "Configure on GitHub grants a missing repository and returns to a refreshed picker. Localhost installs use smee.io or ngrok; VPS domain installs do not require that bridge.",
+      "failures": "Uninstall/repository removal is covered by M1.1.F02. Callback cancellation, expired callback, and grant failure presentation remain UNRESOLVED.",
+      "outputs": "An organization GitHub connection and accessible repository metadata.",
+      "data": [
+        "github_installations",
+        "repositories"
+      ],
+      "ui": "The integrations page belongs to M5 and contains M1 GitHub card. Connection actions are required; exact success/loading/error presentation awaits Figma mapping.",
+      "backend": "Own App integration, installation metadata and repository access retrieval; route pushes through the App single webhook.",
+      "authorization": "Org Owner/Admin only for managing the organization GitHub connection; backend enforcement.",
+      "notifications": "No dedicated GitHub connection notification is specified.",
+      "audit": "GitHub connected or disconnected through M5 recordAudit.",
+      "entities": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "cross_module": "M5 owns organization membership and Integrations page; M1 supplies card and repository picker.",
+      "acceptance": [
+        "An Owner/Admin can connect organization repository access through the App installation flow.",
+        "A grant is stored by installation ID; no password/PAT field is persisted.",
+        "Adding repository access in GitHub makes it available on return.",
+        "Connection/disconnection produces the required M5 audit event."
+      ],
+      "unresolved": [
+        "App permissions, callback validation, error paths and callback replay controls.",
+        "Owner/Admin setup page access, manifest payload and tunnel configuration UI."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-1-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-001",
+        "FR-M1-002",
+        "FR-M1-003",
+        "FR-M1-004",
+        "FR-M1-005",
+        "FR-M1-006",
+        "FR-M1-007",
+        "FR-M1-077"
+      ],
+      "figma_frames": [
+        "5266:45347",
+        "5266:42006"
+      ]
+    },
+    {
+      "id": "M1.1.F02",
+      "name": "Choose repository and handle lost access",
+      "module": "M1",
+      "submodule": "M1.1",
+      "source_sections": [
+        "5.1",
+        "9.4",
+        "12"
+      ],
+      "source_pages": [
+        5,
+        17,
+        22,
+        23
+      ],
+      "workflow_id": "FLOW-M1-001",
+      "purpose": "A stable project-to-repository association or explicit Disconnected presentation.",
+      "user_problem": "A project must identify its GitHub source and retain that identity across repository renames.",
+      "actor": "Project creator; Org Owner/Admin manages GitHub grant",
+      "entry": "Project creation Repository step; disconnected project Reconnect",
+      "preconditions": "A project must identify its GitHub source and retain that identity across repository renames.",
+      "trigger": "Select repository; grant refresh; App uninstall or repository access removal",
+      "inputs": "Accessible repository list; GitHub repository ID, owner, name and default branch; installation association.",
+      "validation": "Selection must be from granted repositories. No project-creation branch picker. Exact eligibility error response is UNRESOLVED.",
+      "business_rules": "Persist source metadata, never a retained copy of repository code. Track by GitHub repository ID so renames do not break the project.",
+      "main_flow": "List accessible repositories; choose one; read its GitHub default branch; associate source metadata with project. If App is uninstalled or grant removed, mark project Disconnected, show Reconnect and stop push-triggered runs.",
+      "alternative_flows": "Missing repository uses Configure on GitHub from picker or Manage GitHub connection. Reconnect action exists but its recovery state sequence is unspecified.",
+      "failures": "Repository not listed; installation removed; repository access revoked. Behavior of a queued run after access removal is not directly specified; checkout failure belongs to execution error.",
+      "outputs": "A stable project-to-repository association or explicit Disconnected presentation.",
+      "data": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "ui": "Repository picker is embedded inside M5 five-step wizard. Default branch is displayed/read from GitHub, not chosen at creation. Reconnect is shown on lost access.",
+      "backend": "Retrieve and persist repository metadata; observe access removal; prevent disconnected pushes creating runs.",
+      "authorization": "§9.4 limits project creation to Owner/Admin. §5.1 calls picker actor Developer: actor wording conflict remains UNRESOLVED.",
+      "notifications": "No dedicated notification specified.",
+      "audit": "GitHub disconnected/connected via M5.",
+      "entities": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "cross_module": "M5 creates project and embeds M1 picker; M1 source metadata feeds exact-revision runs.",
+      "acceptance": [
+        "A repository rename preserves association through its GitHub ID.",
+        "Creation does not expose a branch dropdown.",
+        "An uninstalled App/revoked repository shows Disconnected and Reconnect, and subsequent pushes do not start runs."
+      ],
+      "unresolved": [
+        "Creation actor conflict: Developer in §5.1 versus Owner/Admin in §§3/9.4.",
+        "Default branch may differ from literal main assumed elsewhere.",
+        "Exact Reconnect and access-status state machine."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-1-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-008",
+        "FR-M1-009",
+        "FR-M1-010",
+        "FR-M1-011",
+        "FR-M1-012"
+      ],
+      "figma_frames": [
+        "5266:42006"
+      ]
+    },
+    {
+      "id": "M1.2.F01",
+      "name": "Version pipeline configuration",
+      "module": "M1",
+      "submodule": "M1.2",
+      "source_sections": [
+        "5.2",
+        "3",
+        "11"
+      ],
+      "source_pages": [
+        3,
+        5,
+        6,
+        21
+      ],
+      "workflow_id": "FLOW-M1-002",
+      "purpose": "Versioned configuration and a per-run configuration reference.",
+      "user_problem": "Runs require reproducible commands and configuration that cannot change beneath active work.",
+      "actor": "Project PM or Developer",
+      "entry": "Creation Pipeline step; Build > Configuration",
+      "preconditions": "Runs require reproducible commands and configuration that cannot change beneath active work.",
+      "trigger": "Save pipeline configuration",
+      "inputs": "Root directory ./; Node version 20 LTS; install npm ci; build npx hardhat compile; test npx hardhat test; push to main with manual runs allowed.",
+      "validation": "Backend verifies PM/Developer project role. Allowed Node choices, command limits and directory validation are UNRESOLVED.",
+      "business_rules": "Every save creates a new configuration version; each run records its version; a running run keeps its version.",
+      "main_flow": "Display defaults; accept authorized edits; save a new version; future runs bind a configuration reference; do not change an already running run configuration.",
+      "alternative_flows": "A running run continues on the old version when another user saves a new version. Concurrent save version numbering/merge semantics are unspecified.",
+      "failures": "Unauthorized save must be refused. Validation and persistence-failure UX are not defined.",
+      "outputs": "Versioned configuration and a per-run configuration reference.",
+      "data": [
+        "pipeline_configs",
+        "pipeline_runs"
+      ],
+      "ui": "Prefilled form in wizard and later settings; exact saved banner and error/loading states are not specified.",
+      "backend": "Own version persistence and immutable run binding; execute configured root/Node/install/build/test settings.",
+      "authorization": "PM or Developer; organization role alone does not grant pipeline configuration in §3 matrix.",
+      "notifications": "No configuration-change notification specified.",
+      "audit": "Pipeline config changed through M5.",
+      "entities": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "cross_module": "M5 hosts creation step; M4 receives build/test context from configured runs.",
+      "acceptance": [
+        "Defaults match §5.2 exactly.",
+        "Saving creates a new version.",
+        "Changing settings during a run leaves that run on its recorded old version.",
+        "Unauthorized callers cannot save; a change is audited."
+      ],
+      "unresolved": [
+        "Command/root/version validation.",
+        "Config capture time for queued runs, re-run config version and concurrent-save behavior."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-2-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-013",
+        "FR-M1-014",
+        "FR-M1-015",
+        "FR-M1-016",
+        "FR-M1-078"
+      ],
+      "figma_frames": [
+        "5266:42048",
+        "5266:42403"
+      ]
+    },
+    {
+      "id": "M1.2.F02",
+      "name": "Manage and inject build-only variables",
+      "module": "M1",
+      "submodule": "M1.2",
+      "source_sections": [
+        "5.2",
+        "5.6",
+        "11"
+      ],
+      "source_pages": [
+        6,
+        7,
+        21
+      ],
+      "workflow_id": "FLOW-M1-002",
+      "purpose": "Build commands receive authorized build values without deployment keys.",
+      "user_problem": "Build commands may need API keys, but pipeline code must not receive deployment signing keys.",
+      "actor": "Authorized project settings user; exact environment-variable role mapping UNRESOLVED",
+      "entry": "Environment Variables page",
+      "preconditions": "Build commands may need API keys, but pipeline code must not receive deployment signing keys.",
+      "trigger": "Save variable or start a configured run",
+      "inputs": "Project variable names and values; examples REPORT_GAS, COINMARKETCAP_API_KEY; is_secret in preliminary data model.",
+      "validation": "Role check is required. Naming, duplicate-name, length and secret-toggle rules are UNRESOLVED.",
+      "business_rules": "Variables are build-only; values are masked in the UI/logs; build secrets enter the run container. RPC URLs and private keys belong to environments. Secret values are encrypted per §11 preliminary fields.",
+      "main_flow": "Persist permitted build variables; at execution supply them to the run container; mask secret appearances in logs; expose only masked values on the page.",
+      "alternative_flows": "A project can use nonsecret build settings such as REPORT_GAS. Exact masking/reveal/edit semantics are not defined.",
+      "failures": "Unauthorized editing or attempted use as a deployment-key channel must not bypass boundaries. Encryption and masking implementation details remain open.",
+      "outputs": "Build commands receive authorized build values without deployment keys.",
+      "data": [
+        "environment_variables",
+        "pipeline_runs",
+        "pipeline_stages"
+      ],
+      "ui": "Values appear masked. No evidence yet establishes reveal, delete, bulk import or variable-version UI.",
+      "backend": "Store project build variables; encrypt secret values; inject at execution; mask logs; keep deployer wallets outside run payload.",
+      "authorization": "Backend project authorization; §3 settings row is relevant but environment-variable permission is not separately named.",
+      "notifications": "No variable-change notification specified.",
+      "audit": "No variable-specific audit event explicitly listed; any additional event is PROPOSED.",
+      "entities": [
+        "environment_variables",
+        "projects"
+      ],
+      "cross_module": "M5 membership checks; M1 execution consumes; signing subsystem must remain inaccessible to run containers.",
+      "acceptance": [
+        "Build secrets reach the container and are masked in logs.",
+        "Deployer keys are never supplied to pipeline runs.",
+        "RPC credentials and signing keys are managed as environment information."
+      ],
+      "unresolved": [
+        "Variable CRUD permission mapping and validation.",
+        "Masking algorithm, variable snapshot/version semantics, encrypted storage method."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-2-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-017",
+        "FR-M1-018",
+        "FR-M1-019",
+        "FR-M1-020"
+      ],
+      "figma_frames": [
+        "5266:42403",
+        "5266:41746"
+      ]
+    },
+    {
+      "id": "M1.3.F01",
+      "name": "Create the automatic first run",
+      "module": "M1",
+      "submodule": "M1.3",
+      "source_sections": [
+        "4",
+        "5.3",
+        "9.4"
+      ],
+      "source_pages": [
+        4,
+        6,
+        17
+      ],
+      "workflow_id": "FLOW-M1-003",
+      "purpose": "First immutable run record queued for creator and visible on project dashboard.",
+      "user_problem": "A newly created project needs its first validation without a separate manual trigger.",
+      "actor": "Project creator via M5 creation",
+      "entry": "Review and create project",
+      "preconditions": "A newly created project needs its first validation without a separate manual trigger.",
+      "trigger": "Successful project creation",
+      "inputs": "Project/repository association; latest commit of main; creator; initial pipeline config.",
+      "validation": "Project creation permission is enforced by M5. Exact empty-repository/no-main behavior is UNRESOLVED.",
+      "business_rules": "Start as soon as project is created; record it as a manual run by the creator; use the latest commit of main.",
+      "main_flow": "M5 completes project creation and lands user on dashboard; M1 resolves latest main commit, records new run with creator/manual attribution, queues it for background execution.",
+      "alternative_flows": "No explicit opt-out or delayed first-run option is specified.",
+      "failures": "Missing main, inaccessible commit, GitHub failure or failed project-create-to-queue handoff need defined handling; runtime checkout failures are Execution error.",
+      "outputs": "First immutable run record queued for creator and visible on project dashboard.",
+      "data": [
+        "pipeline_runs",
+        "jobs",
+        "pipeline_configs"
+      ],
+      "ui": "M5 dashboard shows the new run; source does not define an intermediate creation spinner or failure-retry dialog.",
+      "backend": "Provide creation-triggered scheduling without synchronously compiling in project-creation request.",
+      "authorization": "Authorized creation in M5; first run attribution does not grant project PM/Developer rights.",
+      "notifications": "Run failed event to pusher/starter when it fails; exact creator recipient identity for this automatic-manual case should be preserved.",
+      "audit": "Run started manually event applies to recorded manual first run; emitted through M5.",
+      "entities": [
+        "projects",
+        "repositories",
+        "pipeline_runs",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "cross_module": "M5 successful creation triggers M1 scheduling and consumes run on dashboard.",
+      "acceptance": [
+        "Creating a project starts a run against the resolved latest main commit.",
+        "The record is Manual and identifies creator.",
+        "Creation lands on dashboard and first run executes through the shared queue."
+      ],
+      "unresolved": [
+        "Default branch versus literal main.",
+        "Project creation rollback or retry behavior if scheduling fails.",
+        "Creator project role assignment is not specified."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-3-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-021",
+        "FR-M1-022"
+      ],
+      "figma_frames": [
+        "5266:41537"
+      ]
+    },
+    {
+      "id": "M1.3.F02",
+      "name": "Verify pushes and create exact-commit runs",
+      "module": "M1",
+      "submodule": "M1.3",
+      "source_sections": [
+        "5.1",
+        "5.3",
+        "5.7"
+      ],
+      "source_pages": [
+        5,
+        6,
+        8
+      ],
+      "workflow_id": "FLOW-M1-003",
+      "purpose": "Authenticated delivery evidence plus at most one scheduled run for each valid delivery.",
+      "user_problem": "An authenticated, nonduplicate relevant push must produce a reproducible run without waiting for compilation.",
+      "actor": "GitHub App webhook; worker system",
+      "entry": "Single GitHub App webhook; Recent webhook events",
+      "preconditions": "An authenticated, nonduplicate relevant push must produce a reproducible run without waiting for compilation.",
+      "trigger": "GitHub push delivery",
+      "inputs": "Webhook secret/signature; delivery ID; repository; branch; exact head commit.",
+      "validation": "Verify signature; reject invalid signature without creating run; ignore duplicate delivery IDs and nontrigger branches; disconnected projects do not start pushes.",
+      "business_rules": "One run for each relevant push, exact head commit; answer GitHub in seconds; every delivery listed in Recent webhook events; run one at a time per project.",
+      "main_flow": "Receive App delivery; verify signature; ignore repeated ID; check branch/source access; persist delivery result and exact-commit run for a valid trigger; enqueue; return promptly; worker processes project queue in turn.",
+      "alternative_flows": "Duplicate, ignored branch and invalid-signature paths produce no run; Recent webhook events still records deliveries as specified.",
+      "failures": "Invalid signature; duplicate; irrelevant branch; disconnected source. Atomic delivery/run/job persistence and response detail are UNRESOLVED.",
+      "outputs": "Authenticated delivery evidence plus at most one scheduled run for each valid delivery.",
+      "data": [
+        "webhook_deliveries",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "ui": "Recent webhook events lists deliveries. Exact columns/actions/response labels are not specified in PDF.",
+      "backend": "Perform verification, deduplication, branch filtering, exact SHA persistence and quick enqueue. Never compile in webhook handler.",
+      "authorization": "Webhook signature authenticates delivery; project association must remain inside authorized organization metadata.",
+      "notifications": "Run failed to the person who pushed or started it. Mapping GitHub author to ChainOps user is UNRESOLVED.",
+      "audit": "§10.3 specifically names manual run start/cancel, not a separate push-start audit event.",
+      "entities": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "cross_module": "M5 supplies organization/project boundaries; queue serves M1 execution; M4 stages later consume exact run.",
+      "acceptance": [
+        "Invalid signature creates no run.",
+        "Replayed delivery ID creates no second run.",
+        "Ignored branch creates no run.",
+        "A valid triggered push records its exact head SHA and responds without completing the run.",
+        "Multiple relevant pushes execute one run at a time per project."
+      ],
+      "unresolved": [
+        "Signature algorithm/raw-body policy, delivery-response contract, branch-delete/non-push handling.",
+        "Atomic delivery/run/enqueue failure recovery, pusher account matching."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-3-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-023",
+        "FR-M1-024",
+        "FR-M1-025",
+        "FR-M1-026",
+        "FR-M1-027",
+        "FR-M1-028"
+      ],
+      "figma_frames": [
+        "5266:42403"
+      ]
+    },
+    {
+      "id": "M1.3.F03",
+      "name": "Start a manual run",
+      "module": "M1",
+      "submodule": "M1.3",
+      "source_sections": [
+        "3",
+        "5.3"
+      ],
+      "source_pages": [
+        3,
+        6
+      ],
+      "workflow_id": "FLOW-M1-003",
+      "purpose": "New Manual run identifying branch, exact commit and starter.",
+      "user_problem": "A project member needs to validate a selected revision independent of a push trigger.",
+      "actor": "Project PM or Developer",
+      "entry": "Build > Runs > Run pipeline",
+      "preconditions": "A project member needs to validate a selected revision independent of a push trigger.",
+      "trigger": "Start run",
+      "inputs": "Selected branch and commit; authenticated starter; project and configuration.",
+      "validation": "Backend PM/Developer permission; exact branch/commit existence checks and validation UX are UNRESOLVED.",
+      "business_rules": "Record Manual with the developer name. Manual branch picker is permitted and is distinct from no branch picker during project creation.",
+      "main_flow": "Open Run pipeline; choose branch and commit; Start run; create a new run with explicit exact SHA/manual attribution; enqueue for execution.",
+      "alternative_flows": "User may exit without starting; exact Cancel control and navigation are not specified by PDF.",
+      "failures": "Unauthorized request is refused; unavailable GitHub commit yields execution failure as applicable; prequeue error contract unresolved.",
+      "outputs": "New Manual run identifying branch, exact commit and starter.",
+      "data": [
+        "pipeline_runs",
+        "jobs"
+      ],
+      "ui": "Branch/commit selection and Start run are required. Loading/success/error states not fully defined.",
+      "backend": "Resolve run revision, persist actor/config references, and schedule through M1 queue.",
+      "authorization": "PM/Developer in project; Owner/Admin organization status alone does not grant run-start permission.",
+      "notifications": "Run failed to person who started it.",
+      "audit": "Run started manually via M5.",
+      "entities": [
+        "pipeline_runs",
+        "repositories",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "cross_module": "M5 supplies membership and audit; M4 will assess the resulting run.",
+      "acceptance": [
+        "PM/Developer can select a branch and commit and start a Manual run.",
+        "Record names the starter and selected exact commit.",
+        "Unauthorized caller cannot create a run; accepted start is audited."
+      ],
+      "unresolved": [
+        "Branch/commit list query, pagination, validation and optional uncommitted form behavior.",
+        "Exact configuration-binding time."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-3-F03"
+      ],
+      "requirement_ids": [
+        "FR-M1-029",
+        "FR-M1-030",
+        "FR-M1-031",
+        "FR-M1-079"
+      ],
+      "figma_frames": [
+        "5266:42089",
+        "5266:42129"
+      ]
+    },
+    {
+      "id": "M1.4.F01",
+      "name": "Execute the isolated six-stage pipeline",
+      "module": "M1",
+      "submodule": "M1.4",
+      "source_sections": [
+        "5.4",
+        "8.1",
+        "8.3"
+      ],
+      "source_pages": [
+        6,
+        7,
+        15,
+        16
+      ],
+      "workflow_id": "FLOW-M1-004",
+      "purpose": "Completed run with durable stage evidence, artifacts and write-once outcome.",
+      "user_problem": "Queued exact-revision run needs build/test/security evidence while repository-controlled commands stay isolated.",
+      "actor": "Background worker",
+      "entry": "Queued run",
+      "preconditions": "Queued exact-revision run needs build/test/security evidence while repository-controlled commands stay isolated.",
+      "trigger": "Worker claims queued run",
+      "inputs": "Run SHA, bound configuration, short-lived GitHub App token, build variables, M4 scan/policy services.",
+      "validation": "Execution must use recorded commit/config; enforce time/CPU/memory limits; no deployer keys in container.",
+      "business_rules": "Queued → Running. Fresh container with Node, Hardhat and Slither preinstalled; no carry-over. Checkout → Build → Test → Slither → Policy → Cleanup. Failed stage skips later ordinary stages; Cleanup always runs.",
+      "main_flow": "Worker claims run; creates container; fetches exact commit with short-lived App token; installs dependencies/compiles; records compiler/tool versions and artifacts; runs tests with passed/failed counts; executes M4 Slither inside same container; invokes M4 policy; deletes container regardless of outcome.",
+      "alternative_flows": "Failure skips remaining stages except Cleanup. Cancellation/timeout still performs Cleanup. Exact M4 direct-call versus waited-job mechanism is open.",
+      "failures": "Install/compile failure → Compile failed; tests failure → Test failed; limit/GitHub/platform error → Execution error; Slither fail/timeout → Execution error, never a clean zero-findings scan.",
+      "outputs": "Completed run with durable stage evidence, artifacts and write-once outcome.",
+      "data": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "ui": "Show live stage status, masked logs and elapsed time. Detailed stage status enum is not supplied by PDF.",
+      "backend": "Orchestrate stage order and evidence persistence, call M4 stages, enforce resource/time budgets and guaranteed Cleanup. Artifacts must leave container before Cleanup.",
+      "authorization": "System worker uses already authorized run; it must not expose signing interface to run commands.",
+      "notifications": "Run failed to pusher/starter through M5. Definition of which non-Passed outcomes count for notification remains open.",
+      "audit": "Manual start/cancel are listed audit events; additional stage events are PROPOSED.",
+      "entities": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "cross_module": "M4 owns scan and policy decisions; M1 orchestrates and owns outcome; M2 later consumes eligible immutable evidence.",
+      "acceptance": [
+        "Worker fetches exact SHA even if branch head changes.",
+        "A new container is used for each run.",
+        "A failed stage skips later stages except Cleanup.",
+        "Timeout/cancel/pass/fail all remove execution container.",
+        "Scanner failure records scan failure and Execution error.",
+        "Compiler/tool versions, test counts and stage logs are saved."
+      ],
+      "unresolved": [
+        "Numerical limits, Node image selection, log budget, retry count.",
+        "M4 stage invocation contract and policy outcome mapping to Passed/Policy blocked.",
+        "Cleanup failure handling and orphan-sweeper schedule."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-4-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-032",
+        "FR-M1-033",
+        "FR-M1-034",
+        "FR-M1-035",
+        "FR-M1-036",
+        "FR-M1-037",
+        "FR-M1-038",
+        "FR-M1-039",
+        "FR-M1-040",
+        "FR-M1-041",
+        "FR-M1-042"
+      ],
+      "figma_frames": [
+        "5266:42168",
+        "5266:42203",
+        "5266:42370"
+      ]
+    },
+    {
+      "id": "M1.4.F02",
+      "name": "Observe run evidence and terminal outcomes",
+      "module": "M1",
+      "submodule": "M1.4",
+      "source_sections": [
+        "5.4",
+        "10.1",
+        "11"
+      ],
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "workflow_id": "FLOW-M1-004",
+      "purpose": "A reproducible, read-only evidence record with independent policy and approval attributes.",
+      "user_problem": "Members need to understand a run without losing historical evidence after source or settings change.",
+      "actor": "Authorized project viewer per §3 matrix",
+      "entry": "Build > Runs; run detail; stage log view",
+      "preconditions": "Members need to understand a run without losing historical evidence after source or settings change.",
+      "trigger": "Open run or receive live progress update",
+      "inputs": "Commit, branch, author, trigger, config version, stage status/timing/logs, test counts, tool versions, artifacts, total duration.",
+      "validation": "M5 organization/project access enforced; read must not reveal masked secrets.",
+      "business_rules": "Outcomes are Passed, Policy blocked, Compile failed, Test failed, Cancelled, Execution error. Set outcome once; runs never edited/deleted. No run may stay Running forever. Keep execution/outcome/policy/approval separate.",
+      "main_flow": "Fetch run evidence; show stage progress/log/time live during execution; once settled, show immutable outcome and saved historical context.",
+      "alternative_flows": "A valid zero-finding scan is separate from scan failure; blocked policy remains separate from raw findings.",
+      "failures": "Missing/access-denied run, stale live connection and missing log asset UX are UNRESOLVED. Eventual termination requirement is confirmed but stale-run timeout mechanism is open.",
+      "outputs": "A reproducible, read-only evidence record with independent policy and approval attributes.",
+      "data": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts"
+      ],
+      "ui": "Live stage status, masked log and elapsed time; saved run details. No specific WebSocket/SSE/polling transport finalized.",
+      "backend": "Serve authorized historical evidence and progress updates; persist terminal outcome once; prevent indefinite Running.",
+      "authorization": "§3 permits Owner/Admin, PM/Developer and Org Members for projects they are in; organization-wide viewing scope requires conflict review.",
+      "notifications": "Run failed notification per §10.4.",
+      "audit": "No read-view event explicitly required.",
+      "entities": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "cross_module": "M4 provides policy/approval; M5 dashboard/report reads evidence; M2 consumes outcome and artifact references.",
+      "acceptance": [
+        "Completed run outcome cannot be rewritten.",
+        "Run history cannot be edited/deleted.",
+        "Live logs mask secrets.",
+        "Historical details retain commit/config/tool/test/stage context.",
+        "A run cannot remain Running permanently."
+      ],
+      "unresolved": [
+        "Detailed execution/stage status values, live transport and stale-run detection.",
+        "Whether retries modify stage execution evidence before terminalization."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-4-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-043",
+        "FR-M1-044",
+        "FR-M1-045",
+        "FR-M1-046",
+        "FR-M1-047",
+        "FR-M1-048",
+        "FR-M1-049",
+        "FR-M1-083"
+      ],
+      "figma_frames": [
+        "5266:42089",
+        "5266:42168",
+        "5266:42203",
+        "5266:42244",
+        "5266:42285",
+        "5266:42326",
+        "5266:42370"
+      ]
+    },
+    {
+      "id": "M1.4.F03",
+      "name": "Cancel and re-run without rewriting history",
+      "module": "M1",
+      "submodule": "M1.4",
+      "source_sections": [
+        "3",
+        "5.4"
+      ],
+      "source_pages": [
+        3,
+        7
+      ],
+      "workflow_id": "FLOW-M1-004",
+      "purpose": "Cancelled original run, or a new scheduled run preserving historical original.",
+      "user_problem": "Users need to stop unnecessary active work or retry the same revision while retaining the original record.",
+      "actor": "Project PM or Developer",
+      "entry": "Run detail Cancel / Re-run",
+      "preconditions": "Users need to stop unnecessary active work or retry the same revision while retaining the original record.",
+      "trigger": "Cancel or Re-run",
+      "inputs": "Run ID; actor; source run commit for re-run.",
+      "validation": "Cancel only while Queued or Running; backend role and current state check. Exact re-run eligibility for a still-running run is UNRESOLVED.",
+      "business_rules": "Cancel ends as Cancelled and Cleanup still runs. Re-run creates new run number on same commit; never rewrites old run.",
+      "main_flow": "Cancel: check state/role, stop queued/active work and finalize Cancelled with Cleanup. Re-run: create new run/new number linked logically to same SHA and schedule independently.",
+      "alternative_flows": "Finished run no longer accepts Cancel. A re-run failing because commit became inaccessible ends Execution error under general execution rules.",
+      "failures": "Unauthorized caller; raced completion/cancellation; missing commit; worker unavailable. Exact race winner and API error are UNRESOLVED.",
+      "outputs": "Cancelled original run, or a new scheduled run preserving historical original.",
+      "data": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "jobs"
+      ],
+      "ui": "Cancel offered for Queued/Running; Re-run starts new record. Confirmation dialogs and exact return destination are not specified.",
+      "backend": "Coordinate state check/cancellation with worker and Cleanup; allocate new number and same commit for re-run.",
+      "authorization": "PM/Developer; server enforces current state and project role.",
+      "notifications": "Whether Cancelled counts as Run failed notification is UNRESOLVED.",
+      "audit": "Run cancelled via M5; whether rerun classified manual-start audit event requires payload decision.",
+      "entities": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "jobs"
+      ],
+      "cross_module": "M5 authorization/audit; M4 results stay associated with original run and new execution produces new evidence.",
+      "acceptance": [
+        "Queued/Running runs can be cancelled by PM/Developer.",
+        "Cleanup executes on cancellation.",
+        "Terminal runs cannot be cancelled.",
+        "Re-run has new number, same commit and does not alter original history."
+      ],
+      "unresolved": [
+        "Re-run configuration version, attribution and allowed origin states.",
+        "Cancel-versus-completion race semantics, cleanup retry behavior."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-4-F03"
+      ],
+      "requirement_ids": [
+        "FR-M1-050",
+        "FR-M1-051",
+        "FR-M1-080"
+      ],
+      "figma_frames": [
+        "5266:42089",
+        "5266:42168",
+        "5266:42203",
+        "5266:42244",
+        "5266:42285",
+        "5266:42370"
+      ]
+    },
+    {
+      "id": "M1.5.F01",
+      "name": "Persist immutable contract artifacts",
+      "module": "M1",
+      "submodule": "M1.5",
+      "source_sections": [
+        "5.5",
+        "10.1",
+        "11"
+      ],
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "workflow_id": "FLOW-M1-005",
+      "purpose": "Immutable contract artifact file and metadata linked to originating run.",
+      "user_problem": "Deployment/review/monitoring need the exact compiled output that belongs to a validated revision.",
+      "actor": "Build worker; downstream module consumers",
+      "entry": "Successful contract compilation during Build",
+      "preconditions": "Deployment/review/monitoring need the exact compiled output that belongs to a validated revision.",
+      "trigger": "Build produces contract artifacts",
+      "inputs": "One artifact per contract per run: name, source file, ABI, creation/deployed bytecode, compiler metadata, size, SHA-256 fingerprint; Deployable or Test only kind.",
+      "validation": "Integrity is checked by M2 immediately before signing. Artifact fingerprint canonicalization, mock classification algorithm and bytecode encoding are UNRESOLVED.",
+      "business_rules": "Copy artifacts into ChainOps file storage before Cleanup; DB stores details/fingerprint. Saved artifact never changes. Test only mocks such as MockToken can never deploy. Approval belongs to run, never an artifact lifecycle.",
+      "main_flow": "Compile; collect per-contract artifact JSON; calculate SHA-256 fingerprint; persist file and metadata before removing container; supply stable references to consumers.",
+      "alternative_flows": "A run can produce more than one contract artifact. Exact partial-artifact retention if a later stage fails is not fully defined; compile-stage artifacts still cannot bypass run eligibility.",
+      "failures": "File copy/storage/fingerprint failure must not yield deployable unverified evidence; exact error mapping is UNRESOLVED.",
+      "outputs": "Immutable contract artifact file and metadata linked to originating run.",
+      "data": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "ui": "Artifact appears on run Artifacts tab and Build > Artifacts > Overview / All artifacts / Artifact detail.",
+      "backend": "Extract/persist files, metadata, kind and SHA-256; provide artifact references/ABI/bytecode to authorized consumers.",
+      "authorization": "Worker writes; authorized project readers view; M2 deployment still rechecks permission and run eligibility.",
+      "notifications": "No artifact-specific notification specified.",
+      "audit": "No artifact-specific event explicitly required in §10.3.",
+      "entities": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "cross_module": "M4 review; M2 deploy/fingerprint recheck/Registry; M3 event ABI decoding; M5 release report.",
+      "acceptance": [
+        "Exactly identified artifact records retain run/contract relation, ABI/bytecode/compiler metadata/size/fingerprint.",
+        "Artifact files are copied before Cleanup.",
+        "Saved files/metadata are immutable.",
+        "Test only artifacts cannot be deployed.",
+        "No artifact approval/Release Candidate status is introduced."
+      ],
+      "unresolved": [
+        "SHA-256 input/canonical format, deployable/mock classification, storage failures.",
+        "Retention period is explicitly open; physical file deletion versus immutable run evidence must be reconciled."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-5-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-052",
+        "FR-M1-053",
+        "FR-M1-054",
+        "FR-M1-055",
+        "FR-M1-056",
+        "FR-M1-057"
+      ],
+      "figma_frames": [
+        "5266:42326",
+        "5266:45716",
+        "5266:45780",
+        "5266:45881"
+      ]
+    },
+    {
+      "id": "M1.5.F02",
+      "name": "Browse project and run artifacts",
+      "module": "M1",
+      "submodule": "M1.5",
+      "source_sections": [
+        "5.5",
+        "3"
+      ],
+      "source_pages": [
+        3,
+        7
+      ],
+      "workflow_id": "FLOW-M1-005",
+      "purpose": "Artifact details and provenance accessible without modifying compiled output.",
+      "user_problem": "Reviewers and deployers must locate a contract artifact and trace it back to its source run.",
+      "actor": "Authorized project reader",
+      "entry": "Run Artifacts tab; Build > Artifacts",
+      "preconditions": "Reviewers and deployers must locate a contract artifact and trace it back to its source run.",
+      "trigger": "Open Overview / All artifacts / Artifact detail",
+      "inputs": "Artifact metadata and file references tied to run.",
+      "validation": "Project/organization access checks; exact search/filter/sort/pagination behavior is not specified by PDF.",
+      "business_rules": "Show immutable artifacts; kind must distinguish Deployable/Test only; inspection cannot grant deployment eligibility.",
+      "main_flow": "Browse overview/list; inspect selected artifact name/source/ABI/bytecode/compiler metadata/size/fingerprint/run context; downstream deployment consumes exact reference.",
+      "alternative_flows": "Multiple artifacts/run appear in project-wide view. Exact grouped table organization remains Figma evidence only.",
+      "failures": "No artifacts, missing file or inaccessible run requires UI definition; not asserted to exist.",
+      "outputs": "Artifact details and provenance accessible without modifying compiled output.",
+      "data": [],
+      "ui": "Three named artifact views and run tab are required; exact columns and actions await Figma extraction.",
+      "backend": "Read artifact metadata/file representation under project access checks.",
+      "authorization": "Use §3 view runs/findings/deployments/monitoring access boundary; artifact-read permission is DERIVED from review/deployment usage.",
+      "notifications": "No view notification specified.",
+      "audit": "No view audit event specified.",
+      "entities": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "cross_module": "M4/M2/M3 use same owned artifact entity; no module-local artifact duplication.",
+      "acceptance": [
+        "A contract artifact can be reached from its run and project artifact views.",
+        "Displayed fingerprint/kind/run references agree with saved artifact.",
+        "Unauthorized project access is refused."
+      ],
+      "unresolved": [
+        "Artifact-specific view permission confirmation.",
+        "List columns, filters/sorting/export/download and missing-file recovery UX."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-5-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-058"
+      ],
+      "figma_frames": [
+        "5266:42326",
+        "5266:45716",
+        "5266:45780",
+        "5266:45881"
+      ]
+    },
+    {
+      "id": "M1.6.F01",
+      "name": "Configure allowed deployment environments",
+      "module": "M1",
+      "submodule": "M1.6",
+      "source_sections": [
+        "2",
+        "3",
+        "5.6",
+        "10.1"
+      ],
+      "source_pages": [
+        2,
+        3,
+        7,
+        19
+      ],
+      "workflow_id": "FLOW-M1-006",
+      "purpose": "Environment descriptor shared with deployment and monitoring.",
+      "user_problem": "Deployments need an explicit allowed network, connection and eligibility rule rather than ad hoc chain selection.",
+      "actor": "Project settings authorized actor; PM plus Owner/Admin according to matrix pending interpretation",
+      "entry": "Environments; Add environment; Test connection",
+      "preconditions": "Deployments need an explicit allowed network, connection and eligibility rule rather than ad hoc chain selection.",
+      "trigger": "Create or change environment; Test connection",
+      "inputs": "Name; Local Hardhat or Sepolia; auto-filled chain ID; secret RPC URL; block explorer; block confirmations; deploy rule.",
+      "validation": "Only Local Hardhat/Sepolia. Confirmation counts baseline Local 1/Sepolia 2. Exact test-connection checks, RPC URL validation and mutable field rules are UNRESOLVED.",
+      "business_rules": "Local rule any passed run; Sepolia approved runs only. RPC URL is secret/encrypted in preliminary model. Local node at http://hardhat-node:8545 inside stack. Wallet address may have zero balance.",
+      "main_flow": "Enter environment configuration; fill chain ID from selected network; persist permitted network/rule/connection; establish wallet behavior in M1.6.F02; expose Test connection.",
+      "alternative_flows": "Self-hosted and hosted share code; install config changes. Local chain restart invalidates deployments handled by M2 Registry reset marking.",
+      "failures": "Unsupported chain rejected by deployment; connection errors/chain mismatch response and connection-status enum not specified.",
+      "outputs": "Environment descriptor shared with deployment and monitoring.",
+      "data": [
+        "environments",
+        "deployer_wallets"
+      ],
+      "ui": "Show configured environment and Test connection. RPC masked; address/balance public; exact form field requirements and error states not completely specified.",
+      "backend": "Own environment configuration, encrypted RPC credentials, network metadata and deploy rule; provide to M2/M3.",
+      "authorization": "§3 matrix grants Owner/Admin/PM settings/environment actions, while prose says no automatic PM rights; scope interpretation unresolved.",
+      "notifications": "Low wallet balance to project PMs under separate funding feature.",
+      "audit": "Environment created or changed via M5.",
+      "entities": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "cross_module": "M2 uses descriptor for signing/submission/confirmations; M3 uses RPC/confirmation settings; M5 hosts settings/access.",
+      "acceptance": [
+        "Only Local Hardhat and Sepolia are configured as deployment targets.",
+        "Local/Sepolia deploy rules and confirmation counts match baseline.",
+        "RPC URL remains secret/encrypted.",
+        "Environment create/change is audited.",
+        "Local node refers to stack service rather than user laptop."
+      ],
+      "unresolved": [
+        "Owner/Admin/PM scope interpretation; editable confirmation policy versus fixed network baseline.",
+        "Connection-status enum/test requirements and chain-ID trust check."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-6-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-059",
+        "FR-M1-060",
+        "FR-M1-061",
+        "FR-M1-062",
+        "FR-M1-063",
+        "FR-M1-081"
+      ],
+      "figma_frames": [
+        "5266:41695",
+        "5569:12758"
+      ]
+    },
+    {
+      "id": "M1.6.F02",
+      "name": "Generate, replace and fund deployer wallets",
+      "module": "M1",
+      "submodule": "M1.6",
+      "source_sections": [
+        "2",
+        "5.6",
+        "10.3",
+        "10.4",
+        "12"
+      ],
+      "source_pages": [
+        2,
+        7,
+        19,
+        20,
+        22,
+        23
+      ],
+      "workflow_id": "FLOW-M1-006",
+      "purpose": "Protected environment signing material plus public funding address/balance.",
+      "user_problem": "Users need an environment signing address without exposing private material or importing production keys.",
+      "actor": "Authorized environment administrator; users fund address with test ETH",
+      "entry": "Environment wallet; Replace key; Test connection",
+      "preconditions": "Users need an environment signing address without exposing private material or importing production keys.",
+      "trigger": "Create environment; Replace key; receive funding; balance below threshold",
+      "inputs": "Environment; generated wallet address/private key; test ETH wallet balance; replacement request.",
+      "validation": "No key import; private key never displayed. Zero balance is valid. Exact replacement confirmation and concurrent-use check UNRESOLVED.",
+      "business_rules": "Generate new wallet for each environment, with Local Hardhat explicit built-in test-account exception. Encrypt stored private key; never show it; show address and balance. Warn below 0.02 ETH. User funds test ETH now/later.",
+      "main_flow": "On environment creation provide environment wallet (Local built-in account exception); encrypt private material; display address/balance; user transfers test ETH; display low-balance warning below 0.02 ETH; authorized Replace key replaces signing material and records audit.",
+      "alternative_flows": "Zero funding does not block saving environment; later M2 maximum-cost check blocks deployment. Replace key behavior for Local Hardhat account is unspecified.",
+      "failures": "Low funding; failed balance RPC; encryption/key-rotation failure. Exact stale-balance display and replacement recovery are unresolved.",
+      "outputs": "Protected environment signing material plus public funding address/balance.",
+      "data": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "ui": "Address and balance only; low balance warning; Replace key and Test connection. Import existing private key is excluded.",
+      "backend": "Generate/use designated test account, encrypt private key, query balance and replace key while preserving module boundary.",
+      "authorization": "Environment management authorization per §3 scope ambiguity; only M2 worker can invoke signing function.",
+      "notifications": "Deployer balance low → project PMs via M5. Notification threshold implied by low-balance warning; repeat/suppression cadence unresolved.",
+      "audit": "Key replaced and environment created/changed via M5.",
+      "entities": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "cross_module": "M2 checks max deployment cost/balance; M5 delivers low-balance notification; M3 never receives raw keys.",
+      "acceptance": [
+        "No import-key option or private-key display exists in intended behavior.",
+        "Private key stored encrypted and never injected into build container.",
+        "Zero balance allowed at setup.",
+        "Balance <0.02 ETH shows warning; PM recipients receive specified low-balance notification.",
+        "Replacement emits key-replaced audit."
+      ],
+      "unresolved": [
+        "Encryption algorithm/master-key custody (AES-GCM proposal not decision).",
+        "Local built-in account versus generated-wallet exception and Replace key behavior.",
+        "Pending transaction behavior after replacement, backup/recovery, warning cadence."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-6-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-064",
+        "FR-M1-065",
+        "FR-M1-066",
+        "FR-M1-067",
+        "FR-M1-068",
+        "FR-M1-069",
+        "FR-M1-082"
+      ],
+      "figma_frames": [
+        "5266:41695",
+        "5569:12758"
+      ]
+    },
+    {
+      "id": "M1.6.F03",
+      "name": "Provide restricted transaction signing",
+      "module": "M1",
+      "submodule": "M1.6",
+      "source_sections": [
+        "5.6",
+        "6.3",
+        "10.2",
+        "12"
+      ],
+      "source_pages": [
+        7,
+        8,
+        9,
+        19,
+        22
+      ],
+      "workflow_id": "FLOW-M1-006",
+      "purpose": "Signing result while private key remains inside M1.",
+      "user_problem": "M2 needs signed contract-creation transactions without taking custody of environment private keys.",
+      "actor": "Module 2 deployment worker only",
+      "entry": "Internal signTransaction(environmentId, tx)",
+      "preconditions": "M2 needs signed contract-creation transactions without taking custody of environment private keys.",
+      "trigger": "M2 worker requests signing after current deployment rechecks",
+      "inputs": "environmentId and prepared transaction tx; exact payload fields remain open.",
+      "validation": "Only Module 2 deployment worker allowed. M2 must first recheck permission, eligibility, fingerprint, network and balance. Defense-in-depth signer-side transaction checks beyond caller restriction are PROPOSED.",
+      "business_rules": "Key never leaves M1; decrypt inside signTransaction; M2 never holds key; pipeline run cannot call signer.",
+      "main_flow": "M2 prepares creation bytecode/constructor/gas/nonce after rechecks; calls signer; M1 verifies allowed internal caller, decrypts environment key internally and signs; M2 receives signing result sufficient to submit through RPC.",
+      "alternative_flows": "Returned signed bytes/transaction representation is UNRESOLVED; no confirmed HTTP endpoint or separate signer service.",
+      "failures": "Unauthorized internal caller refused; decryption/environment/invalid transaction signing errors need exact contract.",
+      "outputs": "Signing result while private key remains inside M1.",
+      "data": [],
+      "ui": "No private-key UI or direct signing button specified; deployment UI invokes M2 flow.",
+      "backend": "Own restricted internal signing boundary and environment-key access; never export raw key.",
+      "authorization": "M2 deployment worker only, in addition to M2 initiating user project authorization.",
+      "notifications": "Deployment confirmed/failed notification belongs to M2→M5, not raw signer calls.",
+      "audit": "Environment/key actions audited by M1; deployment submitted/etc by M2. Signing-specific audit event not listed.",
+      "entities": [
+        "environments",
+        "deployer_wallets",
+        "deployments"
+      ],
+      "cross_module": "M2 caller; M1 signer owner; M5 roles/audit used at appropriate owning boundary.",
+      "acceptance": [
+        "Only M2 deployment worker can call signTransaction.",
+        "Raw private key is never returned to M2 or run container.",
+        "The signer uses selected environment private material.",
+        "M2 performs specified rechecks before invocation."
+      ],
+      "unresolved": [
+        "Exact tx/signing-result/error schemas, caller-authentication mechanism and retry/idempotency semantics.",
+        "Encryption implementation and memory-lifetime hardening."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-6-F03"
+      ],
+      "requirement_ids": [
+        "FR-M1-070",
+        "FR-M1-071"
+      ],
+      "figma_frames": [
+        "5569:12758"
+      ]
+    },
+    {
+      "id": "M1.7.F01",
+      "name": "Schedule durable background jobs",
+      "module": "M1",
+      "submodule": "M1.7",
+      "source_sections": [
+        "2",
+        "5.7",
+        "10.2",
+        "11",
+        "12"
+      ],
+      "source_pages": [
+        2,
+        8,
+        19,
+        21,
+        22
+      ],
+      "workflow_id": "FLOW-M1-007",
+      "purpose": "Shared durable execution and recovery capability for long-running module work.",
+      "user_problem": "Long work must continue outside request handlers and survive temporary failures or worker restarts.",
+      "actor": "M1/M2/M3/M5 producers and worker processes",
+      "entry": "Internal shared queue",
+      "preconditions": "Long work must continue outside request handlers and survive temporary failures or worker restarts.",
+      "trigger": "Enqueue, claim, lease expiry or temporary job error",
+      "inputs": "Job kind, unique job key, payload; exact typed schemas and retry budgets are unresolved.",
+      "validation": "Unique job keys prevent duplicate runs/deployments; lease reclaim prevents lost work after worker crash.",
+      "business_rules": "PostgreSQL stores queue; pg-boss if backend Node.js, otherwise jobs table/worker loop. No extra queue service. Temporary errors retry; crashed worker leases expire and work is picked up again.",
+      "main_flow": "Producer enqueues durable job; worker claims/leases it; worker performs owned operation; temporary errors retry; crashed job becomes claimable again; unique key protects against duplicates.",
+      "alternative_flows": "Job kinds: pipeline, orphan cleanup, M2 deployment submit/confirm, M3 watcher polling/alert evaluation, M5 notifications. Domain state remains with owning module.",
+      "failures": "Temporary external errors retry. Lease expiry/raced workers must not duplicate runs/deployments. Permanent-error policy, poison-job UX and exhaustion handling remain open.",
+      "outputs": "Shared durable execution and recovery capability for long-running module work.",
+      "data": [
+        "jobs (if not pg-boss)"
+      ],
+      "ui": "No queue-administration UI is specified. Domain pages show resulting progress/outcome.",
+      "backend": "M1 owns queue/worker infrastructure and reliability; other modules own their job business handlers. Do not infer five independently deployed microservices.",
+      "authorization": "Internal producer/worker permissions not defined; all user-caused work retains owning module authorization.",
+      "notifications": "M5 notifications are themselves jobs; queue does not independently choose recipients.",
+      "audit": "Audit producer actions through owning modules; no queue-specific audit catalog confirmed.",
+      "entities": [
+        "jobs",
+        "pipeline_runs",
+        "deployments",
+        "watchers",
+        "alert_rules",
+        "notifications"
+      ],
+      "cross_module": "Provider to M2 deployments, M3 watchers/alerts, M5 notifications; consumes their job contracts.",
+      "acceptance": [
+        "Queue persists in PostgreSQL without Redis/BullMQ dependency.",
+        "Node backend selects pg-boss; otherwise durable jobs table/worker loop.",
+        "Worker crash permits leased work to be reclaimed.",
+        "Repeated enqueue/retry cannot duplicate run or deployment.",
+        "All specified job categories are supported."
+      ],
+      "unresolved": [
+        "Backend language/framework; queue library conditional.",
+        "Payloads, transaction boundaries, lease durations, retry/backoff/counts, exhausted-job handling."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-7-F01"
+      ],
+      "requirement_ids": [
+        "FR-M1-072",
+        "FR-M1-073",
+        "FR-M1-074",
+        "FR-M1-075"
+      ],
+      "figma_frames": []
+    },
+    {
+      "id": "M1.7.F02",
+      "name": "Recover orphan containers and bound run lifetime",
+      "module": "M1",
+      "submodule": "M1.7",
+      "source_sections": [
+        "5.4",
+        "5.7",
+        "12"
+      ],
+      "source_pages": [
+        7,
+        8,
+        22
+      ],
+      "workflow_id": "FLOW-M1-007",
+      "purpose": "No retained run container and eventual recorded terminal run outcome.",
+      "user_problem": "A crash or timeout must not leave unbounded Running records or abandoned execution containers.",
+      "actor": "Worker and cleanup jobs",
+      "entry": "Background orphan-container cleanup",
+      "preconditions": "A crash or timeout must not leave unbounded Running records or abandoned execution containers.",
+      "trigger": "Cancellation, timeout, stage completion, worker crash or orphan-cleanup job",
+      "inputs": "Run/container relationship; active job/lease metadata; execution limit configuration.",
+      "validation": "Cleanup always occurs; any run exceeding time/CPU/memory limits ends Execution error. Exact orphan-detection ownership metadata is unspecified.",
+      "business_rules": "No run stays Running forever. Orphan-container cleanup is an explicit queue job. Numerical run limits/retry count/log size/artifact retention remain open.",
+      "main_flow": "Normal finalization deletes run container. After abnormal interruption, cleanup job removes orphan container; worker recovery reconciles run so it cannot remain Running forever. Exact reconciliation transaction/state mechanism is UNRESOLVED.",
+      "alternative_flows": "Cleanup after pass/fail/cancel/timeout; lease reclaim per M1.7.F01. Do not infer that a terminal run outcome can later be changed.",
+      "failures": "Docker unavailable; failed removal; worker dies between side effect and persistence. Recovery policy must preserve outcome immutability and not allow duplicate execution.",
+      "outputs": "No retained run container and eventual recorded terminal run outcome.",
+      "data": [
+        "jobs",
+        "pipeline_runs",
+        "pipeline_stages"
+      ],
+      "ui": "No separate cleanup UI confirmed. Run detail must not show Running indefinitely.",
+      "backend": "Maintain execution-resource lifecycle and orphan cleanup without rewriting an already settled outcome.",
+      "authorization": "Internal worker capability; Docker access restricted by architecture recommendation rather than finalized mechanism.",
+      "notifications": "Failure notification follows finalized run outcome; retry/noise cadence unresolved.",
+      "audit": "No cleanup audit event explicitly listed.",
+      "entities": [
+        "jobs",
+        "pipeline_runs",
+        "pipeline_stages"
+      ],
+      "cross_module": "All pipeline users consume reliability; M4 shares same container and cannot retain it independently.",
+      "acceptance": [
+        "Cleanup is attempted for pass, fail, cancel and timeout.",
+        "Orphan cleanup runs through shared queue.",
+        "A crashed worker does not leave a run Running permanently.",
+        "Settled run outcome is not rewritten during cleanup recovery."
+      ],
+      "unresolved": [
+        "Orphan detection schedule, container labels, timeout/reconciliation algorithm, repeated-cleanup safety.",
+        "How persistence and Docker failure affect terminalization; fixed numerical budgets."
+      ],
+      "readiness": "PARTIALLY DEFINED",
+      "evidence": "SPEC-CONFIRMED",
+      "interfaces": [
+        "IF-M1-7-F02"
+      ],
+      "requirement_ids": [
+        "FR-M1-076"
+      ],
+      "figma_frames": [
+        "5266:42168"
+      ]
+    }
+  ],
+  "requirements": [
+    {
+      "id": "FR-M1-001",
+      "statement": "GitHub App connection is once per organization and managed by Org Owner/Admin.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "GitHub App connection is once per organization and managed by Org Owner/Admin.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-002",
+      "statement": "Project repository step shows Install GitHub App when no organization connection exists.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "Project repository step shows Install GitHub App when no organization connection exists.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-003",
+      "statement": "GitHub selects account/organization and all or selected repositories; installation ID is stored against ChainOps organization.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "GitHub selects account/organization and all or selected repositories; installation ID is stored against ChainOps organization.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-004",
+      "statement": "Do not store GitHub passwords or personal access tokens.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "Do not store GitHub passwords or personal access tokens.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-005",
+      "statement": "Each ChainOps install has its own GitHub App using manifest setup; localhost webhooks use smee.io or ngrok.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "Each ChainOps install has its own GitHub App using manifest setup; localhost webhooks use smee.io or ngrok.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-006",
+      "statement": "All repositories receive pushes through the single App webhook, not per-repository webhook setup.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "All repositories receive pushes through the single App webhook, not per-repository webhook setup.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-007",
+      "statement": "Configure on GitHub/Manage GitHub connection grants missing repository access and returns with repository listed.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        2,
+        5
+      ],
+      "source_section": "2; 5.1",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "Configure on GitHub/Manage GitHub connection grants missing repository access and returns with repository listed.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-008",
+      "statement": "Project repository picker lists accessible repositories and does not offer a creation-time branch picker.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F02",
+      "source_pages": [
+        5,
+        17,
+        23
+      ],
+      "source_section": "5.1; 9.4; 12",
+      "dependencies": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "acceptance": "Project repository picker lists accessible repositories and does not offer a creation-time branch picker.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-009",
+      "statement": "Repository default branch comes from GitHub.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F02",
+      "source_pages": [
+        5,
+        17,
+        23
+      ],
+      "source_section": "5.1; 9.4; 12",
+      "dependencies": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "acceptance": "Repository default branch comes from GitHub.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-010",
+      "statement": "Persist repository metadata only: GitHub ID, owner/name/default branch, never a retained source-code copy.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F02",
+      "source_pages": [
+        5,
+        17,
+        23
+      ],
+      "source_section": "5.1; 9.4; 12",
+      "dependencies": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "acceptance": "Persist repository metadata only: GitHub ID, owner/name/default branch, never a retained source-code copy.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-011",
+      "statement": "Repository tracking by GitHub ID survives a rename.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F02",
+      "source_pages": [
+        5,
+        17,
+        23
+      ],
+      "source_section": "5.1; 9.4; 12",
+      "dependencies": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "acceptance": "Repository tracking by GitHub ID survives a rename.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-012",
+      "statement": "App uninstall or repository removal makes project Disconnected, shows Reconnect and stops push-triggered runs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F02",
+      "source_pages": [
+        5,
+        17,
+        23
+      ],
+      "source_section": "5.1; 9.4; 12",
+      "dependencies": [
+        "repositories",
+        "github_installations",
+        "projects"
+      ],
+      "acceptance": "App uninstall or repository removal makes project Disconnected, shows Reconnect and stops push-triggered runs.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-013",
+      "statement": "Expose root directory, Node version, install/build/test commands and triggers in creation Pipeline step and Build Configuration.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F01",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.2",
+      "dependencies": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "acceptance": "Expose root directory, Node version, install/build/test commands and triggers in creation Pipeline step and Build Configuration.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-014",
+      "statement": "Defaults are ./, 20 LTS, npm ci, npx hardhat compile, npx hardhat test, push to main and manual runs allowed.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F01",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.2",
+      "dependencies": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "acceptance": "Defaults are ./, 20 LTS, npm ci, npx hardhat compile, npx hardhat test, push to main and manual runs allowed.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-015",
+      "statement": "Every configuration save creates a new version.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F01",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.2",
+      "dependencies": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "acceptance": "Every configuration save creates a new version.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-016",
+      "statement": "Each run records the config version used; a running run retains its version.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F01",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.2",
+      "dependencies": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "acceptance": "Each run records the config version used; a running run retains its version.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-017",
+      "statement": "Build secrets are injected into run container and masked in logs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F02",
+      "source_pages": [
+        6,
+        7,
+        21
+      ],
+      "source_section": "5.2; 5.6; 11",
+      "dependencies": [
+        "environment_variables",
+        "projects"
+      ],
+      "acceptance": "Build secrets are injected into run container and masked in logs.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-018",
+      "statement": "Deployer keys are never given to a pipeline run.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F02",
+      "source_pages": [
+        6,
+        7,
+        21
+      ],
+      "source_section": "5.2; 5.6; 11",
+      "dependencies": [
+        "environment_variables",
+        "projects"
+      ],
+      "acceptance": "Deployer keys are never given to a pipeline run.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-019",
+      "statement": "Environment Variables contains build-only variables with masked values; RPC URLs and keys belong to environments.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F02",
+      "source_pages": [
+        6,
+        7,
+        21
+      ],
+      "source_section": "5.2; 5.6; 11",
+      "dependencies": [
+        "environment_variables",
+        "projects"
+      ],
+      "acceptance": "Environment Variables contains build-only variables with masked values; RPC URLs and keys belong to environments.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-020",
+      "statement": "Secret environment variable values are encrypted in the preliminary logical model.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F02",
+      "source_pages": [
+        6,
+        7,
+        21
+      ],
+      "source_section": "5.2; 5.6; 11",
+      "dependencies": [
+        "environment_variables",
+        "projects"
+      ],
+      "acceptance": "Secret environment variable values are encrypted in the preliminary logical model.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-021",
+      "statement": "Project creation immediately starts first run on latest commit of main.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F01",
+      "source_pages": [
+        4,
+        6,
+        17
+      ],
+      "source_section": "4; 5.3; 9.4",
+      "dependencies": [
+        "projects",
+        "repositories",
+        "pipeline_runs",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "Project creation immediately starts first run on latest commit of main.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-022",
+      "statement": "First run is recorded as Manual by the creator.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F01",
+      "source_pages": [
+        4,
+        6,
+        17
+      ],
+      "source_section": "4; 5.3; 9.4",
+      "dependencies": [
+        "projects",
+        "repositories",
+        "pipeline_runs",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "First run is recorded as Manual by the creator.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-023",
+      "statement": "Verify webhook signature with webhook secret; invalid signature rejects delivery and creates no run.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Verify webhook signature with webhook secret; invalid signature rejects delivery and creates no run.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-024",
+      "statement": "Ignore repeated delivery IDs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Ignore repeated delivery IDs.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-025",
+      "statement": "Ignore branches not configured as triggers.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Ignore branches not configured as triggers.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-026",
+      "statement": "Valid relevant push creates run for exact head commit and answers GitHub in seconds.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Valid relevant push creates run for exact head commit and answers GitHub in seconds.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-027",
+      "statement": "Every webhook delivery is listed in Recent webhook events.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Every webhook delivery is listed in Recent webhook events.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-028",
+      "statement": "Several pushes produce one run each, waiting one at a time per project.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F02",
+      "source_pages": [
+        5,
+        6
+      ],
+      "source_section": "5.1; 5.3",
+      "dependencies": [
+        "webhook_deliveries",
+        "repositories",
+        "pipeline_runs",
+        "jobs"
+      ],
+      "acceptance": "Several pushes produce one run each, waiting one at a time per project.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-029",
+      "statement": "PM/Developer can start manual runs by choosing branch and commit then Start run.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F03",
+      "source_pages": [
+        3,
+        6
+      ],
+      "source_section": "3; 5.3",
+      "dependencies": [
+        "pipeline_runs",
+        "repositories",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "PM/Developer can start manual runs by choosing branch and commit then Start run.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-030",
+      "statement": "Manual runs are marked Manual with starter identity.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F03",
+      "source_pages": [
+        3,
+        6
+      ],
+      "source_section": "3; 5.3",
+      "dependencies": [
+        "pipeline_runs",
+        "repositories",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "Manual runs are marked Manual with starter identity.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-031",
+      "statement": "Backend checks all project permissions rather than relying on hidden controls.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F03",
+      "source_pages": [
+        3,
+        6
+      ],
+      "source_section": "3; 5.3",
+      "dependencies": [
+        "pipeline_runs",
+        "repositories",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "Backend checks all project permissions rather than relying on hidden controls.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-032",
+      "statement": "Worker changes Queued to Running and uses fresh container preinstalled with Node, Hardhat and Slither.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Worker changes Queued to Running and uses fresh container preinstalled with Node, Hardhat and Slither.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-033",
+      "statement": "Nothing is kept between pipeline runs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Nothing is kept between pipeline runs.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-034",
+      "statement": "Checkout fetches exact commit using short-lived GitHub App token.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Checkout fetches exact commit using short-lived GitHub App token.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-035",
+      "statement": "Build installs dependencies, compiles with Hardhat and records compiler/tool versions and artifacts.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Build installs dependencies, compiles with Hardhat and records compiler/tool versions and artifacts.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-036",
+      "statement": "Tests record passed and failed counts.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Tests record passed and failed counts.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-037",
+      "statement": "M4 Slither runs against exact commit inside same run container.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "M4 Slither runs against exact commit inside same run container.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-038",
+      "statement": "M4 policy returns Allowed, Review required or Blocked.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "M4 policy returns Allowed, Review required or Blocked.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-039",
+      "statement": "Cleanup deletes container on pass, fail, cancel or timeout.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Cleanup deletes container on pass, fail, cancel or timeout.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-040",
+      "statement": "Failed stage skips subsequent ordinary stages while Cleanup still runs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Failed stage skips subsequent ordinary stages while Cleanup still runs.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-041",
+      "statement": "Time, CPU and memory limits apply; exceeding them ends Execution error.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Time, CPU and memory limits apply; exceeding them ends Execution error.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-042",
+      "statement": "Slither failure/timeout is scan failure and run Execution error, never an empty clean finding result.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F01",
+      "source_pages": [
+        6,
+        7,
+        15
+      ],
+      "source_section": "5.4; 8.1",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "security_scans",
+        "policy_results",
+        "jobs"
+      ],
+      "acceptance": "Slither failure/timeout is scan failure and run Execution error, never an empty clean finding result.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-043",
+      "statement": "Run detail updates live with stage status, secret-masked log and elapsed time.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Run detail updates live with stage status, secret-masked log and elapsed time.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-044",
+      "statement": "Run outcomes are Passed, Policy blocked, Compile failed, Test failed, Cancelled and Execution error.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Run outcomes are Passed, Policy blocked, Compile failed, Test failed, Cancelled and Execution error.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-045",
+      "statement": "Outcome is set once and never changed.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Outcome is set once and never changed.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-046",
+      "statement": "No run can remain Running forever.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "No run can remain Running forever.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-047",
+      "statement": "Persist commit, branch, author, trigger, config version, each stage status/timing/log, test counts, tool versions, artifacts and total duration.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Persist commit, branch, author, trigger, config version, each stage status/timing/log, test counts, tool versions, artifacts and total duration.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-048",
+      "statement": "Runs are never edited or deleted.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Runs are never edited or deleted.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-049",
+      "statement": "Execution outcome, policy result and run approval remain independent attributes.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        7,
+        18,
+        21
+      ],
+      "source_section": "5.4; 10.1; 11",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Execution outcome, policy result and run approval remain independent attributes.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-050",
+      "statement": "PM/Developer can cancel a Queued or Running run.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F03",
+      "source_pages": [
+        3,
+        7
+      ],
+      "source_section": "3; 5.4",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "jobs"
+      ],
+      "acceptance": "PM/Developer can cancel a Queued or Running run.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-051",
+      "statement": "Re-run creates new run/new number on same commit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F03",
+      "source_pages": [
+        3,
+        7
+      ],
+      "source_section": "3; 5.4",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "jobs"
+      ],
+      "acceptance": "Re-run creates new run/new number on same commit.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-052",
+      "statement": "One artifact per contract per run contains name/source/ABI/creation bytecode/deployed bytecode/compiler metadata/size/SHA-256.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "One artifact per contract per run contains name/source/ABI/creation bytecode/deployed bytecode/compiler metadata/size/SHA-256.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-053",
+      "statement": "Copy artifacts to ChainOps file storage before Cleanup; DB retains details and fingerprint.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "Copy artifacts to ChainOps file storage before Cleanup; DB retains details and fingerprint.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-054",
+      "statement": "Saved artifacts never change.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "Saved artifacts never change.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-055",
+      "statement": "Classify artifacts Deployable or Test only; Test only mocks never deploy.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "Classify artifacts Deployable or Test only; Test only mocks never deploy.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-056",
+      "statement": "M4 reviews artifacts; M2 deploys and rechecks fingerprints; Registry retains them; M3 decodes with their ABI.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "M4 reviews artifacts; M2 deploys and rechecks fingerprints; Registry retains them; M3 decodes with their ABI.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-057",
+      "statement": "Approval/deployability belong to run; no Release Candidate or artifact lifecycle is introduced.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F01",
+      "source_pages": [
+        7,
+        19,
+        21
+      ],
+      "source_section": "5.5; 10.1; 11",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "Approval/deployability belong to run; no Release Candidate or artifact lifecycle is introduced.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-058",
+      "statement": "Show artifacts in run Artifacts tab and Build Artifacts Overview, All artifacts and Artifact detail.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.5",
+      "feature_id": "M1.5.F02",
+      "source_pages": [
+        7
+      ],
+      "source_section": "5.5",
+      "dependencies": [
+        "artifacts",
+        "pipeline_runs"
+      ],
+      "acceptance": "Show artifacts in run Artifacts tab and Build Artifacts Overview, All artifacts and Artifact detail.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-059",
+      "statement": "Environment fields include name, Local Hardhat/Sepolia network, filled chain ID, secret RPC URL, explorer, confirmations and deploy rule.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        2,
+        7,
+        19,
+        21
+      ],
+      "source_section": "2; 5.6; 10.1; 11",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Environment fields include name, Local Hardhat/Sepolia network, filled chain ID, secret RPC URL, explorer, confirmations and deploy rule.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-060",
+      "statement": "Local environment allows passed runs with 1 confirmation; Sepolia requires approved runs with 2 confirmations.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        2,
+        7,
+        19,
+        21
+      ],
+      "source_section": "2; 5.6; 10.1; 11",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Local environment allows passed runs with 1 confirmation; Sepolia requires approved runs with 2 confirmations.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-061",
+      "statement": "Local Hardhat is stack node at http://hardhat-node:8545 in both installation models.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        2,
+        7,
+        19,
+        21
+      ],
+      "source_section": "2; 5.6; 10.1; 11",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Local Hardhat is stack node at http://hardhat-node:8545 in both installation models.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-062",
+      "statement": "Environment RPC URL is encrypted in preliminary data model.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        2,
+        7,
+        19,
+        21
+      ],
+      "source_section": "2; 5.6; 10.1; 11",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Environment RPC URL is encrypted in preliminary data model.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-063",
+      "statement": "Expose Test connection for environments.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        2,
+        7,
+        19,
+        21
+      ],
+      "source_section": "2; 5.6; 10.1; 11",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Expose Test connection for environments.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-064",
+      "statement": "Generate new environment wallet without private-key import; Local Hardhat uses built-in test account.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Generate new environment wallet without private-key import; Local Hardhat uses built-in test account.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-065",
+      "statement": "Encrypt private key and never show it; show address/balance only.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Encrypt private key and never show it; show address/balance only.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-066",
+      "statement": "Users fund their environment wallets with test ETH now or later; zero balance is allowed.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Users fund their environment wallets with test ETH now or later; zero balance is allowed.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-067",
+      "statement": "Display low-balance warning below 0.02 ETH.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Display low-balance warning below 0.02 ETH.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-068",
+      "statement": "Expose Replace key action.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Expose Replace key action.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-069",
+      "statement": "Deployer-balance-low notification is delivered through M5 to project PMs.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        2,
+        7,
+        20,
+        22,
+        23
+      ],
+      "source_section": "2; 5.6; 10.4; 12",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Deployer-balance-low notification is delivered through M5 to project PMs.",
+      "ambiguity": "",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-070",
+      "statement": "signTransaction(environmentId, tx) may be called only by M2 deployment worker.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F03",
+      "source_pages": [
+        7,
+        8,
+        9,
+        19
+      ],
+      "source_section": "5.6; 6.3; 10.2",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "deployments"
+      ],
+      "acceptance": "signTransaction(environmentId, tx) may be called only by M2 deployment worker.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-071",
+      "statement": "Private key never leaves M1 and is decrypted only inside signer.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F03",
+      "source_pages": [
+        7,
+        8,
+        9,
+        19
+      ],
+      "source_section": "5.6; 6.3; 10.2",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "deployments"
+      ],
+      "acceptance": "Private key never leaves M1 and is decrypted only inside signer.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-072",
+      "statement": "Long background work uses PostgreSQL queue without an extra queue service.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.7",
+      "feature_id": "M1.7.F01",
+      "source_pages": [
+        2,
+        8,
+        19,
+        21,
+        22
+      ],
+      "source_section": "2; 5.7; 10.2; 11; 12",
+      "dependencies": [
+        "jobs",
+        "pipeline_runs",
+        "deployments",
+        "watchers",
+        "alert_rules",
+        "notifications"
+      ],
+      "acceptance": "Long background work uses PostgreSQL queue without an extra queue service.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-073",
+      "statement": "Use pg-boss if backend Node.js, otherwise a jobs table and worker loop.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.7",
+      "feature_id": "M1.7.F01",
+      "source_pages": [
+        2,
+        8,
+        19,
+        21,
+        22
+      ],
+      "source_section": "2; 5.7; 10.2; 11; 12",
+      "dependencies": [
+        "jobs",
+        "pipeline_runs",
+        "deployments",
+        "watchers",
+        "alert_rules",
+        "notifications"
+      ],
+      "acceptance": "Use pg-boss if backend Node.js, otherwise a jobs table and worker loop.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-074",
+      "statement": "Queue supports pipelines, orphan cleanup, M2 deploy submit/confirm, M3 watcher polling/alert checks and M5 notifications.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.7",
+      "feature_id": "M1.7.F01",
+      "source_pages": [
+        2,
+        8,
+        19,
+        21,
+        22
+      ],
+      "source_section": "2; 5.7; 10.2; 11; 12",
+      "dependencies": [
+        "jobs",
+        "pipeline_runs",
+        "deployments",
+        "watchers",
+        "alert_rules",
+        "notifications"
+      ],
+      "acceptance": "Queue supports pipelines, orphan cleanup, M2 deploy submit/confirm, M3 watcher polling/alert checks and M5 notifications.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-075",
+      "statement": "Retry temporary failures, use leases to reclaim crashed jobs and unique job keys to prevent duplicate runs/deployments.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.7",
+      "feature_id": "M1.7.F01",
+      "source_pages": [
+        2,
+        8,
+        19,
+        21,
+        22
+      ],
+      "source_section": "2; 5.7; 10.2; 11; 12",
+      "dependencies": [
+        "jobs",
+        "pipeline_runs",
+        "deployments",
+        "watchers",
+        "alert_rules",
+        "notifications"
+      ],
+      "acceptance": "Retry temporary failures, use leases to reclaim crashed jobs and unique job keys to prevent duplicate runs/deployments.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-076",
+      "statement": "Orphan-container cleanup is supported through shared job queue and run lifetime remains bounded.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.7",
+      "feature_id": "M1.7.F02",
+      "source_pages": [
+        7,
+        8
+      ],
+      "source_section": "5.4; 5.7",
+      "dependencies": [
+        "jobs",
+        "pipeline_runs",
+        "pipeline_stages"
+      ],
+      "acceptance": "Orphan-container cleanup is supported through shared job queue and run lifetime remains bounded.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-077",
+      "statement": "Write GitHub connected or disconnected audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.1",
+      "feature_id": "M1.1.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "organizations",
+        "github_installations",
+        "repositories"
+      ],
+      "acceptance": "Write GitHub connected or disconnected audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-078",
+      "statement": "Write Pipeline config changed audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.2",
+      "feature_id": "M1.2.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "pipeline_configs",
+        "pipeline_runs",
+        "projects"
+      ],
+      "acceptance": "Write Pipeline config changed audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-079",
+      "statement": "Write Run started manually audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.3",
+      "feature_id": "M1.3.F03",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "pipeline_runs",
+        "repositories",
+        "pipeline_configs",
+        "jobs"
+      ],
+      "acceptance": "Write Run started manually audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-080",
+      "statement": "Write Run cancelled audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F03",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "jobs"
+      ],
+      "acceptance": "Write Run cancelled audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-081",
+      "statement": "Write Environment created or changed audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F01",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "environments",
+        "deployer_wallets",
+        "projects"
+      ],
+      "acceptance": "Write Environment created or changed audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-082",
+      "statement": "Write Key replaced audit event through M5 shared recordAudit.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.6",
+      "feature_id": "M1.6.F02",
+      "source_pages": [
+        19
+      ],
+      "source_section": "10.3",
+      "dependencies": [
+        "deployer_wallets",
+        "environments"
+      ],
+      "acceptance": "Write Key replaced audit event through M5 shared recordAudit.",
+      "ambiguity": "",
+      "ui_needed": false,
+      "evidence": "SPEC-CONFIRMED"
+    },
+    {
+      "id": "FR-M1-083",
+      "statement": "Send Run failed notification event to M5 for person who pushed or started run.",
+      "type": "functional",
+      "module": "M1",
+      "submodule": "M1.4",
+      "feature_id": "M1.4.F02",
+      "source_pages": [
+        20
+      ],
+      "source_section": "10.4",
+      "dependencies": [
+        "pipeline_runs",
+        "pipeline_stages",
+        "artifacts",
+        "policy_results",
+        "approvals"
+      ],
+      "acceptance": "Send Run failed notification event to M5 for person who pushed or started run.",
+      "ambiguity": "Which non-Passed terminal outcomes qualify is not enumerated.",
+      "ui_needed": true,
+      "evidence": "SPEC-CONFIRMED"
+    }
+  ]
+}

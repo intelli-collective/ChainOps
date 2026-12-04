@@ -1,0 +1,79 @@
+feature_id,module,submodule,capability_ids,evidence
+M1.1.F01,M1,M1.1,"[""INT-005"", ""INT-006""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.1.F02,M1,M1.1,"[""INT-005"", ""INT-006""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.2.F01,M1,M1.2,"[""INT-006"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.2.F02,M1,M1.2,"[""INT-006"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.3.F01,M1,M1.3,"[""INT-007"", ""INT-008""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.3.F02,M1,M1.3,"[""INT-007"", ""INT-008""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.3.F03,M1,M1.3,"[""INT-007"", ""INT-008""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.4.F01,M1,M1.4,"[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.4.F02,M1,M1.4,"[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.4.F03,M1,M1.4,"[""INT-004"", ""INT-008"", ""INT-009"", ""INT-013"", ""INT-014""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.5.F01,M1,M1.5,"[""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.5.F02,M1,M1.5,"[""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.6.F01,M1,M1.6,"[""INT-011"", ""INT-012""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.6.F02,M1,M1.6,"[""INT-011"", ""INT-012""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.6.F03,M1,M1.6,"[""INT-011"", ""INT-012""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.7.F01,M1,M1.7,"[""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M1.7.F02,M1,M1.7,"[""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.1.F01,M2,M2.1,"[""INT-017"", ""INT-010"", ""INT-011"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.1.F02,M2,M2.1,"[""INT-017"", ""INT-010"", ""INT-011"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.1.F03,M2,M2.1,"[""INT-017"", ""INT-010"", ""INT-011"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.2.F01,M2,M2.2,"[""INT-018"", ""INT-019"", ""INT-012"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.2.F02,M2,M2.2,"[""INT-018"", ""INT-019"", ""INT-012"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.3.F01,M2,M2.3,"[""INT-019""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.4.F01,M2,M2.4,"[""INT-020"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M2.4.F02,M2,M2.4,"[""INT-020"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.1.F01,M3,M3.1,"[""INT-021"", ""INT-020"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.1.F02,M3,M3.1,"[""INT-021"", ""INT-020"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.1.F03,M3,M3.1,"[""INT-021"", ""INT-020"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.1.F04,M3,M3.1,"[""INT-021"", ""INT-020"", ""INT-011""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.2.F01,M3,M3.2,"[""INT-022"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.2.F02,M3,M3.2,"[""INT-022"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.2.F03,M3,M3.2,"[""INT-022"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.2.F04,M3,M3.2,"[""INT-022"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.3.F01,M3,M3.3,"[""INT-023""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.3.F02,M3,M3.3,"[""INT-023""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.4.F01,M3,M3.4,"[""INT-023"", ""INT-020"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.4.F02,M3,M3.4,"[""INT-023"", ""INT-020"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.5.F01,M3,M3.5,"[""INT-022"", ""INT-023""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.5.F02,M3,M3.5,"[""INT-022"", ""INT-023""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.6.F01,M3,M3.6,"[""INT-025"", ""INT-024"", ""INT-022""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.6.F02,M3,M3.6,"[""INT-025"", ""INT-024"", ""INT-022""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.6.F03,M3,M3.6,"[""INT-025"", ""INT-024"", ""INT-022""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.7.F01,M3,M3.7,"[""INT-026"", ""INT-027"", ""INT-003""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.7.F02,M3,M3.7,"[""INT-026"", ""INT-027"", ""INT-003""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.7.F03,M3,M3.7,"[""INT-026"", ""INT-027"", ""INT-003""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M3.7.F04,M3,M3.7,"[""INT-026"", ""INT-027"", ""INT-003""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.1.F01,M4,M4.1,"[""INT-013"", ""INT-009"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.1.F02,M4,M4.1,"[""INT-013"", ""INT-009"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.2.F01,M4,M4.2,"[""INT-015""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.2.F02,M4,M4.2,"[""INT-015""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.3.F01,M4,M4.3,"[""INT-014""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.3.F02,M4,M4.3,"[""INT-014""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.4.F01,M4,M4.4,"[""INT-016"", ""INT-009"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.4.F02,M4,M4.4,"[""INT-016"", ""INT-009"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.4.F03,M4,M4.4,"[""INT-016"", ""INT-009"", ""INT-010""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.5.F01,M4,M4.5,"[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.5.F02,M4,M4.5,"[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M4.5.F03,M4,M4.5,"[""INT-002"", ""INT-003"", ""INT-016""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.1.F01,M5,M5.1,[],DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.2.F01,M5,M5.2,"[""INT-028""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.2.F02,M5,M5.2,"[""INT-028""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.2.F03,M5,M5.2,"[""INT-028""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.2.F04,M5,M5.2,"[""INT-028""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.3.F01,M5,M5.3,"[""INT-029"", ""INT-001"", ""INT-005""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.3.F02,M5,M5.3,"[""INT-029"", ""INT-001"", ""INT-005""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.3.F03,M5,M5.3,"[""INT-029"", ""INT-001"", ""INT-005""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.4.F01,M5,M5.4,"[""INT-029"", ""INT-006"", ""INT-008"", ""INT-001""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.4.F02,M5,M5.4,"[""INT-029"", ""INT-006"", ""INT-008"", ""INT-001""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.4.F03,M5,M5.4,"[""INT-029"", ""INT-006"", ""INT-008"", ""INT-001""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.5.F01,M5,M5.5,"[""INT-001"", ""INT-029""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.5.F02,M5,M5.5,"[""INT-001"", ""INT-029""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.5.F03,M5,M5.5,"[""INT-001"", ""INT-029""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.6.F01,M5,M5.6,"[""INT-030""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.7.F01,M5,M5.7,"[""INT-003"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.7.F02,M5,M5.7,"[""INT-003"", ""INT-004""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.8.F01,M5,M5.8,"[""INT-002"", ""INT-030""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.8.F02,M5,M5.8,"[""INT-002"", ""INT-030""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route
+M5.9.F01,M5,M5.9,"[""INT-030"", ""INT-009"", ""INT-010"", ""INT-016"", ""INT-020"", ""INT-023""]",DERIVED mapping of confirmed feature responsibilities to canonical capability catalog; not a finalized API route

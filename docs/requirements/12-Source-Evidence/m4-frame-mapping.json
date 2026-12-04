@@ -1,0 +1,298 @@
+[
+  {
+    "frame_id": "5266:42486",
+    "frame_name": "33 \u00b7 M4 \u00b7 security",
+    "feature_ids": [
+      "M4.1.F02",
+      "M4.4.F01"
+    ],
+    "state": "Successful scan evidence for run #128",
+    "purpose": "Run-bound findings tab",
+    "source_sections": [
+      "8.1",
+      "8.2"
+    ],
+    "source_pages": [
+      15
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:42530",
+    "frame_name": "34 \u00b7 M4 \u00b7 blockedFindings",
+    "feature_ids": [
+      "M4.2.F01",
+      "M4.2.F02"
+    ],
+    "state": "Project finding list with open, acknowledged and fixed examples",
+    "purpose": "Cross-scan finding catalog",
+    "source_sections": [
+      "8.2"
+    ],
+    "source_pages": [
+      15,
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:42621",
+    "frame_name": "34 \u00b7 M4 \u00b7 SecurityFindingsOverview",
+    "feature_ids": [
+      "M4.2.F01"
+    ],
+    "state": "Security overview with open/new/fixed metrics and scan series",
+    "purpose": "Project finding trends",
+    "source_sections": [
+      "8.2"
+    ],
+    "source_pages": [
+      15
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:42791",
+    "frame_name": "ChainOps / Run Security Scan / Popup",
+    "feature_ids": [
+      "M4.1.F01"
+    ],
+    "state": "Run security scan overlay selecting Run #128",
+    "purpose": "Observed standalone rescan entry with unresolved required behavior",
+    "source_sections": [
+      "8.1",
+      "5.4"
+    ],
+    "source_pages": [
+      6,
+      15
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:42792",
+    "frame_name": "35 \u00b7 M4 \u00b7 finding",
+    "feature_ids": [
+      "M4.2.F02"
+    ],
+    "state": "Open high-severity finding detail",
+    "purpose": "Inspect and acknowledge finding",
+    "source_sections": [
+      "8.2"
+    ],
+    "source_pages": [
+      15,
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:42989",
+    "frame_name": "36 \u00b7 M4 \u00b7 policy",
+    "feature_ids": [
+      "M4.3.F01"
+    ],
+    "state": "Editable-looking release policy with outdated reviewer role",
+    "purpose": "Project release policy configuration",
+    "source_sections": [
+      "8.3"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43043",
+    "frame_name": "36 \u00b7 M4 \u00b7 policy",
+    "feature_ids": [
+      "M4.1.F02"
+    ],
+    "state": "Analysis complete for Run #130",
+    "purpose": "Separate raw scanner result summary",
+    "source_sections": [
+      "8.1",
+      "8.2"
+    ],
+    "source_pages": [
+      15,
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43138",
+    "frame_name": "38 \u00b7 M4 \u00b7 approvals",
+    "feature_ids": [
+      "M4.4.F01",
+      "M4.4.F03"
+    ],
+    "state": "Approvals list with Pending/Approved/Rejected examples",
+    "purpose": "Run approval queue",
+    "source_sections": [
+      "8.4"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43172",
+    "frame_name": "39 \u00b7 M4 \u00b7 review",
+    "feature_ids": [
+      "M4.4.F01",
+      "M4.4.F02",
+      "M4.4.F03"
+    ],
+    "state": "Review Run #128 with 1 of 2 reviews",
+    "purpose": "Evidence-based run decision",
+    "source_sections": [
+      "8.4"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43289",
+    "frame_name": "41 \u00b7 M4 \u00b7 approved",
+    "feature_ids": [
+      "M4.4.F02",
+      "M4.4.F03"
+    ],
+    "state": "Run #128 approved with 2 of 2 reviews",
+    "purpose": "Approved success state",
+    "source_sections": [
+      "8.4"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43323",
+    "frame_name": "42 \u00b7 M4 \u00b7 rejected",
+    "feature_ids": [
+      "M4.4.F02"
+    ],
+    "state": "Rejected state with canned reviewer reason",
+    "purpose": "Rejection result",
+    "source_sections": [
+      "8.4"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5531:13238",
+    "frame_name": "36b \u00b7 M4 \u00b7 policyDecision",
+    "feature_ids": [
+      "M4.3.F02",
+      "M4.4.F01"
+    ],
+    "state": "Policy Allowed with rule/evidence matrix",
+    "purpose": "Exact-run policy decision detail",
+    "source_sections": [
+      "8.3"
+    ],
+    "source_pages": [
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5562:52438",
+    "frame_name": "34a \u00b7 M4 \u00b7 securityScans",
+    "feature_ids": [
+      "M4.1.F02",
+      "M4.2.F01"
+    ],
+    "state": "Scan list, Queued/Completed examples and policy comparisons",
+    "purpose": "Scan history and previous-scan comparison",
+    "source_sections": [
+      "8.1",
+      "8.2"
+    ],
+    "source_pages": [
+      15
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5562:52959",
+    "frame_name": "34b \u00b7 M4 \u00b7 scanDetail",
+    "feature_ids": [
+      "M4.1.F02",
+      "M4.2.F01",
+      "M4.3.F02"
+    ],
+    "state": "Run #130 completed scan with Blocked policy",
+    "purpose": "Scan detail and gate evidence, with hidden copied approval controls",
+    "source_sections": [
+      "8.1",
+      "8.2",
+      "8.3"
+    ],
+    "source_pages": [
+      15,
+      16
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M4"
+  },
+  {
+    "frame_id": "5266:43356",
+    "frame_name": "43 \u00b7 M4 \u00b7 audit",
+    "feature_ids": [
+      "M4.5.F01"
+    ],
+    "state": "Shared audit trail; primary owner M5",
+    "purpose": "M4 governance evidence consumer",
+    "source_sections": [
+      "8.5",
+      "9.8"
+    ],
+    "source_pages": [
+      16,
+      18
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M5"
+  },
+  {
+    "frame_id": "5266:43404",
+    "frame_name": "44 \u00b7 M4 \u00b7 report",
+    "feature_ids": [
+      "M4.5.F01",
+      "M4.5.F03"
+    ],
+    "state": "Release report; primary owner M5",
+    "purpose": "End-to-end governance trace evidence",
+    "source_sections": [
+      "9.9"
+    ],
+    "source_pages": [
+      18
+    ],
+    "classification": "FIGMA-OBSERVED",
+    "primary_owner": "M5"
+  }
+]

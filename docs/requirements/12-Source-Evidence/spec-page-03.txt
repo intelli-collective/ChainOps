@@ -1,0 +1,111 @@
+3. Roles and permissions 
+There are two levels of roles, with fixed permissions and no custom or per-person permissions. 
+• 
+Organization roles: Owner (full control, created the organization), Admin (manages members, 
+settings and projects), Member (belongs to the organization and works on the projects they're 
+added to). 
+• 
+Project roles: Project Manager (PM) and Developer, given per project when someone is added 
+to it. PM covers the security review, approval and operations duties; there is no separate 
+Security Reviewer, Operations User or Viewer role. 
+• 
+Org Owner and Admin manage the organization. They don't automatically get PM rights in a 
+project; if they work on one, they're added with a project role. 
+• 
+A solo developer is an organization of one: Owner of the organization and PM of the project. 
+Action 
+Org Owner 
+Org Admin 
+Org 
+Member 
+PM 
+Developer 
+Manage organization, members, org 
+roles 
+  
+  
+— 
+— 
+— 
+Connect / manage GitHub for the org 
+  
+  
+— 
+— 
+— 
+Create projects 
+  
+  
+— 
+— 
+— 
+Invite project members, set project 
+roles 
+  
+  
+— 
+  
+— 
+Project settings, environments, 
+wallets, release policy 
+  
+  
+— 
+  
+— 
+Pipeline configuration 
+— 
+— 
+— 
+  
+  
+Start, cancel, re-run runs 
+— 
+— 
+— 
+  
+  
+View runs, findings, deployments, 
+monitoring 
+  
+  
+Projects 
+they're in 
+  
+  
+Acknowledge findings 
+— 
+— 
+— 
+  
+— 
+Approve / reject runs 
+— 
+— 
+— 
+  
+— 
+Deploy an eligible run 
+— 
+— 
+— 
+  
+  
+Watchers and alert rules 
+— 
+— 
+— 
+  
+  
+Acknowledge / resolve alerts 
+— 
+— 
+— 
+  
+  
+View audit trail 
+  
+  
+— 
+  
+— 

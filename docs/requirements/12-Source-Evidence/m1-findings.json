@@ -1,0 +1,169 @@
+[
+  {
+    "id": "GAP-M1-001",
+    "kind": "confirmed specification/Figma conflict",
+    "severity": "high",
+    "module": "M1",
+    "feature": "M1.6.F02",
+    "description": "Add environment visibly offers Import an existing private key (write-only).",
+    "figma_reference": [
+      "5569:12758",
+      "I5581:12827;4542:7157"
+    ],
+    "specification_reference": "§5.6 p.7; §12 p.23",
+    "reasoning": "Text and all ancestors are visible; final baseline expressly forbids import option.",
+    "proposed_resolution": "Remove import choice and use generated wallet with explicit Local built-in account exception.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-002",
+    "kind": "confirmed specification/Figma conflict",
+    "severity": "high",
+    "module": "M1",
+    "feature": "M1.6.F01",
+    "description": "Local environment displays RPC http://127.0.0.1:8545.",
+    "figma_reference": [
+      "5266:41695",
+      "5568:12811"
+    ],
+    "specification_reference": "§2 p.2",
+    "reasoning": "Baseline defines chain inside Compose at http://hardhat-node:8545, not user laptop. Loopback inside other containers would not identify that node.",
+    "proposed_resolution": "Use installation-correct internal service endpoint; explain local chain context in documentation/UI as appropriate.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-003",
+    "kind": "design affordance discrepancy",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.1.F02",
+    "description": "Project creation Default branch uses dropdown-looking main ⌄.",
+    "figma_reference": [
+      "5266:42006",
+      "5266:42043",
+      "I5266:42043;2:74"
+    ],
+    "specification_reference": "§5.1 p.5; §12 p.22",
+    "reasoning": "Creation branch picker is explicitly excluded. This evidence establishes a dropdown affordance, not a verified selectable branch interaction.",
+    "proposed_resolution": "Render read-only default-branch value sourced from GitHub; retain branch selector only for manual runs.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-004",
+    "kind": "missing required UI distinction",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.5.F02",
+    "description": "Artifact list/detail samples do not visibly identify Deployable versus Test only.",
+    "figma_reference": [
+      "5266:42326",
+      "5266:45716",
+      "5266:45780",
+      "5266:45881"
+    ],
+    "specification_reference": "§5.5 p.7",
+    "reasoning": "MockToken is shown as Validated/Passed without the explicit kind distinction that controls deployment; observed validation labels could be run projections and are not automatically an invented lifecycle.",
+    "proposed_resolution": "Show immutable artifact kind and keep run policy/approval context separately labeled.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-005",
+    "kind": "prototype context error",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.4.F02",
+    "description": "Runs row #126 navigates to failed detail for #127; row #124 navigates to passed detail for #128.",
+    "figma_reference": [
+      "5266:42124",
+      "5266:42126",
+      "5266:42370",
+      "5266:42203"
+    ],
+    "specification_reference": "§5.4 p.7",
+    "reasoning": "Source rows and destination headers represent different run identities; this is a prototype context mismatch, not proven backend error.",
+    "proposed_resolution": "Connect each example to matching run state/detail or clearly identify generic demonstration and preserve selected runtime run ID.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-006",
+    "kind": "prototype context error",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.5.F02",
+    "description": "Artifact overview Run #130 activity navigates to Run #127 failed detail.",
+    "figma_reference": [
+      "5266:45871",
+      "5266:42370"
+    ],
+    "specification_reference": "§5.4–5.5 p.7",
+    "reasoning": "Source #130 and destination header #127 disagree.",
+    "proposed_resolution": "Use matching #130 evidence/detail state.",
+    "product_decision_needed": false
+  },
+  {
+    "id": "GAP-M1-007",
+    "kind": "undefined interaction",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.2.F01",
+    "description": "Save configuration has no reaction in exported current design.",
+    "figma_reference": [
+      "5266:42428"
+    ],
+    "specification_reference": "§5.2 pp.5–6",
+    "reasoning": "Visible control represents a required save; empty reaction does not prove version creation or success state.",
+    "proposed_resolution": "Specify save validation/loading/success/error and version feedback; backend versioning still authoritative.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M1-008",
+    "kind": "undefined interaction",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.6.F02",
+    "description": "Replace key navigates to generic Add environment form with no rotation-specific outcome.",
+    "figma_reference": [
+      "5581:12833",
+      "5581:12836",
+      "5569:12758"
+    ],
+    "specification_reference": "§5.6 p.7; §10.3 p.19",
+    "reasoning": "Observed navigation exists; new key creation/confirmation/transaction safety is not defined by navigation alone.",
+    "proposed_resolution": "Define rotation flow, effect on pending transactions and audit feedback before implementing it.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M1-009",
+    "kind": "scope ambiguity in design",
+    "severity": "medium",
+    "module": "M1",
+    "feature": "M1.2.F01",
+    "description": "Configuration includes Enable Slither, slither.config.json and Block high-severity findings under pipeline settings.",
+    "figma_reference": [
+      "5266:42473",
+      "5266:42476",
+      "5266:42477"
+    ],
+    "specification_reference": "§5.4 pp.6–7; §8.3 p.16",
+    "reasoning": "Slither is required stage and blocking policy belongs to M4 versioned policy. Presence does not establish permission to skip scan or alternate policy ownership.",
+    "proposed_resolution": "Clarify these as references/configuration constrained by M4 policy; do not permit disabling mandatory scan or unversioned gating.",
+    "product_decision_needed": true
+  },
+  {
+    "id": "GAP-M1-010",
+    "kind": "missing explicit step representation",
+    "severity": "low",
+    "module": "M1",
+    "feature": "M1.4.F02",
+    "description": "Run stage strip shows Checkout/Build/Test/Slither/Policy but not Cleanup.",
+    "figma_reference": [
+      "5266:42197",
+      "5266:42231",
+      "5266:42398"
+    ],
+    "specification_reference": "§5.4 pp.6–7",
+    "reasoning": "Cleanup is confirmed and summary/failure text says workspace cleaned, so this is stage-strip coverage rather than proof Cleanup absent.",
+    "proposed_resolution": "Represent cleanup timing/status or retain explicit final cleanup evidence for every terminal path.",
+    "product_decision_needed": false
+  }
+]

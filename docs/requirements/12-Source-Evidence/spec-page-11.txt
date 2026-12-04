@@ -1,0 +1,47 @@
+user-initiated disconnection places the watcher in the Paused state, while an unexpected RPC 
+connection failure places it in the Disconnected state. 
+7.2 Monitoring Overview 
+The Monitoring Overview provides a summarized view of contract activity, watcher health, indexing 
+performance, and recent monitoring failures. 
+• 
+Watchers card: Displays the number of healthy watchers out of the total configured watchers 
+(e.g., "2 of 3 healthy"), together with additional information such as "1 lagging · Sepolia 
+connected · checks every 2s". Active watchers operating within the accepted indexing delay are 
+considered healthy. If no watchers exist, the card displays "No watchers configured". 
+• 
+Events indexed: Displays the total number of valid events successfully indexed during the past 
+24 hours (e.g., 248). 
+• 
+Last indexed block: Displays the latest successfully indexed block for the selected network, 
+together with indexing progress and lag information. Individual watcher progress is maintained 
+separately so that lagging watchers can be identified. 
+• 
+Indexing lag: Represents the difference between the expected confirmed block height and the 
+watcher's last successfully processed block. The status is displayed as Synced when the watcher 
+is within the accepted indexing delay. If the current blockchain height cannot be retrieved, the 
+lag is marked as unavailable or based on the last known value. 
+• 
+Event throughput chart: Displays the number of indexed events per hour over the past 24 
+hours, grouped by event type. 
+• 
+Network selector: Allows users to view monitoring information for a selected blockchain 
+network, such as Ethereum Sepolia Testnet. 
+• 
+Monitored contracts table: Displays the contract name, subscribed events, contract address, 
+network, last indexed block, watcher status, and Configure action. 
+• 
+Recent failures: Displays recent monitoring failures and their recovery status, with a View All 
+option to access the complete failure history. 
+7.3 Contract Events 
+The Contract Events page allows users to search, filter, inspect, and export indexed smart contract 
+events. 
+• 
+Events table: Supports searching by event name or transaction hash and filtering by contract, 
+event type, network, and date range. 
+• 
+Live toggle: Enables or disables automatic updates of the displayed event records. Disabling Live 
+updates does not stop the background watcher. 
+• 
+Export CSV: Allows users to export the selected or filtered event records in CSV format. 
+• 
+Event details: 

@@ -1,0 +1,21 @@
+%% D-M3-01 — Confirmed indexing and progress. Modules M1/M2/M3.
+%% SPEC-CONFIRMED: §7.1 pp9–10; sequencing of atomic persistence is UNRESOLVED.
+sequenceDiagram
+    participant Q as M1 queue worker
+    participant W as M3 watcher logic
+    participant R as Environment RPC
+    participant A as M1 ABI via Registry
+    participant S as M3 event and progress data
+    Q->>W: Run configured poll every 2 seconds
+    W->>S: Read last successfully processed block
+    W->>R: Read blocks and relevant confirmed logs
+    W->>A: Resolve decoding ABI
+    W->>W: Decode log and identify blockchain record
+    W->>S: Persist valid event without duplicate
+    W->>S: Retain successful processing position
+    Note over W,S: Exact cursor/write transaction boundary unresolved
+    alt Temporary failure
+        W->>S: Record operational failure
+        Q->>W: Retry with backoff
+        W->>R: Retrieve missed blocks after recovery
+    end

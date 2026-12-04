@@ -1,0 +1,25 @@
+%% DIAG-M4-001-Governance-Sequence
+%% Scope: M4 governance with M1 execution, M2 deployment and M5 shared evidence where shown.
+%% Source: updated specification sections 8 and 10; policy/approval count consequence is DERIVED.
+sequenceDiagram
+    participant M1 as M1 Run worker
+    participant M4 as M4 Governance
+    participant PM as Project PM
+    participant M5 as M5 Shared platform
+    participant M2 as M2 Deploy worker
+    Note over M1,M4: DIAG-M4-001 exact-run governance — PDF 5.4 / 8 / 10
+    M1->>M4: Exact run source and build/test evidence
+    M4-->>M1: Slither status and policy decision
+    alt Scanner fails or times out
+        M1->>M1: Execution error and Cleanup
+    else Policy Blocked
+        M4->>M4: Store block evidence — exclude from Approvals
+    else Allowed or Review required
+        M4->>M5: Waiting-for-approval event
+        PM->>M4: Review run — Approve or Reject
+        M4->>M4: Check PM / self-approval and approval count
+        M4->>M5: Shared audit and author notification
+        M2->>M4: Read authoritative run approval evidence
+        M4-->>M2: Gate evidence or denial
+        Note over M1,M2: M2 also rechecks M1 outcome/artifact/environment before M1 signing
+    end

@@ -1,0 +1,16 @@
+stateDiagram-v2
+ state "Submitted / Pending" as Pending
+ state "Confirmed" as Confirmed
+ state "Failed: reverted" as Failed
+ state "Unknown" as Unknown
+ Pending --> Confirmed: receipt and required confirmations
+ Pending --> Failed: reverted receipt
+ Pending --> Unknown: outcome not yet determined
+ note right of Unknown
+ Reconcile against chain before another attempt.
+ Pending-versus-Unknown timing and return paths unresolved.
+ end note
+ note right of Confirmed
+ Create one Registry entry.
+ A hash alone is insufficient.
+ end note

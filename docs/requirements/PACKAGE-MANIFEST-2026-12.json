@@ -1,0 +1,2032 @@
+[
+ {
+  "path": "00-System-Overview/Domain-Glossary.md",
+  "bytes": 2074,
+  "sha256": "c9f887d5e01ff875c13849b23d44082944acaf1e33aa63afa9ac78885b01feb7"
+ },
+ {
+  "path": "00-System-Overview/End-to-End-Lifecycle.md",
+  "bytes": 3606,
+  "sha256": "3c592d6fb9214bcd187f8768167329cdeda914513ae8055da676977c7b5079d6"
+ },
+ {
+  "path": "00-System-Overview/Feature-Catalog.csv",
+  "bytes": 13879,
+  "sha256": "c19d0c76981b69d6e04960930e3370754b7d4d763414fdd9c71c4c2d7317b420"
+ },
+ {
+  "path": "00-System-Overview/Functional-Decomposition.md",
+  "bytes": 9077,
+  "sha256": "f2279013b6d972f88ca6d13a8845a94f009568e9d5c7360c60c8485c23a9ad6a"
+ },
+ {
+  "path": "00-System-Overview/Scope-and-Boundaries.md",
+  "bytes": 1444,
+  "sha256": "ab5694abdddc03979e951f034dcebcf6f18586cf631eb8c539adce6bf8ec2131"
+ },
+ {
+  "path": "00-System-Overview/Stakeholders-and-Actors.md",
+  "bytes": 1166,
+  "sha256": "0a46841311519f5e6fa4df0a8878cb97dac68726b894eaa20b44ca610b8690a5"
+ },
+ {
+  "path": "00-System-Overview/System-Purpose.md",
+  "bytes": 1182,
+  "sha256": "be4ad60e75f04df94f081f3eb5620f62f3214549217f513c2b378d4db018fcf0"
+ },
+ {
+  "path": "01-Requirements/Business-Rules.md",
+  "bytes": 6251,
+  "sha256": "65f7ff6c32628674a2522817526ca8ecd0adac87f3ecd41d0aad07ee50393ab3"
+ },
+ {
+  "path": "01-Requirements/Functional-Requirements.md",
+  "bytes": 1059,
+  "sha256": "056084d9f689b5d3754001b26f5e1c9ccdf5c5fd283b613b2b452a68b9b76608"
+ },
+ {
+  "path": "01-Requirements/Non-Functional-Requirements.md",
+  "bytes": 5160,
+  "sha256": "d71fbf0eeec2178dc23fa148886c3f2383c30ad5a5496707e9e59a11e62fb682"
+ },
+ {
+  "path": "01-Requirements/Permissions-and-RBAC.md",
+  "bytes": 4984,
+  "sha256": "050ca0281e63f44218308410781a9394336c21a8f066b9f365e87a5026c23168"
+ },
+ {
+  "path": "01-Requirements/Requirement-Extraction-Ledger.csv",
+  "bytes": 115305,
+  "sha256": "57b9dbc1304f1bb886e1b646a68b98410fe8edc17d20ebb43dbf50eeb9015f2b"
+ },
+ {
+  "path": "01-Requirements/Traceability-Matrix.csv",
+  "bytes": 190588,
+  "sha256": "24f5748eb3e207bc75248b8a0161966ea82a34b3839189c36610999f78080d53"
+ },
+ {
+  "path": "01-Requirements/Use-Case-Catalog.md",
+  "bytes": 9610,
+  "sha256": "4d27dd19d71a7b7a2c0cd829e39570979dc6734ead77e9a9ae874ed1fdb59292"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Acceptance-Criteria.md",
+  "bytes": 8641,
+  "sha256": "ff60f4dff893d02fc84d8ad88b6547a2d349ba57372bbed2df20bf253475b4af"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Data-Contracts.md",
+  "bytes": 6555,
+  "sha256": "d07e1d26333c2c678c0fe887ce3290584ab5f84852f8dfd59f0a558516f86653"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Development-Units.md",
+  "bytes": 4537,
+  "sha256": "d5f74893ce46cf4f542cdc2142f5eb4aea346692a6034ba78b4bc0be5662d496"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Diagrams/DIA-M1-001-Pipeline.mmd",
+  "bytes": 693,
+  "sha256": "4efef3ce9d15bca5339113db5c29a88436a68cb80c5bc55c33b7805080db5314"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Diagrams/DIA-M1-002-Consumers.mmd",
+  "bytes": 684,
+  "sha256": "1fb314dbba685489488f3f56fade9333b4f64e8ee73c74f01badeba587f2c540"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Diagrams/README.md",
+  "bytes": 1548,
+  "sha256": "e9dddf0782c59baa121bb259ee43500d03175bafa03178d3e4657c26ca2c861f"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Figma-Evidence.md",
+  "bytes": 137734,
+  "sha256": "f1be1bd1bf5dce6a791c3361ab8ca989c84670118dd2bd96c9b8da0ee7b78634"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Functional-Architecture.md",
+  "bytes": 3200,
+  "sha256": "caa4537373707e3db3c94db31df350a849ca9a8b39093f6873d56781032a1da9"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Interface-Contracts.md",
+  "bytes": 7481,
+  "sha256": "870c4fd22223615ed20f84a31a2f723c8c7cb8ecd7853a529b60d10fb5b937f0"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Module-Overview.md",
+  "bytes": 3850,
+  "sha256": "c02d389cffc208bf7331d6b7385e0b9edd7051a74ad594ce3a39e107eb410f0b"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Open-Decisions.md",
+  "bytes": 7252,
+  "sha256": "2470a7f7e57a18a41b4e061aea9ab03107599eb0d17b0f99a2cea5d1840371c0"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/README.md",
+  "bytes": 551,
+  "sha256": "daf9448d068de0bcd9157775580397836fde261f2741f60f016099f1f4230546"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Requirements.md",
+  "bytes": 12057,
+  "sha256": "81b247569cb87ad3dea5ebbb6519d659dade9cfbd062f6f14e07fd28c9839a00"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Artifact-Management/M1.5.F01.md",
+  "bytes": 4506,
+  "sha256": "9647fa965ae0913068a2cd8d81251f8b26e45a98183fcacd2e01f85ac4a92115"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Artifact-Management/M1.5.F02.md",
+  "bytes": 3869,
+  "sha256": "71be9b9effa9961ef336ebf70fbdade89d808cbba29d34ea2034c47ae9703b73"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Artifact-Management/README.md",
+  "bytes": 604,
+  "sha256": "7b707b5b5b7d8aef4a036d99c494af20c563c65622a78d95cf7263faf0844267"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Background-Jobs/M1.7.F01.md",
+  "bytes": 3960,
+  "sha256": "c15162c4a02919328c08763273b2c7b879022f380c5fd14a27a5ef9abc0e0dad"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Background-Jobs/M1.7.F02.md",
+  "bytes": 3809,
+  "sha256": "82e5ce2a9d2bb6162cb21edbe91c88cdfbb093d8fe3e0d82f5ed753ef9461a89"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Background-Jobs/README.md",
+  "bytes": 620,
+  "sha256": "6d85de1fea8138b15615bd8a8279ea065b55e4ba270fe39f4f8745553bb6a5cb"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Environments-and-Wallets/M1.6.F01.md",
+  "bytes": 4917,
+  "sha256": "1c9875c3c7e67b1626cbc25d05b62086643ce8f0cc7748801247740adf70748e"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Environments-and-Wallets/M1.6.F02.md",
+  "bytes": 4476,
+  "sha256": "53c3fda41bcc0355a1bf272ef2bc27c340cef4c74dce9c373df35a29bf95a3ce"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Environments-and-Wallets/M1.6.F03.md",
+  "bytes": 3774,
+  "sha256": "da5d1931da45eab098d06199ef516ed354dc7f725bb065dc0bb467f624cdeac5"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Environments-and-Wallets/README.md",
+  "bytes": 733,
+  "sha256": "5e7d247311654ca2754dab8d72710589ba9aa62860f3c8efee4cfda1a4c8249a"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/GitHub-Integration/M1.1.F01.md",
+  "bytes": 4330,
+  "sha256": "74298551ce52c2bb915de84733e38687d07ce66eb005474ce82ca90c2cbdf537"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/GitHub-Integration/M1.1.F02.md",
+  "bytes": 3985,
+  "sha256": "f9880e293f0b0ec9433eacaee15c429099c6353ca1b25f6a007b6d2da1dff9c0"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/GitHub-Integration/README.md",
+  "bytes": 648,
+  "sha256": "08ea4101339f027cda19fa49c7389e631c7bf882df3d57c1ef3ab4ea22eade62"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Pipeline-Configuration/M1.2.F01.md",
+  "bytes": 3606,
+  "sha256": "98711fa1ed6cc24a82ef377a271e4cb44a9b20aac0b3b51f2a42d5cffa317225"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Pipeline-Configuration/M1.2.F02.md",
+  "bytes": 3874,
+  "sha256": "62c905b2c182a01659845d2fdcadd671f955515e4107352ef492b1ecdf448e9c"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Pipeline-Configuration/README.md",
+  "bytes": 649,
+  "sha256": "86238d2dbccbc2e6eddf26474fe5f066e449a3cca1a97ae8a31d768c94296c85"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Execution/M1.4.F01.md",
+  "bytes": 4685,
+  "sha256": "40a4c3dd9b6cffbc315220eb5aaadec4f4097fdc25511a1bca499755f34f2670"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Execution/M1.4.F02.md",
+  "bytes": 4753,
+  "sha256": "0b0122f9f0c01cbe2c2be11c805fe2fc9a2d7896a0656c2e72af8d327bd6f583"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Execution/M1.4.F03.md",
+  "bytes": 4312,
+  "sha256": "d94d4a0fc1e30aed5128420f198953f2ae7af0875a80fdf75481e9f7f2e51961"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Execution/README.md",
+  "bytes": 713,
+  "sha256": "7dcd269aa6a13a9d7cf7029c589f590b3eac1c28257587a86d5a8b9f8dd4e6cd"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Triggering/M1.3.F01.md",
+  "bytes": 3641,
+  "sha256": "5f5bf3a753acc4f5a50300cd63725ae2b08dc164523f2b009a1e329ef07c71a3"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Triggering/M1.3.F02.md",
+  "bytes": 4020,
+  "sha256": "c330ba084c40d046b067c90b431d29cf5837ba00ff85befa45b00a10a0cbb9e0"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Triggering/M1.3.F03.md",
+  "bytes": 3354,
+  "sha256": "f100661d34677fec77b6bc25894a1c0049a7fcf41f59a41c3ae7467ee6d07a14"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Submodules/Run-Triggering/README.md",
+  "bytes": 683,
+  "sha256": "121804f279d1dc68e134f28cad6c55cf651777b8f291d2ce3de9faef87f94c61"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/UI-Specification.md",
+  "bytes": 15566,
+  "sha256": "600ed182040c4bb3962eb9f60a2ee42385464351899a0e8b4714479a3f31a7b3"
+ },
+ {
+  "path": "02-Modules/M1-Pipeline-and-Execution/Workflows.md",
+  "bytes": 12046,
+  "sha256": "8809876a09a997d16cb478889f52bd7e2033f0174bf9b23be67f0d1c946514d6"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Acceptance-Criteria.md",
+  "bytes": 5420,
+  "sha256": "f015af41b9eaa9c43e132683f02f4908f5f1245d868a980c0fa7456ba808c766"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Data-Contracts.md",
+  "bytes": 5076,
+  "sha256": "02cf53cf0ca350b769063d5bdd99c1be7d643b782dee828c9c62af9922694c51"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Diagrams/D-M2-001-Submission-and-Confirmation.mmd",
+  "bytes": 2428,
+  "sha256": "c89640d8c3dbc9d04ca72f8eda0b215cf7683cfc06793523dc928c767f2808e6"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Diagrams/D-M2-002-Registry-Lifecycle.mmd",
+  "bytes": 905,
+  "sha256": "0f64bdce21206943a963fefc382a61515bc1fdb7c2cfd61df088a989f8336d93"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Diagrams/README.md",
+  "bytes": 1340,
+  "sha256": "ff296cea7309273fc75b2d1d3628a387670db0a682896d41fcbe7be4ffc5cba4"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Functional-Architecture.md",
+  "bytes": 3475,
+  "sha256": "03a20d49e945f552ea2e932f4b88720f4d9be06becb67e2aa6c4984d0939db0e"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Interface-Contracts.md",
+  "bytes": 5738,
+  "sha256": "469471d6c4405b8babd1cd1773e2cc63c275c577e381a040881638e8a4fc43da"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Module-Overview.md",
+  "bytes": 3337,
+  "sha256": "831013ec4d6001d161976240c490aeeb4fd4d9ad4d3b8928be35977911375bd0"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Observed-UI.md",
+  "bytes": 11740,
+  "sha256": "02606c8fb6ce0ad1b02af7686e28526bb84bd537e7f8d89380fd31b065156fbd"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Open-Decisions.md",
+  "bytes": 5684,
+  "sha256": "0c141949b8406be9457f73f75bf43dee9ae0553e5dfac000341b7486c407ff9a"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/README.md",
+  "bytes": 1980,
+  "sha256": "3ed63f14183bdc411410c1b080dd32dcae71571d21e96aea756b0b25bc83122b"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Requirements.md",
+  "bytes": 12715,
+  "sha256": "c277eb0d598c90f952a7bb22782f8d210e5132fcdfb30be75b18df4c6f5450c1"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Contract-Registry/M2.4.F01.md",
+  "bytes": 6353,
+  "sha256": "864a8e69bc90d6c0ea6416458d266f3b2030bc55a874efba7fe792f22d2ba9b6"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Contract-Registry/M2.4.F02.md",
+  "bytes": 5509,
+  "sha256": "e9e36fec77a06a30e2508d65e1f19071c1b500f0cc2bcd6984e4c8567f1bc819"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Deployment-Execution/M2.2.F01.md",
+  "bytes": 6611,
+  "sha256": "53828c5812c537e99a8f4892f9f9ac80a67e23004cd8561a553f518ed92819ca"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Deployment-Execution/M2.2.F02.md",
+  "bytes": 7749,
+  "sha256": "710436746e85ecc52887e2269fc26df92a125ba131decb7e14aef450cb91fd38"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Deployment-History/M2.3.F01.md",
+  "bytes": 5553,
+  "sha256": "8b581569a0ff9ab81476ebeeec924b07da7e809e8261599501c97b2f1d0bb307"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Preparation/M2.1.F01.md",
+  "bytes": 6419,
+  "sha256": "b9f27d5a855984c2050b788dda4d7a9266a98f218db5327a35d59e5d107cb0e6"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Preparation/M2.1.F02.md",
+  "bytes": 5598,
+  "sha256": "f000b4d8e2d4c2fe823ee0ecb34add4b76fae6dc04eb7debae0ba3f46db19981"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Submodules/Preparation/M2.1.F03.md",
+  "bytes": 5729,
+  "sha256": "abbb9543789c9b18f421d4ab757b1cd864b6619794670a2d3a7efc66b24913f8"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/UI-Specification.md",
+  "bytes": 6785,
+  "sha256": "01778175f6a78256ba568b8eefdd7b4268417483fc7ea539cc641711f2c22b41"
+ },
+ {
+  "path": "02-Modules/M2-Deployment-and-Registry/Workflows.md",
+  "bytes": 7614,
+  "sha256": "9d8d8187bac3f4060939c0f7f83da8f421feda7f826e2947e72253c28561079c"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Acceptance-Criteria.md",
+  "bytes": 9328,
+  "sha256": "2cb91698591bd1f7a07a55c5d2691e54df5cffe2671018fa92fdcfb8e90fbcf1"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Data-Contracts.md",
+  "bytes": 5342,
+  "sha256": "0d39b7b1a9fde50540ccb6ba2c10f69b0cedec0e147b862311adbdd22bd20d38"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-01-Confirmed-Indexing.mmd",
+  "bytes": 930,
+  "sha256": "da61ad2ef63931a5fac88b6f2aa8e7e39c6140441bac25420923c709715c52da"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-02-Reorg-Recovery.mmd",
+  "bytes": 727,
+  "sha256": "ee399e3228f311fd71ef4115e1eb69de729b2cd04de8e6e4eac6ada8272f3d40"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/D-M3-03-Alert-Notification-Handling.mmd",
+  "bytes": 1077,
+  "sha256": "014353d6e42ded7b251b7ff30364b29a3a3a9cd5fe75041f3f3150c558c4892f"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Diagrams/README.md",
+  "bytes": 1380,
+  "sha256": "dea1ebf24b7705c4e54965aaf54ab18204e3c0f14567a1e728d810a2d03c2cc2"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Functional-Architecture.md",
+  "bytes": 3228,
+  "sha256": "d40a101d475a8d1c63c9408755cdcf8dfee8c1d1a738820af41310b0c9572307"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Interface-Contracts.md",
+  "bytes": 5043,
+  "sha256": "2792034e6ca63ecbd21e5600f718836dc3d5797bf03184d746dfefcce909c601"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Module-Overview.md",
+  "bytes": 3831,
+  "sha256": "0d7c6f9edbdcfe7b06bf79733e902a3f528653d782ab3b97d49b94ecd6be532b"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Observed-Interactions.csv",
+  "bytes": 32935,
+  "sha256": "ac5ed447c2897453f7a8873a1528228ece22f9dbb4c5c7fadd528afbe42dde35"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Open-Decisions.md",
+  "bytes": 7538,
+  "sha256": "1c54a77c1f48d014b65d8403ea054de5ef4a5cbe3ba0a742622de988c697d6b9"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/README.md",
+  "bytes": 1477,
+  "sha256": "d89f8d4b93fc54dfea0c901683210c678613c70d8a7996d2342226106784889c"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Requirements.md",
+  "bytes": 14275,
+  "sha256": "a13ccb4f5cf366d67edab41db754ec962edf7ec7c739e19f28e7d776aa530992"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/State-Models.md",
+  "bytes": 3591,
+  "sha256": "1aa3a8a9417854c8f8ae1b5f53e0d75ea274360485f9e3add0a9c0224defd708"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Alert-Rules/Features.md",
+  "bytes": 14698,
+  "sha256": "ed894399a0a333a17d9d59e69fc684d1123516afee7a6a20827a8158a78d8968"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Alerts/Features.md",
+  "bytes": 18153,
+  "sha256": "6594f17d843d0915f770694a5a69538ca1e38a944dc8de9ecccac9c98040bc9d"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Contract-Events/Features.md",
+  "bytes": 8674,
+  "sha256": "58bd34cebb87701954e120a496694fdc01f0d9e2dee4269ae005190c99e19538"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Indexing-and-Recovery/Features.md",
+  "bytes": 18271,
+  "sha256": "76cdcfb78667a33af3b7979b5c97fa6d60a45bedf57e2d1b71bea1443103bc0b"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Monitoring-Overview/Features.md",
+  "bytes": 9192,
+  "sha256": "fe102156107a24a0a914a7c04cc096cce5c8f700fffe9212f3740fa0962796a0"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Watcher-Failures/Features.md",
+  "bytes": 8003,
+  "sha256": "07193cf90e81324975a294a61a9bc0cb698c50500fa1cbfda72350f5d555c50f"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Submodules/Watcher-Management/Features.md",
+  "bytes": 18456,
+  "sha256": "c1d951736db723d97f87d6c256e6835746b27a16099dea9983472bd5fee37bec"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/UI-Specification.md",
+  "bytes": 14478,
+  "sha256": "a63daf2e6891a3c35d5afa88fc9ae81628e20e6dce5d73b9346c20bff4d3f08f"
+ },
+ {
+  "path": "02-Modules/M3-Monitoring-Events-and-Alerts/Workflows.md",
+  "bytes": 7748,
+  "sha256": "b4de012a2bd1fe0e6a35e35971d9484e3e6029e1a1d75ffb55934177590a1350"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Acceptance-Criteria.md",
+  "bytes": 12194,
+  "sha256": "e35dbdc7ec1222cfb8850a27dd89afee418af881db95ea0b3d70fee67f262a89"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Data-Contracts.md",
+  "bytes": 3966,
+  "sha256": "f9ffdea36b1d27a9c00740d45714c82b4a8efc01a58ae03399b9a0faf76ea183"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-001-Governance-Sequence.mmd",
+  "bytes": 1478,
+  "sha256": "e35851cf0f3d6dbb3b816a830da6d13d033b641581c5f10d5ec516ba72242d1e"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-002-Policy-and-Approval.mmd",
+  "bytes": 839,
+  "sha256": "9c4a18688aad32086bdca3152e87cf4fa740426b09b2d766660650f192b33960"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-003-Finding-Evidence.mmd",
+  "bytes": 669,
+  "sha256": "ff70de2b8736c0fa9d71ded901191600089df9d763fa01a5ea7d1a12b401cb55"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Diagrams/README.md",
+  "bytes": 1457,
+  "sha256": "222203ddb0b2cfe0ab58a18395d1d58c136992b6b4c0a870bae1c6278955f2dc"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Functional-Architecture.md",
+  "bytes": 10019,
+  "sha256": "478aee444b830d38131ca172597c170e0bfe6501f23a8e54c0ea759155a5dced"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Interface-Contracts.md",
+  "bytes": 4710,
+  "sha256": "40710f0f49a9b14ab5c83629c3ef37f2d44f4c756c58e4857a589fa9fd648d66"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Module-Overview.md",
+  "bytes": 2801,
+  "sha256": "64e1fce7cd7d500a2bac960d57e9cd1e97f43b0e07bf516926dbdac93b502243"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Open-Decisions.md",
+  "bytes": 10108,
+  "sha256": "c9bfe18c38bd4abb6f46cab755ba2866a7724c3136666d99984b472113920056"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/README.md",
+  "bytes": 1489,
+  "sha256": "5739f63a2874624f74c73a2a36d928bd36ce5d5616c3662aacb75d2d7cf4c605"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Requirements.md",
+  "bytes": 17049,
+  "sha256": "7fde48f10f3f43343138f0eedd6f2987196a419ca5d8a8e2932d5a41d4de2222"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Submodules/Finding-Lifecycle/Features.md",
+  "bytes": 9008,
+  "sha256": "4f7a6716c9fa6b8d5fd9ff57338eb09b5fdeabfa470f1edd8a045da42d52d9a4"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Submodules/Governance-Integration/Features.md",
+  "bytes": 14235,
+  "sha256": "19c8785af0dea1fbc7d442c748b3e1b19d5213602a2d9499d1ac9e3758bc6975"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Submodules/Release-Policy/Features.md",
+  "bytes": 9406,
+  "sha256": "320173eab0f0a97f16efaa867c456921aff9effd0b77b016de9dd247691df649"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Submodules/Run-Approval/Features.md",
+  "bytes": 17367,
+  "sha256": "458b538b39f66c6e10b4da3f99c48b1efbc64f4a322072b748639fcf73926671"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Submodules/Security-Analysis/Features.md",
+  "bytes": 9413,
+  "sha256": "b5da9d173b6c7fd858da6a4d8758985d9885304e19839f4af20e0d31a9180d36"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/UI-Specification.md",
+  "bytes": 16670,
+  "sha256": "fe0220f0b5ea344b062b5d7b6aca185e6e533db814d8a1951a37ac6d7a372bcf"
+ },
+ {
+  "path": "02-Modules/M4-Security-and-Governance/Workflows.md",
+  "bytes": 6283,
+  "sha256": "ff1476afaa78336dc174f8ef594eb6a7044422a691b32659d5fb31168dde76af"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Acceptance-Criteria.md",
+  "bytes": 15337,
+  "sha256": "3122f167e16b0c8ddecfd825a1ed068149ee140ab5dc8056e3e1982c7465e215"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Data-Contracts.md",
+  "bytes": 6596,
+  "sha256": "6b77ec503441ce026e7077880df560ffff39731c7f9263995a6988bc014c0a1a"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D01-Invitation-Acceptance.puml",
+  "bytes": 870,
+  "sha256": "03477a940dc8ff1fedad061bef35476a7ac69bdd45aee2ede614a0aed9556bd4"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D02-Notification-Routing.puml",
+  "bytes": 997,
+  "sha256": "e5ce291dc1ff262c95a405279a5cbfd5f5571257792bff140bdcce5989381613"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Diagrams/M5-D03-Release-Evidence.mmd",
+  "bytes": 411,
+  "sha256": "332edf6d68f71efba80b36e79ddf97e2a068e7030463154384ef14c154854965"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Diagrams/README.md",
+  "bytes": 1143,
+  "sha256": "7aeb612170ccb12a6fa6077e806ee999fa4636b75527850cb0d861c85570bc1b"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Figma-Gaps.md",
+  "bytes": 3797,
+  "sha256": "77797c25a73323dfef26a65cfe3c2c0f0276572ccdcf4294e45dea7105389376"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Functional-Architecture.md",
+  "bytes": 2306,
+  "sha256": "a974193643f0921d7d172202621f6b99b59d264131539fa6b05a9e104307b1fb"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Interface-Contracts.md",
+  "bytes": 17792,
+  "sha256": "f5060169f865cab4a43c89aa861285dff554d06ea994521ef9d2ea5c17a90cc9"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Module-Overview.md",
+  "bytes": 4221,
+  "sha256": "07ee7c6962ab20c03c717b9e80a8eb6b4b288871f3d4c55bc7a46a34b469a316"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Observed-Prototype-Actions.csv",
+  "bytes": 170609,
+  "sha256": "4920ac0d65329122faee2137fdc5be6c6bfd5b1f61261468e1cc66f6c0ad4136"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Open-Decisions.md",
+  "bytes": 4755,
+  "sha256": "afda4183d5e7079a72debd8ba17940c20dae6d591bc122ef1c6565893a17a284"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/README.md",
+  "bytes": 1334,
+  "sha256": "2b2901ac31eeb0cdfcde9701ee7dd5cf02ea8ce752910214c92194cc66e31fe4"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Requirements.md",
+  "bytes": 15315,
+  "sha256": "483d6fe721fa49695920c5a7b9290ac54375c206ca5ea7f60a22e99221637d20"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Identity-and-Account/README.md",
+  "bytes": 11821,
+  "sha256": "8dc83b68721ebd145d62cd1e24a4f54c0e78bd7361712ad087e8577a5f8ceeec"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Membership-and-Authorization/README.md",
+  "bytes": 10885,
+  "sha256": "e1cc0c726e28bfc4cd4ab329dbdd0353d4a5a76044ad0f13379753210d9a0614"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Notifications/README.md",
+  "bytes": 7297,
+  "sha256": "0d7f441deb3491e1f6244513cf28610dcfb4fa3531c1b85340ed1cf0e12864a6"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Organizations-and-Context/README.md",
+  "bytes": 9700,
+  "sha256": "6b5251770e26314c02888399b5fe226dbe70794ff5cbfb0da00d91a5a8777d29"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Project-Dashboard/README.md",
+  "bytes": 3817,
+  "sha256": "5c720a6464c0a40a671f98df9e5c7d20ba933e4d0966852bfe76154f2f36eaf9"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Project-Lifecycle/README.md",
+  "bytes": 11541,
+  "sha256": "207e2780d6bdbb1411e25672d638dd4c86b8025e309ce5c87c228445d0797052"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Public-Product-Pages/README.md",
+  "bytes": 3340,
+  "sha256": "e687881d1a8c9e41d3346fab13c56418f31d624990f47aadce046feeca1fb07d"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Release-Evidence/README.md",
+  "bytes": 4433,
+  "sha256": "561cfeba75b7dc65e4b0bd2a7675293e7827bbd9b1dca13ce6635decbbe0827b"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Submodules/Shared-Audit/README.md",
+  "bytes": 6747,
+  "sha256": "fbdc1725b4e7f70d2c81ef35dd96b21859dd8631483636471f57cb1a6896fcc5"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/UI-Specification.md",
+  "bytes": 19789,
+  "sha256": "74cde37f802beb99fa2894a34e3dd1f07583d0f244aa240bbac32378e7780e10"
+ },
+ {
+  "path": "02-Modules/M5-Platform-and-Access/Workflows.md",
+  "bytes": 29359,
+  "sha256": "5ad542df8d5224adf3374a2b1908a402b23a8e46e47c732fdfe117769a1b92f5"
+ },
+ {
+  "path": "03-UI-UX/Action-Behavior-Contracts.csv",
+  "bytes": 55575,
+  "sha256": "33f485328b91c69797793a35bd35cfde3bd108f7bbd8768e24572cc4459d8dac"
+ },
+ {
+  "path": "03-UI-UX/Action-Behavior-Contracts.md",
+  "bytes": 70637,
+  "sha256": "60c820382681338e23d888ab0eb98f0d338c77d2439b26ba9bafe3ca07170312"
+ },
+ {
+  "path": "03-UI-UX/Action-Classification.md",
+  "bytes": 1224,
+  "sha256": "13cc8e10bfb184a5907d70b9f616fb253b9aea033096e9583a2d4c34efbd4a66"
+ },
+ {
+  "path": "03-UI-UX/Action-Contract-Bindings.csv",
+  "bytes": 6136,
+  "sha256": "ff586dcf7db8ab8dd566ed046ee10edc42ac66de5b25474f677ab7ba2a35e9f9"
+ },
+ {
+  "path": "03-UI-UX/Button-and-Action-Matrix.csv",
+  "bytes": 4825274,
+  "sha256": "3b74466a930fbcc6f86634430ef36d9dffefed34f572fae2201c19ef9473fd78"
+ },
+ {
+  "path": "03-UI-UX/Component-Catalog.md",
+  "bytes": 1949,
+  "sha256": "beeacd63f91bb0738b279301bda67647b1c054d6f1e4d1a5ecf21f6057271249"
+ },
+ {
+  "path": "03-UI-UX/Component-Inventory.csv",
+  "bytes": 174915,
+  "sha256": "6d59b1ca0739db48004e476be6a07e6d1b784f7c83bc47b8de4e463f6bca8771"
+ },
+ {
+  "path": "03-UI-UX/Feature-to-Frame-Mapping.csv",
+  "bytes": 43437,
+  "sha256": "06fc4e76c72f7f5fe2a672c6ce32220b884e00c60b847d271cfcd362eaa0b022"
+ },
+ {
+  "path": "03-UI-UX/Figma-Changes-2026-11-19.md",
+  "bytes": 14772,
+  "sha256": "f08010aa8d3f11c600695c0b3d7ad72b860a3d7204034d95eb2269a50552d94d"
+ },
+ {
+  "path": "03-UI-UX/Figma-Correction-Register.csv",
+  "bytes": 34109,
+  "sha256": "4a979219f85fe54313f9d5b5ee34824f2b4076004267bd1a40bff04cd9fc0832"
+ },
+ {
+  "path": "03-UI-UX/Figma-Gap-Analysis.md",
+  "bytes": 35355,
+  "sha256": "2cafa8e998ee3235fd4735acdc5a709dae69b569997397fa45597f38ca742bcc"
+ },
+ {
+  "path": "03-UI-UX/Finalized-Frame-Crosswalk-2026-12-01.csv",
+  "bytes": 15969,
+  "sha256": "f2729c850ceabbec7f887b321af71be77277f5a5c642687aec1eb764d0faa87c"
+ },
+ {
+  "path": "03-UI-UX/Form-Field-Inventory.csv",
+  "bytes": 62539,
+  "sha256": "0ea8921dd61626e674a0a9943a0733151a6038d2faccd40254d0801fa98cc07e"
+ },
+ {
+  "path": "03-UI-UX/Form-Specifications.md",
+  "bytes": 10123,
+  "sha256": "91b900b72d73f31d1cae31cef0ac0e6548dde7fcd93c4651c86ded5f6cbd8274"
+ },
+ {
+  "path": "03-UI-UX/Hierarchy.csv",
+  "bytes": 1827625,
+  "sha256": "7d9ef3ce325d9b527df281473846757a7921cc2c24e532902672001fba0f388a"
+ },
+ {
+  "path": "03-UI-UX/Interaction-Matrix.csv",
+  "bytes": 1437377,
+  "sha256": "da3b2ce86583e845cb3524a972e5adf2e48edf39e5236a83d2133473e3ae5be2"
+ },
+ {
+  "path": "03-UI-UX/M1-Changes-2026-11-19.md",
+  "bytes": 6254,
+  "sha256": "8cd7053c01d2861926d95a6a70072cc9973235bba3d8344da65cc3c46235ebc2"
+ },
+ {
+  "path": "03-UI-UX/Navigation-Map.md",
+  "bytes": 1419,
+  "sha256": "e3be14a41b12009c8548731b652f1c16a0572073bde87d11768bb3b2d2718953"
+ },
+ {
+  "path": "03-UI-UX/Prototype-Audit.md",
+  "bytes": 5507,
+  "sha256": "512de23f2d5a305a61dbe52b69932bc6deba003659299a36e43db3a3210bc378"
+ },
+ {
+  "path": "03-UI-UX/Prototype-Correction-Register.csv",
+  "bytes": 11568,
+  "sha256": "d36e4649aefacb58dd029cb647b3c786af6ede3f1ab78d992922c5e400c77e27"
+ },
+ {
+  "path": "03-UI-UX/Route-and-Destination-Matrix.csv",
+  "bytes": 422938,
+  "sha256": "9381bd9dfeb69ea96ba5c0c602810176a8efca8ff3eb5cf64d67821112e4ad0d"
+ },
+ {
+  "path": "03-UI-UX/Screen-Inventory.csv",
+  "bytes": 32052,
+  "sha256": "3f2d67f5aa355a57fcab1608f1b2bd01e06a34c56a4c5939d40a43dff303ed8a"
+ },
+ {
+  "path": "03-UI-UX/Supplemental-Form-Contracts.csv",
+  "bytes": 6364,
+  "sha256": "cefe991307e78a542cc3bcda88fdea2ce9bdb7977a99f08f92472edd42848d5c"
+ },
+ {
+  "path": "03-UI-UX/Table-Behavior-Contracts.csv",
+  "bytes": 70521,
+  "sha256": "16d389645565a4b5e1cfc52ee7ee173514e51675ac789ac5d16d9dce7a326740"
+ },
+ {
+  "path": "03-UI-UX/Table-Column-Contracts.csv",
+  "bytes": 124696,
+  "sha256": "0972e4e5f21878181e5082bbfa234fd0b9106d75d43c185906c42e810b169f29"
+ },
+ {
+  "path": "03-UI-UX/Table-Inventory.csv",
+  "bytes": 25699,
+  "sha256": "558d4bce670a0dd5f90cb687e7a0d6ae202e634395d7659241c6b3e3f9aa4e54"
+ },
+ {
+  "path": "03-UI-UX/Table-Specifications.md",
+  "bytes": 140098,
+  "sha256": "b01fdfbaae033c570585d6abaf4b7ca65551e13f8c4f93f36afe62d79da1e5d7"
+ },
+ {
+  "path": "03-UI-UX/Text-Inventory.csv",
+  "bytes": 600816,
+  "sha256": "c6383e078df05f6cd947719ce08db5127f0e8273b7f501ae75498ce3f5b044b4"
+ },
+ {
+  "path": "03-UI-UX/UI-Architecture.md",
+  "bytes": 2237,
+  "sha256": "3be3b960f1f2b2137d60f55383fa0e12f4391543726e79cb5b5efb925a39c842"
+ },
+ {
+  "path": "03-UI-UX/UI-State-Inventory.md",
+  "bytes": 3558,
+  "sha256": "dd71d951600c3ccb0ad4e0adde00b24947bc0bcdfc763b53df42a66e1740d17f"
+ },
+ {
+  "path": "03-UI-UX/screenshots/04-orgIntegrations.png",
+  "bytes": 23829,
+  "sha256": "1e0cd6fd1f995f7cc6f5808b3100cfd549f0eda5693ce0163a2a4d43e02cf336"
+ },
+ {
+  "path": "03-UI-UX/screenshots/04b-orgIntegrations-not-connected.png",
+  "bytes": 23295,
+  "sha256": "8612fa5bf788f922e05deb45aa19d3654beb49e87552fde5d8c203cc7ff435cf"
+ },
+ {
+  "path": "03-UI-UX/screenshots/05-projectSettings-general.png",
+  "bytes": 52312,
+  "sha256": "e7f6c5d5f9b0b2b6ba3d8acabfba5a1bd5c480e36385132559e4c93f89a5663e"
+ },
+ {
+  "path": "03-UI-UX/screenshots/05-projectSettings-integrations.png",
+  "bytes": 60687,
+  "sha256": "1d25932cff83f51609e3454c8543e0dd14861112a4c0c5488f47212d1ae3f9ba"
+ },
+ {
+  "path": "03-UI-UX/screenshots/05c-projectSettings-integrations-disconnected.png",
+  "bytes": 45824,
+  "sha256": "f72f5d497537daf4ca1bbd15494b3c1b9ecb28d469b7854f421996c6da3de6ca"
+ },
+ {
+  "path": "03-UI-UX/screenshots/13-projectReview.png",
+  "bytes": 68409,
+  "sha256": "2ff3bf5e5e7895fe9d1391dfaf2ea759184f3bbcfc83aa4729f9e5d39bc42d85"
+ },
+ {
+  "path": "03-UI-UX/screenshots/15-dashboard.png",
+  "bytes": 52259,
+  "sha256": "bfd6b38343cb13d6418f38c2f69d4ad6f2c59e16cb6112cfbbedae99f209f678"
+ },
+ {
+  "path": "03-UI-UX/screenshots/16-environments.png",
+  "bytes": 75441,
+  "sha256": "aceeeaa80483984aa468437429ded3fdc0b94da1a23e722ae8740612da6e3472"
+ },
+ {
+  "path": "03-UI-UX/screenshots/16a-addEnvironment-sepolia.png",
+  "bytes": 67900,
+  "sha256": "33308411b1bf734a6e2f05f88c1a5dc840699c853bebf16c3dad83a551a4e588"
+ },
+ {
+  "path": "03-UI-UX/screenshots/16b-addEnvironment-local-hardhat.png",
+  "bytes": 62256,
+  "sha256": "c61f8468a6bd1aadbd81d0165296c556d2d3934d382a11613b05f8aff9ad56c7"
+ },
+ {
+  "path": "03-UI-UX/screenshots/16c-environments-low-balance-unreachable.png",
+  "bytes": 79509,
+  "sha256": "03374eea8dc4d9368b6734f5af6da33c0f02d07656c8d3592f4f101197b6efc5"
+ },
+ {
+  "path": "03-UI-UX/screenshots/16d-dialog-replace-key.png",
+  "bytes": 29290,
+  "sha256": "3d7d61e5f60d3020c3bcb8b7f1b7f3f0910f0175e0a2b71bb833539fe2518693"
+ },
+ {
+  "path": "03-UI-UX/screenshots/17-envVars.png",
+  "bytes": 54146,
+  "sha256": "d98391be98e9fa57b43f4d6b2c22b598c916286782e7eb2b77ffeb64a3b45e2a"
+ },
+ {
+  "path": "03-UI-UX/screenshots/17a-dialog-add-edit-variable.png",
+  "bytes": 35181,
+  "sha256": "57136fe4fab769a4be79cbbaf443250e171d9fe467cce9f2d68117e37f6dc7d2"
+ },
+ {
+  "path": "03-UI-UX/screenshots/21-repo-connected.png",
+  "bytes": 44424,
+  "sha256": "5e21befab63b771e5276a14c9b05c1aca8cf63ed8951616b340ff5d34a34f593"
+ },
+ {
+  "path": "03-UI-UX/screenshots/21b-repo-github-not-connected.png",
+  "bytes": 34662,
+  "sha256": "ff6f611153d257f5f7464328407fcff30bd8eab3fc3f84ece3d79c64553edc2c"
+ },
+ {
+  "path": "03-UI-UX/screenshots/22-ciSetup.png",
+  "bytes": 38392,
+  "sha256": "3bb075854178e1d122a5c3fb67b92ffd6d42e86e09660dcf3cbad873ccd34c7f"
+ },
+ {
+  "path": "03-UI-UX/screenshots/23-runs.png",
+  "bytes": 57549,
+  "sha256": "36582691259819e52a0152e7ba2f2c5d8fcb5123d3acf783312da7a37cbd730b"
+ },
+ {
+  "path": "03-UI-UX/screenshots/25-running-128.png",
+  "bytes": 38638,
+  "sha256": "825421dcd10467c1a7652b77854f570a059f63d0730f28dee9114db0839ae32b"
+ },
+ {
+  "path": "03-UI-UX/screenshots/25b-first-run-1.png",
+  "bytes": 40973,
+  "sha256": "b7f0dfa2e447fa4460aa1936224aaaad1922ac26565db05caf76b64d7fb00fe2"
+ },
+ {
+  "path": "03-UI-UX/screenshots/25c-queued-132.png",
+  "bytes": 40286,
+  "sha256": "f9c63fd0a75c83f8da60932e624b9208b4859623e46c11398d8621a7da418925"
+ },
+ {
+  "path": "03-UI-UX/screenshots/25d-running-131.png",
+  "bytes": 38584,
+  "sha256": "389b1c33928b56418b9ba833670b6512f30d9d66f405f1f23e2fba1831e04594"
+ },
+ {
+  "path": "03-UI-UX/screenshots/25e-dialog-cancel-run.png",
+  "bytes": 24172,
+  "sha256": "7095d4a589752b2d6b63e271051aac33252826e03d58d1a33850baa9236d2322"
+ },
+ {
+  "path": "03-UI-UX/screenshots/26-passed-128.png",
+  "bytes": 50228,
+  "sha256": "641e5dfacedc6e5d839b5e2cecbba8b42a1d164ed5e2cd4832cae779b6d137d6"
+ },
+ {
+  "path": "03-UI-UX/screenshots/27-buildLogs.png",
+  "bytes": 46037,
+  "sha256": "dc6161eecfc520bf7756f9b39b16843a71783fed7e312b774ce1987e8652ca24"
+ },
+ {
+  "path": "03-UI-UX/screenshots/28-testLogs.png",
+  "bytes": 44796,
+  "sha256": "f7b3e322fa7bda706c97c890830b309ae5db2d116bd423ff327adb45a9f78880"
+ },
+ {
+  "path": "03-UI-UX/screenshots/28b-pipelineArtifacts.png",
+  "bytes": 63071,
+  "sha256": "be705030aff6b71197f60141b7ebd58f1cb423b2c8758a0e3c443c550f739eea"
+ },
+ {
+  "path": "03-UI-UX/screenshots/29-testFailed-127.png",
+  "bytes": 42749,
+  "sha256": "da1e067acb68ecc0739dbd406fb5b8332cff0d87fc1a0fbbb49e51704b0bb855"
+ },
+ {
+  "path": "03-UI-UX/screenshots/29b-compileFailed-126.png",
+  "bytes": 82450,
+  "sha256": "5c8254d5b9f5fe1c6d2904d269b3696a30d22dfa0f67bbc4a66a496b114e768e"
+ },
+ {
+  "path": "03-UI-UX/screenshots/29c-cancelled-125.png",
+  "bytes": 45701,
+  "sha256": "eb524139c38e144ea5cdbf376fe526bea63cff0ec2e3d7227ebeb0d25f4c8bb0"
+ },
+ {
+  "path": "03-UI-UX/screenshots/29d-executionError-129.png",
+  "bytes": 61708,
+  "sha256": "15437d47c8ee4a2795aa32034a7e663e398cd70cf0a60c8b41a2283aba88ba82"
+ },
+ {
+  "path": "03-UI-UX/screenshots/29e-policyBlocked-130.png",
+  "bytes": 49999,
+  "sha256": "61b07326e99e08f8a000a18e43d104c605b23364410cc8f552517159675b9237"
+ },
+ {
+  "path": "03-UI-UX/screenshots/32-ciSettings.png",
+  "bytes": 68516,
+  "sha256": "fef0250fceadee1f9b4ac37166aee758b2eba064fc4acb8177f556dd24d2b391"
+ },
+ {
+  "path": "03-UI-UX/screenshots/32a-ciSettings-saved-v4.png",
+  "bytes": 68304,
+  "sha256": "eb9ec1d0a626f72c1dea4794377eb3b869836e2cf2e0ef6dfb4e09987cd41cd8"
+ },
+ {
+  "path": "03-UI-UX/screenshots/32b-dialog-version-history.png",
+  "bytes": 36739,
+  "sha256": "3461bc21791cd35cf6c014d5784fb89694b43816059fb4d0920b7dce05ed4235"
+ },
+ {
+  "path": "03-UI-UX/screenshots/76-artifacts-list.png",
+  "bytes": 82826,
+  "sha256": "421d209782322431577332272dc97080e97b0228e94f1f09800fadcec9ac777c"
+ },
+ {
+  "path": "03-UI-UX/screenshots/76b-artifacts-overview.png",
+  "bytes": 49750,
+  "sha256": "464e689272aa654ecbf988f175ca0a0ace017b20b98b642c91d6880cbc2a9b4a"
+ },
+ {
+  "path": "03-UI-UX/screenshots/77-artifact-detail.png",
+  "bytes": 60403,
+  "sha256": "fedda2bd69b817b5b6c74c3f2cdba16d62459570cae8740b1d00467faf946d82"
+ },
+ {
+  "path": "04-Architecture/Architecture-Overview.md",
+  "bytes": 5810,
+  "sha256": "6de763ce8301ca1547efb27fe3ffb654429b126e00fb386c131678f9fb30572d"
+ },
+ {
+  "path": "04-Architecture/Atomicity-and-Recovery-Review.md",
+  "bytes": 10347,
+  "sha256": "4cbab9b63b97abb93cdb83c039f9e17ab88c8b0525e6299ce2217e58799c5614"
+ },
+ {
+  "path": "04-Architecture/Deployment-Models.md",
+  "bytes": 3293,
+  "sha256": "d4bdf37817a3ebd4b06eff45b3bafbe72ac1d422941a9d5c71658ff661ad6b98"
+ },
+ {
+  "path": "04-Architecture/Integration-Architecture.md",
+  "bytes": 4829,
+  "sha256": "f3c5a4111804ddb5c0aea1a18ded8019f8ad641d7c5eabce13e3a440d227d058"
+ },
+ {
+  "path": "04-Architecture/Module-Boundaries.md",
+  "bytes": 3334,
+  "sha256": "2d408a96d57c5efd45956b1cd3039a17158a0e2edcb70cdf2e50d34d56120397"
+ },
+ {
+  "path": "04-Architecture/Runtime-Architecture.md",
+  "bytes": 6366,
+  "sha256": "5582bfd4ee345b5e610e043445d2e580da7a2798988e8044c329746a319c9003"
+ },
+ {
+  "path": "04-Architecture/Security-Architecture.md",
+  "bytes": 6222,
+  "sha256": "6875b6605f3cacfabd825b9cc180aab988a597f39710708b7536a3d9eae9771b"
+ },
+ {
+  "path": "04-Architecture/Shared-Services.md",
+  "bytes": 3470,
+  "sha256": "d14a92236f4cae4fb12447edde47262b3ad646e19aae812d0253d3e9ffb624b1"
+ },
+ {
+  "path": "04-Architecture/Technology-Stack.md",
+  "bytes": 5302,
+  "sha256": "f2298d430ff5308d3bcfc9f9861ee1af5159f5041e804d38bd69108af5b7dc89"
+ },
+ {
+  "path": "05-Data/Data-Dictionary.csv",
+  "bytes": 93166,
+  "sha256": "52348ae749dba363258046d746780e4bec4a740c8e439278c28b5191f3363908"
+ },
+ {
+  "path": "05-Data/Data-Dictionary.md",
+  "bytes": 4936,
+  "sha256": "401d9ce8066da5443e146d40c8ce08465cfa56ecd3e63373cce576da2ef6c7ad"
+ },
+ {
+  "path": "05-Data/Data-Ownership.csv",
+  "bytes": 7388,
+  "sha256": "9c388961f3d05046d60ff538dc5a4f9f497d4f38b93d0a835ccf5f07f93bfda5"
+ },
+ {
+  "path": "05-Data/Data-Ownership.md",
+  "bytes": 3436,
+  "sha256": "72e8811ed8cecd81841da7804453e32c8de259cb4587f8c4ad2a2d131359e79a"
+ },
+ {
+  "path": "05-Data/Database-Design.md",
+  "bytes": 4860,
+  "sha256": "b421f2f4e8b56c11634a8f76f54d986e2f86ff4da78c8b0edbbfa6f8ecec9a34"
+ },
+ {
+  "path": "05-Data/Domain-Model.md",
+  "bytes": 4560,
+  "sha256": "e859f9aeddd321a22538f5093b3507cb172cd0363fda3c3e53c69f85c0944702"
+ },
+ {
+  "path": "05-Data/Entity-Catalog.md",
+  "bytes": 38393,
+  "sha256": "f4a84a7032d8328edbe3e01eff6cfe308dff1b1710a448b1253679763ae87c63"
+ },
+ {
+  "path": "05-Data/Relational-Integrity-Review.csv",
+  "bytes": 16329,
+  "sha256": "4a00686c23f117fcbff06922617cad496f48900b8983351bf9b68fc7102dc7bd"
+ },
+ {
+  "path": "05-Data/Relational-Integrity-Review.md",
+  "bytes": 7422,
+  "sha256": "8ccf5e2e5fd330b991cf53e03ca70b2d2d996fd3cd8145d6a423121dced96d07"
+ },
+ {
+  "path": "06-Interfaces/API-Capability-Catalog.csv",
+  "bytes": 22537,
+  "sha256": "6758af8d5dfb9b4d412f50710a06ad87cd99b861b9f519c1316d12c05a4becc9"
+ },
+ {
+  "path": "06-Interfaces/API-Capability-Catalog.md",
+  "bytes": 34606,
+  "sha256": "0d754ccee26862846034c63245c115dce6f8a246bd0569139296a97cbc3ca363"
+ },
+ {
+  "path": "06-Interfaces/Cross-Module-Integration-Matrix.csv",
+  "bytes": 2336,
+  "sha256": "31e182c4964cdef9b4b5775e0f8787474c30a37f371a4c670493f9abf6836fa4"
+ },
+ {
+  "path": "06-Interfaces/Events-and-Jobs.md",
+  "bytes": 5224,
+  "sha256": "f8030866f4b676e217dcfe912b9f59a550d7aa62894a8159660a22e665b510c4"
+ },
+ {
+  "path": "06-Interfaces/External-Integrations.md",
+  "bytes": 4083,
+  "sha256": "514ae21827116aaece86f9f5c8fd1f9535b73f09f52f0f57db33dd44b583cdee"
+ },
+ {
+  "path": "06-Interfaces/Feature-to-Capability-Mapping.csv",
+  "bytes": 12988,
+  "sha256": "8358e205857d4f430db30e3a990f62fba267e7fd38dd8e4592af4bc76f3c5ba9"
+ },
+ {
+  "path": "06-Interfaces/Interface-Reference-Crosswalk.csv",
+  "bytes": 57492,
+  "sha256": "f4fe21630c91b0d1e8e01126f94841d127f0489c8659fb6540bc5cb2001c4572"
+ },
+ {
+  "path": "06-Interfaces/Module-Contracts.md",
+  "bytes": 3355,
+  "sha256": "896f8fad9470cdd795ba9fa6324766410137686c2970b2e9e161ab7c38777aae"
+ },
+ {
+  "path": "06-Interfaces/Proposed-Command-and-Result-Contracts.md",
+  "bytes": 16725,
+  "sha256": "e3e4bad13dfd090395d2b0ad7b9e27b119a031f45e94ccb0d8641f15d68ca3ba"
+ },
+ {
+  "path": "07-Workflows/Deployment-and-Registry.md",
+  "bytes": 2342,
+  "sha256": "0aeddb826e5ab8f8c7393dd31e1dcc612ed1bc63b2c70c38e656b41993349468"
+ },
+ {
+  "path": "07-Workflows/Failure-and-Recovery.md",
+  "bytes": 3254,
+  "sha256": "eb40c35cfabf6b18fa0cd229c0b2b413af1a7e9965401966e8d917cf0f4489e5"
+ },
+ {
+  "path": "07-Workflows/Monitoring-and-Alerts.md",
+  "bytes": 2706,
+  "sha256": "8d987a99c6f2e494345c6865ca5b4eb42b57d6ed058d2cc70441315c6f1ead5b"
+ },
+ {
+  "path": "07-Workflows/Onboarding.md",
+  "bytes": 2320,
+  "sha256": "1ba20b12967b13b3b8003f431e91aaa14122291130a05dbd7fb0b7f2ec10140e"
+ },
+ {
+  "path": "07-Workflows/Pipeline-Lifecycle.md",
+  "bytes": 4381,
+  "sha256": "e0e30da1c2b4344f81b1746e426de68f99d0d858b6f16817e7468c0c6587740a"
+ },
+ {
+  "path": "07-Workflows/Security-and-Approval.md",
+  "bytes": 2019,
+  "sha256": "f13ec4a510da458b28a6d833c01b09a394ca0f1efd893d33aff1d0f25469b712"
+ },
+ {
+  "path": "07-Workflows/Workflow-Index.md",
+  "bytes": 6202,
+  "sha256": "c2a3bff9b612918cb007a0785eda1ebcd5365179aed4961b29f0d6139a974ade"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-001.md",
+  "bytes": 763,
+  "sha256": "8456ca71735b8fe25f498bfb39fb06499e00804d57b13fddbec251fe4ad739fb"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-001.mmd",
+  "bytes": 359,
+  "sha256": "36b2f824d454e5b01dba83f2aab829642ed8810f029a9113686dc88be8ea2302"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-002.md",
+  "bytes": 613,
+  "sha256": "837d698d8f1eb2b0074182e970c5164e9393f43f88a8048b188798000747c4bd"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-002.mmd",
+  "bytes": 299,
+  "sha256": "eca0fd16b3e34cca1f8a60250a57c82bde73707bb9ec1560a296e0860d5fc952"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-003.md",
+  "bytes": 700,
+  "sha256": "9f55358c0464c839a57fcf507ca8a27292a4c95cea9cad00d94f71eca7519e2f"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-ARC-003.mmd",
+  "bytes": 401,
+  "sha256": "17d72d566598d6d5254a62e76289b576206f80250b62e5a362536eeeb3147b69"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-DFD-001.md",
+  "bytes": 783,
+  "sha256": "bf857c9fd719a256a989df93965b7bdcd45eaaa7e8bdebfbf471c33ba12b3fd9"
+ },
+ {
+  "path": "08-Diagrams/Architecture/D-DFD-001.mmd",
+  "bytes": 446,
+  "sha256": "f5432f4b13998299cfa8ad25de33b235dc7423a27b0091258e77160f9c348b2f"
+ },
+ {
+  "path": "08-Diagrams/Architecture/README.md",
+  "bytes": 378,
+  "sha256": "e609472c76185439c52a116adff27c81f4268fe5fed58f339d3dacc850023812"
+ },
+ {
+  "path": "08-Diagrams/Data/D-DATA-001.md",
+  "bytes": 1050,
+  "sha256": "1c4658225d3fdf7638d888ecf6175bca01aac6c717654eebea72a80b12e29aa8"
+ },
+ {
+  "path": "08-Diagrams/Data/D-DATA-001.mmd",
+  "bytes": 661,
+  "sha256": "641748589ce0753e12a3c18cff5355c231473c7c21c1a810627df92831b12049"
+ },
+ {
+  "path": "08-Diagrams/Data/README.md",
+  "bytes": 171,
+  "sha256": "bee622f5938ffa487de2615a61db8e1b0618480271c262cd958dfba4ab6c730e"
+ },
+ {
+  "path": "08-Diagrams/Diagram-Register.csv",
+  "bytes": 43592,
+  "sha256": "a63df3376f98f5b5487159428a1008dcf2f29bbbc0bf1d67e18fdef172a75223"
+ },
+ {
+  "path": "08-Diagrams/README.md",
+  "bytes": 3142,
+  "sha256": "62b16a8e46343284cc7c0c4f441739cd3390798c4e437a99f1560f484c37a0d3"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-001.md",
+  "bytes": 699,
+  "sha256": "dcbf7ae01841b8d7f922d9f29a728bf55e6756b41d4e9bff1c1ddcf254f0f685"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-001.mmd",
+  "bytes": 336,
+  "sha256": "cf41131ee068dfd9ebfc90e2e0b948dbc2d4c8579502be97d0df4c4e817cdcc9"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-002.md",
+  "bytes": 1521,
+  "sha256": "3d8b82ab3f8a67bd82abdfbccd7e84ebf3af6baa1353066eedbd8350268826c2"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-002.mmd",
+  "bytes": 892,
+  "sha256": "3d2d1f175c120d1bb9ed02e043bde3e74fa81663716ae5a27b2a681a7340b66e"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-003.md",
+  "bytes": 854,
+  "sha256": "961858fcacaff045e09ee9ac7a54f9cd12b78f1cc9ff9ccd41e84a9b64c150ed"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-003.mmd",
+  "bytes": 534,
+  "sha256": "7b44e11c6400fcb8512bc1cd83142b8b599daadefbb324e2cde4883de8475757"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-004.md",
+  "bytes": 632,
+  "sha256": "22495c8fba53ffb5a9ca9f3301ebd2c1f3f203669de28f1785d19cee838dcb31"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-004.mmd",
+  "bytes": 438,
+  "sha256": "bbeb76c3f298d17d17f299d0aebf1dbd29002e89c866b43636deaf4cf4706c4d"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-005.md",
+  "bytes": 835,
+  "sha256": "8d36c4a8cf0d5f1e10d3f2eb5a43599064d31fbe90d8cc528a7cd7d4ec140aa4"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-005.mmd",
+  "bytes": 515,
+  "sha256": "37babb1ba5480ee9f6cdd582dd98009699cef7bf433ebbe50208474eaaf97275"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-006.md",
+  "bytes": 808,
+  "sha256": "1ac761a7ce0171d4cd417db7e8ef142b93432ca7ed4e408c7217e3f38463b334"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-006.mmd",
+  "bytes": 459,
+  "sha256": "d7371fdec2603ce3b83c9d2bc83fb4da5a34e9632ce731d8447a125c417e8626"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-007.md",
+  "bytes": 875,
+  "sha256": "f6769b15da380cec14cceb00811df8d6cd5b76b58ecba6da3001a3e0009eb119"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-007.mmd",
+  "bytes": 421,
+  "sha256": "95e97b304581705d895e946b8285bdb9344d40b459dde7d995e87a91e32b8224"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-008.md",
+  "bytes": 656,
+  "sha256": "92e0aecdda25a4a8c9bb33e7de2c18e6f7ffe5bcaeb1ffab7e5c38972c932e30"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-008.mmd",
+  "bytes": 290,
+  "sha256": "ec8045971ff70ddf5c10efba919c067abee306e9bceddab495ebc64fd4174828"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-009.md",
+  "bytes": 587,
+  "sha256": "92df5714dadaddba5c161fe17536d300445a5a5c8beaa8627b6513f787270e9a"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/D-STATE-009.mmd",
+  "bytes": 263,
+  "sha256": "a4f203a88395beb7601286f9c4d83d237f7e0c158c58e3b6f3a661c17856090b"
+ },
+ {
+  "path": "08-Diagrams/State-Machines/README.md",
+  "bytes": 782,
+  "sha256": "a95c852e04fc739f4fc3de962cb16fc6bfbbdad2c25458fa23477aba68416b2a"
+ },
+ {
+  "path": "08-Diagrams/System/D-SYS-001.md",
+  "bytes": 573,
+  "sha256": "e8d3969a42305aee3501013949ae379a45750eeee5fa1dd655f7c1627a3da91c"
+ },
+ {
+  "path": "08-Diagrams/System/D-SYS-001.mmd",
+  "bytes": 238,
+  "sha256": "726a108a36855a130e55e16bb9cd386aac8426d593b57f7897f8b0a21c42102f"
+ },
+ {
+  "path": "08-Diagrams/System/D-SYS-002.md",
+  "bytes": 804,
+  "sha256": "582307894e7507c3894e53bbdda0da1eeb2730e9cbc3cfe7a5e7b8e91f0e9b27"
+ },
+ {
+  "path": "08-Diagrams/System/D-SYS-002.mmd",
+  "bytes": 591,
+  "sha256": "cf962865a5e35a5aba357a8ff5387eed5b2df8285ade1b51aa79b9dddc72062b"
+ },
+ {
+  "path": "08-Diagrams/System/README.md",
+  "bytes": 216,
+  "sha256": "667dcda2fff8529e971553cf8bf95d5789ecd849eb576d303fa9807fdc06c6cb"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-001.md",
+  "bytes": 925,
+  "sha256": "c5b78978504e16425b564e6a6e318e4f415c82528dda174f6334b3fcba56e3d4"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-001.mmd",
+  "bytes": 556,
+  "sha256": "da4ba58ef4d6b077e4879be858541617ba99a0291255e939fecef7111f4b867e"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-002.md",
+  "bytes": 1337,
+  "sha256": "380528328b1cf4d6ae34ceb7b3a81b1069b59ba0bdfbb422930b4e4f30d32ff4"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-002.mmd",
+  "bytes": 916,
+  "sha256": "b0cd98f2d0a4d6dc0fef118e783b9d272edfc67273f604fa1e9b339c359e1cdc"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-003.md",
+  "bytes": 1037,
+  "sha256": "2907d7f80658eab16281b7bf8fda2aae19a901be20315c3ef45eede49744374a"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-003.mmd",
+  "bytes": 632,
+  "sha256": "373dfbc17b5f0476540807c76bd01f37d25e1fbb67c9c1406f467556daa8a253"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-004.md",
+  "bytes": 1045,
+  "sha256": "7d384ab41e04289bd65d1bf6bb160e3d13773a1f2d11db29857111b262d67a92"
+ },
+ {
+  "path": "08-Diagrams/UML/D-SEQ-004.mmd",
+  "bytes": 620,
+  "sha256": "af1a325f32a7bf2145db5d207b18d10b36e9f8329d32cc0423e2c446475f3752"
+ },
+ {
+  "path": "08-Diagrams/UML/D-UML-001.md",
+  "bytes": 445,
+  "sha256": "bd9073591e9841b64ba7486e001e15036a241352ec73899aea7944672b1e0a85"
+ },
+ {
+  "path": "08-Diagrams/UML/D-UML-001.puml",
+  "bytes": 594,
+  "sha256": "271944983e8abf53e3b8602a11d7ad3fc5b72567bf87363b692db20862f484bc"
+ },
+ {
+  "path": "08-Diagrams/UML/README.md",
+  "bytes": 469,
+  "sha256": "e98496a976fa97868ce53650a3fb379ec7466545a4ce980e6bfb348b6caa3c02"
+ },
+ {
+  "path": "08-Diagrams/Workflows/D-FLOW-001.md",
+  "bytes": 777,
+  "sha256": "a7d4a5a96890b0e3b6c3b250cf78510ceda9f4705f6c38ccd179602154637f38"
+ },
+ {
+  "path": "08-Diagrams/Workflows/D-FLOW-001.mmd",
+  "bytes": 429,
+  "sha256": "b41113d78fb87a78d13caba53fedf4632442ed77d00a2ce005f6df21991ca9be"
+ },
+ {
+  "path": "08-Diagrams/Workflows/D-NAV-001.md",
+  "bytes": 915,
+  "sha256": "d31d2ad2556953cc3f690f8ff78f45d9ef570834a84b78a125a47c9e70166869"
+ },
+ {
+  "path": "08-Diagrams/Workflows/D-NAV-001.mmd",
+  "bytes": 504,
+  "sha256": "308bb193c2e857c3f0c34b08f06b78cae1397a163ec7954a26959e98f5540a10"
+ },
+ {
+  "path": "08-Diagrams/Workflows/README.md",
+  "bytes": 239,
+  "sha256": "5905308e808ed25d67c70631bfefb364bbd83a4a54025ad76b86c31637cb1ea2"
+ },
+ {
+  "path": "09-Verification/Acceptance-Criteria.md",
+  "bytes": 2001,
+  "sha256": "5deab1f80db5a33366ef3501060afd370e20a43d8c1af75a73179186689b0dc9"
+ },
+ {
+  "path": "09-Verification/Coverage-Matrix.csv",
+  "bytes": 128802,
+  "sha256": "9f579ec93ce2eb5a86147c1c8920e2c3589a770c18e051986e4da38a35f1275a"
+ },
+ {
+  "path": "09-Verification/Diagram-Validation.json",
+  "bytes": 16832,
+  "sha256": "42aa0162738f1c5cbeec41ffe81122f1b27ec2d5d222324fc304a90006d0fa61"
+ },
+ {
+  "path": "09-Verification/Final-Feature-Readiness.csv",
+  "bytes": 16023,
+  "sha256": "014c6d41b3d27e79ea84cb3ed800e9393c581831af26b3d19f3f8095ccdf0550"
+ },
+ {
+  "path": "09-Verification/Implementation-Readiness.md",
+  "bytes": 609,
+  "sha256": "6f75f79626c4dd53acf12f078afe7d7a7aa5c29cd2e19df42b1cb801bb24ea88"
+ },
+ {
+  "path": "09-Verification/Requirements-Gaps.md",
+  "bytes": 1208,
+  "sha256": "daf67c186d56633310f66b311195123d389fabe3e49f0488f2b2452814a66e52"
+ },
+ {
+  "path": "09-Verification/Test-Strategy.md",
+  "bytes": 2455,
+  "sha256": "8c97efac0f62f793e35edf63eaf3aee6fd253154b1305aa81d1d600ceb768859"
+ },
+ {
+  "path": "09-Verification/Validation-Report.json",
+  "bytes": 3704,
+  "sha256": "703bdb408ca4b9636629ff340b87ef60b41c3d4fd7d0bcb80019811d8abb0808"
+ },
+ {
+  "path": "10-Development-Planning/Dependency-Map.md",
+  "bytes": 1663,
+  "sha256": "7a642da6bbbc6e2d7dbcec1994366b56d7ddc04744b7f9a8b616ad0693dc06d3"
+ },
+ {
+  "path": "10-Development-Planning/Implementation-Backlog.md",
+  "bytes": 1325,
+  "sha256": "b4ad61ecaa03e71878cbb8e05d2378b4cf480ca0cc685a389f4e00c2b2d73c90"
+ },
+ {
+  "path": "10-Development-Planning/Integration-Plan.md",
+  "bytes": 1089,
+  "sha256": "15ac8abae670b6b74009609036ec9feab6e4bfdfc0f2085706fb952a641ea2be"
+ },
+ {
+  "path": "10-Development-Planning/Module-Ownership.md",
+  "bytes": 2979,
+  "sha256": "1992f3fa8f6a6300235b57c2e0537b8e0ba4eacc17498750404893ddf09bf2c7"
+ },
+ {
+  "path": "10-Development-Planning/Proposed-GitHub-Issues.csv",
+  "bytes": 75869,
+  "sha256": "bc8425ac2bb8e665972511632641c2afd993c3bbe90cb86420ebe85eac443c33"
+ },
+ {
+  "path": "10-Development-Planning/Proposed-GitHub-Issues.md",
+  "bytes": 74929,
+  "sha256": "74dc16b3245fb95fd7e7e3c3b40576db66548f6858d820ff07b55beb43713ae8"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Canonical-Open-Decisions.csv",
+  "bytes": 36145,
+  "sha256": "b4eea96cd9011052fd4f7cc2b3fd42a8250a9936ebd15c851b0956cfbb9bc333"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Confirmed-Cross-Module-Invariants.md",
+  "bytes": 8422,
+  "sha256": "60da89dacc9c0eeb69e8f024bc9c061e40d440851f4905d36a5a348225c58be3"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Decision-Aliases.csv",
+  "bytes": 8014,
+  "sha256": "0fe46a41da9ba644fc0ddf5faaf4508bdaba666571675ffc41d8c060acc3f942"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Documentation-Coverage.md",
+  "bytes": 4553,
+  "sha256": "5f7f81d82d93b53b18527f726ab003b3fbfa90f2798fa28312c6136d86a474cf"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Figma-Inconsistencies.md",
+  "bytes": 828,
+  "sha256": "8d6520a308b8ae52df8cd84af6049b25fd2034ab127f269639a2cd40a146c2a2"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Final-Review.md",
+  "bytes": 4391,
+  "sha256": "40b1a63610c0ca4da45696fcac1da71205bef959ee719cb2ef9bfeb5029b450f"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Finding-Register.csv",
+  "bytes": 67098,
+  "sha256": "ec742fd0aeed226a8158679077beab075b41bad491077520ed71996c29762a70"
+ },
+ {
+  "path": "11-Audit-and-Reviews/High-Risk-Technical-Review.md",
+  "bytes": 5010,
+  "sha256": "da321817275f66e8b66501306ca493d3c5ee88db5890ce0a55826d21fd92b1b2"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Second-Pass-Change-Log.csv",
+  "bytes": 67255,
+  "sha256": "0db4ad1f926f0da367a40880437a6d60bd6ffcc82d5a28ea7bd0a8b26030bf2c"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Second-Pass-Preflight.md",
+  "bytes": 2032,
+  "sha256": "8b19bc6576bdddfbcd9103a2e28aaabca17eb008c2069fca29c2a825a4245c5b"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Specification-Conflicts.md",
+  "bytes": 781,
+  "sha256": "6cec0b3bf8b704bfcfd1e6c7c155277437f4f6ffc796d0d51867261bc6df96f4"
+ },
+ {
+  "path": "11-Audit-and-Reviews/Unresolved-Decisions.md",
+  "bytes": 2345,
+  "sha256": "2d7a0ddccd261004a1ca9fc26f941ea636b4d078ae5114d70bb738013060cb65"
+ },
+ {
+  "path": "12-Source-Evidence/ChainOps-System-Specification-Nov18-Updated.pdf",
+  "bytes": 4546448,
+  "sha256": "fd843ae2f168ad8c1e6f293288043960d1f58f7ca48eb9a70cf4b32280230180"
+ },
+ {
+  "path": "12-Source-Evidence/Checksums.csv",
+  "bytes": 5418,
+  "sha256": "5375abcf27402a7eeb05ec94672e24c2581c8df7ce635b4f27551cea17afc720"
+ },
+ {
+  "path": "12-Source-Evidence/Original-Checksums.csv",
+  "bytes": 4992,
+  "sha256": "c29ca17b2209e9458010a3848fa539e398ea936939b37cc27defc93aaaf4dfb6"
+ },
+ {
+  "path": "12-Source-Evidence/Original-Validation-Report.json",
+  "bytes": 1982,
+  "sha256": "e35a4f0f861c326b16ef824875d01d5246eac9bdfb279e0fbb0bbf34ee161a89"
+ },
+ {
+  "path": "12-Source-Evidence/README.md",
+  "bytes": 677,
+  "sha256": "a78f695b3da6fd8ef62ad0fca8a43e2fb68d410020c85064c5cc854fe5288abf"
+ },
+ {
+  "path": "12-Source-Evidence/Second-Pass-Independent-Audit.md",
+  "bytes": 10627,
+  "sha256": "9e2443917c35939152adc0dabe46dedf321f32ca423e039a04a35197a09795c9"
+ },
+ {
+  "path": "12-Source-Evidence/Second-Pass-Live-Destinations.json",
+  "bytes": 10826,
+  "sha256": "f9afea9d6703f901f29f9ace78778b5e3e36b7698176f2c6fb5ea75d6764eb56"
+ },
+ {
+  "path": "12-Source-Evidence/Second-Pass-Live-Targets.json",
+  "bytes": 41076,
+  "sha256": "fe4d4c429a5f8c20822b00d70e12a67c61a8bfef24c82a5f7893c5214bf8cdf4"
+ },
+ {
+  "path": "12-Source-Evidence/completion-counts.json",
+  "bytes": 168,
+  "sha256": "f3c0c972222bf65bc52998f2b26600ae311430d624a9f0f2b09c416d9a82ceb1"
+ },
+ {
+  "path": "12-Source-Evidence/component-definitions.json",
+  "bytes": 18073,
+  "sha256": "6c1574497113a45f07f684f2bbf6618fb300f1c3bb639ea78f0a5103f3394b7e"
+ },
+ {
+  "path": "12-Source-Evidence/diagram-validation.json",
+  "bytes": 2487,
+  "sha256": "693dc36319363edf50f1a40b0fa49d1a2fa12bc27d628a8109a4f58259e909d9"
+ },
+ {
+  "path": "12-Source-Evidence/external-destinations.json",
+  "bytes": 2167,
+  "sha256": "2ca2ca436866c2e90ccebde28a30e892f30911e249762b5ea3ab1d72d7f1915b"
+ },
+ {
+  "path": "12-Source-Evidence/figma-component-sources.json",
+  "bytes": 237654,
+  "sha256": "5fd9ce06bd73b3372fd2217111ec191b3c8cea0c0d7cc2d5be544f93736a595d"
+ },
+ {
+  "path": "12-Source-Evidence/figma-nodes.json",
+  "bytes": 3188643,
+  "sha256": "fa535d57374d2521008dd815dc5ff07ac4b565bb5b9cd8ab96e90ddf8d9956fb"
+ },
+ {
+  "path": "12-Source-Evidence/figma-page-children.json",
+  "bytes": 15031,
+  "sha256": "47c2e47080c136f487b7b2b14010ef26858105c161a39896e2d56f452d5c0e6f"
+ },
+ {
+  "path": "12-Source-Evidence/m1-catalog.json",
+  "bytes": 120113,
+  "sha256": "697b3fdd7fafc88985e783f5bc57341576aae7cacb772661d05a638ace5107cc"
+ },
+ {
+  "path": "12-Source-Evidence/m1-decisions.json",
+  "bytes": 5483,
+  "sha256": "d3e8360fddb66239c6519ae6649aac8b1b10688b86655ba1afb6665e5ff40d76"
+ },
+ {
+  "path": "12-Source-Evidence/m1-findings.json",
+  "bytes": 7035,
+  "sha256": "4cc20e91f06e07b723f05b2ff09a69a602a92414882e75deabc4e83ffb66a901"
+ },
+ {
+  "path": "12-Source-Evidence/m1-frame-mapping.json",
+  "bytes": 6985,
+  "sha256": "9fee8bd53a139054ad86b2e436e69ef15121974768b9dc90779f880f5178ca7b"
+ },
+ {
+  "path": "12-Source-Evidence/m2-catalog.json",
+  "bytes": 107369,
+  "sha256": "974917e8b94b470050f617145b827f7b87fa05261c59509fc1ba59634cac3e80"
+ },
+ {
+  "path": "12-Source-Evidence/m2-findings.json",
+  "bytes": 10862,
+  "sha256": "c0b48cc23520f1083c0eb5ad89d338d046322e7bae58bb9700d4360ff3e58bf6"
+ },
+ {
+  "path": "12-Source-Evidence/m2-frame-mapping.json",
+  "bytes": 10149,
+  "sha256": "b1d1df79e622975b54c7b072f9efbbdc224b9254a21adfdc19be67e9ea298b0c"
+ },
+ {
+  "path": "12-Source-Evidence/m2-ui-extract.json",
+  "bytes": 118835,
+  "sha256": "b3016ad3bf3b93fd86523080fe123b177e26bf6eb1b95081e3edb979bf5e33f4"
+ },
+ {
+  "path": "12-Source-Evidence/m3-catalog.json",
+  "bytes": 163836,
+  "sha256": "6a3d4c350cd64fa9080c18dc38cec9add9f2cfed63639e60fa13bf7f5ba9a96b"
+ },
+ {
+  "path": "12-Source-Evidence/m3-findings.json",
+  "bytes": 20214,
+  "sha256": "1ecdc2c2dbf82ec16803742ae67008bfa9450b85a5d988c95f35f23add7b12bb"
+ },
+ {
+  "path": "12-Source-Evidence/m3-frame-mapping.json",
+  "bytes": 8812,
+  "sha256": "4ef6717b472169b1910fe8df5aa73c4c6778d03fa82edc780f2401b8798b85ef"
+ },
+ {
+  "path": "12-Source-Evidence/m4-catalog.json",
+  "bytes": 74711,
+  "sha256": "b0ebc9714a7c59b6f028f19c7c0ab71127d699dc247a31d79dff861579a3be21"
+ },
+ {
+  "path": "12-Source-Evidence/m4-findings.json",
+  "bytes": 11878,
+  "sha256": "7076951335ff43239ee4c11195b3ea6f4ce1ba1e686cab12aa830a2359b9f53b"
+ },
+ {
+  "path": "12-Source-Evidence/m4-frame-mapping.json",
+  "bytes": 6707,
+  "sha256": "f62887f74a08ce478a451fded2376e26c780a0f2017e3b062a7b473bdff6871a"
+ },
+ {
+  "path": "12-Source-Evidence/m5-catalog.json",
+  "bytes": 132927,
+  "sha256": "f14d5eeb45210ab3cc4e1091cd08257c2cddfd86716668475792ad80bdde5447"
+ },
+ {
+  "path": "12-Source-Evidence/m5-findings.json",
+  "bytes": 10063,
+  "sha256": "81fe7b4982d709d494493e6ed5f9a39aa3777d8b93ca1b3eee135db01cdfed14"
+ },
+ {
+  "path": "12-Source-Evidence/m5-frame-mapping.json",
+  "bytes": 16497,
+  "sha256": "3cb1b0015e569a7cc6d16e8815f635830f11d6de515a76def29e1ccf9c161450"
+ },
+ {
+  "path": "12-Source-Evidence/preflight.json",
+  "bytes": 50321,
+  "sha256": "f05e7a945db032ca7e82aaf4dd3a0e50d13148c264d12806d0981855cc732e89"
+ },
+ {
+  "path": "12-Source-Evidence/shared-component-details.json",
+  "bytes": 20802,
+  "sha256": "9ceed2f19abb47d5495ed6fbad8749c994cdde801eb593e5121edd9ee740a0eb"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-01.txt",
+  "bytes": 2286,
+  "sha256": "be120b3a73939377aebb23f51d72051414a155f182be54891fbf05a794023db0"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-02.txt",
+  "bytes": 2086,
+  "sha256": "b30b0d763860c844582f2d98f86653446982b8f36689e0b803f6728e791d590e"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-03.txt",
+  "bytes": 1631,
+  "sha256": "8f6cf49405b8776208ed1c90d0ed56ac0e46c05d76f195367b8f62952f37abda"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-04.txt",
+  "bytes": 1925,
+  "sha256": "b9c94ceba39881cb58d135f058cd8d1a80c665d373594b2db60744a6a7b6023c"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-05.txt",
+  "bytes": 2166,
+  "sha256": "a05a19f143e416ff7c4c5b5de1df3d5799ccc186a931ccfe741cbb99a34a1e6c"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-06.txt",
+  "bytes": 1902,
+  "sha256": "00f2d37b8c4cc9639b90b0d288104e4a61e7767a0029777ee3e413f2c4911ee7"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-07.txt",
+  "bytes": 2513,
+  "sha256": "0676d682fda3f59c2e0dd7d34aabbcb3c72317b5aba36c455c88d92760f2e3a3"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-08.txt",
+  "bytes": 2385,
+  "sha256": "73ce033043e907369b0b158c7cc3e7852b95f3e399bd259b7979f2466dfdd375"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-09.txt",
+  "bytes": 2656,
+  "sha256": "3fba3c3be214881988bd71081f1bb90adedd7de5b432830f743c068dabc3d20d"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-10.txt",
+  "bytes": 2879,
+  "sha256": "d91ee54b2a03ac00b3dca9c6a87f5852d1aa26e89142c843c916ea8c995c49cb"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-11.txt",
+  "bytes": 2544,
+  "sha256": "39d57bb7afdfa307f25fc5c2cf81cdb318bae2aeffe143275a6fbc4b0d12b145"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-12.txt",
+  "bytes": 2093,
+  "sha256": "35548cc09e999113e0328ad485d85f29462565aa3e3525cb236ac304a29f600a"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-13.txt",
+  "bytes": 1239,
+  "sha256": "c3a8e2873de8050389b4d0527424152e4a763a8cdac6fcf0732928d67697dc4c"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-14.txt",
+  "bytes": 2073,
+  "sha256": "d90101edcb9262fc5dcee053566c05d50e2bc05d164efd8b2441683122ef5e09"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-15.txt",
+  "bytes": 2321,
+  "sha256": "d39318006ded370781de0ac627f29f2b6e6235f0022a263bfc53e92af9e62587"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-16.txt",
+  "bytes": 1873,
+  "sha256": "aae6412515e0c691d9d9dc607fa8e765ae4abed0d9573a73314142283ee975ed"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-17.txt",
+  "bytes": 2213,
+  "sha256": "445225f80d574f1deaf14647eb1501d2cc67638253f9e6fb579ab024d4e3292a"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-18.txt",
+  "bytes": 1895,
+  "sha256": "f499f804edd1b1d3ac6e415aa1cfa794f4825d499a3092fe2bf9846e3b3d3455"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-19.txt",
+  "bytes": 1502,
+  "sha256": "d0a924e8e5bfdc49b634f5e35ce4c9cddf1aa6491af999ffc48476a6c5ce3be7"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-20.txt",
+  "bytes": 1562,
+  "sha256": "344faf2fa4719902482e3f07f3edac77758de5bd9ae26c12fc32ee98113d92f7"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-21.txt",
+  "bytes": 1775,
+  "sha256": "5f6e764187e06888562b30027ef3e7845c0c11603b2a09fb98f2a5893528e99d"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-22.txt",
+  "bytes": 2041,
+  "sha256": "10f7850753c8b04338cf59b191adc92d4449e64e752e98a6678792a7badaf743"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-23.txt",
+  "bytes": 1657,
+  "sha256": "90f047c7287e510c41f564b687cabbdad22ca9c17e058b283650141ad2e85121"
+ },
+ {
+  "path": "12-Source-Evidence/spec-page-24.txt",
+  "bytes": 1050,
+  "sha256": "d068613c4b89f34c1f91ad0b11dec889a65ace738a7637343e463b899a2e0aa8"
+ },
+ {
+  "path": "12-Source-Evidence/system-counts.json",
+  "bytes": 146,
+  "sha256": "73305f94a11009d308ceb700b5b3c55acd3f078c8d15998fbe85f2f7c7b6e30e"
+ },
+ {
+  "path": "12-Source-Evidence/ui-counts.json",
+  "bytes": 516,
+  "sha256": "8f036f8a4c7ba805fd82f8914d935ae51b9b76ecd183f08434f1bf5171a73ea0"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Integrity-Report.md",
+  "bytes": 1405,
+  "sha256": "4b284d901b9e3aec9195ac639d1d31c04f09faa914fc9f552a41f61c54bb4dee"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Reconciliation-Log.md",
+  "bytes": 13246,
+  "sha256": "7d994d5de40ba3ad32335007c1cee9ffa3638856ba168056589d167602729561"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-CSV-Rows.csv",
+  "bytes": 64522,
+  "sha256": "ad308288f7296003faf7de5d7396de70dd41f7688e0d2c4f87705c4c43b8f7ec"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Diagrams/02-Modules/M2-Deployment-and-Registry/Diagrams/D-M2-002-Registry-Lifecycle.mmd",
+  "bytes": 867,
+  "sha256": "bff1c1e60ab9ecbe2967fd70b5de64edc1a230dd6e2262e740cd077238301e66"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Diagrams/02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-001-Governance-Sequence.mmd",
+  "bytes": 1219,
+  "sha256": "a06f759b6891dd73f81d86bdcef69f16be07454bcd23b06b3f79b3cae8bfb490"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Diagrams/02-Modules/M4-Security-and-Governance/Diagrams/DIAG-M4-002-Policy-and-Approval.mmd",
+  "bytes": 732,
+  "sha256": "10f92690610a1a5b847a5d484727c7f44075a606937bec0189f948fa128414cf"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Diagrams/08-Diagrams/State-Machines/D-STATE-002.md",
+  "bytes": 832,
+  "sha256": "eaf991c2127e38b06b42974282443486ae51389eef2af9e80fdd0beb53448798"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Diagrams/08-Diagrams/State-Machines/D-STATE-002.mmd",
+  "bytes": 465,
+  "sha256": "7659668215dad7f52fda0251bf1c2b25ada8ebccecd3cc63007ca878bc17997b"
+ },
+ {
+  "path": "13-Reconciliation-2026-12/Superseded-Wording.md",
+  "bytes": 211998,
+  "sha256": "c44f9ffa66892fa958b44329db0d331921360a7171fb4898dec9ccc2f6f0581f"
+ },
+ {
+  "path": "ASSUMPTIONS-AND-DECISIONS.md",
+  "bytes": 5395,
+  "sha256": "298a3cf7e10e582aeb17ca773a645a62bd75dcb05e78029b04ea45c95edb97e8"
+ },
+ {
+  "path": "DIAGRAM-VALIDATION.md",
+  "bytes": 12535,
+  "sha256": "8da2121ef2943f84f653e54ca5f4e804b21e4b234374653627a8feecee0047b0"
+ },
+ {
+  "path": "DOCUMENTATION-INDEX.md",
+  "bytes": 27819,
+  "sha256": "2aeabdac0fbaab1bcaac288ce23cad53424f0f31c4b2189c36f294d0728a135a"
+ },
+ {
+  "path": "EXECUTIVE-SUMMARY.md",
+  "bytes": 4188,
+  "sha256": "45fb157216aef429d8a76007f28c16e4b3797cd961b30ea876b3bb0e037717a3"
+ },
+ {
+  "path": "FIGMA-CHANGES-REQUIRED.md",
+  "bytes": 11482,
+  "sha256": "604f534ce2078a47c21e43993f3652a95026523b62ed028aa617770e7e071e1d"
+ },
+ {
+  "path": "FINAL-IMPLEMENTATION-READINESS.md",
+  "bytes": 46257,
+  "sha256": "c65dcfa4db0d81fc647d21515dd0bffdda8a0cdc597931203db3b72b12ef26c1"
+ },
+ {
+  "path": "FINAL-OPEN-DECISIONS.md",
+  "bytes": 33137,
+  "sha256": "fe5c09c0161b57e155bf22a4a04d91a18538fbd590ad1ceaead27cd9ce6d3214"
+ },
+ {
+  "path": "PACKAGE-INTEGRITY-REPORT.md",
+  "bytes": 4787,
+  "sha256": "b4e3bf25180184bfd0805bc74de1d82fee53255a7128622ad85abdf51419e6fd"
+ },
+ {
+  "path": "PACKAGE-MANIFEST.json",
+  "bytes": 68062,
+  "sha256": "77afa11f7074c0b3a91fdcae16d7a518442c938d49957745c06d9b2b761d61fb"
+ },
+ {
+  "path": "README.md",
+  "bytes": 3790,
+  "sha256": "556ce669214156cdd5a21b4d33d0f4641bfcbbcbd1976a66254e9b2cc12a4e96"
+ },
+ {
+  "path": "REVIEW-SUMMARY.md",
+  "bytes": 7537,
+  "sha256": "1c54b69cc3c36812cb7c0051571c537b2fb50f8341f57fa09a85f7bc5e1aed84"
+ },
+ {
+  "path": "SECOND-PASS-CORRECTIONS.md",
+  "bytes": 7776,
+  "sha256": "774fc6124d549d0bbdcbc45e6d2257fa7492ef2645e04bb7b90741a71118aa2a"
+ },
+ {
+  "path": "SOURCE-REGISTER.md",
+  "bytes": 3637,
+  "sha256": "5c08431e0aa9926b220a73f502fd1c3b6f39d4b3eb848c0226f2e7ff3e80f9e8"
+ }
+]

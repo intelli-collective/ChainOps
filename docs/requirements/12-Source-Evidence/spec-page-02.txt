@@ -1,0 +1,59 @@
+multi-tenant guarantees; contract upgrade framework; the AI assistant from the proposal (moved to 
+future work). 
+2. How ChainOps runs 
+ChainOps is open source and runs two ways from the same code, like Odoo. Only the configuration 
+changes, never the code. 
+ 
+Self-hosted 
+Hosted by our team 
+Who runs it 
+Anyone: clone the repo, docker 
+compose up 
+Our team, on our VPS 
+Where 
+A laptop (localhost) or their own 
+VPS 
+Our public domain 
+Users 
+Their own team 
+Anyone who signs up; each 
+organization sees only its own data 
+Deployer keys held by 
+Them, on their own server 
+Our server, encrypted per 
+environment 
+GitHub App 
+Their own, created during setup 
+Ours 
+Docker Compose stack 
+• 
+web: the frontend. 
+• 
+api: the backend. 
+• 
+worker: runs background jobs (pipeline runs, deployments, watchers, alert checks, 
+notifications). 
+• 
+postgres: the database, which also holds the job queue. 
+• 
+hardhat-node: the Local Hardhat test chain. 
+• 
+Docker access for the worker, so it can start a fresh container for every pipeline run. 
+Local Hardhat is a chain inside the stack, reached at http://hardhat-node:8545, not the user's laptop. 
+It works the same on localhost and on a VPS. On the hosted platform it's a shared test chain for quick 
+checks; real testing uses Sepolia. 
+Things every install handles 
+• 
+GitHub App per install. The app's callback and webhook URLs point to one address, so each self-
+hosted copy has its own app. The setup page creates it with GitHub's app-manifest flow. 
+• 
+Webhooks on localhost. GitHub can't reach localhost, so a laptop install uses smee.io or ngrok. 
+A VPS with a domain doesn't need this. 
+• 
+Secrets in a .env file: the database password, the encryption key for wallet keys and the GitHub 
+App details. Never in the repo, and each install has its own encryption key. 
+• 
+Local chain resets. When hardhat-node restarts, contracts on it disappear. ChainOps detects 
+this and marks those Registry entries "Local network reset". 
+• 
+Gas money. Users fund their own environment wallets with test ETH on both versions. 

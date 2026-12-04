@@ -1,0 +1,23 @@
+%% D-M3-03 — Alert evaluation, delivery and human handling. Modules M1/M3/M5.
+%% SPEC-CONFIRMED: §7.6 pp14–15; §10.3–10.4 pp19–20. Grouping/reopen policy unresolved.
+sequenceDiagram
+    participant Q as M1 queue worker
+    participant V as M3 evaluator
+    participant A as M3 alert records
+    participant P as M5 shared services
+    participant U as Authorized user
+    Q->>V: Evaluate enabled rules
+    V->>V: Check event or transaction evidence
+    V->>A: Create or group satisfied occurrence
+    Note over V,A: Avoid unnecessary duplicates — exact policy unresolved
+    opt Newly generated alert
+        V->>P: Publish alert-generated notification event
+        P->>U: In-app notification to rule recipients
+    end
+    Note over V,P: Grouped-occurrence repeat delivery policy UNRESOLVED
+    U->>A: Review evidence and add investigation note
+    U->>A: Acknowledge or resolve under authorization
+    A->>P: Shared acknowledge or resolve audit evidence
+    opt Resolved alert needs further investigation
+        U->>A: Reopen to Open under alert policy
+    end

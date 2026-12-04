@@ -1,0 +1,9 @@
+flowchart TD
+ M5["M5 authorized project context"] --> M2["M2 deployment worker"]
+ M2 -->|"transaction to sign"| Sign["M1 internal signer"]
+ Keys["Encrypted environment private key"] --> Sign
+ Sign -->|"signing result; no raw key"| M2
+ M2 --> RPC["Allowed environment RPC"]
+ Secrets["Build-only variables"] --> Run["Isolated exact-commit container"]
+ Run --> Mask["Masked logs and immutable artifacts"]
+ Mask -->|"immutable artifact evidence"| M2

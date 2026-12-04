@@ -1,0 +1,79 @@
+feature_id,module,submodule,name,pages,sections,figma_frames,workflow,readiness
+M1.1.F01,M1,M1.1,Install and manage the organization GitHub App,"[2, 5]","[""2"", ""5.1""]","[""5266:42006"", ""5266:45347""]",FLOW-M1-001,PARTIALLY DEFINED
+M1.1.F02,M1,M1.1,Choose repository and handle lost access,"[5, 17, 22, 23]","[""5.1"", ""9.4"", ""12""]","[""5266:42006""]",FLOW-M1-001,PARTIALLY DEFINED
+M1.2.F01,M1,M1.2,Version pipeline configuration,"[3, 5, 6, 21]","[""5.2"", ""3"", ""11""]","[""5266:42048"", ""5266:42403""]",FLOW-M1-002,PARTIALLY DEFINED
+M1.2.F02,M1,M1.2,Manage and inject build-only variables,"[6, 7, 21]","[""5.2"", ""5.6"", ""11""]","[""5266:41746"", ""5266:42403""]",FLOW-M1-002,PARTIALLY DEFINED
+M1.3.F01,M1,M1.3,Create the automatic first run,"[4, 6, 17]","[""4"", ""5.3"", ""9.4""]","[""5266:41537""]",FLOW-M1-003,PARTIALLY DEFINED
+M1.3.F02,M1,M1.3,Verify pushes and create exact-commit runs,"[5, 6, 8]","[""5.1"", ""5.3"", ""5.7""]","[""5266:42403""]",FLOW-M1-003,PARTIALLY DEFINED
+M1.3.F03,M1,M1.3,Start a manual run,"[3, 6]","[""3"", ""5.3""]","[""5266:42089"", ""5266:42129""]",FLOW-M1-003,PARTIALLY DEFINED
+M1.4.F01,M1,M1.4,Execute the isolated six-stage pipeline,"[6, 7, 15, 16]","[""5.4"", ""8.1"", ""8.3""]","[""5266:42168"", ""5266:42203"", ""5266:42370""]",FLOW-M1-004,PARTIALLY DEFINED
+M1.4.F02,M1,M1.4,Observe run evidence and terminal outcomes,"[7, 18, 21]","[""5.4"", ""10.1"", ""11""]","[""5266:42089"", ""5266:42168"", ""5266:42203"", ""5266:42244"", ""5266:42285"", ""5266:42326"", ""5266:42370""]",FLOW-M1-004,PARTIALLY DEFINED
+M1.4.F03,M1,M1.4,Cancel and re-run without rewriting history,"[3, 7]","[""3"", ""5.4""]","[""5266:42089"", ""5266:42168"", ""5266:42203"", ""5266:42244"", ""5266:42285"", ""5266:42370""]",FLOW-M1-004,PARTIALLY DEFINED
+M1.5.F01,M1,M1.5,Persist immutable contract artifacts,"[7, 19, 21]","[""5.5"", ""10.1"", ""11""]","[""5266:42326"", ""5266:45716"", ""5266:45780"", ""5266:45881""]",FLOW-M1-005,PARTIALLY DEFINED
+M1.5.F02,M1,M1.5,Browse project and run artifacts,"[3, 7]","[""5.5"", ""3""]","[""5266:42326"", ""5266:45716"", ""5266:45780"", ""5266:45881""]",FLOW-M1-005,PARTIALLY DEFINED
+M1.6.F01,M1,M1.6,Configure allowed deployment environments,"[2, 3, 7, 19]","[""2"", ""3"", ""5.6"", ""10.1""]","[""5266:41695"", ""5569:12758""]",FLOW-M1-006,PARTIALLY DEFINED
+M1.6.F02,M1,M1.6,"Generate, replace and fund deployer wallets","[2, 7, 19, 20, 22, 23]","[""2"", ""5.6"", ""10.3"", ""10.4"", ""12""]","[""5266:41695"", ""5569:12758""]",FLOW-M1-006,PARTIALLY DEFINED
+M1.6.F03,M1,M1.6,Provide restricted transaction signing,"[7, 8, 9, 19, 22]","[""5.6"", ""6.3"", ""10.2"", ""12""]","[""5569:12758""]",FLOW-M1-006,PARTIALLY DEFINED
+M1.7.F01,M1,M1.7,Schedule durable background jobs,"[2, 8, 19, 21, 22]","[""2"", ""5.7"", ""10.2"", ""11"", ""12""]",[],FLOW-M1-007,PARTIALLY DEFINED
+M1.7.F02,M1,M1.7,Recover orphan containers and bound run lifetime,"[7, 8, 22]","[""5.4"", ""5.7"", ""12""]","[""5266:42168""]",FLOW-M1-007,PARTIALLY DEFINED
+M2.1.F01,M2,M2.1,Select an eligible run and deployable artifact,"[8, 18, 19]","[""6.1"", ""6.2"", ""10.1""]","[""5266:43456"", ""5965:3869""]",FLOW-M2-001,PARTIALLY DEFINED
+M2.1.F02,M2,M2.1,Choose environment and validate ABI constructor values,"[7, 8, 9]","[""5.6"", ""6.1"", ""6.2"", ""6.5""]","[""5266:43658"", ""5965:3919"", ""5965:3964""]",FLOW-M2-001,PARTIALLY DEFINED
+M2.1.F03,M2,M2.1,"Estimate cost, verify funding and review deployment","[8, 9]","[""6.2"", ""6.3"", ""6.6""]","[""5266:43768"", ""5965:3964"", ""5965:4031""]",FLOW-M2-001,PARTIALLY DEFINED
+M2.2.F01,M2,M2.2,"Recheck, sign and submit contract creation","[7, 8, 9, 19]","[""5.6"", ""5.7"", ""6.3"", ""10.1"", ""10.2"", ""10.3""]","[""5266:43868"", ""5965:4031""]",FLOW-M2-002,PARTIALLY DEFINED
+M2.2.F02,M2,M2.2,Track confirmations and reconcile uncertain outcomes,"[5, 9, 19, 20]","[""4"", ""6.3"", ""6.6"", ""10.1"", ""10.3"", ""10.4""]","[""5266:43868"", ""5266:43904"", ""5266:43938"", ""5266:43972"", ""5266:44006"", ""5965:2939"", ""5965:3032""]",FLOW-M2-003,PARTIALLY DEFINED
+M2.3.F01,M2,M2.3,Preserve every deployment attempt and its transaction evidence,"[9, 18, 19, 21]","[""6.4"", ""6.6"", ""9.9"", ""10.3"", ""11""]","[""5266:43456"", ""5266:44006"", ""5965:2939"", ""5965:3032""]",FLOW-M2-004,PARTIALLY DEFINED
+M2.4.F01,M2,M2.4,Register confirmed contracts and maintain version/reset history,"[2, 9, 19, 22]","[""2"", ""6.5"", ""6.6"", ""10.2"", ""11""]","[""5266:43904"", ""5266:44090"", ""5965:3215""]",FLOW-M2-005,PARTIALLY DEFINED
+M2.4.F02,M2,M2.4,"Expose contract evidence, runtime context and release links","[9, 12, 18, 19]","[""6.5"", ""7.3"", ""9.9"", ""10.2""]","[""5266:44090"", ""5266:44173"", ""5266:45258"", ""5965:3125"", ""5965:3215""]",FLOW-M2-006,PARTIALLY DEFINED
+M3.1.F01,M3,M3.1,Create a watcher for a Registry contract,"[9, 10]","[""7.1""]","[""5266:44568"", ""5266:44742"", ""5266:44779""]",FLOW-M3-001,PARTIALLY DEFINED
+M3.1.F02,M3,M3.1,Configure event subscriptions and watcher settings,"[10, 11]","[""7.1""]","[""5266:44638"", ""5266:44710"", ""5266:44779"", ""5840:12849"", ""5852:205133"", ""5852:73950""]",FLOW-M3-001,PARTIALLY DEFINED
+M3.1.F03,M3,M3.1,"Test connection, pause and resume monitoring","[10, 11]","[""7.1""]","[""5266:44568"", ""5266:44638""]",FLOW-M3-001,PARTIALLY DEFINED
+M3.1.F04,M3,M3.1,Represent watcher operational status and health,"[10, 11]","[""7.1"", ""7.2""]","[""5266:44244"", ""5266:44568"", ""5266:44638""]",FLOW-M3-001,PARTIALLY DEFINED
+M3.2.F01,M3,M3.2,Poll confirmed blockchain ranges and retain progress,"[10, 11]","[""7.1"", ""7.2""]","[""5266:44244"", ""5852:205133"", ""5852:73950""]",FLOW-M3-002,PARTIALLY DEFINED
+M3.2.F02,M3,M3.2,"Decode, persist and deduplicate events","[10, 12, 22]","[""7.1"", ""7.3"", ""11""]","[""5266:44494"", ""5861:51092""]",FLOW-M3-002,PARTIALLY DEFINED
+M3.2.F03,M3,M3.2,Reconcile chain reorganizations,"[10, 12]","[""7.1"", ""7.4""]","[""5266:44244"", ""5266:45989""]",FLOW-M3-002,PARTIALLY DEFINED
+M3.2.F04,M3,M3.2,Retry temporary failures and catch up missed blocks,"[10, 12]","[""7.1"", ""7.4""]","[""5266:45989"", ""5869:13365""]",FLOW-M3-002,PARTIALLY DEFINED
+M3.3.F01,M3,M3.3,"Show watcher health, valid-event count and indexing progress",[11],"[""7.2""]","[""5266:44244""]",FLOW-M3-003,PARTIALLY DEFINED
+M3.3.F02,M3,M3.3,"Explore event throughput, monitored contracts and recent failures",[11],"[""7.2""]","[""5266:44244"", ""5266:44568""]",FLOW-M3-003,PARTIALLY DEFINED
+M3.4.F01,M3,M3.4,"Search, filter, freeze display and export events","[11, 12]","[""7.3""]","[""5266:44437""]",FLOW-M3-004,PARTIALLY DEFINED
+M3.4.F02,M3,M3.4,Inspect event evidence and release context,[12],"[""7.3""]","[""5266:44494"", ""5861:51092""]",FLOW-M3-004,PARTIALLY DEFINED
+M3.5.F01,M3,M3.5,Record operational failure types and recovery status,"[12, 13]","[""7.4""]","[""5266:45989"", ""5869:13365""]",FLOW-M3-005,PARTIALLY DEFINED
+M3.5.F02,M3,M3.5,Inspect complete failure history,[12],"[""7.4""]","[""5266:45989"", ""5869:13365""]",FLOW-M3-005,PARTIALLY DEFINED
+M3.6.F01,M3,M3.6,"Create, view, edit, enable and disable alert rules","[13, 14, 20, 22]","[""7.5"", ""10.4"", ""11""]","[""5266:44860"", ""5266:44937"", ""5266:46127"", ""5266:46208"", ""5883:13520"", ""5993:1003""]",FLOW-M3-006,PARTIALLY DEFINED
+M3.6.F02,M3,M3.6,Define event-based conditions,"[13, 14]","[""7.5""]","[""5266:44860"", ""5266:44937""]",FLOW-M3-006,PARTIALLY DEFINED
+M3.6.F03,M3,M3.6,Collect transaction evidence for transaction-based conditions,"[13, 14]","[""7.5""]","[""5266:46127"", ""5266:46208"", ""5883:13520""]",FLOW-M3-006,BLOCKED BY DECISION
+M3.7.F01,M3,M3.7,"Evaluate enabled rules, create and group alerts","[14, 15]","[""7.6""]","[""5266:44816"", ""5266:45010""]",FLOW-M3-007,PARTIALLY DEFINED
+M3.7.F02,M3,M3.7,Search and filter the alert inbox,[14],"[""7.6""]","[""5266:44816"", ""5993:738""]",FLOW-M3-007,PARTIALLY DEFINED
+M3.7.F03,M3,M3.7,"Acknowledge, resolve, reopen and investigate alerts","[14, 15, 19, 22]","[""7.6"", ""10.3"", ""11""]","[""5266:45010"", ""5266:45092"", ""5266:45174""]",FLOW-M3-007,PARTIALLY DEFINED
+M3.7.F04,M3,M3.7,Publish alert notifications and monitoring evidence to shared services,"[14, 18, 19, 20]","[""7.6"", ""9.6"", ""9.7"", ""9.8"", ""9.9"", ""10.2"", ""10.3"", ""10.4""]","[""5266:44816"", ""5266:45010""]",FLOW-M3-007,PARTIALLY DEFINED
+M4.1.F01,M4,M4.1,Execute Slither against the exact run revision,"[6, 7, 15, 22]","[""5.4"", ""8.1"", ""12""]","[""5266:42791""]",FLOW-M4-001,PARTIALLY DEFINED
+M4.1.F02,M4,M4.1,Normalize and preserve scan findings and evidence,"[15, 16, 21]","[""8"", ""8.1"", ""8.2"", ""11""]","[""5266:42486"", ""5266:43043"", ""5562:52438"", ""5562:52959""]",FLOW-M4-001,PARTIALLY DEFINED
+M4.2.F01,M4,M4.2,Track findings across scans and expose trends,"[15, 16, 21]","[""8.2"", ""11""]","[""5266:42530"", ""5266:42621"", ""5562:52438"", ""5562:52959""]",FLOW-M4-002,PARTIALLY DEFINED
+M4.2.F02,M4,M4.2,Inspect findings and acknowledge accepted risk,"[3, 15, 16, 19, 21]","[""3"", ""8.2"", ""8.5"", ""10.3"", ""11""]","[""5266:42530"", ""5266:42792""]",FLOW-M4-002,PARTIALLY DEFINED
+M4.3.F01,M4,M4.3,Maintain versioned project release policy,"[3, 4, 16, 19, 21]","[""3"", ""4"", ""8.3"", ""10.3"", ""11""]","[""5266:42989""]",FLOW-M4-003,PARTIALLY DEFINED
+M4.3.F02,M4,M4.3,Evaluate exact run evidence against policy,"[6, 7, 16, 18, 19, 21]","[""5.4"", ""8.3"", ""8.5"", ""10.1"", ""11""]","[""5531:13238"", ""5562:52959""]",FLOW-M4-003,PARTIALLY DEFINED
+M4.4.F01,M4,M4.4,List eligible approval work and review complete evidence,"[3, 16, 18]","[""3"", ""8.4"", ""9.9""]","[""5266:42486"", ""5266:43138"", ""5266:43172"", ""5531:13238""]",FLOW-M4-004,PARTIALLY DEFINED
+M4.4.F02,M4,M4.4,Approve or reject a run,"[3, 4, 16, 19, 20, 21]","[""3"", ""8.4"", ""8.5"", ""10.1"", ""10.3"", ""10.4"", ""11""]","[""5266:43172"", ""5266:43289"", ""5266:43323""]",FLOW-M4-004,PARTIALLY DEFINED
+M4.4.F03,M4,M4.4,Enforce the single run decision and the self-approval option,"[3, 4, 16, 17, 21, 22, 23]","[""3"", ""8.4"", ""9.4"", ""11"", ""12""]","[""5266:43138"", ""5266:43172"", ""5266:43289""]",FLOW-M4-004,PARTIALLY DEFINED
+M4.5.F01,M4,M4.5,Write governance audit evidence through the shared service,"[16, 18, 19, 21]","[""8.5"", ""9.8"", ""10.2"", ""10.3"", ""11""]","[""5266:43356"", ""5266:43404""]",FLOW-M4-005,PARTIALLY DEFINED
+M4.5.F02,M4,M4.5,Publish governance notification events,"[19, 20]","[""10.2"", ""10.4""]",[],FLOW-M4-005,PARTIALLY DEFINED
+M4.5.F03,M4,M4.5,Expose governance gate and reject unsafe bypasses,"[5, 16, 18, 19]","[""4"", ""8.3"", ""8.4"", ""8.5"", ""10.1"", ""10.2""]","[""5266:43404""]",FLOW-M4-005,PARTIALLY DEFINED
+M5.1.F01,M5,M5.1,Public product pages,[17],"[""9.1""]","[""5266:40943"", ""5266:46026"", ""5266:46059"", ""5266:46093""]",FLOW-M5-001,PARTIALLY DEFINED
+M5.2.F01,M5,M5.2,Create account,"[17, 20]","[""9.2"", ""11""]","[""5266:41144"", ""5266:41207""]",FLOW-M5-002,PARTIALLY DEFINED
+M5.2.F02,M5,M5.2,Sign in,"[17, 20]","[""9.2"", ""11""]","[""5266:41080"", ""5266:45643""]",FLOW-M5-003,PARTIALLY DEFINED
+M5.2.F03,M5,M5.2,Recover password,"[17, 20]","[""9.2"", ""11""]","[""5266:45691"", ""5266:45705""]",FLOW-M5-004,PARTIALLY DEFINED
+M5.2.F04,M5,M5.2,"Profile, own account settings and sign out",[17],"[""9.2""]","[""5266:46302""]",FLOW-M5-005,PARTIALLY DEFINED
+M5.3.F01,M5,M5.3,Create organization,"[17, 20]","[""9.3"", ""11""]","[""5266:41270"", ""5266:46304""]",FLOW-M5-006,PARTIALLY DEFINED
+M5.3.F02,M5,M5.3,Select organizations and isolate resources,"[2, 17]","[""2"", ""9.3""]","[""5266:41305"", ""5266:41335"", ""5266:46303"", ""5266:46304""]",FLOW-M5-007,PARTIALLY DEFINED
+M5.3.F03,M5,M5.3,Manage organization details and integration shell,"[3, 17]","[""3"", ""9.3""]","[""5266:41413"", ""5266:45347""]",FLOW-M5-008,PARTIALLY DEFINED
+M5.4.F01,M5,M5.4,Create project through five-step setup,"[4, 5, 6, 17, 20]","[""4"", ""5.1"", ""5.2"", ""5.3"", ""9.4"", ""11""]","[""5266:41305"", ""5266:41335"", ""5266:41447"", ""5266:41488"", ""5266:41537"", ""5266:42006"", ""5266:42048"", ""5266:46303""]",FLOW-M5-009,PARTIALLY DEFINED
+M5.4.F02,M5,M5.4,Manage project settings and governance controls,"[3, 4, 17, 20, 22, 23]","[""3"", ""9.4"", ""11"", ""12""]","[""5266:45371"", ""5266:45450""]",FLOW-M5-010,PARTIALLY DEFINED
+M5.4.F03,M5,M5.4,Delete project with confirmation,"[3, 17, 19]","[""3"", ""9.4"", ""10.3""]","[""5266:45549"", ""5266:46308""]",FLOW-M5-011,BLOCKED BY DECISION
+M5.5.F01,M5,M5.5,Fixed roles and shared backend authorization,"[3, 4, 17, 19, 20]","[""3"", ""9.3"", ""9.4"", ""10.2"", ""11""]","[""5266:41361""]",FLOW-M5-012,PARTIALLY DEFINED
+M5.5.F02,M5,M5.5,Invite and accept memberships,"[17, 20]","[""9.5"", ""11""]","[""5266:41361"", ""5266:41488"", ""5266:41537"", ""5266:45295""]",FLOW-M5-013,PARTIALLY DEFINED
+M5.5.F03,M5,M5.5,Manage members and fixed role assignments,"[3, 17, 19, 20]","[""3"", ""9.3"", ""9.4"", ""10.3"", ""11""]","[""5266:41361"", ""5266:45295""]",FLOW-M5-014,PARTIALLY DEFINED
+M5.6.F01,M5,M5.6,Aggregate authorized project dashboard,"[17, 18, 19]","[""9.6"", ""10.2""]","[""5266:41580""]",FLOW-M5-015,PARTIALLY DEFINED
+M5.7.F01,M5,M5.7,Route module events to in-app notifications,"[8, 18, 19, 20]","[""5.7"", ""9.7"", ""10.2"", ""10.4"", ""11""]",[],FLOW-M5-016,PARTIALLY DEFINED
+M5.7.F02,M5,M5.7,"Notification bell, popup and inbox","[18, 20]","[""9.7"", ""11""]","[""5266:41784"", ""5266:46307""]",FLOW-M5-017,PARTIALLY DEFINED
+M5.8.F01,M5,M5.8,Record shared cross-module audit events,"[16, 18, 19, 20]","[""8.5"", ""9.8"", ""10.2"", ""10.3"", ""11""]",[],FLOW-M5-018,PARTIALLY DEFINED
+M5.8.F02,M5,M5.8,Search audit trail and follow evidence,"[3, 18]","[""3"", ""9.8""]","[""5266:43356""]",FLOW-M5-019,PARTIALLY DEFINED
+M5.9.F01,M5,M5.9,Compose and export release evidence report,"[9, 18, 19]","[""6.5"", ""9.9"", ""10.2""]","[""5266:43404"", ""5993:618""]",FLOW-M5-020,PARTIALLY DEFINED
