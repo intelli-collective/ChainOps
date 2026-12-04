@@ -1,113 +1,31 @@
 # Contributing to ChainOps
 
-Thank you for contributing to ChainOps.
+The Git workflow is [ADR-030](docs/predev/01-Decisions/ADR/ADR-030-git-workflow-main-only.md).
+AI coding agents also follow [AGENTS.md](AGENTS.md).
 
-This document describes the development workflow, branching strategy, and basic contribution guidelines followed by the Intelli Coders team.
+## Workflow
 
-## Branching Strategy
+1. `main` is the only long-lived branch. Never push to it directly.
+2. One ticket = one branch = one pull request. Create the branch from the latest `main`, named
+   `<issue-no>-<short-slug>`, for example `123-verify-webhook-signatures`.
+3. Commit with [Conventional Commits](https://www.conventionalcommits.org/en/v1.0.0/):
+   `<type>(<scope>): <description>`, imperative, lower case, no full stop, at most 72 characters,
+   with the footer `Refs #<issue>`.
+   - Types: `feat fix refactor test docs chore ci build perf style revert`
+   - Scopes: `m1 m2 m3 m4 m5 platform contracts web db infra docs deps`
+4. `pnpm lint` and `pnpm typecheck` must pass. Do not skip hooks.
+5. Open a draft pull request to `main` early. Its body contains `Closes #<issue>`.
+6. The module owner approves every pull request that changes their module; the lead approves lead
+   paths.
+7. Merge with **Rebase and merge** once the pull request is approved and green.
 
-ChainOps uses two permanent branches:
+You are the only author of your commits: no AI co-author trailers, "Generated with" lines or
+session links.
 
-* `main` - Stable and submission-ready code.
-* `dev` - Active development and integration branch.
+A ticket is finished when it meets the
+[Definition of Done](docs/predev/06-AI-Dev-Kit/Definition-of-Done.md).
 
-### Working Branches
+## Licence
 
-Create working branches from `dev` for meaningful changes.
-
-Use the following naming conventions:
-
-* `feature/<name>` - New functionality
-* `fix/<name>` - Bug fixes
-* `docs/<name>` - Documentation changes
-* `chore/<name>` - Maintenance and configuration changes
-* `refactor/<name>` - Code restructuring without changing functionality
-
-Examples:
-
-```text
-feature/user-authentication
-feature/dashboard
-fix/login-validation
-docs/update-srs
-chore/setup-ci
-refactor/user-service
-```
-
-## Pull Requests
-
-Meaningful changes should be developed in a working branch and submitted through a Pull Request targeting `dev`.
-
-Typical workflow:
-
-```text
-Working Branch → Pull Request → dev → main
-```
-
-Only `dev` should normally be merged into `main`.
-
-### Small Changes
-
-Trivial, low-risk changes may be committed directly to `dev` when creating a separate branch and Pull Request would add unnecessary overhead.
-
-Examples include:
-
-* Fixing a typo
-* Updating a documentation link
-* Correcting a small README mistake
-* Minor configuration/documentation updates
-
-Changes that affect application behavior, architecture, database structure, security, or significant functionality should use a working branch and Pull Request.
-
-## Commit Messages
-
-Write clear commit messages that briefly describe the change.
-
-Examples:
-
-```text
-feat: add user authentication
-fix: correct login validation
-docs: update development setup
-chore: configure linting
-refactor: simplify user service
-```
-
-Use the following prefixes where appropriate:
-
-* `feat:` - New functionality
-* `fix:` - Bug fix
-* `docs:` - Documentation
-* `chore:` - Maintenance
-* `refactor:` - Refactoring
-* `test:` - Tests
-* `style:` - Formatting/style changes
-
-## Pull Request Guidelines
-
-Before creating a Pull Request:
-
-* Make sure the code builds/runs correctly.
-* Test the changes relevant to your work.
-* Keep the Pull Request focused on one logical change.
-* Provide a clear title and description.
-* Resolve review comments before merging.
-
-## Code Review
-
-Team members should review meaningful changes before they are merged into `dev`.
-
-At least one team member should approve a Pull Request before merging when review is required.
-
-## General Principles
-
-* Do not push directly to `main`.
-* Do not force-push shared branches.
-* Keep commits reasonably focused.
-* Keep documentation updated when significant changes are made.
-* Ask the team before making major architectural or technology decisions.
-* Prefer small, understandable Pull Requests over large unrelated changes.
-
----
-
-**ChainOps · Intelli Coders · Intelli Collective**
+Contributions are accepted under the Apache License 2.0 (section 5: inbound = outbound). There is
+no contributor licence agreement.

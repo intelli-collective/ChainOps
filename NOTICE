@@ -1,0 +1,11 @@
+ChainOps
+Copyright 2026 The ChainOps authors (IntelliCoders, University of Moratuwa)
+
+Third-party software
+--------------------
+The published chainops-runner images contain tools under other licences.
+ChainOps code is not linked to them (ADR-013 rule 6). Exact versions and
+source links are recorded by the runner Dockerfile and image labels.
+
+- Slither (slither-analyzer): AGPL-3.0
+- Solidity compiler (solc): GPL-3.0 (to be verified)
