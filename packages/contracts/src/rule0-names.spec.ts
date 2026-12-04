@@ -41,7 +41,7 @@ const typeNameOf = (constName: string) =>
     .toLowerCase()
     .replace(/(^|_)([a-z0-9])/g, (_m, _s, c: string) => c.toUpperCase());
 
-const valueLists = Object.entries(contracts).filter(
+const valueLists = Object.entries(contracts as Record<string, unknown>).filter(
   (e): e is [string, readonly (string | number)[]] =>
     e[0].endsWith("_VALUES") && Array.isArray(e[1]),
 );

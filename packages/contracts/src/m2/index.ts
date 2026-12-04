@@ -5,3 +5,4 @@ export type * from "./lifecycle-hooks.js";
 export type * from "./registry.js";
 export type * from "./dashboard.js";
 export type * from "./preflight.js";
+export * from "./tokens.js";
