@@ -58,14 +58,20 @@ Refs #123
 4.2 One ticket per PR. A PR larger than ~600 changed lines (excluding generated files, lockfile and snapshots) should have been split; the reviewer may ask for that.
 4.3 Open a **draft** PR after the first commit, so CI runs early; mark it ready when the Definition of Done is met.
 
-### 5. Review: anyone reviews; the lead reviews risky paths (amended 2026-12-04, Gate 3 owner answer)
-5.1 Every ticket has exactly one module label (`m1`…`m5` or `platform`). Any teammate except the author may review.
-5.2 Rule (enforced by GitHub, no custom workflow):
-   - Every PR needs **1 approval** from someone other than the author.
-   - PRs touching a **lead path** (5.3) also need the **lead's** approval (Code Owner review). The PR gets the label `lead-review`.
-5.3 Lead paths = the only entries in `.github/CODEOWNERS` (all owned by `<GITHUB_USER_LEAD>`): `/docs/predev/` (ADRs, Rule-0 files), `/packages/contracts/`, shared-table schema files and `/apps/api/db/migrations/`, security code (auth, permissions, webhooks, signer, sandbox container spec, secrets/config handling), `/.github/`, `/AGENTS.md`, `/CLAUDE.md`, `/.agents/`, `/.claude/`. Files with no CODEOWNERS entry need no code-owner approval, so any one approval is enough.
-5.4 Team habit (not enforced): the **module owner** looks at PRs of their module when they can; contract PRs tag the provider and consumer owners in the PR body. Review turnaround target: 4 working hours; checklist in `06-AI-Dev-Kit/PR-Template.md`.
-5.5 Replaced: the `module-owner-approved` check, `owners.yml` and `module-owners.yml` (earlier v2 text). Fewer moving parts in Sprint 0.
+### 5. Review: the module owner reviews every PR of their module; the lead reviews lead paths (amended again 4 Dec 2026, owner)
+5.1 Anyone may write any ticket. The **module owner** is responsible for their module and must approve every PR that changes it (enforced by CODEOWNERS + "require review from Code Owners").
+| Module | Owner (required reviewer) | Backup |
+|---|---|---|
+| M1 | @Trishan0 (lead) | @kaveesha-neth, @Dulmina03, @achinim2004 |
+| M2 | @Dulmina03 | @Trishan0 |
+| M3 | @achinim2004 | @Trishan0 |
+| M4 | @kaveesha-neth | @Trishan0 |
+| M5 | @Fazreen11 | @Trishan0 |
+
+5.2 If the author is the owner, or the owner is away, a **backup** approves (CODEOWNERS accepts any one listed owner). A PR touching two modules needs an approval for each.
+5.3 **Lead paths** (owner `@Trishan0`): `/docs/predev/`, `/packages/contracts/`, `/apps/api/db/migrations/` and shared-table schemas, `/apps/api/src/platform/` (auth, permissions, config/secrets), `/.github/`, `/AGENTS.md`, `/CLAUDE.md`, `/.agents/`, `/.claude/`, root config files. Security code inside a module (signer, sandbox spec, webhooks) needs the module owner **and** the `lead-review` label (the lead reviews it too). Contract PRs tag the provider and consumer owners.
+5.4 Review turnaround target: 4 working hours; checklist in `06-AI-Dev-Kit/PR-Template.md`. When opening a PR: `gh pr create --reviewer <owner>`.
+5.5 No custom owners workflow (`module-owner-approved`, `owners.yml`, `module-owners.yml` stay removed): GitHub's Code Owner rule does the enforcement.
 
 ### 6. Merging
 6.1 Repository settings: **Rebase and merge only** (squash merge and merge commits disabled); "Automatically delete head branches" on.

@@ -671,7 +671,7 @@
   },
   {
     "id": "T-P-013",
-    "title": "ci(platform): add lead-only CODEOWNERS, labels and PR template",
+    "title": "ci(platform): add CODEOWNERS for module owners and lead paths",
     "module": "platform",
     "type": "ci",
     "epic": "Platform foundation",
@@ -694,9 +694,9 @@
       "docs/predev/06-AI-Dev-Kit/Repository-Scaffold-Spec.md",
       "docs/predev/06-AI-Dev-Kit/PR-Template.md"
     ],
-    "goal": "Make GitHub require one approval on every PR and the lead's approval on lead paths (ADR-030 rule 5, amended 4 Dec).",
+    "goal": "Make GitHub require the module owner (or backup) on every module PR and the lead on lead paths (ADR-030 rule 5).",
     "scope": [
-      "`.github/CODEOWNERS` with lead paths only, owner `<GITHUB_USER_LEAD>` (Repository-Scaffold-Spec b.2)",
+      "`.github/CODEOWNERS` from Repository-Scaffold-Spec b.2 with the real module folder names",
       "Label `lead-review`; `pull_request_template.md` and issue templates from the AI Dev Kit"
     ],
     "out_of_scope": [
@@ -704,8 +704,8 @@
       "Anything not listed in scope: open a follow-up ticket"
     ],
     "acceptance": [
-      "A test PR touching `/packages/contracts/` requests the lead and cannot merge without the lead's approval",
-      "A PR touching only a module feature folder merges with any one non-author approval",
+      "A PR touching an M3 folder requests @achinim2004 and cannot merge without M3 owner or backup approval",
+      "A PR touching `/packages/contracts/` cannot merge without @Trishan0",
       "No custom owners workflow exists"
     ],
     "files": [
