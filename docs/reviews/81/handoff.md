@@ -86,3 +86,15 @@ M	pnpm-lock.yaml
 - Documentation consistency check needed: yes - feature folder names (CODEOWNERS draft vs Repository-Structure §5)
 - Commands to re-run: pnpm lint, pnpm typecheck, pnpm --filter web build
 - Out of scope, don't review: pnpm-lock.yaml contents
+
+## Fix round 1
+- Previous reviewed SHA: 20d1e9d5615c6531e87eec404d2563df47e48a88; new reviewed SHA: 4eeb523e157d88ba3b43baa4f375017d19bb1ba3
+- Base unchanged (237c0312693ca6027a07d52790e55868510d6be5); fix squashed into the code commit, so compare with `git range-diff 237c031..20d1e9d 237c031..4eeb523`
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R81-01 | Web build outputs declared for Turborepo | apps/web/turbo.json (new) | `pnpm build`, `rm -rf apps/web/.next`, `pnpm build` → `cache hit` and `apps/web/.next/BUILD_ID` restored |
+| R81-02 | AC 3 status: Met (web side). A stand-in on :3001 received `/api/v1/health/live` with the path kept (review §6); real API re-check stays with #79 / T-P-007 | this section | docs/reviews/81/review.md §6 |
+
+- Commands re-run: pnpm build (twice, cache restore) PASS; pnpm lint PASS; pnpm typecheck PASS
+- Findings not fixed: none
