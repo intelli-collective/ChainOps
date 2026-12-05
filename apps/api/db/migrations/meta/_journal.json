@@ -57,6 +57,20 @@
       "when": 1796481066499,
       "tag": "0007_m1_pipeline_config_foreign_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796489153917,
+      "tag": "0008_m5_add_audit_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796489155856,
+      "tag": "0009_m5_audit_append_only",
+      "breakpoints": true
     }
   ]
 }
