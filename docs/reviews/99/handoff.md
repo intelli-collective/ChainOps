@@ -160,3 +160,36 @@ Provide the C-006 transaction-bound enqueue service and worker registration, pro
 - Findings not fixed: none.
 - Still open from the review: `21d6baf` has not been reviewed, and the single suite-level integration failure noted in the report has no captured cause.
 - Re-run: `pnpm test` and `pnpm test:int`.
+
+## Rebase onto main (after fix round 1)
+
+- Date: 2026-12-05. Reason: PR #317 conflicted with `main` after #80 and #101 merged.
+- Old base / head: `b58fd0a9a93588227177166696b676a3c110b034` / `27c77b28d833c2ca93496b35e39f12625f26cbdf`
+- New base: `169ec0f092208a33a1a43ce5458e0a305e5d45eb`
+- New reviewed SHA: `3dd282c6e2bc6abf6a9c47e9f3fa6d67fd1de420`
+- Compare: `git range-diff b58fd0a..27c77b2 169ec0f..0b962a4`
+- SHA map: `21d6baf` → `36c8123`, `f614969` → `758f47e`, `0b4948e` → `671acc9`, `4ada7cb` → `4f5dd29`, `0c90c88` → `ce76def`, `ca88ade` → `3dd282c`.
+
+| Conflict | Resolution |
+| --- | --- |
+| `apps/api/tsconfig.json` (text) | Kept the `include` line from `main`. Its `test` entry covers the branch's `test/support/queue`. The file is identical to `main`. |
+| `apps/api/test/support/db/test-database.ts` (type error, #101) | This branch brands `Tx`. Added the cast `body(tx as Tx)`, folded into `36c8123`. This is the only change to files that came from #80 or #101. |
+
+| Command (at `3dd282c` code) | Result | Key output |
+| --- | --- | --- |
+| `pnpm lint --force` | PASS | 7 tasks succeeded. |
+| `pnpm typecheck --force` | PASS | 6 tasks succeeded. |
+| `pnpm test --force` | PASS | 611 contracts and 29 API tests. |
+| `pnpm --filter @chainops/config test` | PASS | 24 tests. |
+| `node --test ".github/scripts/test/*.test.mjs"` | PASS | 34 tests. |
+| `pnpm test:int` | PASS | 20 tests in 2 files, including the #101 harness. |
+| `pnpm --filter @chainops/api exec drizzle-kit check` | PASS | History valid. |
+| `pnpm db:generate` | PASS | No schema changes. |
+| `pnpm build` | PASS | 4 tasks succeeded. |
+| `docker build -f apps/api/Dockerfile -t chainops-app:ci .` | PASS | Image built. |
+| `pnpm exec commitlint --from origin/main --to HEAD` | PASS | No problems. |
+| `pr-checks.mjs title` and `body` on PR #317 | PASS | Both ok. |
+| `git diff --check origin/main...HEAD` | PASS | No whitespace errors. |
+
+- `pnpm typecheck`, `pnpm test` and `pnpm test:int` also passed at `36c8123`, `758f47e`, `671acc9` and `3dd282c`.
+- With `withRollbackTx`, `sendInTx` logs `queue.nudge_skipped`, because that transaction never commits.
