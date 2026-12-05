@@ -64,5 +64,57 @@ source colour pairs; they do not replace computed-style or visual verification.
 When Figma changes, capture the affected approved sources read-only, review provenance
 and mappings, regenerate, and run all checks. Do not add arbitrary scales or resolve a
 source conflict silently. Keep semantic names stable for future approved themes; only
-dark values exist now. `/dev/ui` is planned as development-only, unlinked and noindex;
+dark values exist now. `/dev/ui` is development-only, unlinked and noindex;
 production access requires separate explicit project approval.
+
+## Components and theme extension
+
+Use `Button` from `src/lib/ui/button.tsx` with a visible label, native props and a
+`primary`, `secondary` or `caution` variant. It defaults to `type="button"`; use
+`type="submit"` explicitly in a future form. Disabled uses native `disabled`, not
+`aria-disabled` alone. Decorative icons are hidden; icon-only controls require an
+accessible name. Import matching Lucide icons individually, not a dynamic icon registry.
+Button hover underlining and focus/active outlines are authored feedback: source button
+variants share their bound background, so no new hover colour is invented. Compact
+12px type reuses the source-backed description size with the label's 600 weight/1.4
+line height, matching the sampled utility label. A 30px minimum height can expand for
+content; no fixed clipping or custom keyboard event handling is used.
+
+The showcase is available only when Next runs in development. Production `/dev/ui`
+returns 404; robots metadata and lack of navigation links supplement that guard. Its
+1440px maximum layout and 240px sample columns organize this developer reference only;
+they are presentation choices, not new Figma design tokens.
+
+Today `:root` defines dark defaults and the document is marked `data-theme="dark"`.
+For a future approved theme, generate overrides on the **same root element** using
+its theme attribute, retaining stable semantic names and alias relationships. Include
+approved supplemental values and `color-scheme` in that review. Do not override just
+primitive values on a descendant and expect inherited, already-computed semantic
+properties to re-resolve: a scoped theme would need both layers declared at its own
+boundary. No light values, switch, automatic OS selection or persistence exist now.
+
+## Dependency resolution note
+
+Adding the pinned font with pnpm 12.25.1 also bound Next 16.5.0's optional
+`@opentelemetry/api` peer to the existing workspace version 1.10.0. The baseline
+lockfile already contained that version for backend dependencies and enabled
+`autoInstallPeers`; the font package itself declares no runtime dependencies.
+This was reproduced from baseline `2241038eeca71d117783060dcb5d62c20fc95c9e` manifests
+in an isolated directory: adding only `@fontsource-variable/inter@5.3.0` with
+`--lockfile-only` reproduced the first commit's lockfile byte-for-byte. No manual
+lockfile edits, Next version change, telemetry initialization or instrumentation code
+were introduced. Frozen installation remains the reproducibility check.
+
+Internal TSX imports use the private package imports `#ui/button` and
+`#dev/ui-showcase`. TypeScript Bundler resolution supports package imports; this avoids
+Turbopack's failure to substitute `.tsx` for relative `.js` imports while retaining
+the project's relative ESM convention. No public package exports or shared contracts
+are added. Other source imports keep their actual CSS/JSON extensions.
+
+Lucide is pinned to `1.87.0`, replacing the initially approved `1.88.0` with explicit
+developer approval. Version 1.88.0 was inside the 24-hour release-age window. Version
+1.87.0 was published on 3 December 2026, declares React 19 peer support and ISC licensing,
+and includes the required individual chevron export. No dependency-policy exclusion or
+override is retained. Lockfiles are updated with pnpm and verified by frozen installation.
+The original issue's light-mode criterion remains unsatisfied until the team lead formally
+approves the dark-only deviation; developer authorization is not represented as lead approval.
