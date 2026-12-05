@@ -193,3 +193,11 @@ Provide the C-006 transaction-bound enqueue service and worker registration, pro
 
 - `pnpm typecheck`, `pnpm test` and `pnpm test:int` also passed at `36c8123`, `758f47e`, `671acc9` and `3dd282c`.
 - With `withRollbackTx`, `sendInTx` logs `queue.nudge_skipped`, because that transaction never commits.
+
+## CI fix after the rebase
+
+- New reviewed SHA: `98ab974474a75dedeae60c589ec67006bea0b62e` (previous `3dd282c6e2bc6abf6a9c47e9f3fa6d67fd1de420`). Between them, only `turbo.json` and `docs/reviews/99/` changed.
+- Failure: CI `test-unit` at `380b93b` (run 47484972275). Four API suites could not resolve `@chainops/contracts`, because the `test` task did not build it first. Earlier local passes used an existing `dist`.
+- Fix: `turbo.json` `test` now depends on `^build`, like `lint` and `typecheck`.
+- Verified in a clean worktree with no `dist`: before the fix, 4 API suites failed. At `98ab974`, `pnpm test --force` (611 contracts, 29 API), `pnpm lint --force`, `pnpm test:int` (20) and the CI script tests (34) passed.
+- Correction: the "also passed at `36c8123`, `758f47e`, `671acc9` and `3dd282c`" note above reused one built tree. On a clean checkout, `pnpm test` at those commits needs `pnpm build` first.
