@@ -1,6 +1,11 @@
 import { NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
-import { NonRetryableJobError, UnavailableError, ValidationFailedError } from "./platform.error.js";
+import {
+  ForbiddenError,
+  NonRetryableJobError,
+  UnavailableError,
+  ValidationFailedError,
+} from "./platform.error.js";
 import { problemTitle, problemType, statusFor, toProblemResponse } from "./problem-details.js";
 import { fail, ok, toProblem } from "./result.js";
 
@@ -94,6 +99,14 @@ describe("problem details mapping", () => {
     );
     expect(status).toBe(400);
     expect(body.detail).toBe("Some fields need attention.");
+  });
+
+  it("answers ForbiddenError with 403 M5_FORBIDDEN and keeps its reason on the error", () => {
+    const error = new ForbiddenError("ROLE_INSUFFICIENT");
+    expect(error.reason).toBe("ROLE_INSUFFICIENT");
+    const { status, body } = toProblemResponse(error, "/p", CID);
+    expect(status).toBe(403);
+    expect(body.code).toBe("M5_FORBIDDEN");
   });
 
   it("builds ok results", () => {
