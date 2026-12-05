@@ -3,7 +3,7 @@ import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
 import type { AddressInfo } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
-import { join } from "node:path";
+import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { QUEUE_PAYLOAD_SCHEMAS, type JobId } from "@chainops/contracts";
@@ -11,10 +11,12 @@ import { Controller, Get, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
+import { readMigrationFiles } from "drizzle-orm/migrator";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate as runMigrations } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import drizzleConfig from "../../../drizzle.config.js";
 import { migrate } from "../../migrate.js";
 import { WorkerModule } from "../../worker.module.js";
 import { createDatabasePool } from "./database.pool.js";
@@ -104,7 +106,14 @@ it("[#87 AC1] applies the five schemas and leaves the journal unchanged on rerun
       owner: "chainops_migrator",
     })),
   );
-  expect(migrationRows).toHaveLength(3);
+  const expected = readMigrationFiles({ migrationsFolder: join(api, "db/migrations") });
+  expect(migrationRows).toEqual(
+    expected.map(({ hash, folderMillis }, index) => ({
+      id: index + 1,
+      hash,
+      created_at: String(folderMillis),
+    })),
+  );
   expect(rerunRows).toEqual(migrationRows);
 });
 
@@ -159,7 +168,7 @@ it("[DB-16] rolls back writes when a transaction fails", async () => {
   }
 });
 
-it("[#87] applies a module's first table migration on top of the base migrations", async () => {
+it("[#87] generates and applies a new table on top of the current migrations", async () => {
   // Under node_modules so that the probe table file can resolve drizzle-orm.
   await mkdir(join(api, "node_modules/.cache"), { recursive: true });
   const directory = await mkdtemp(join(api, "node_modules/.cache/migration-probe-"));
@@ -167,7 +176,7 @@ it("[#87] applies a module's first table migration on top of the base migrations
   try {
     const migrations = join(directory, "migrations");
     await cp(join(api, "db/migrations"), migrations, { recursive: true });
-    await cp(join(api, "db/bootstrap-schema.ts"), join(directory, "bootstrap-schema.ts"));
+    if (!drizzleConfig.schema) throw new Error("Missing API Drizzle schema paths");
     await writeFile(
       join(directory, "probe.table.ts"),
       `import { integer, pgSchema } from "drizzle-orm/pg-core";
@@ -178,18 +187,24 @@ export const probeRows = pipeline.table("probe_rows", { id: integer().primaryKey
     await writeFile(
       join(directory, "drizzle.config.json"),
       JSON.stringify({
-        dialect: "postgresql",
-        schema: ["./bootstrap-schema.ts", "./probe.table.ts"],
+        ...drizzleConfig,
+        schema: [
+          ...[drizzleConfig.schema].flat().map((path) => resolve(api, path)),
+          "./probe.table.ts",
+        ],
         out: "./migrations",
       }),
     );
-    await exec(
+    const { stdout } = await exec(
       join(api, "node_modules/.bin/drizzle-kit"),
       ["generate", "--config", "drizzle.config.json", "--name", "m1_probe"],
       { cwd: directory },
     );
     const file = (await readdir(migrations)).find((name) => name.endsWith("_m1_probe.sql"));
-    expect(await readFile(join(migrations, file ?? ""), "utf8")).not.toContain("CREATE SCHEMA");
+    if (!file) throw new Error(`Drizzle Kit generated no probe migration:\n${stdout}`);
+    expect(await readFile(join(migrations, file), "utf8")).toMatch(
+      /^\s*CREATE TABLE "pipeline"\."probe_rows" \(\s*"id" integer PRIMARY KEY NOT NULL\s*\);\s*$/,
+    );
 
     await runMigrations(drizzle({ client: pool }), {
       migrationsFolder: migrations,
