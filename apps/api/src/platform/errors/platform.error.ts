@@ -1,4 +1,10 @@
-import type { CorrelationId, ErrorCode, Failure, m1 } from "@chainops/contracts";
+import type {
+  CorrelationId,
+  ErrorCode,
+  Failure,
+  m1,
+  PermissionDenyReason,
+} from "@chainops/contracts";
 
 /** Base class of every thrown error (ADR-002 rule 7, BE-15, contracts.d.ts §3). */
 export abstract class PlatformError extends Error {
@@ -11,6 +17,20 @@ export abstract class PlatformError extends Error {
   ) {
     super(message, options);
     this.name = new.target.name;
+  }
+}
+
+/**
+ * Thrown by `PermissionService.assertCan` on a denial (contracts.d.ts §3, ADR-020 rule 1.1).
+ * HTTP 403 by default; ADR-020 rule 1.7 (404 / 409 for some reasons) belongs to the M5 guard.
+ * ASSUMPTION: the code defaults to M5_FORBIDDEN (Error-Codes.md); a caller may pass another one.
+ */
+export class ForbiddenError extends PlatformError {
+  constructor(
+    readonly reason: PermissionDenyReason,
+    options?: ErrorOptions & { readonly code?: ErrorCode },
+  ) {
+    super(options?.code ?? "M5_FORBIDDEN", reason, options);
   }
 }
 
