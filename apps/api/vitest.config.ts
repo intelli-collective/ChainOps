@@ -8,13 +8,19 @@ export default defineConfig({
     projects: [
       {
         extends: true,
-        test: { name: "unit", include: ["src/**/*.spec.ts"], exclude: ["src/**/*.int.spec.ts"] },
+        test: {
+          name: "unit",
+          include: ["{src,test}/**/*.spec.ts"],
+          exclude: ["{src,test}/**/*.int.spec.ts"],
+        },
       },
       {
         extends: true,
         test: {
           name: "integration",
-          include: ["src/**/*.int.spec.ts"],
+          include: ["{src,test}/**/*.int.spec.ts"],
+          // One PostgreSQL container for the run, migrations applied once (T-P-012, ADR-010 rule 2).
+          globalSetup: ["test/support/db/global-setup.ts"],
           hookTimeout: 120_000,
         },
       },
