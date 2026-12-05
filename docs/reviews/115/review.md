@@ -48,3 +48,16 @@ Not counted as requirements (proposals or open questions): slug/project-name uni
 
 ## 9. Unverified items
 - The pre-existing `database.int.spec.ts` failure is outside this PR; it needs a lead-path ticket to make the migration count dynamic.
+
+---
+
+## Review round 2 - 2026-12-05
+- Previous reviewed SHA: 6c0d95d6511e71f07d4f0cf22715ddd01c982ad4; new reviewed SHA: cd8c258838deb6aaab5f92fb974b667994bb921a; delta reviewed: `git range-diff 5b85218..6c0d95d 5b85218..cd8c258` (base unchanged, fixup autosquashed before the first push)
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R115-01 | Open (Medium) | Fixed and verified | `projects.repository.ts`: `inScope` adds `organizations.deleted_at IS NULL` and all three reads join `organizations`; test `[ADR-024 r4.3] treats every project of a deleted organization as not found`; re-run M5 integration PASS (10 files, 72 tests) |
+| R115-02 | Open (Low) | Not fixed - deferred (helper belongs in lead path `apps/api/test/support/`); tracked by Dulmina03 for a follow-up ticket | - |
+
+- New findings: none (the delta only touches `projects.repository.ts` and adds one test; the table and migration commit is unchanged in the range-diff)
+- Decision: **PASS WITH WARNINGS** - all ACs Met and verified; only Low R115-02 remains, owner Dulmina03.
