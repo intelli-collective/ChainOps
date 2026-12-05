@@ -79,3 +79,14 @@ Authenticate every API request from a server-side session (ADR-019 r1), set the 
 - Documentation consistency check needed: yes — `PLATFORM_CSRF_REJECTED` PROPOSED status; `@CsrfExempt` not yet named in Backend-Conventions
 - Commands to re-run: unit `pnpm --filter @chainops/api test`; int `npx vitest run --project integration src/modules/m5-platform/http/session-guard.int.spec.ts`
 - Out of scope, don't review: `src/platform/db/database.int.spec.ts` failure (pre-existing)
+
+## Fix round 1
+- Previous reviewed SHA: d1e8dd864dfa7f0bfbb8f7e8070b8669b9341a8b; new reviewed SHA: f2ea336. Base unchanged: ca9aa6145949c267b433fa8ead7dc158149f0f84 (fixup autosquashed into the guard commit).
+- New reviewed SHA (full): f2ea336fe73eda622739d9a92ff98d537382526a
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R116-02 | PUT, PATCH, DELETE without Sec-Fetch-Site/Origin → 403 `PLATFORM_CSRF_REJECTED`; same-origin DELETE → 200. Probe route `@All("change-any")` added. | apps/api/src/modules/m5-platform/http/session-guard.int.spec.ts | "[ADR-019 r3.1] refuses PUT, PATCH and DELETE without Sec-Fetch-Site or Origin" |
+
+- Commands re-run: `npx vitest run --project integration src/modules/m5-platform/http/session-guard.int.spec.ts` (in apps/api) → PASS, 12 tests; eslint on `apps/api/src/modules/m5-platform/http` → PASS; typecheck via pre-commit hook → PASS.
+- Not fixed in this round: R116-01 (owner: lead; belongs in the route-enumeration test, T-M5-007 / M1 webhook ticket); R116-03 (closed by review); R116-04 (owner: lead; check in C-037 work).
