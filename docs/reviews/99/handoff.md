@@ -233,3 +233,9 @@ Provide the C-006 transaction-bound enqueue service and worker registration, pro
 - Known limitation (R99-10): a job dead-lettered by expiry or a lost heartbeat does not pass through the handler wrapper and is not logged.
 - Not fixed: R99-13 (Configuration List entry for the migrate step) stays with the lead and #86.
 - Re-run: `pnpm test:int`.
+
+## Fix round 2, addition
+
+- Date: 2026-12-05. New reviewed SHA: `00d1124324afcc5dcf88f5121c6d327ae37629cc` (previous `c7bd30e4c0be4cb1f5d940499725eea49a5d6565`). Base unchanged.
+- R99-13: the Configuration List now names `migrate` for `CHAINOPS_INSTALL_PROFILE` and `CHAINOPS_RUN_TIMEOUT_MINUTES` (`docs/predev/02-Platform/Configuration-List.md`). #86 still has to pass both to the migrate service.
+- Not pushed.
