@@ -103,3 +103,16 @@ Fail fast on bad configuration, log safely with secret masking, and expose liven
 - Documentation consistency check needed: yes, schema names, services and defaults against Configuration-List
 - Commands to re-run: `pnpm --filter @chainops/api test`; `pnpm --filter @chainops/api exec eslint .`
 - Out of scope, don't review: modules m1-m5, `packages/**`, platform/db and platform/queue beyond `isRunning`
+
+## Fix round 1
+- Previous reviewed SHA: 4f56226c13133f60faf256678ec7a014234cdeb1
+- New reviewed SHA: c2379e40e3874141e530dd179c64cddcaa65d282
+- Base unchanged: 513d429353d42da0eb4ead7cf0b919a65b5d4558 (fixups autosquashed, so commit SHAs changed). Delta: `git range-diff 513d429..4f56226 513d429..c2379e4`
+
+| Finding | Change | Files | Evidence |
+|---|---|---|---|
+| R88-01 | api schema refuses `CHAINOPS_EMAIL_TRANSPORT=console` with `CHAINOPS_EMAIL_VERIFICATION=required` on hosted (ADR-019 r7.5) | `config.schema.ts`, `load-config.spec.ts` | `[ADR-019 rule 7.5] refuses console email…` PASS |
+| R88-02 | A timed-out database query is kept and reused; no new query starts while it retries | `readiness.service.ts`, `readiness.service.spec.ts` | `does not start a second database query while a timed-out one still retries` PASS |
+| Missing test (section 8) | Unit test for worker liveness and degraded queue | `worker-health.controller.spec.ts` (new) | `[ADR-009 rule 14] stays live…` PASS |
+
+Commands re-run: `pnpm --filter @chainops/api test` PASS (52); `pnpm --filter @chainops/api exec eslint .` PASS; `pnpm --filter @chainops/api typecheck` PASS.
