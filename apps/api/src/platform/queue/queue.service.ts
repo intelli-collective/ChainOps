@@ -70,7 +70,14 @@ export class QueueService
     m1.PeriodicPayloadProvider<m1.PeriodicQueueName>
   >();
 
+  private running = false;
+
   constructor(private readonly runtime: "api" | "worker") {}
+
+  /** True between a successful start() and stop(); read by readiness (ADR-009 rules 13-14). */
+  get isRunning(): boolean {
+    return this.running;
+  }
 
   static async provision(pool: pg.Pool, runTimeoutMinutes: number): Promise<void> {
     const boss = QueueService.createBoss(pool, "standard", "migrate");
@@ -161,6 +168,7 @@ export class QueueService
           for (const queue of this.workerIds.keys()) this.nudge(queue);
         });
       }
+      this.running = true;
     } catch (error) {
       await this.stop();
       throw error;
@@ -322,6 +330,7 @@ export class QueueService
   }
 
   async stop(): Promise<void> {
+    this.running = false;
     // Not awaited yet: a slow provider must not delay the point where workers stop claiming jobs.
     const periodicStopped = this.periodic.stop();
     this.workerIds.clear();
