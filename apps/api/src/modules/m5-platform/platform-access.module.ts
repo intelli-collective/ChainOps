@@ -1,10 +1,13 @@
 import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
+import { OrganizationsRepository } from "./infra/organizations.repository.js";
+import { ProjectsRepository } from "./infra/projects.repository.js";
 
 // TEMP-STAND-IN (#114): every real-service ticket replaces its token's binding here.
 @Module({
-  providers: [...tempStandInProviders],
+  // Repositories are private to M5 (ADR-002 rule 5): provided here, never exported.
+  providers: [...tempStandInProviders, OrganizationsRepository, ProjectsRepository],
   exports: [
     m5.PERMISSION_SERVICE,
     m5.PROJECT_LIFECYCLE_SERVICE,
