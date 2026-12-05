@@ -1,15 +1,55 @@
-import type { CorrelationId, ErrorCode } from "@chainops/contracts";
+import type { CorrelationId, ErrorCode, Failure, m1 } from "@chainops/contracts";
 
+/** Base class of every thrown error (ADR-002 rule 7, BE-15, contracts.d.ts §3). */
 export abstract class PlatformError extends Error {
   readonly correlationId?: CorrelationId;
 
   constructor(
     readonly code: ErrorCode,
     message: string = code,
+    options?: ErrorOptions,
   ) {
-    super(message);
+    super(message, options);
     this.name = new.target.name;
   }
 }
 
+/** Thrown inside a job handler for failures that must not retry (ADR-008 rule 17). */
 export class NonRetryableJobError extends PlatformError {}
+
+export type UnavailableDependency = "database" | "rpc" | "docker" | "github" | "email" | "storage";
+
+/**
+ * A dependency is unreachable: HTTP 503 + Retry-After, jobs retry (ADR-002 rule 7, Error-Codes §1.1).
+ * ASSUMPTION: the code defaults to PLATFORM_UNAVAILABLE; a module passes its own catalogue code
+ * (e.g. M1_RPC_ERROR) when one exists. The HTTP status stays 503 either way.
+ */
+export class UnavailableError extends PlatformError {
+  constructor(
+    readonly dependency: UnavailableDependency,
+    options?: ErrorOptions & { readonly code?: ErrorCode },
+  ) {
+    super(options?.code ?? "PLATFORM_UNAVAILABLE", `${dependency} unavailable`, options);
+  }
+}
+
+/**
+ * Body, query or path input failed its schema (ADR-007 rule 8, API-11). Thrown by the
+ * validation pipe; the filter answers 400 with `errors[]`.
+ * ASSUMPTION: an api-internal class; contracts.d.ts §3 lists no validation error class.
+ */
+export class ValidationFailedError extends PlatformError {
+  constructor(readonly errors: ReadonlyArray<m1.FieldError>) {
+    super("PLATFORM_VALIDATION_FAILED", "Some fields need attention.");
+  }
+}
+
+/**
+ * A failed `Result` on its way to the HTTP response (BE-17). Build it with `toProblem()`.
+ * ASSUMPTION: api-internal class name; only `toProblem()` is named by the conventions.
+ */
+export class ResultFailureError extends PlatformError {
+  constructor(readonly failure: Failure<string>) {
+    super(failure.code, failure.message);
+  }
+}

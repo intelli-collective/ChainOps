@@ -1,10 +1,19 @@
-import { Module, type DynamicModule } from "@nestjs/common";
+import { Module, type DynamicModule, type Provider } from "@nestjs/common";
+import { APP_FILTER, APP_PIPE } from "@nestjs/core";
 import { m1 } from "@chainops/contracts";
 import { PlatformConfigModule } from "./config/platform-config.module.js";
 import { PlatformContextModule } from "./context/platform-context.module.js";
 import { DatabaseService } from "./db/database.service.js";
+import { ProblemDetailsFilter } from "./errors/problem-details.filter.js";
 import { platformLoggingModule } from "./logging/platform-logging.module.js";
 import { QueueService } from "./queue/queue.service.js";
+import { createSchemaValidationPipe } from "./validation/schema-validation.pipe.js";
+
+/** Public API request pipeline: validation, then Problem Details (ADR-002 rule 10.4-10.5). */
+const API_PIPELINE: Provider[] = [
+  { provide: APP_PIPE, useFactory: createSchemaValidationPipe },
+  { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+];
 
 @Module({})
 export class PlatformModule {
@@ -22,6 +31,8 @@ export class PlatformModule {
         { provide: DatabaseService, useFactory: () => new DatabaseService(runtime) },
         { provide: QueueService, useFactory: () => new QueueService(runtime) },
         { provide: m1.QUEUE_SERVICE, useExisting: QueueService },
+        // ASSUMPTION: api only; the worker's internal routes keep their own answers (ADR-008).
+        ...(runtime === "api" ? API_PIPELINE : []),
       ],
       exports: [DatabaseService, QueueService, m1.QUEUE_SERVICE, PlatformContextModule],
     };
