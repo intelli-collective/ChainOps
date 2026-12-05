@@ -1,0 +1,13 @@
+{
+  "name": "chainvault",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "scripts": {
+    "compile": "hardhat compile",
+    "test": "hardhat test"
+  },
+  "devDependencies": {
+    "hardhat": "3.24.0"
+  }
+}
