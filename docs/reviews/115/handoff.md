@@ -79,3 +79,14 @@ Create the tenancy tables (FK targets for M1–M4) and M5 repositories with proj
 - Documentation consistency check needed: yes - table fields vs Shared-Tables and enum codes
 - Commands to re-run: M5 integration tests, `drizzle-kit check`, lint, typecheck
 - Out of scope, don't review: `apps/api/src/platform/db/database.int.spec.ts` (pre-existing)
+
+## Fix round 1
+- Previous reviewed SHA: 6c0d95d6511e71f07d4f0cf22715ddd01c982ad4; new reviewed SHA: cd8c258838deb6aaab5f92fb974b667994bb921a (the fixup was autosquashed into the repositories commit; base unchanged 5b852184395a19d64ebc4a44f609a9afe8ba1b60; branch not pushed before this rewrite)
+- Range-diff pair: old `5b85218..6c0d95d`, new `5b85218..cd8c258`
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R115-01 | `inScope` also requires `organizations.deleted_at IS NULL`; all three project reads join `organizations` | apps/api/src/modules/m5-platform/infra/projects.repository.ts | `[ADR-024 r4.3] treats every project of a deleted organization as not found` in tenancy.int.spec.ts |
+| R115-02 | Not fixed: the shared helper belongs in `apps/api/test/support/` (lead path), for a later ticket | - | - |
+
+- Commands re-run: `vitest run --project integration src/modules/m5-platform` PASS (10 files, 72 tests); `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test` PASS.
