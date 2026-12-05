@@ -1,0 +1,74 @@
+name: Ticket
+description: One unit of work for one module (one ticket = one branch = one PR, ADR-030)
+title: "<type>(<scope>): <description>"
+body:
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      description: Exactly one module per ticket (ADR-030 rule 5.1).
+      options: [m1, m2, m3, m4, m5, platform]
+    validations:
+      required: true
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: One or two lines. What changes for the user or the team, and why.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: One checkbox per AC, with its AC ID where one exists (test names start with it, TST-02).
+      placeholder: "- [ ] [AC-M4.4.F02-02] ..."
+    validations:
+      required: true
+  - type: textarea
+    id: docs
+    attributes:
+      label: Read first
+      description: Paths under docs/ the developer and agent must read (ADRs, conventions, contracts).
+      placeholder: "- docs/predev/01-Decisions/ADR/ADR-0xx-....md"
+    validations:
+      required: true
+  - type: input
+    id: depends
+    attributes:
+      label: Depends on
+      description: Issue numbers that must be merged first, or "none".
+      placeholder: "#80"
+    validations:
+      required: true
+  - type: dropdown
+    id: size
+    attributes:
+      label: Size
+      description: "S ≤ 2 h · M ≤ ½ day · L ≤ 1 day (split if bigger; L needs a plan approved first)"
+      options: [S, M, L]
+    validations:
+      required: true
+  - type: dropdown
+    id: sprint
+    attributes:
+      label: Sprint
+      options: ["0", "1", "2", "3", "4"]
+    validations:
+      required: true
+  - type: dropdown
+    id: core
+    attributes:
+      label: Core (v0.1.0)
+      description: Is this on the v0.1.0 core flow?
+      options: ["yes", "no"]
+    validations:
+      required: true
+  - type: checkboxes
+    id: dod
+    attributes:
+      label: Definition of Done
+      description: docs/predev/06-AI-Dev-Kit/Definition-of-Done.md
+      options:
+        - label: The PR for this ticket will meet the Definition of Done before it is marked ready.
+          required: true

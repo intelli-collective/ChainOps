@@ -1,0 +1,48 @@
+name: Bug
+description: Something does not work as the docs or ACs say
+title: "fix(<scope>): <what is wrong>"
+labels: ["type:fix"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Remove secrets first.** No keys, tokens, RPC URLs, passwords or `.env` content in this issue (R7, LOG-05).
+        A security vulnerability? Do not open an issue: follow SECURITY.md.
+  - type: dropdown
+    id: module
+    attributes:
+      label: Module
+      options: [m1, m2, m3, m4, m5, platform, unknown]
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: "1. ...\n2. ...\n3. ..."
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected
+      description: What should happen. Cite the AC, ADR or doc if you can.
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Logs (secrets removed)
+      description: Paste relevant log lines with any secret replaced by a placeholder like `<CHAINOPS_DATA_KEY>`.
+      render: text
+  - type: input
+    id: version
+    attributes:
+      label: Commit or version
+      placeholder: "main-<shortsha> or vX.Y.Z"
