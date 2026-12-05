@@ -153,3 +153,21 @@ test("[#91] drift check detects edited output without overwriting it", async () 
     await rm(directory, { recursive: true, force: true });
   }
 });
+
+test("[#91] rejects incompatible aliases in both directions and intermediate chains", () => {
+  for (const [from, to] of [
+    ["COLOR", "FLOAT"],
+    ["FLOAT", "COLOR"],
+  ]) {
+    const invalid = copy();
+    const entry = invalid.tokens.find((item) => item.type === from);
+    const target = invalid.tokens.find((item) => item.type === to);
+    entry.value = { type: "VARIABLE_ALIAS", id: target.id };
+    assert.throws(() => generateTokens(invalid), /Incompatible alias types/);
+    assert.throws(() => resolveToken(invalid, entry.id), /Incompatible alias types/);
+  }
+  const chain = copy();
+  const alias = chain.tokens.find((item) => item.value.type === "VARIABLE_ALIAS");
+  chain.tokens.find((item) => item.id === alias.value.id).type = "FLOAT";
+  assert.throws(() => generateTokens(chain), /Incompatible alias types/);
+});
