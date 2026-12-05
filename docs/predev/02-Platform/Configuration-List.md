@@ -55,7 +55,12 @@ Owner key: **PF** = platform (team lead, M1), **M1…M5** = module owner, **OPS*
 | `POSTGRES_DB` | OPS | postgres | string | `chainops` | No | `chainops` | same | same |
 | `CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS` (PROPOSED) | M1 | worker | integer ≥ 1 | unset → by `DB_PROFILE` (ADR-008 table: `standard` 2 s for `m1.*`/`m2.*`, 5 s others; `neon` 86 400 s backstop) | No | `3600` | unset | unset |
 
-`CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS` is an operator override only; leave it unset so the ADR-008 profile values apply. Pool sizes and timeouts are fixed in code by ADR-006 (not variables). ADR-006 uses Neon's direct endpoint for everything, so `DATABASE_URL_DIRECT` is only an optional future override (if the app later moves to the pooled endpoint). The two role passwords are used by `infra/compose/postgres-init/` to create `chainops_app` and `chainops_migrator` (ADR-006 rule 7); on Neon the team creates the roles once with SQL.
+`CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS` is an operator override only; leave it unset so the ADR-008 profile values apply. Pool sizes and timeouts are fixed in code by ADR-006 (not variables). ADR-006 uses Neon's direct endpoint for everything, so `DATABASE_URL_DIRECT` is only an optional future override (if the app later moves to the pooled endpoint). The two role passwords are used by `infra/compose/postgres-init/` to create `chainops_app` and `chainops_migrator` (ADR-006 rule 7); on Neon the team creates the roles once with SQL. Both ways must also set these database privileges, or the migrate step fails and the app role can create temporary tables (needed by migration `0000` and ADR-006 rule 7):
+
+```sql
+REVOKE CREATE, TEMPORARY ON DATABASE <POSTGRES_DB> FROM PUBLIC;
+GRANT CREATE ON DATABASE <POSTGRES_DB> TO chainops_migrator;
+```
 
 ## 3. Keys and access control (security)
 
