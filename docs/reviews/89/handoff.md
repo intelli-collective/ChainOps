@@ -80,3 +80,15 @@ A	docs/reviews/89/handoff.md
 - Documentation consistency check needed: yes - ticket vs ADR-030 r5.1; PR-Template vs ADR-030 r5.3
 - Commands to re-run: `gh api repos/intelli-collective/ChainOps/codeowners/errors?ref=89-lead-codeowners-pr-templates`
 - Out of scope, don't review: ruleset settings, member access
+
+## Fix round 1
+- Previous reviewed SHA: 045af89ccda4c95200c26e7a1ba97b7caee56756
+- New reviewed SHA: 19afbbd6a2eb111a7680aceda36192b06eab10ac
+- Base unchanged: 169ec0f092208a33a1a43ce5458e0a305e5d45eb (fixups autosquashed, so both commit SHAs changed). Delta: `git range-diff 169ec0f...045af89 169ec0f...19afbbd`
+
+| Finding | Change | Files | Evidence |
+|---|---|---|---|
+| R89-01 | Lead block adds `/packages/config/`, `/packages/api-client/`, `/apps/api/*`, `/apps/api/src/*`, `/apps/api/db/*`, `/apps/web/src/lib/`, `/infra/`, `/docker/` (AGENTS.md section 2). A trailing `/*` matches direct files only (GitHub CODEOWNERS docs), so `modules/` keeps its owners. Replaces the section 8 ASSUMPTION that `/infra/` and `/docker/` have no owner. | `.github/CODEOWNERS` | `codeowners/errors` = `{"errors":[]}` |
+| R89-02 | `AGENTS.md` / `CLAUDE.md` unanchored, so module agent files also need the lead (AGENTS.md section 6.10) | `.github/CODEOWNERS` | same |
+| R89-03 | Not fixed: the source is `docs/predev/06-AI-Dev-Kit/PR-Template.md` (lead path); lead follow-up | - | - |
+| R89-04 | `contact_links` to SECURITY.md | `.github/ISSUE_TEMPLATE/config.yml` | YAML parses |
