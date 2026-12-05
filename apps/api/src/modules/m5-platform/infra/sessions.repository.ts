@@ -36,6 +36,10 @@ export class SessionsRepository {
     await db.update(sessions).set({ lastSeenAt, idleExpiresAt }).where(eq(sessions.id, id));
   }
 
+  async deleteByTokenHash(db: SessionsExecutor, tokenHash: string): Promise<void> {
+    await db.delete(sessions).where(eq(sessions.tokenHash, tokenHash));
+  }
+
   async deleteById(db: SessionsExecutor, id: string): Promise<void> {
     await db.delete(sessions).where(eq(sessions.id, id));
   }

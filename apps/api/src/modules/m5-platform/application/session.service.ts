@@ -90,6 +90,15 @@ export class SessionService {
     await this.sessions.deleteById(tx, sessionId);
   }
 
+  /**
+   * Sign-out by the cookie token: deletes its row if there is one (rule 1.5). A malformed,
+   * unknown or already expired token is a no-op, so sign-out always succeeds.
+   */
+  async revokeByToken(token: string | undefined): Promise<void> {
+    if (token === undefined || !TOKEN_PATTERN.test(token)) return;
+    await this.sessions.deleteByTokenHash(this.database.db, hashSessionToken(token));
+  }
+
   /** Password reset revokes all; password change keeps the current one (rule 9.1). */
   async revokeAllForUserInTx(tx: Tx, userId: UserId, keepSessionId?: string): Promise<void> {
     await this.sessions.deleteByUser(tx, userId, keepSessionId);

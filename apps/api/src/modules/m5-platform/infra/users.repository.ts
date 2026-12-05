@@ -2,6 +2,7 @@
 // `password_hash` never leaves this module: inserts return the public columns only.
 import { Injectable } from "@nestjs/common";
 import type { UserId } from "@chainops/contracts";
+import { eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { users } from "./tables/users.table.js";
@@ -20,6 +21,19 @@ export interface CreatedUser {
   readonly id: UserId;
   readonly fullName: string;
   readonly email: string;
+}
+
+/** Sign-in needs the hash and the backoff columns; this type never leaves M5's application layer. */
+export interface SignInCredentials {
+  readonly id: UserId;
+  readonly passwordHash: string;
+  readonly failedLoginCount: number;
+  readonly lockedUntil: Date | null;
+}
+
+/** The signed-in user's own account, for GET /auth/me. No hash, no backoff columns. */
+export interface AccountProfile extends CreatedUser {
+  readonly emailVerifiedAt: Date | null;
 }
 
 const UNIQUE_VIOLATION = "23505";
@@ -64,6 +78,76 @@ export class UsersRepository {
       const constraint = typeof pg?.constraint === "string" ? ` (${pg.constraint})` : "";
       // eslint-disable-next-line preserve-caught-error -- the cause would carry the password hash
       throw new Error(`users insert failed: ${code}${constraint}`);
+    }
+  }
+
+  /** Sign-in lookup by the normalized e-mail (T-01). Undefined when no account has it. */
+  async findSignInCredentials(
+    db: UsersExecutor,
+    email: string,
+  ): Promise<SignInCredentials | undefined> {
+    const [row] = await db
+      .select({
+        id: users.id,
+        passwordHash: users.passwordHash,
+        failedLoginCount: users.failedLoginCount,
+        lockedUntil: users.lockedUntil,
+      })
+      .from(users)
+      .where(eq(users.email, email));
+    return row ? { ...row, id: row.id as UserId } : undefined;
+  }
+
+  async findProfile(db: UsersExecutor, id: UserId): Promise<AccountProfile | undefined> {
+    const [row] = await db
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        email: users.email,
+        emailVerifiedAt: users.emailVerifiedAt,
+      })
+      .from(users)
+      .where(eq(users.id, id));
+    return row ? { ...row, id: row.id as UserId } : undefined;
+  }
+
+  /**
+   * Adds one failure in a single statement, so two wrong attempts at the same moment both count
+   * (ADR-019 rule 5.2). Returns the new count, or undefined when the account is gone.
+   */
+  async incrementFailedSignIns(db: UsersExecutor, id: UserId): Promise<number | undefined> {
+    const [row] = await db
+      .update(users)
+      .set({ failedLoginCount: sql`${users.failedLoginCount} + 1`, updatedAt: new Date() })
+      .where(eq(users.id, id))
+      .returning({ failedLoginCount: users.failedLoginCount });
+    return row?.failedLoginCount;
+  }
+
+  async setLockedUntil(db: UsersExecutor, id: UserId, lockedUntil: Date): Promise<void> {
+    await db.update(users).set({ lockedUntil, updatedAt: new Date() }).where(eq(users.id, id));
+  }
+
+  /** After a correct password: the streak ends and any past lock is cleared. */
+  async clearFailedSignIns(db: UsersExecutor, id: UserId): Promise<void> {
+    await db
+      .update(users)
+      .set({ failedLoginCount: 0, lockedUntil: null, updatedAt: new Date() })
+      .where(eq(users.id, id));
+  }
+
+  /**
+   * Stores a re-made hash (ADR-019 rule 4.3). Like `insert`, a failure is re-thrown without the
+   * original error, whose message would list the new hash (LOG-05).
+   */
+  async updatePasswordHash(db: UsersExecutor, id: UserId, passwordHash: string): Promise<void> {
+    try {
+      await db.update(users).set({ passwordHash, updatedAt: new Date() }).where(eq(users.id, id));
+    } catch (error) {
+      const pg = pgErrorOf(error);
+      const code = typeof pg?.code === "string" ? pg.code : "unknown";
+      // eslint-disable-next-line preserve-caught-error -- the cause would carry the password hash
+      throw new Error(`users password update failed: ${code}`);
     }
   }
 }
