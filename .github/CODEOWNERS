@@ -1,0 +1,61 @@
+# Code owners (ADR-030 rule 5; Repository-Scaffold-Spec b.2).
+# The main ruleset requires 1 approval + review from Code Owners. GitHub accepts any ONE
+# listed owner per path, so the owner or a backup approves; a PR touching two modules
+# needs an approval for each. Later lines win, so lead paths come last.
+# No custom owners workflow (ADR-030 rule 5.5).
+
+# Module folders: owner first, then backups (ADR-030 rule 5.1)
+/apps/api/src/modules/m1-pipeline/      @Trishan0 @kaveesha-neth @Dulmina03 @achinim2004
+/apps/web/src/features/m1-pipeline/     @Trishan0 @kaveesha-neth @Dulmina03 @achinim2004
+/apps/api/src/modules/m2-deployment/    @Dulmina03 @Trishan0
+/apps/web/src/features/m2-deployment/   @Dulmina03 @Trishan0
+/apps/api/src/modules/m3-monitoring/    @achinim2004 @Trishan0
+/apps/web/src/features/m3-monitoring/   @achinim2004 @Trishan0
+/apps/api/src/modules/m4-governance/    @kaveesha-neth @Trishan0
+/apps/web/src/features/m4-governance/   @kaveesha-neth @Trishan0
+/apps/api/src/modules/m5-platform/      @Fazreen11 @Trishan0
+/apps/web/src/features/m5-platform/     @Fazreen11 @Trishan0
+
+# Lead paths (ADR-030 rule 5.3). Security code inside a module (signer, sandbox spec,
+# webhooks) stays with the module owner and gets the `lead-review` label instead.
+/docs/predev/                @Trishan0
+/packages/contracts/         @Trishan0
+/apps/api/db/migrations/     @Trishan0
+/apps/api/src/platform/      @Trishan0
+/.github/                    @Trishan0
+# Agent files at any depth, module ones included (AGENTS.md section 6.10)
+AGENTS.md                    @Trishan0
+CLAUDE.md                    @Trishan0
+/.agents/                    @Trishan0
+/.claude/                    @Trishan0
+
+# Shared platform code (AGENTS.md section 2): lint rules that enforce module boundaries
+# and the signer import ban, app and worker wiring, image and DB bootstrap.
+# A trailing /* matches direct files only, so module folders keep their owners.
+/packages/config/            @Trishan0
+/packages/api-client/        @Trishan0
+/apps/api/*                  @Trishan0
+/apps/api/src/*              @Trishan0
+/apps/api/db/*               @Trishan0
+/apps/web/src/lib/           @Trishan0
+/infra/                      @Trishan0
+/docker/                     @Trishan0
+
+# Root config files (ADR-030 rule 5.3)
+/package.json                @Trishan0
+/pnpm-workspace.yaml         @Trishan0
+/pnpm-lock.yaml              @Trishan0
+/tsconfig.json               @Trishan0
+/turbo.json                  @Trishan0
+/eslint.config.js            @Trishan0
+/prettier.config.js          @Trishan0
+/commitlint.config.js        @Trishan0
+/.lintstagedrc.json          @Trishan0
+/.husky/                     @Trishan0
+/.nvmrc                      @Trishan0
+/.editorconfig               @Trishan0
+/.gitattributes              @Trishan0
+/.gitignore                  @Trishan0
+/.prettierignore             @Trishan0
+/.dockerignore               @Trishan0
+/.env.example                @Trishan0
