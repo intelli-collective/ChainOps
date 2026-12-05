@@ -4,3 +4,8 @@ packages:
 # The @swc/core install script is not needed: its prebuilt binary is an optional dependency.
 allowBuilds:
   "@swc/core": false
+  # esbuild uses its optional platform binary. Testcontainers uses Docker over the local socket.
+  cpu-features: false
+  esbuild: false
+  protobufjs: false
+  ssh2: false

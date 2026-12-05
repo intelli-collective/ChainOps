@@ -8,7 +8,7 @@ import { PlatformModule } from "./platform/platform.module.js";
 
 @Module({
   imports: [
-    PlatformModule,
+    PlatformModule.forRuntime("worker"),
     PipelineJobsModule,
     DeploymentJobsModule,
     MonitoringJobsModule,

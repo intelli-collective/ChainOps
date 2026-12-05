@@ -1,0 +1,24 @@
+{
+  "id": "0700731e-71f6-4bab-bb29-fa25fe47c14b",
+  "prevId": "e92784d6-6ea5-4c85-b324-fc5777294b23",
+  "version": "7",
+  "dialect": "postgresql",
+  "tables": {},
+  "enums": {},
+  "schemas": {
+    "deploy": "deploy",
+    "governance": "governance",
+    "monitor": "monitor",
+    "pipeline": "pipeline",
+    "platform": "platform"
+  },
+  "views": {},
+  "sequences": {},
+  "roles": {},
+  "policies": {},
+  "_meta": {
+    "columns": {},
+    "schemas": {},
+    "tables": {}
+  }
+}

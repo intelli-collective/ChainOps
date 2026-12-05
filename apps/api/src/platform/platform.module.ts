@@ -1,5 +1,14 @@
-import { Module } from "@nestjs/common";
+import { Module, type DynamicModule } from "@nestjs/common";
+import { DatabaseService } from "./db/database.service.js";
 
-// Shared infrastructure; its providers arrive with T-P-008 to T-P-011.
 @Module({})
-export class PlatformModule {}
+export class PlatformModule {
+  static forRuntime(runtime: "api" | "worker"): DynamicModule {
+    return {
+      module: PlatformModule,
+      global: true,
+      providers: [{ provide: DatabaseService, useFactory: () => new DatabaseService(runtime) }],
+      exports: [DatabaseService],
+    };
+  }
+}

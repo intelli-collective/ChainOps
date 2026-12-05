@@ -13,6 +13,9 @@
     "lint:root": "eslint eslint.config.js prettier.config.js commitlint.config.js && prettier --check .",
     "typecheck": "turbo run typecheck",
     "test": "turbo run test",
+    "test:int": "pnpm --filter @chainops/api test:int",
+    "db:generate": "pnpm --filter @chainops/api db:generate",
+    "db:migrate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api db:migrate",
     "prepare": "husky"
   },
   "devDependencies": {
