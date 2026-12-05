@@ -23,7 +23,13 @@ function resolve(ids, id, visited = new Set()) {
   const entry = ids.get(id);
   if (!entry) throw new Error(`Missing alias target: ${id}`);
   const value = entry.value;
-  if (value?.type === "VARIABLE_ALIAS") return resolve(ids, value.id, new Set([...visited, id]));
+  if (value?.type === "VARIABLE_ALIAS") {
+    const target = ids.get(value.id);
+    if (!target) throw new Error(`Missing alias target: ${value.id}`);
+    if (target.type !== entry.type)
+      throw new Error(`Incompatible alias types: ${id} -> ${value.id}`);
+    return resolve(ids, value.id, new Set([...visited, id]));
+  }
   if (entry.type === "FLOAT") {
     if (typeof value !== "number" || !Number.isFinite(value) || value < 0)
       throw new Error(`Invalid dimension: ${id}`);
