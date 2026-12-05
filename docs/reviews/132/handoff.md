@@ -96,3 +96,26 @@ Record every audited action inside the business transaction (or standalone for t
 - Documentation consistency check needed: yes. T-10 vs table (column types, FK delete rules); C-004 contract vs facade.
 - Commands to re-run: unit `pnpm --filter @chainops/api test`; int command from §7 row 4
 - Out of scope, don't review: `src/platform/db/database.int.spec.ts` #87 failures
+
+## Fix round 1
+- Reason: PR #337 had merge conflicts after `main` gained M1 migrations 0006/0007 (#127). Rebased and regenerated the migrations (DB-31); fixed R132-01 for this file.
+- Previous base / reviewed SHA: 2241038eeca71d117783060dcb5d62c20fc95c9e / f88d6d2f8100763797fec45b18a5de86862359e3
+- New base SHA: 7c42f8961d1c5e1b024b1a6c8a1a9e5af7cffdf5 (origin/main)
+- New reviewed implementation commit SHA: 2f1c6eba7e1188aaf5e47f47d6ffeb850ad3523c
+- Range-diff: `git range-diff 2241038e..f88d6d2f 7c42f896..2f1c6eba`
+
+| Finding / item | What changed | Files | Evidence |
+|---|---|---|---|
+| Merge conflict (DB-31) | Our migrations deleted and regenerated on top of `main`: `0006_m5_add_audit_events` → `0008_m5_add_audit_events`, `0007_m5_audit_append_only` → `0009_m5_audit_append_only` (same SQL); journal and snapshots 0006/0007 taken from `main`, 0008/0009 new. §4 migration paths are replaced by these. | apps/api/db/migrations/0008_m5_add_audit_events.sql, apps/api/db/migrations/0009_m5_audit_append_only.sql, apps/api/db/migrations/meta/0008_snapshot.json, apps/api/db/migrations/meta/0009_snapshot.json, apps/api/db/migrations/meta/_journal.json | `drizzle-kit check` "Everything's fine"; generate "No schema changes"; 0008 touches only `platform.audit_events` |
+| R132-01 | The audit integration tests seed their own users, org and project (own IDs and e-mails) instead of the shared fixtures, so this file no longer takes locks on the shared fixture users. | apps/api/src/modules/m5-platform/public/audit.int.spec.ts | 40P01 now appears only between `tenancy.int.spec.ts` and `permission.service.int.spec.ts`, never in this file |
+
+- Commands re-run:
+  - `pnpm lint` / `pnpm typecheck`: PASS
+  - `pnpm test`: PASS (api 264, contracts 611)
+  - `cd apps/api && pnpm exec vitest run --project integration src/modules/m5-platform/public/audit.int.spec.ts`: PASS, 16 tests
+  - `cd apps/api && pnpm exec vitest run --project integration`: 4 runs, 2 PASS (187/187) and 2 FAIL (1 and 2 deadlocks in `tenancy.int.spec.ts` / `permission.service.int.spec.ts`). The #87 failures are gone (fixed on `main`)
+  - same command on `origin/main` 7c42f896: 4 runs, 1 FAIL from a deadlock, so the flake exists without this branch
+  - `cd apps/api && pnpm exec vitest run src/modules/m5-platform`: 2 runs, PASS (334/334)
+- Not fixed:
+  - Shared-fixture deadlock between other M5 files (pre-existing on `main`). Owner: lead (test infra), as in R132-01.
+  - R132-02 … R132-05: unchanged, owners as in the review.
