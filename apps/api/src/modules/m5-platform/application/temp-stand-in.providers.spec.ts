@@ -7,9 +7,10 @@ import {
   type OrganizationId,
   type Tx,
 } from "@chainops/contracts";
-import type { INestApplicationContext } from "@nestjs/common";
+import { Global, type INestApplicationContext, Module } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { ForbiddenError, NonRetryableJobError } from "../../../platform/errors/platform.error.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformAccessModule } from "../platform-access.module.js";
 
 const orgId = "019ae000-0000-7000-8000-000000000201" as OrganizationId;
@@ -18,12 +19,28 @@ const ctx: CallContext = {
   organizationId: orgId,
   correlationId: "019ae000-0000-7000-8000-000000000c09" as CorrelationId,
 };
-const resource: m5.Resource = { type: "organization", id: orgId, organizationId: orgId };
+
+/**
+ * Hosts PlatformAccessModule with the globals it needs. The real permission service (#131) is
+ * built but never called here: its database and config are inert stand-ins (unit test, no I/O).
+ */
+@Global()
+@Module({
+  providers: [
+    { provide: DatabaseService, useValue: {} },
+    { provide: ConfigService, useValue: new ConfigService({ CHAINOPS_EMAIL_VERIFICATION: "off" }) },
+  ],
+  exports: [DatabaseService, ConfigService],
+})
+class InertPlatformModule {}
+
+@Module({ imports: [InertPlatformModule, PlatformAccessModule] })
+class StandInHostModule {}
 
 describe("M5 TEMP-STAND-IN bindings", () => {
   let app: INestApplicationContext;
   beforeAll(async () => {
-    app = await NestFactory.createApplicationContext(PlatformAccessModule, { logger: false });
+    app = await NestFactory.createApplicationContext(StandInHostModule, { logger: false });
   });
   afterAll(async () => {
     await app.close();
@@ -42,18 +59,6 @@ describe("M5 TEMP-STAND-IN bindings", () => {
     ]) {
       expect(app.get(token)).toBeDefined();
     }
-  });
-
-  it("denies every permission check (fail closed)", async () => {
-    const perms = app.get<m5.PermissionService>(m5.PERMISSION_SERVICE);
-    expect((await perms.can(ctx, "org.view", resource)).allowed).toBe(false);
-    await expect(perms.assertCan(ctx, "org.view", resource)).rejects.toBeInstanceOf(ForbiddenError);
-    const envelope = { v: 1, correlationId: ctx.correlationId, actor: ctx.actor, orgId } as const;
-    await expect(perms.forJob(envelope, "system.maintenance.cleanup")).rejects.toBeInstanceOf(
-      NonRetryableJobError,
-    );
-    const many = await perms.evaluateMany(ctx, ["org.view"], resource);
-    expect(many.get("org.view")?.allowed).toBe(false);
   });
 
   it("rejects audit writes, so no unaudited change can commit (C-004)", async () => {
