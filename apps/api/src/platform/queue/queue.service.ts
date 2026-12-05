@@ -30,8 +30,6 @@ import {
   assertPeriodicActor,
   isPeriodicQueue,
   periodicJobId,
-  type PeriodicPayloadProvider,
-  type PeriodicQueueName,
 } from "./periodic-queue.js";
 import { requestQueueNudge } from "./queue-nudge.client.js";
 
@@ -60,8 +58,8 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
   private readonly workerIds = new Map<QueueName, string>();
   private readonly periodic = new PeriodicQueue();
   private readonly payloadProviders = new Map<
-    PeriodicQueueName,
-    PeriodicPayloadProvider<PeriodicQueueName>
+    m1.PeriodicQueueName,
+    m1.PeriodicPayloadProvider<m1.PeriodicQueueName>
   >();
 
   constructor(private readonly runtime: "api" | "worker") {}
@@ -201,9 +199,9 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
     );
   }
 
-  providePeriodicPayloads<Q extends PeriodicQueueName>(
+  providePeriodicPayloads<Q extends m1.PeriodicQueueName>(
     queue: Q,
-    provider: PeriodicPayloadProvider<Q>,
+    provider: m1.PeriodicPayloadProvider<Q>,
   ): void {
     if (this.runtime !== "worker" || this.boss) {
       throw new Error("Configure periodic payload providers before starting the worker");
@@ -233,8 +231,8 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
 
   /** One tenant's failure does not stop the others. The first failure is rethrown for a retry. */
   private async dispatch(
-    queue: PeriodicQueueName,
-    provider: PeriodicPayloadProvider<PeriodicQueueName>,
+    queue: m1.PeriodicQueueName,
+    provider: m1.PeriodicPayloadProvider<m1.PeriodicQueueName>,
     scheduledAt: Date,
     startId?: string,
   ): Promise<void> {

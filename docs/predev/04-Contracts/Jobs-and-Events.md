@@ -9,7 +9,7 @@ Terms used here:
 - **Handler module**: the module that owns the queue's payload schema and handler. M1 owns the queue *mechanism* (QueueService); each module owns its own queues (ADR-008 rule 5).
 - **singletonKey**: pg-boss option that stops a second job with the same key while one is waiting/active. **Idempotency key**: the business key the handler uses so that running a job twice gives one effect (ADR-008 rule 23).
 - **Envelope**: `{ v: 1, correlationId, actor, orgId, projectId? }`, present in every payload (ADR-008 rule 13). Payload tables below list only the fields **after** the envelope.
-- **Periodic**: registered with `QueueService.every(...)` (ADR-008 rule 7). On `DB_PROFILE=neon` every periodic task runs in the aligned hourly sweep instead of its own interval (ADR-008 rule 10).
+- **Periodic**: registered with `QueueService.every(...)` (ADR-008 rule 7), after the owning module supplies one payload per organization with `providePeriodicPayloads(...)` (C-006, lead 2026-12-05, #99). On `DB_PROFILE=neon` every periodic task runs in the aligned hourly sweep instead of its own interval (ADR-008 rule 10).
 
 Labels: **DECIDED** (ADR / Gate 1) · **PROPOSED** (this pack; Gate 2 confirms) · **ASSUMPTION** · **OPEN**.
 
