@@ -6,7 +6,7 @@
     "lint": { "dependsOn": ["^build"] },
     "//#lint:root": { "cache": false },
     "typecheck": { "dependsOn": ["^build"] },
-    "test": {},
+    "test": { "dependsOn": ["^build"] },
     "dev": { "cache": false, "persistent": true }
   }
 }
