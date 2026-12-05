@@ -1,0 +1,41 @@
+name: Decision
+description: A question that must be decided before a ticket can go on (deferred decision)
+title: "decision(<scope>): <question>"
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: Question
+      description: One question, stated so it can be answered with one option.
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Options
+      description: Each option with its trade-off. Mark the one you recommend.
+    validations:
+      required: true
+  - type: textarea
+    id: constraints
+    attributes:
+      label: Constraints
+      description: ADRs, Rule-0 files, security decisions or requirements that limit the answer.
+    validations:
+      required: true
+  - type: input
+    id: deferred-id
+    attributes:
+      label: Deferred-decision ID
+      description: From docs/predev/07-Development-Plan/Deferred-Decisions/, or "new".
+      placeholder: LATER-M2-001
+    validations:
+      required: true
+  - type: input
+    id: needed-by
+    attributes:
+      label: Needed by
+      description: Date or ticket that is blocked until this is decided.
+      placeholder: "2026-12-10 / #123"
+    validations:
+      required: true

@@ -1,0 +1,6 @@
+# Issue forms only (Repository-Scaffold-Spec b.2). Security reports go through SECURITY.md.
+blank_issues_enabled: false
+contact_links:
+  - name: Report a security vulnerability
+    url: https://github.com/intelli-collective/ChainOps/blob/main/SECURITY.md
+    about: Do not open a public issue for a vulnerability. Follow SECURITY.md to report it privately.
