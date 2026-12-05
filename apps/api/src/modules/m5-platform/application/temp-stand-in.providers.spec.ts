@@ -61,9 +61,11 @@ describe("M5 TEMP-STAND-IN bindings", () => {
     }
   });
 
-  it("rejects audit writes, so no unaudited change can commit (C-004)", async () => {
-    const audit = app.get<m5.AuditService>(m5.AUDIT_SERVICE);
-    await expect(audit.recordInTx({} as Tx, ctx, {} as never)).rejects.toThrow(/TEMP-STAND-IN/);
+  it("rejects notification publishes, so no change commits without them (C-005)", async () => {
+    const notifications = app.get<m5.NotificationService>(m5.NOTIFICATION_SERVICE);
+    await expect(notifications.publishInTx({} as Tx, ctx, {} as never)).rejects.toThrow(
+      /TEMP-STAND-IN/,
+    );
   });
 
   it("throws synchronously from the synchronous forSystem", () => {
