@@ -68,3 +68,16 @@ Not counted as requirements: `pino-pretty` (no ADR, developer OK); `CHAINOPS_SET
 - Re-run by reviewer: `pnpm --filter @chainops/api test` PASS (52).
 - New findings: none
 - Decision: **PASS** - all acceptance criteria met and verified; no open findings.
+
+## Review round 3 - 2026-12-05
+- Previous reviewed SHA: c2379e4 (base 513d429); new reviewed SHA: e259c8e (base db536e9); delta reviewed: `git range-diff 513d429..c2379e4 db536e9..e259c8e`, all five commits identical (`=`)
+- Revision check: no commits from other authors, no merge commits, no co-author trailers in `db536e9..HEAD`
+- Findings: R88-01 and R88-02 stay Fixed and verified (code unchanged)
+- New findings: none in this PR. Pre-existing on `main` (not caused by #88): two `#87` integration tests fail after #97's migration; owner M5 / lead to fix in a separate ticket
+- Decision: **PASS**
+
+## Review round 4 - 2026-12-05
+- Previous reviewed SHA: e259c8e; new reviewed SHA: 31db60e (base 2069a59); delta: `git range-diff db536e9..e259c8e 2069a59..31db60e`, all commits identical
+- Revision check: only Dulmina03 commits, no merge commits, no co-author trailers
+- New findings: none
+- Decision: **PASS**

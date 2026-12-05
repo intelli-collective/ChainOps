@@ -116,3 +116,17 @@ Fail fast on bad configuration, log safely with secret masking, and expose liven
 | Missing test (section 8) | Unit test for worker liveness and degraded queue | `worker-health.controller.spec.ts` (new) | `[ADR-009 rule 14] stays live…` PASS |
 
 Commands re-run: `pnpm --filter @chainops/api test` PASS (52); `pnpm --filter @chainops/api exec eslint .` PASS; `pnpm --filter @chainops/api typecheck` PASS.
+
+## Fix round 2 (rebase only)
+- Previous reviewed SHA: c2379e40e3874141e530dd179c64cddcaa65d282 (base 513d429353d42da0eb4ead7cf0b919a65b5d4558)
+- New reviewed SHA: e259c8e4be5a35fa5b6b24daaf5fab4c4aade96b
+- New base: db536e97bc3c6ee438656fe287d67f2eec32a6c4 (`main` after #97). Delta: `git range-diff 513d429..c2379e4 db536e9..e259c8e` (all five commits `=`, no code change)
+- Why: GitHub "Update branch" added merge commit 6d3b013, and commit 97b69b0 (`.github/scripts/commit-hygiene.mjs`, author Trishan0, committer web-flow, Copilot co-author trailer) was pushed to this branch; `commit-hygiene` failed (ADR-030 rules 3 and 6). Both were dropped by rebasing onto `main`; the hygiene-script change belongs in its own lead PR.
+- Commands re-run on e259c8e: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test` PASS (api 52); `pnpm test:int` 26 PASS, 2 FAIL in `database.int.spec.ts` (`[#87 AC1]` expects 3 migrations, #97 added a 4th; `[#87] applies a module's first table migration…` EISDIR). Both fail identically on `main` db536e9 without #88 (checked in a separate worktree), so they are not caused by this PR.
+
+## Fix round 3 (rebase only)
+- Previous reviewed SHA: e259c8e4be5a35fa5b6b24daaf5fab4c4aade96b (base db536e97bc3c6ee438656fe287d67f2eec32a6c4)
+- New reviewed SHA: 31db60ee47d11de55dc8e9527796f13f480b0e14
+- New base: 2069a595c121ec54380c959f06943b3bd92a2c78 (`main` after #321). Delta: `git range-diff db536e9..e259c8e 2069a59..31db60e` (all five commits `=`)
+- Why: a second GitHub "Update branch" merge commit (0668acb, author Trishan0) failed `commit-hygiene`; dropped by rebasing onto `main` (ADR-030 rule 6).
+- Commands re-run: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test` PASS (api 52).
