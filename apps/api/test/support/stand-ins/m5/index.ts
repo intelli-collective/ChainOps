@@ -3,3 +3,5 @@ export * from "./permission.stand-in.js";
 export * from "./project-lifecycle.stand-in.js";
 export * from "./members-directory.stand-in.js";
 export * from "./call-context-factory.stand-in.js";
+export * from "./audit.stand-in.js";
+export * from "./notification.stand-in.js";
