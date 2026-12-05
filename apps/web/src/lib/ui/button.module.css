@@ -1,0 +1,44 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--co-space-sm);
+  min-height: var(--co-button-height);
+  padding: 0 var(--co-button-padding-inline);
+  border: 0;
+  border-radius: var(--co-radius-md);
+  background: var(--button-bg);
+  color: var(--button-fg);
+  font: inherit;
+  font-size: var(--co-type-description-size);
+  font-weight: var(--co-type-label-weight);
+  line-height: var(--co-type-label-line-height);
+  cursor: pointer;
+}
+.primary {
+  --button-bg: var(--co-action-primary-bg);
+  --button-fg: var(--co-action-primary-fg);
+}
+.secondary {
+  --button-bg: var(--co-action-secondary-bg);
+  --button-fg: var(--co-action-secondary-fg);
+}
+.caution {
+  --button-bg: var(--co-action-caution-bg);
+  --button-fg: var(--co-action-caution-fg);
+}
+.button:enabled:hover {
+  text-decoration: underline;
+}
+.button:enabled:active {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+}
+.button:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
+.button:disabled {
+  --button-bg: var(--co-disabled-bg);
+  --button-fg: var(--co-disabled-fg);
+  cursor: not-allowed;
+}
