@@ -156,7 +156,7 @@ Why: one enforcement point; business rules stay testable. — ADR-002 rules 3, 1
 **BE-26. Controllers live in `http/` and are registered only in `<name>.http.module.ts`.**
 ✅ `@Module({ imports: [PipelineModule], controllers: [RunsController] }) export class PipelineHttpModule {}`
 ❌ `controllers: [RunsController]` in `pipeline.module.ts`
-Why: the worker must not load controllers. — ADR-002 rule 4
+Why: the worker must not load controllers. — ADR-002 rule 4. One exception (lead, 5 Dec 2026, #99): the worker loads `platform/queue/http/queue-nudge.http.module.ts` for the internal nudge route (ADR-008 rule 9).
 
 ## G. Job handlers
 
