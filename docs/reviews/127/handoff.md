@@ -115,3 +115,13 @@ Persist immutable pipeline configuration versions. Provide the default version f
 - `VITEST_MAX_WORKERS=1 pnpm test` — PASS, API 239, contracts 611, config 24. Ran with loopback access.
 - `pnpm lint` and `pnpm typecheck` — PASS.
 - Findings left unfixed: none. No migrations or contract files changed in this fix round.
+
+### Rebase before draft PR
+
+- Pre-rebase range: `f5e6b3cb8db49c8e10e943866b59de99caf0f801...92bb3f0b7a73fd9a14f8b6840f89b8b58f3241f8`.
+- Current range: `2241038eeca71d117783060dcb5d62c20fc95c9e...a6bd9cae2a5518f4825703c5b99b5c48e182eada`.
+- The fixup was autosquashed. The ticket's source, migrations, and tests match the pre-rebase versions. Main added no migrations.
+- `pnpm install --frozen-lockfile`, `pnpm lint`, and `pnpm typecheck` — PASS.
+- `VITEST_MAX_WORKERS=1 pnpm test` — PASS, API 254, contracts 611, config 24. Ran with loopback access.
+- `pnpm test:int --maxWorkers=1 --testTimeout=30000` — PASS, 177 tests in 21 files.
+- `pnpm --filter @chainops/api exec drizzle-kit check` and `pnpm db:generate --name m1_check_pipeline_configs` — PASS. No pending schema changes.
