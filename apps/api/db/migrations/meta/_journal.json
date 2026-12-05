@@ -43,6 +43,20 @@
       "when": 1796476581208,
       "tag": "0005_m5_add_idempotency_keys",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796481061947,
+      "tag": "0006_m1_add_pipeline_configs",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796481066499,
+      "tag": "0007_m1_pipeline_config_foreign_keys",
+      "breakpoints": true
     }
   ]
 }
