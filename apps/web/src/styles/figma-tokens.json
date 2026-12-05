@@ -1,0 +1,1769 @@
+{
+  "fileKey": "WS4Vdr0VXtoBYKx1FatKyX",
+  "pageId": "6290:39578",
+  "pageName": "Complete UI Refine - Part II - 11-25 Finalized",
+  "referenceNodeId": "6290:40216",
+  "capturedDate": "2026-12-05",
+  "theme": "dark",
+  "themeDecision": "Developer approved dark mode only; light mode is not available yet. Original light-theme acceptance is not claimed satisfied.",
+  "tokens": [
+    {
+      "id": "VariableID:6688:22876",
+      "name": "semantic/action/caution/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22700"
+      },
+      "css": "--co-action-caution-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-caution-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22877",
+      "name": "semantic/action/caution/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22831"
+      },
+      "css": "--co-action-caution-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-caution-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22872",
+      "name": "semantic/action/primary/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22771"
+      },
+      "css": "--co-action-primary-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-primary-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22873",
+      "name": "semantic/action/primary/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22629"
+      },
+      "css": "--co-action-primary-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-primary-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22874",
+      "name": "semantic/action/secondary/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22672"
+      },
+      "css": "--co-action-secondary-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-secondary-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22875",
+      "name": "semantic/action/secondary/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22819"
+      },
+      "css": "--co-action-secondary-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-action-secondary-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22849",
+      "name": "semantic/background/canvas",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22616"
+      },
+      "css": "--co-bg-canvas",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-canvas)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22852",
+      "name": "semantic/background/card",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22663"
+      },
+      "css": "--co-bg-card",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-card)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22854",
+      "name": "semantic/background/control",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22672"
+      },
+      "css": "--co-bg-control",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-control)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22856",
+      "name": "semantic/background/elevated",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22684"
+      },
+      "css": "--co-bg-elevated",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-elevated)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22857",
+      "name": "semantic/background/input",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22612"
+      },
+      "css": "--co-bg-input",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-input)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22853",
+      "name": "semantic/background/nested",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22679"
+      },
+      "css": "--co-bg-nested",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-nested)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22851",
+      "name": "semantic/background/section",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22643"
+      },
+      "css": "--co-bg-section",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-section)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22858",
+      "name": "semantic/background/selected",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22649"
+      },
+      "css": "--co-bg-selected",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-selected)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22859",
+      "name": "semantic/background/selected-soft",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22676"
+      },
+      "css": "--co-bg-selected-soft",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-selected-soft)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22850",
+      "name": "semantic/background/shell",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22630"
+      },
+      "css": "--co-bg-shell",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-background-shell)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22869",
+      "name": "semantic/border/control",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22746"
+      },
+      "css": "--co-border-control",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-border-control)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22868",
+      "name": "semantic/border/divider",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22706"
+      },
+      "css": "--co-border-divider",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-border-divider)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22871",
+      "name": "semantic/border/focus",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22771"
+      },
+      "css": "--co-border-focus",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-border-focus)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22870",
+      "name": "semantic/border/teal",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22690"
+      },
+      "css": "--co-border-teal",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-border-teal)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22895",
+      "name": "semantic/chart/axis",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22779"
+      },
+      "css": "--co-chart-axis",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-axis)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22889",
+      "name": "semantic/chart/events/deposited",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22749"
+      },
+      "css": "--co-chart-events-deposited",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-events-deposited)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22891",
+      "name": "semantic/chart/events/refunded",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22789"
+      },
+      "css": "--co-chart-events-refunded",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-events-refunded)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22890",
+      "name": "semantic/chart/events/released",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22760"
+      },
+      "css": "--co-chart-events-released",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-events-released)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22894",
+      "name": "semantic/chart/grid",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22706"
+      },
+      "css": "--co-chart-grid",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-grid)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22893",
+      "name": "semantic/chart/technical/bright",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22733"
+      },
+      "css": "--co-chart-technical-bright",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-chart-technical-bright)"
+      }
+    },
+    {
+      "id": "VariableID:149:55",
+      "name": "color/bg/disabled",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "COLOR",
+      "modeId": "2:3",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:149:9"
+      },
+      "css": "--co-disabled-bg",
+      "classification": "supplemental",
+      "mappingReason": "Approved existing-source mapping for a role absent from finalized Atlas; keep provenance separate.",
+      "codeSyntax": {
+        "WEB": "var(--co-bg-disabled)"
+      }
+    },
+    {
+      "id": "VariableID:149:63",
+      "name": "color/text/disabled",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "COLOR",
+      "modeId": "2:3",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:149:16"
+      },
+      "css": "--co-disabled-fg",
+      "classification": "supplemental",
+      "mappingReason": "Approved existing-source mapping for a role absent from finalized Atlas; keep provenance separate.",
+      "codeSyntax": {
+        "WEB": "var(--co-text-disabled)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22896",
+      "name": "semantic/integration/link",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22756"
+      },
+      "css": "--co-integration-link",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-integration-link)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22612",
+      "name": "observed/opaque/080E0D",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.0313725508749485,
+        "g": 0.054901961237192154,
+        "b": 0.05098039284348488,
+        "a": 1
+      },
+      "css": "--co-palette-080e0d",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-080e0d)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22616",
+      "name": "observed/opaque/0B0A09",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.04313725605607033,
+        "g": 0.03921568766236305,
+        "b": 0.03529411926865578,
+        "a": 1
+      },
+      "css": "--co-palette-0b0a09",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-0b0a09)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22620",
+      "name": "observed/opaque/0C2118",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.0470588244497776,
+        "g": 0.12941177189350128,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "css": "--co-palette-0c2118",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-0c2118)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22629",
+      "name": "observed/opaque/101818",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.062745101749897,
+        "g": 0.0941176488995552,
+        "b": 0.0941176488995552,
+        "a": 1
+      },
+      "css": "--co-palette-101818",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-101818)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22630",
+      "name": "observed/opaque/111111",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.06666667014360428,
+        "g": 0.06666667014360428,
+        "b": 0.06666667014360428,
+        "a": 1
+      },
+      "css": "--co-palette-111111",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-111111)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22643",
+      "name": "observed/opaque/171717",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.09019608050584793,
+        "b": 0.09019608050584793,
+        "a": 1
+      },
+      "css": "--co-palette-171717",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-171717)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22649",
+      "name": "observed/opaque/174642",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.09019608050584793,
+        "g": 0.27450981736183167,
+        "b": 0.25882354378700256,
+        "a": 1
+      },
+      "css": "--co-palette-174642",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-174642)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22663",
+      "name": "observed/opaque/202020",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.125490203499794,
+        "g": 0.125490203499794,
+        "b": 0.125490203499794,
+        "a": 1
+      },
+      "css": "--co-palette-202020",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-202020)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22672",
+      "name": "observed/opaque/242B2A",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.1411764770746231,
+        "g": 0.16862745583057404,
+        "b": 0.16470588743686676,
+        "a": 1
+      },
+      "css": "--co-palette-242b2a",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-242b2a)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22674",
+      "name": "observed/opaque/261F0C",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.14901961386203766,
+        "g": 0.12156862765550613,
+        "b": 0.0470588244497776,
+        "a": 1
+      },
+      "css": "--co-palette-261f0c",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-261f0c)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22676",
+      "name": "observed/opaque/262D2B",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.14901961386203766,
+        "g": 0.1764705926179886,
+        "b": 0.16862745583057404,
+        "a": 1
+      },
+      "css": "--co-palette-262d2b",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-262d2b)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22679",
+      "name": "observed/opaque/272727",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.15294118225574493,
+        "g": 0.15294118225574493,
+        "b": 0.15294118225574493,
+        "a": 1
+      },
+      "css": "--co-palette-272727",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-272727)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22682",
+      "name": "observed/opaque/291416",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.16078431904315948,
+        "g": 0.0784313753247261,
+        "b": 0.08627451211214066,
+        "a": 1
+      },
+      "css": "--co-palette-291416",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-291416)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22684",
+      "name": "observed/opaque/292929",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.16078431904315948,
+        "g": 0.16078431904315948,
+        "b": 0.16078431904315948,
+        "a": 1
+      },
+      "css": "--co-palette-292929",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-292929)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22690",
+      "name": "observed/opaque/2A3E3B",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.16470588743686676,
+        "g": 0.24313725531101227,
+        "b": 0.23137255012989044,
+        "a": 1
+      },
+      "css": "--co-palette-2a3e3b",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-2a3e3b)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22700",
+      "name": "observed/opaque/332528",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.20000000298023224,
+        "g": 0.14509804546833038,
+        "b": 0.1568627506494522,
+        "a": 1
+      },
+      "css": "--co-palette-332528",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-332528)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22706",
+      "name": "observed/opaque/343434",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.20392157137393951,
+        "g": 0.20392157137393951,
+        "b": 0.20392157137393951,
+        "a": 1
+      },
+      "css": "--co-palette-343434",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-343434)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22733",
+      "name": "observed/opaque/40F2C2",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.250980406999588,
+        "g": 0.9490196108818054,
+        "b": 0.7607843279838562,
+        "a": 1
+      },
+      "css": "--co-palette-40f2c2",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-40f2c2)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22746",
+      "name": "observed/opaque/53615E",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.32549020648002625,
+        "g": 0.3803921639919281,
+        "b": 0.3686274588108063,
+        "a": 1
+      },
+      "css": "--co-palette-53615e",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-53615e)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22749",
+      "name": "observed/opaque/55D5D6",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.3333333432674408,
+        "g": 0.8352941274642944,
+        "b": 0.8392156958580017,
+        "a": 1
+      },
+      "css": "--co-palette-55d5d6",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-55d5d6)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22750",
+      "name": "observed/opaque/55D995",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.3333333432674408,
+        "g": 0.8509804010391235,
+        "b": 0.5843137502670288,
+        "a": 1
+      },
+      "css": "--co-palette-55d995",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-55d995)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22756",
+      "name": "observed/opaque/57C7BD",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.34117648005485535,
+        "g": 0.7803921699523926,
+        "b": 0.7411764860153198,
+        "a": 1
+      },
+      "css": "--co-palette-57c7bd",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-57c7bd)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22760",
+      "name": "observed/opaque/5D8DF8",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.364705890417099,
+        "g": 0.5529412031173706,
+        "b": 0.9725490212440491,
+        "a": 1
+      },
+      "css": "--co-palette-5d8df8",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-5d8df8)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22771",
+      "name": "observed/opaque/74E6EF",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.45490196347236633,
+        "g": 0.9019607901573181,
+        "b": 0.9372549057006836,
+        "a": 1
+      },
+      "css": "--co-palette-74e6ef",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-74e6ef)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22779",
+      "name": "observed/opaque/879894",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.529411792755127,
+        "g": 0.5960784554481506,
+        "b": 0.5803921818733215,
+        "a": 1
+      },
+      "css": "--co-palette-879894",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-879894)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22787",
+      "name": "observed/opaque/A4B3AF",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.6431372761726379,
+        "g": 0.7019608020782471,
+        "b": 0.686274528503418,
+        "a": 1
+      },
+      "css": "--co-palette-a4b3af",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-a4b3af)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22789",
+      "name": "observed/opaque/A789F8",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.6549019813537598,
+        "g": 0.5372549295425415,
+        "b": 0.9725490212440491,
+        "a": 1
+      },
+      "css": "--co-palette-a789f8",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-a789f8)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22805",
+      "name": "observed/opaque/CAD4D1",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.7921568751335144,
+        "g": 0.8313725590705872,
+        "b": 0.8196078538894653,
+        "a": 1
+      },
+      "css": "--co-palette-cad4d1",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-cad4d1)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22818",
+      "name": "observed/opaque/E4B84F",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.8941176533699036,
+        "g": 0.7215686440467834,
+        "b": 0.30980393290519714,
+        "a": 1
+      },
+      "css": "--co-palette-e4b84f",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-e4b84f)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22819",
+      "name": "observed/opaque/E4EDEB",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.8941176533699036,
+        "g": 0.929411768913269,
+        "b": 0.9215686321258545,
+        "a": 1
+      },
+      "css": "--co-palette-e4edeb",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-e4edeb)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22573",
+      "name": "observed/opaque/EDF3F1",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.929411768913269,
+        "g": 0.9529411792755127,
+        "b": 0.9450980424880981,
+        "a": 1
+      },
+      "css": "--co-palette-edf3f1",
+      "classification": "finalized-primitive",
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:6688:22830",
+      "name": "observed/opaque/F06B70",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.9411764740943909,
+        "g": 0.41960784792900085,
+        "b": 0.43921568989753723,
+        "a": 1
+      },
+      "css": "--co-palette-f06b70",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-f06b70)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22831",
+      "name": "observed/opaque/F0A4A9",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 0.9411764740943909,
+        "g": 0.6431372761726379,
+        "b": 0.6627451181411743,
+        "a": 1
+      },
+      "css": "--co-palette-f0a4a9",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-f0a4a9)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22848",
+      "name": "observed/opaque/FFFFFF",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "r": 1,
+        "g": 1,
+        "b": 1,
+        "a": 1
+      },
+      "css": "--co-palette-ffffff",
+      "classification": "finalized-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-observed-opaque-ffffff)"
+      }
+    },
+    {
+      "id": "VariableID:2:60",
+      "name": "radius/md",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "FLOAT",
+      "modeId": "2:3",
+      "value": 8,
+      "css": "--co-radius-md",
+      "classification": "shared-geometry",
+      "codeSyntax": {
+        "WEB": "var(--radius-md)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22897",
+      "name": "semantic/selection/cyan",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22771"
+      },
+      "css": "--co-selection-cyan",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-selection-cyan)"
+      }
+    },
+    {
+      "id": "VariableID:2:59",
+      "name": "gap/lg",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "FLOAT",
+      "modeId": "2:3",
+      "value": 24,
+      "css": "--co-space-lg",
+      "classification": "shared-geometry",
+      "codeSyntax": {
+        "WEB": "var(--gap-lg)"
+      }
+    },
+    {
+      "id": "VariableID:2:58",
+      "name": "gap/md",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "FLOAT",
+      "modeId": "2:3",
+      "value": 16,
+      "css": "--co-space-md",
+      "classification": "shared-geometry",
+      "codeSyntax": {
+        "WEB": "var(--gap-md)"
+      }
+    },
+    {
+      "id": "VariableID:2:57",
+      "name": "gap/sm",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "FLOAT",
+      "modeId": "2:3",
+      "value": 8,
+      "css": "--co-space-sm",
+      "classification": "shared-geometry",
+      "codeSyntax": {
+        "WEB": "var(--gap-sm)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22888",
+      "name": "semantic/status/error/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22682"
+      },
+      "css": "--co-status-error-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-error-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22884",
+      "name": "semantic/status/error/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22830"
+      },
+      "css": "--co-status-error-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-error-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:149:83",
+      "name": "color/status/info/bg",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "COLOR",
+      "modeId": "2:3",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:149:27"
+      },
+      "css": "--co-status-info-bg",
+      "classification": "supplemental",
+      "mappingReason": "Approved existing-source mapping for a role absent from finalized Atlas; keep provenance separate.",
+      "codeSyntax": {
+        "WEB": "var(--co-status-info-bg)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22885",
+      "name": "semantic/status/info/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22756"
+      },
+      "css": "--co-status-info-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-info-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:149:85",
+      "name": "color/status/neutral/bg",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "COLOR",
+      "modeId": "2:3",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:149:9"
+      },
+      "css": "--co-status-neutral-bg",
+      "classification": "supplemental",
+      "mappingReason": "Approved existing-source mapping for a role absent from finalized Atlas; keep provenance separate.",
+      "codeSyntax": {
+        "WEB": "var(--co-status-neutral-bg)"
+      }
+    },
+    {
+      "id": "VariableID:149:84",
+      "name": "color/status/neutral/fg",
+      "collectionId": "VariableCollectionId:2:36",
+      "type": "COLOR",
+      "modeId": "2:3",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:149:14"
+      },
+      "css": "--co-status-neutral-fg",
+      "classification": "supplemental",
+      "mappingReason": "Approved existing-source mapping for a role absent from finalized Atlas; keep provenance separate.",
+      "codeSyntax": {
+        "WEB": "var(--co-status-neutral-fg)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22886",
+      "name": "semantic/status/success/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22620"
+      },
+      "css": "--co-status-success-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-success-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22882",
+      "name": "semantic/status/success/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22750"
+      },
+      "css": "--co-status-success-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-success-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22887",
+      "name": "semantic/status/warning/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22674"
+      },
+      "css": "--co-status-warning-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-warning-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22883",
+      "name": "semantic/status/warning/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22818"
+      },
+      "css": "--co-status-warning-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-status-warning-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:149:27",
+      "name": "aqua/soft",
+      "collectionId": "VariableCollectionId:2:35",
+      "type": "COLOR",
+      "modeId": "2:2",
+      "value": {
+        "r": 0.03921568766236305,
+        "g": 0.1568627506494522,
+        "b": 0.14509804546833038,
+        "a": 1
+      },
+      "css": "--co-supplemental-source-aqua-soft",
+      "classification": "supplemental-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-aqua-soft)"
+      }
+    },
+    {
+      "id": "VariableID:149:9",
+      "name": "neutral/disabled",
+      "collectionId": "VariableCollectionId:2:35",
+      "type": "COLOR",
+      "modeId": "2:2",
+      "value": {
+        "r": 0.08235294371843338,
+        "g": 0.11372549086809158,
+        "b": 0.10588235408067703,
+        "a": 1
+      },
+      "css": "--co-supplemental-source-neutral-disabled",
+      "classification": "supplemental-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-neutral-disabled)"
+      }
+    },
+    {
+      "id": "VariableID:149:16",
+      "name": "neutral/text-disabled",
+      "collectionId": "VariableCollectionId:2:35",
+      "type": "COLOR",
+      "modeId": "2:2",
+      "value": {
+        "r": 0.4000000059604645,
+        "g": 0.45098039507865906,
+        "b": 0.4313725531101227,
+        "a": 1
+      },
+      "css": "--co-supplemental-source-neutral-text-disabled",
+      "classification": "supplemental-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-neutral-text-disabled)"
+      }
+    },
+    {
+      "id": "VariableID:149:14",
+      "name": "neutral/text-secondary",
+      "collectionId": "VariableCollectionId:2:35",
+      "type": "COLOR",
+      "modeId": "2:2",
+      "value": {
+        "r": 0.6431372761726379,
+        "g": 0.7019608020782471,
+        "b": 0.686274528503418,
+        "a": 1
+      },
+      "css": "--co-supplemental-source-neutral-text-secondary",
+      "classification": "supplemental-primitive",
+      "codeSyntax": {
+        "WEB": "var(--co-neutral-text-secondary)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22880",
+      "name": "semantic/tab/default/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22676"
+      },
+      "css": "--co-tab-default-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-tab-default-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22881",
+      "name": "semantic/tab/default/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22805"
+      },
+      "css": "--co-tab-default-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-tab-default-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22878",
+      "name": "semantic/tab/selected/background",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22649"
+      },
+      "css": "--co-tab-selected-bg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-tab-selected-background)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22879",
+      "name": "semantic/tab/selected/foreground",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22771"
+      },
+      "css": "--co-tab-selected-fg",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-tab-selected-foreground)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22862",
+      "name": "semantic/text/control",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22819"
+      },
+      "css": "--co-text-control",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-control)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22863",
+      "name": "semantic/text/link",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22756"
+      },
+      "css": "--co-text-link",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-link)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22861",
+      "name": "semantic/text/muted",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22779"
+      },
+      "css": "--co-text-muted",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-muted)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22864",
+      "name": "semantic/text/on-cyan",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22629"
+      },
+      "css": "--co-text-on-cyan",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-on-cyan)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22575",
+      "name": "semantic/text/primary",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22573"
+      },
+      "css": "--co-text-primary",
+      "classification": "finalized-atlas",
+      "codeSyntax": {}
+    },
+    {
+      "id": "VariableID:6688:22860",
+      "name": "semantic/text/secondary",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22787"
+      },
+      "css": "--co-text-secondary",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-secondary)"
+      }
+    },
+    {
+      "id": "VariableID:6688:22866",
+      "name": "semantic/text/white",
+      "collectionId": "VariableCollectionId:6688:22572",
+      "type": "COLOR",
+      "modeId": "6688:0",
+      "value": {
+        "type": "VARIABLE_ALIAS",
+        "id": "VariableID:6688:22848"
+      },
+      "css": "--co-text-white",
+      "classification": "finalized-atlas",
+      "codeSyntax": {
+        "WEB": "var(--co-finalized-atlas-text-white)"
+      }
+    }
+  ],
+  "typography": [
+    {
+      "id": "S:ed3cee0c6c43206a0152a22e63e337236c16dbb0,",
+      "name": "ChainOps/Body",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 16,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 139.9999976158142
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "body"
+    },
+    {
+      "id": "S:f999491bebe958723dc6675e7a5f3b2f4951a6a0,",
+      "name": "ChainOps/Small",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 13,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 139.9999976158142
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "small"
+    },
+    {
+      "id": "S:c3724846381b728de7236acf88c8858e43e6030c,",
+      "name": "ChainOps/Label",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Semi Bold",
+        "variationSettings": {
+          "wght": 600,
+          "slnt": 0
+        }
+      },
+      "fontSize": 14,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 139.9999976158142
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "label"
+    },
+    {
+      "id": "S:5aae8c3e0ff14b0a30308debb059fa730a6bb3cf,",
+      "name": "ChainOps/Heading",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 36,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 139.9999976158142
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "heading"
+    },
+    {
+      "id": "S:27fcfefd273d1853cc6954a9a7528543f82c8690,",
+      "name": "ChainOps/Display",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Bold",
+        "variationSettings": {
+          "wght": 700,
+          "slnt": 0
+        }
+      },
+      "fontSize": 64,
+      "lineHeight": {
+        "unit": "PERCENT",
+        "value": 139.9999976158142
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "display"
+    },
+    {
+      "id": "S:8615fbb9db9e7ab2213e4fd8db8d4d4dc9abf5b4,",
+      "name": "ChainOps/Create Project/Description",
+      "type": "TEXT",
+      "fontName": {
+        "family": "Inter",
+        "style": "Regular",
+        "variationSettings": {
+          "wght": 400,
+          "slnt": 0
+        }
+      },
+      "fontSize": 12,
+      "lineHeight": {
+        "unit": "PIXELS",
+        "value": 18
+      },
+      "letterSpacing": {
+        "unit": "PERCENT",
+        "value": 0
+      },
+      "paragraphSpacing": 0,
+      "textCase": "ORIGINAL",
+      "textDecoration": "NONE",
+      "role": "description"
+    }
+  ],
+  "geometry": [
+    {
+      "css": "--co-button-height",
+      "value": 30,
+      "sourceNodeId": "6626:22437",
+      "sourceProperty": "height"
+    },
+    {
+      "css": "--co-button-padding-inline",
+      "value": 12,
+      "sourceNodeId": "6626:22437",
+      "sourceProperty": "paddingLeft/paddingRight"
+    },
+    {
+      "css": "--co-radius-pill",
+      "value": 999,
+      "sourceNodeId": "6396:61382",
+      "sourceProperty": "cornerRadius"
+    },
+    {
+      "css": "--co-focus-width",
+      "value": 2,
+      "sourceNodeId": "6437:20562",
+      "sourceProperty": "strokeWeight",
+      "mappingReason": "Approved reuse of observed 2px stroke for authored focus treatment; not a Figma focus-width variable."
+    }
+  ],
+  "effects": [
+    {
+      "id": "S:3b1b15bf3785ddfa68566681a54b842384fe9569,",
+      "name": "ChainOps / Reference Lighting / Panel",
+      "type": "EFFECT",
+      "effects": []
+    },
+    {
+      "id": "S:c29807764e49c932dbdc2239547b4bb49a038486,",
+      "name": "ChainOps / Reference Lighting / Primary",
+      "type": "EFFECT",
+      "effects": []
+    },
+    {
+      "id": "S:b37fabd4a83fa12b6b3d25ed2ee86fb82bf69fd3,",
+      "name": "ChainOps / Reference Lighting / Input",
+      "type": "EFFECT",
+      "effects": []
+    }
+  ]
+}

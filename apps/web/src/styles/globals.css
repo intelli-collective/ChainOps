@@ -1,0 +1,21 @@
+:root {
+  color-scheme: dark;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  background: var(--co-bg-canvas);
+  color: var(--co-text-primary);
+  font-family: var(--co-font-family);
+  font-size: var(--co-type-body-size);
+  font-weight: var(--co-type-body-weight);
+  line-height: var(--co-type-body-line-height);
+  letter-spacing: var(--co-type-body-tracking);
+  font-synthesis: none;
+}
