@@ -1,6 +1,6 @@
 # ADR-008 — Jobs: pg-boss, polling budget, queues, retries, in-transaction enqueue, correlation, job authorization
 
-Status: Accepted (owner, 2026-12-03, Gate 1) — routine items accepted with the recommendation [Gate1 routine, IMP-X-037…043, IMP-C-002, IMP-C-030]. Accepted with OPEN parts: (a) the `neon` profile values are ASSUMPTIONS until the week-1 pg-boss spike measures Neon active time; (b) runtime confirmation that pg-boss accepts our queue names (spike item, see rule 12).
+Status: Accepted (owner, 2026-12-03, Gate 1) — routine items accepted with the recommendation [Gate1 routine, IMP-X-037…043, IMP-C-002, IMP-C-030]. Accepted with OPEN parts: (a) the `neon` profile values are ASSUMPTIONS until the week-1 pg-boss spike measures Neon active time; (b) runtime confirmation that pg-boss accepts our queue names (spike item, see rule 12). **Amended by the lead (5 Dec 2026, #99):** rules 7 and 8, built-in pg-boss cron is off on both profiles (SP-04a narrower grants).
 
 Terms used here:
 - **pg-boss**: a Node.js job-queue library that stores jobs as rows in PostgreSQL. Queue = PostgreSQL + pg-boss, owned by M1 (DECIDED, master prompt §1.3).
@@ -29,7 +29,7 @@ Terms used here:
 4. **API process**: producer only — `migrate: false`, `supervise: false`, `schedule: false`, never calls `work()`.
 5. Modules register handlers through `QueueService.register(queueName, handler)`; they never create queues or instances. A module owns the handlers and payload schemas of its own queues; M1 owns the mechanism.
 6. **Shutdown**: on SIGTERM, stop HTTP intake, then `boss.stop({ graceful: true, timeout: 30000 })`. Compose `stop_grace_period: 45s` for `api` and `worker`. Long jobs (pipeline runs) use pg-boss heartbeats (`heartbeatSeconds`, minimum 10) so an interrupted job is detected and reconciled.
-7. **Periodic work** (sweeps, cleanup of expired idempotency keys, watcher recovery) is registered with `QueueService.every(name, intervalSeconds, handler)`. The wrapper decides how: in `standard` it may use pg-boss cron; in `neon` it uses one in-process timer in the worker that fires all due tasks **at the same moment** (rule 10). Modules never call `boss.schedule()` directly.
+7. **Periodic work** (sweeps, cleanup of expired idempotency keys, watcher recovery) is registered with `QueueService.every(name, intervalSeconds, handler)`. The wrapper runs it with in-process timers in the worker, never pg-boss cron (amended 5 Dec 2026): in `standard` one timer per task; in `neon` one timer that fires all due tasks **at the same moment** (rule 10). Modules never call `boss.schedule()` directly.
 
 ### B. Polling budget per DB profile (IMP-X-038)
 8. Values (ASSUMPTIONS to confirm in the week-1 spike):
@@ -46,7 +46,7 @@ Terms used here:
 | `instanceHeartbeatSeconds` | 30 | 30 | 3600 (maximum allowed) |
 | `flowIntervalSeconds` | 5 | 5 | 3600 (flows not used in MVP) |
 | `bamIntervalSeconds` | 60 | 60 | 3600 |
-| `schedule` (pg-boss cron; its monitor runs every ≤ 45 s) | true | true | **false** — periodic work runs from the worker's hourly in-process sweep |
+| `schedule` (pg-boss cron; its monitor runs every ≤ 45 s) | true | **false** (amended 5 Dec 2026) — periodic work runs from the worker's in-process timers | **false** — periodic work runs from the worker's hourly in-process sweep |
 | `persistQueueStats` | false | false | false |
 | Readiness DB ping (ADR-009) | — | at most every 10 s | at most every 10 min, only when called |
 

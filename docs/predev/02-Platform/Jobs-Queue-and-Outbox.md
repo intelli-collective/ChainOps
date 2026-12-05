@@ -14,7 +14,7 @@ Terms: **pg-boss** = job queue stored in PostgreSQL (owned by M1). **Job** = one
 | LISTEN/NOTIFY | off | off |
 | supervise / monitor / queue-cache / bam / flow | 60 / 60 / 60 / 60 / 5 s | 3600 s each |
 | instance heartbeat | 30 s | 3600 s |
-| pg-boss cron (`schedule`) | on (via wrapper) | off (worker's hourly sweep) |
+| pg-boss cron (`schedule`) | off (worker's in-process timers) | off (worker's hourly sweep) |
 | Readiness DB ping | ≤ every 10 s | ≤ every 10 min, only when called |
 
 Neon estimate: shared dev project ≈ 47–70 CU-h/month of 100 if the worker is stopped or timers are aligned; > 100 if the worker runs 24/7 with unaligned timers, with a long-running watcher, or with `DB_PROFILE=standard` (ADR-008 table N1–N7).
@@ -180,7 +180,8 @@ Why: failures must stay visible, not loop. — ADR-008 rule 18
 ### JOB-14 — Periodic work uses `QueueService.every(...)`; never `boss.schedule()` or `setInterval` in a module.
 ✅
 ```ts
-queue.every('m1.sweep-orphan-containers', 3600, handler);
+queue.providePeriodicPayloads('m1.sweep-orphan-containers', onePayloadPerOrg);
+queue.every('m1.sweep-orphan-containers', 600, handler);
 ```
 ❌
 ```ts
