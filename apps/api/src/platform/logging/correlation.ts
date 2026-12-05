@@ -1,5 +1,5 @@
-// The correlation ID comes from request context (nestjs-cls), added with platform/context in
-// #100 (ADR-008 rule 26, BE-23). Until then the logger has no source outside HTTP requests.
+// The correlation ID comes from request context (nestjs-cls); PlatformContextModule plugs the
+// lookup in at start-up (ADR-008 rule 26, BE-23). Outside a context the source returns undefined.
 type CorrelationSource = () => string | undefined;
 
 let source: CorrelationSource = () => undefined;

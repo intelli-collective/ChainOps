@@ -34,7 +34,7 @@ describe("api entry point", () => {
   it("[AC-T-P-009-03] fails readiness with Problem Details while the database is unreachable", async () => {
     // The test env points DATABASE_URL at a closed local port and the queue is not started.
     const response = await fetch(`${url}/api/v1/health/ready`, {
-      headers: { "x-request-id": "test-correlation-0001" },
+      headers: { "x-request-id": "0193a2b4-0000-7000-8000-000000000009" },
     });
 
     expect(response.status).toBe(503);
@@ -45,7 +45,7 @@ describe("api entry point", () => {
       title: "ChainOps is temporarily unavailable. Try again shortly.",
       status: 503,
       code: "PLATFORM_UNAVAILABLE",
-      correlationId: "test-correlation-0001",
+      correlationId: "0193a2b4-0000-7000-8000-000000000009",
     });
   }, 15_000);
 

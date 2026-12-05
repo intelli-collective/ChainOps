@@ -1,10 +1,9 @@
 // Platform logger settings (ADR-009 rules 7-11, Logging-and-Health LOG-01..10).
-import { randomUUID } from "node:crypto";
-import type { IncomingMessage } from "node:http";
 import type { Params } from "nestjs-pino";
 import pino, { type DestinationStream, type LoggerOptions } from "pino";
 import pinoPretty from "pino-pretty";
 import { SECRET_NAMES } from "../config/config.schema.js";
+import { correlationIdFor } from "../context/correlation-id.js";
 import { currentCorrelationId } from "./correlation.js";
 import { REDACTED, maskSecrets } from "./mask-secrets.js";
 
@@ -77,13 +76,6 @@ export function logDestination(settings: LogSettings): DestinationStream {
     : pino.destination(1);
 }
 
-// ASSUMPTION: a caller-supplied X-Request-Id (from Caddy) is kept when it looks like an ID;
-// otherwise a random UUID. #100 (platform/context) takes over ID creation (UUIDv7, ADR-008 r26).
-function requestId(req: IncomingMessage): string {
-  const header = req.headers["x-request-id"];
-  return typeof header === "string" && /^[A-Za-z0-9-]{8,64}$/.test(header) ? header : randomUUID();
-}
-
 /** nestjs-pino settings for the api and the worker's internal HTTP server. */
 export function loggerParams(
   service: "api" | "worker",
@@ -94,7 +86,8 @@ export function loggerParams(
     pinoHttp: [
       {
         ...loggerOptions(service, settings, secrets),
-        genReqId: requestId,
+        // Same ID as nestjs-cls and the X-Request-Id response header (platform/context).
+        genReqId: correlationIdFor,
         customAttributeKeys: { reqId: "correlationId", responseTime: "durationMs" },
         customProps: () => ({ event: "http.request", module: "platform" }),
         autoLogging: {
