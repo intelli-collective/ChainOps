@@ -1,12 +1,19 @@
 // C-001 contract suite: M5 permission service (ADR-020, TST-11).
-// Runs against the stand-in now; the real-service ticket adds the real side, seeded so that the
-// developer may `run.start` and may not `run.cancel`, `project.archive` or system actions.
+// Runs against the stand-in and the real service (#131). The real side reads the shared fixtures
+// in one transaction that is rolled back after the suite: the developer may `run.start` and may
+// not `finding.acknowledge` (PM only), `project.archive` or system actions.
 import type { CallContext, CorrelationId, JobEnvelope, m5 } from "@chainops/contracts";
-import { expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { developerCtx, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
 import { ForbiddenError, NonRetryableJobError } from "../../../platform/errors/platform.error.js";
+import {
+  openRollbackTx,
+  realPermissions,
+  type RollbackFixture,
+  seedTenancy,
+} from "../../../../test/support/m5/permission-real.js";
 
 type PermissionService = m5.PermissionService;
 
@@ -31,7 +38,7 @@ const permissionContract = defineContractSuite<PermissionService>("PermissionSer
   });
 
   it("[C-001] denies by default with a PermissionDenyReason, never throws", async () => {
-    const decision = await perms().can(ctx, "run.cancel", project);
+    const decision = await perms().can(ctx, "finding.acknowledge", project);
     expect(decision.allowed).toBe(false);
     expect(decision).toHaveProperty("reason");
   });
@@ -60,19 +67,35 @@ const permissionContract = defineContractSuite<PermissionService>("PermissionSer
   });
 
   it("[C-001] forJob throws NonRetryableJobError on denial", async () => {
-    await expect(perms().forJob(envelope, "run.cancel")).rejects.toBeInstanceOf(
+    await expect(perms().forJob(envelope, "finding.acknowledge")).rejects.toBeInstanceOf(
       NonRetryableJobError,
     );
   });
 
   it("[C-001] evaluateMany answers every action asked", async () => {
-    const decisions = await perms().evaluateMany(ctx, ["run.start", "run.cancel"], project);
+    const decisions = await perms().evaluateMany(
+      ctx,
+      ["run.start", "finding.acknowledge"],
+      project,
+    );
     expect(decisions.get("run.start")?.allowed).toBe(true);
-    expect(decisions.get("run.cancel")?.allowed).toBe(false);
+    expect(decisions.get("finding.acknowledge")?.allowed).toBe(false);
   });
 });
 
 permissionContract("stand-in", () => new PermissionStandIn({ allow: ["run.start"] }));
+
+describe("real side", () => {
+  let fixture: RollbackFixture | undefined;
+  beforeAll(async () => {
+    fixture = await openRollbackTx();
+    await seedTenancy(fixture.tx);
+  });
+  afterAll(async () => {
+    await fixture?.rollback();
+  });
+  permissionContract("real", () => realPermissions(fixture?.tx));
+});
 
 // Stand-in only: configurable answers and the recorded checks other modules assert on.
 it("[C-001] stand-in returns the configured deny reason and records each check", async () => {
