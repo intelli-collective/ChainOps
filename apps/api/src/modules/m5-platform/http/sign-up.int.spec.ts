@@ -6,7 +6,17 @@ import { type INestApplication, Logger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { verify } from "@node-rs/argon2";
 import { eq, like } from "drizzle-orm";
-import { afterAll, afterEach, beforeAll, describe, expect, inject, it, vi } from "vitest";
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  inject,
+  it,
+  vi,
+} from "vitest";
 import { testDatabase } from "../../../../test/support/db/test-database.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { UsersRepository } from "../infra/users.repository.js";
@@ -52,7 +62,7 @@ describe("POST /api/v1/auth/sign-up", () => {
     return row;
   };
 
-  beforeAll(async () => {
+  beforeAll(() => {
     process.env.DATABASE_URL = inject("databaseUrl");
     process.env.CHAINOPS_PUBLIC_URL = PUBLIC_URL;
     // The local profile default is `open` (Configuration-List); set it explicitly anyway.
@@ -62,18 +72,23 @@ describe("POST /api/v1/auth/sign-up", () => {
         logged.push(args.map((arg) => inspect(arg, { depth: 10 })).join(" "));
       });
     }
+  });
+
+  // A fresh app per test: sign-up is throttled per IP in memory (ADR-019 r5.5, #130) and every
+  // request here comes from 127.0.0.1, so each test starts with an empty bucket.
+  beforeEach(async () => {
     app = await NestFactory.create(SignUpTestModule, { logger: false });
     app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
     url = `${await app.getUrl()}/api/v1/auth/sign-up`;
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     logged.length = 0;
+    await app?.close();
   });
 
   afterAll(async () => {
-    await app?.close();
     vi.restoreAllMocks();
     delete process.env.CHAINOPS_SIGNUP_MODE;
     await testDatabase()

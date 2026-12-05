@@ -1,11 +1,15 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
+import { ThrottlerModule } from "@nestjs/throttler";
 import { IdempotencyService } from "./application/idempotency.service.js";
 import { SessionService } from "./application/session.service.js";
+import { SignInService } from "./application/sign-in.service.js";
 import { SignUpService } from "./application/sign-up.service.js";
+import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
 import { SessionGuard } from "./http/session.guard.js";
+import { SignInController } from "./http/sign-in.controller.js";
 import { SignUpController } from "./http/sign-up.controller.js";
 import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
 import { SessionsRepository } from "./infra/sessions.repository.js";
@@ -18,10 +22,15 @@ import { PlatformAccessModule } from "./platform-access.module.js";
  * The Idempotency-Key interceptor runs after both guards (ADR-007 rule 12).
  * Session, idempotency and sign-up classes stay inside M5: provided here, never exported
  * (ADR-002 rule 5).
+ * The throttler is registered here with only the `auth` limit and used per route through
+ * AuthThrottlerGuard (ADR-019 rule 5); in-memory storage, one api instance (ADR-007 rule 13).
  */
 @Module({
-  imports: [PlatformAccessModule],
-  controllers: [SignUpController],
+  imports: [
+    PlatformAccessModule,
+    ThrottlerModule.forRoot({ throttlers: [{ name: AUTH_THROTTLER, ...SIGN_IN_LIMIT.auth }] }),
+  ],
+  controllers: [SignUpController, SignInController],
   providers: [
     SessionsRepository,
     SessionService,
@@ -32,6 +41,8 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     UsersRepository,
     SignUpService,
+    SignInService,
+    AuthThrottlerGuard,
   ],
 })
 export class PlatformAccessHttpModule {}

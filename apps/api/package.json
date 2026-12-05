@@ -26,6 +26,7 @@
     "@nestjs/config": "12.1.1",
     "@nestjs/core": "12.6.3",
     "@nestjs/platform-express": "12.6.3",
+    "@nestjs/throttler": "6.8.0",
     "@node-rs/argon2": "2.2.2",
     "drizzle-orm": "0.45.4",
     "nestjs-cls": "7.1.0",
