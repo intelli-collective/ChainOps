@@ -1,18 +1,25 @@
 import "reflect-metadata";
-import type { ServerResponse } from "node:http";
-import type { INestApplication } from "@nestjs/common";
+import type { IncomingMessage, ServerResponse } from "node:http";
+import { NotFoundException, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
+import { CORRELATION_HEADER, correlationIdFor } from "./platform/context/correlation-id.js";
 import { DatabaseService } from "./platform/db/database.service.js";
+import { PROBLEM_CONTENT_TYPE, toProblemResponse } from "./platform/errors/problem-details.js";
 import { loadConfig } from "./platform/config/load-config.js";
 import { describeError } from "./platform/db/describe-error.js";
 import { QueueService } from "./platform/queue/queue.service.js";
 
-function notFound(_request: unknown, response: ServerResponse): void {
-  response.statusCode = 404;
-  response.setHeader("content-type", "application/json; charset=utf-8");
-  response.end(JSON.stringify({ statusCode: 404, message: "Not Found" }));
+/** Paths outside the API prefix: the same 404 Problem Details as Nest's (API-10). */
+function notFound(request: IncomingMessage, response: ServerResponse): void {
+  const correlationId = correlationIdFor(request);
+  const path = (request.url ?? "/").split("?")[0] ?? "/";
+  const { status, body } = toProblemResponse(new NotFoundException(), path, correlationId);
+  response.statusCode = status;
+  response.setHeader("content-type", PROBLEM_CONTENT_TYPE);
+  response.setHeader(CORRELATION_HEADER, correlationId);
+  response.end(JSON.stringify(body));
 }
 
 export async function createApi(): Promise<INestApplication> {

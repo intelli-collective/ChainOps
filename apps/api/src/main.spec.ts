@@ -16,13 +16,21 @@ describe("api entry point", () => {
     await app.close();
   });
 
-  it.each(["/api/v1/unknown", "/unknown"])("answers %s with a JSON 404", async (path) => {
-    const response = await fetch(`${url}${path}`);
+  it.each(["/api/v1/unknown", "/unknown"])(
+    "answers %s with a Problem Details 404",
+    async (path) => {
+      const response = await fetch(`${url}${path}`);
 
-    expect(response.status).toBe(404);
-    expect(response.headers.get("content-type")).toContain("application/json");
-    expect(await response.json()).toMatchObject({ statusCode: 404 });
-  });
+      expect(response.status).toBe(404);
+      expect(response.headers.get("content-type")).toContain("application/problem+json");
+      expect(response.headers.get("x-request-id")).toMatch(/^[0-9a-f-]{36}$/);
+      expect(await response.json()).toMatchObject({
+        status: 404,
+        code: "PLATFORM_NOT_FOUND",
+        instance: path,
+      });
+    },
+  );
 
   it("[HLT-01] answers liveness without a database", async () => {
     const response = await fetch(`${url}/api/v1/health/live`);
