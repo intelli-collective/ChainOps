@@ -85,3 +85,17 @@ A	.github/workflows/ci.yml
 - Documentation consistency check needed: yes - ticket title vs commitlint `subject-case`
 - Commands to re-run: `node --test ".github/scripts/test/*.test.mjs"`; `gh run view 47482353575`
 - Out of scope, don't review: jobs owned by T-P-013 / T-P-014 / T-P-015
+
+## Fix round 1
+- Previous reviewed SHA: 54d380846538dfd3fe07e174711398d8bd393f0b
+- New reviewed SHA: b6cf0796aa36d028365655384c41ee301926d704
+- Base unchanged: 1c2f4a9a3885b2886cb61298dfa687831a14d50a (the fixup was autosquashed, so SHAs after e9c98e6 changed). Delta: `git range-diff 1c2f4a9...54d3808 1c2f4a9...b6cf079`
+
+| Finding | Change | Files | Evidence |
+|---|---|---|---|
+| R80-01 | `build` also runs `docker build -f apps/api/Dockerfile -t chainops-app:ci .` (amd64 runner, no push); removed the wrong "no Dockerfiles" ASSUMPTION | `.github/workflows/ci.yml` | CI run 47483371509 at d5bda8b: step "Build the app image (amd64, no push)" success |
+| R80-02 | Not fixed: CODEOWNERS is T-P-013 (out of scope); until it merges the lead reviews `.github/` changes by habit | - | - |
+| R80-03 | Not fixed: the regex is ADR-030 r3.3 verbatim; trailer-only matching is the lead's call | - | - |
+| R80-04 | Not fixed: ticket titles in `tickets.json` are the lead's call (open question in section 8) | - | - |
+
+- Commands re-run: CI run 47483371509 (https://github.com/intelli-collective/ChainOps/actions/runs/47483371509) - PASS, all 9 jobs, 05:21:03Z-05:22:37Z (1m34s).
