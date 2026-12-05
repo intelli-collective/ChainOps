@@ -201,3 +201,35 @@ Provide the C-006 transaction-bound enqueue service and worker registration, pro
 - Fix: `turbo.json` `test` now depends on `^build`, like `lint` and `typecheck`.
 - Verified in a clean worktree with no `dist`: before the fix, 4 API suites failed. At `98ab974`, `pnpm test --force` (611 contracts, 29 API), `pnpm lint --force`, `pnpm test:int` (20) and the CI script tests (34) passed.
 - Correction: the "also passed at `36c8123`, `758f47e`, `671acc9` and `3dd282c`" note above reused one built tree. On a clean checkout, `pnpm test` at those commits needs `pnpm build` first.
+
+## Fix round 2
+
+- Date: 2026-12-05. Fixes made with Claude Code in the session that wrote review round 2. Re-review in a fresh session.
+- Previous reviewed SHA: `98ab974474a75dedeae60c589ec67006bea0b62e`
+- New reviewed SHA: `c7bd30e4c0be4cb1f5d940499725eea49a5d6565`
+- Rebased onto `main` first. New base: `2a06a58ef6b4cb4a331cfed737b0ce9f1b19abd4`. Old base / head: `169ec0f092208a33a1a43ce5458e0a305e5d45eb` / `23fbb906de08806092399adb03f609317dad7790`. `git range-diff 169ec0f..23fbb90 2a06a58..c7bd30e`: commits 1-13 identical (`98ab974` → `b7b5c17`), no conflicts. New: `5f656da` (review round 2), `c7bd30e` (fixes).
+- Pushed to origin: no.
+
+| Finding | What changed | File paths | Test evidence |
+| --- | --- | --- | --- |
+| R99-10 | Every handler failure logs queue, job ID and a code or error name. `job.dead_lettered` when the error is non-retryable or retries are used up, `job.failed` otherwise. The pg-boss `error` event logs the error name. | `apps/api/src/platform/queue/queue.service.ts` | int `[ADR-008 rule 18]` |
+| R99-11 | The worker still stops the queue in `beforeApplicationShutdown`. The API stops it in `onApplicationShutdown`, after HTTP closes. `stop()` holds the shared logic. | same | int `[ADR-008 rule 6] the API finishes an in-flight send ...` |
+| R99-12 | PR #317 body rewritten, not yet applied (waits for the push). | none | UNAVAILABLE - not applied |
+
+| Command (at `c7bd30e` code) | Result | Key output |
+| --- | --- | --- |
+| `pnpm lint --force` | PASS | 7 tasks succeeded. |
+| `pnpm typecheck --force` | PASS | 6 tasks succeeded. |
+| `pnpm test --force` | PASS | 611 contracts and 29 API tests. |
+| `pnpm --filter @chainops/config test` | PASS | |
+| `pnpm test:int` | PASS | 22 tests. |
+| `pnpm --filter @chainops/api exec drizzle-kit check` | PASS | History valid. |
+| `pnpm db:generate` | PASS | No schema changes. |
+| `pnpm build` | PASS | 4 tasks succeeded. |
+| `node --test ".github/scripts/test/*.test.mjs"` | PASS | 34 tests. |
+
+- The two new tests were not run against the old code. The round 2 probes reproduced both findings there.
+- Not run: Docker image build, coverage, Neon, product E2E, CI.
+- Known limitation (R99-10): a job dead-lettered by expiry or a lost heartbeat does not pass through the handler wrapper and is not logged.
+- Not fixed: R99-13 (Configuration List entry for the migrate step) stays with the lead and #86.
+- Re-run: `pnpm test:int`.
