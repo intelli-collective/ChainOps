@@ -76,3 +76,72 @@ Not counted as requirements (proposals or open questions): reconcile retry cap (
 - Lead approval of tenant payload providers: needs a written record.
 - Worker port 3002 unpublished and unrouted: verify in #86.
 - Neon behaviour (SP-04b) and CI results.
+
+---
+
+## Review round 2 - 2026-12-05
+- Previous reviewed SHA: `f614969` (now `758f47e`); new reviewed SHA: `98ab974474a75dedeae60c589ec67006bea0b62e`; base `169ec0f092208a33a1a43ce5458e0a305e5d45eb`.
+- Delta reviewed: `git range-diff b58fd0a..27c77b2 169ec0f..0b962a4`, the fix round, the rebase cast in `test/support/db/test-database.ts` and the `turbo.json` fix. The core commit `36c8123` (was `21d6baf`), skipped in round 1, is now reviewed too.
+- Revision check: handoff matches the code (merge-base, changed files; only the handoff changed after the reviewed SHA; no AI co-author trailers). PR #317 head `23fbb90`, draft.
+- Reviewer: Claude (claude-sonnet-5-5), fresh session. Skills applied: code-review; the security and documentation checks were done inline against the listed references.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R99-01 | Open (High) | Fixed and verified | `periodic-queue.ts:52-55`; int `[JOB-14] runs at every start and isolates a failing tenant` passed |
+| R99-02 | Open | Fixed and verified | `queue.service.ts:239-254`; same int test and unit retry test passed |
+| R99-03 | Open | Fixed and verified | `periodic-queue.ts:55`; unit `[JOB-14] runs a daily task at start ...` passed |
+| R99-04 | Open | Fixed and verified | `queue.service.ts:299-305`, `periodic-queue.ts:70-85`; unit test covers the scheduler, the concurrent `boss.stop` is traced |
+| R99-05 | Open (lead) | Fixed and verified | C-006 updated in `queue.ts`, `contracts.d.ts` and the catalogue; typecheck passed. Lead approval is recorded in the handoff. PR text: see R99-12 |
+| R99-06 | Open | Fixed and verified | `queue.service.ts:177`; int `[JOB-08] keeps the commit and warns ...` passed |
+| R99-07 | Open | Fixed and verified | `database.service.ts:37-41`, `queue.service.ts:179`; same int test |
+| R99-08 | Open (lead) | Fixed and verified | ADR-008 rules 7 and 8, JOB table, BE-26 |
+| R99-09 | Open (Possible) | Fixed and verified | `periodic-queue.ts:87-104`; unit early-timer test passed |
+
+### New findings
+No new Critical or High findings.
+
+| ID | Severity | File | Issue and evidence | Recommended fix | CONFIRMED/POSSIBLE | Status / owner |
+|---|---|---|---|---|---|---|
+| R99-10 | Medium | queue.service.ts:286-294, :127 | Only `NonRetryableJobError` is logged. A job that exhausts its retries reaches the dead letter with no `job.dead_lettered` warning (ADR-008 r18, Jobs-and-Events §1), and the error is dropped. Probe: `m5.cleanup-sessions` handler throwing `TypeError`: job `failed`, present in `.dead`, **no console output at all**. For `m2.submit-deployment` (`retryLimit 0`) any unexpected error is silent. The pg-boss `error` handler also drops the cause. | Log every handler failure with queue, job ID and a safe code or error name; log `job.dead_lettered` when `retryCount` has reached the queue's limit. Expiry and lost heartbeats do not pass through `handle`; cover or record them. | CONFIRMED | Open - Trishan |
+| R99-11 | Medium | queue.service.ts:298-310; main.ts:25 | The API stops its queue in `beforeApplicationShutdown`, before Nest closes the HTTP server (ADR-008 r6: stop intake first). Probe: a request in flight during `app.close()` got `Queue service has not started` from `sendInTx`. Its transaction rolls back, so the caller gets an error on every deploy that hits this window. No API route sends yet. | For the `api` runtime, stop the queue after HTTP has closed (`onApplicationShutdown`); keep the worker as is. Add a test. | CONFIRMED | Open - Trishan |
+| R99-12 | Medium | PR #317 body | The body says "No shared contract or business module changes", but C-006 and ADR-008 changed. Test counts and the "one job per organization, queue and window" claim are stale. No C-006 consumer (M2, M3, M5) is tagged or requested. | Update the body, name the C-006 change and the doc amendments, tag the consumer owners before marking ready. | CONFIRMED | Open - Trishan |
+| R99-13 | Low | migrate.ts:15-20; Configuration-List lines 30, 93 | The migrate step now reads `CHAINOPS_INSTALL_PROFILE` and `CHAINOPS_RUN_TIMEOUT_MINUTES` to set the `m1.execute-run` expiry, but neither is listed for it. If #86 passes them only to the worker, the expiry comes from the default and can be shorter than a raised run limit. | Add the migrate step to the Configuration List and pass both in #86. | CONFIRMED (doc gap); effect POSSIBLE until #86 | Open - lead / #86 |
+
+### Requirements compliance
+| AC | Result | Evidence |
+|---|---|---|
+| #99 AC1 rollback / commit | Met | `pnpm test:int` |
+| #99 AC2 queue names | Met | same run; unit `[JOB-03]` |
+| #99 AC3 SIGTERM mid-job | Met | same run (worker). The API ordering is R99-11 |
+| #99 AC4 app role and grants | Met | same run |
+| Periodic scope (JOB-14), including "at worker start" | Met | R99-01 to R99-03, R99-09 |
+| Post-commit wake-up (JOB-08, ADR-008 r9) | Met | int `[JOB-08]`; API 404 unit test |
+
+### Security observations
+- Core commit: the grants in `0002_platform_queue_grants.sql` match SP-04a's narrower set (no `create_queue`, no insert or delete on `pgboss.queue`). The app role keeps `UPDATE` on `pgboss.queue`, as in the spike.
+- Queue pools verify the database role; pool size 5 matches ADR-006 r10. The signer, sandbox and permissions are not touched. K3 (`permissions.forJob`) stays with the business handlers.
+- No secrets seen in the diff.
+
+### Testing assessment
+| Command (worktree at `98ab974`) | Handoff result | Re-run by reviewer |
+|---|---|---|
+| `pnpm lint --force` | PASS | PASS (7 tasks) |
+| `pnpm typecheck --force` | PASS | PASS (6 tasks) |
+| `pnpm test --force` | PASS (611 + 29) | PASS (611 + 29) |
+| `pnpm --filter @chainops/config test` | PASS | PASS |
+| `pnpm test:int` | PASS (20) | PASS (20) |
+| `drizzle-kit check`, `pnpm db:generate` | PASS | PASS, no changes |
+| `git diff --check 169ec0f...98ab974` | PASS | PASS |
+
+- CI on PR #317: build, lint, typecheck, test-unit, commitlint, commit-hygiene, install, pr-title and pr-body pass.
+- Two throwaway probes produced the R99-10 and R99-11 evidence; the worktree was removed.
+- Missing tests: API shutdown with a request in flight; logging on retry exhaustion; whole-service shutdown with a hung provider; `m2.submit-deployment` `key_strict_fifo` behaviour; `m1.execute-run` heartbeat and expiry.
+
+### Unverified items
+- Not re-run: Docker image build, CI script tests (reviewer), `consistency.py` (reported FAIL, said to be pre-existing).
+- Worker port 3002 unpublished and unrouted: verify in #86.
+- Neon behaviour (SP-04b).
+- Grants after a later pg-boss upgrade: new objects are not covered by `0002`; SP-04a did not test upgrades. Check when the pin changes.
+- Cause of the single first-run integration failure in round 1: not reproduced.
+
+- Decision: **PASS WITH WARNINGS** - R99-01 and the other round 1 findings are fixed, every acceptance criterion is met and verified; R99-10 to R99-13 stay open until fixed or accepted by a named owner.
