@@ -5,8 +5,8 @@ import { checkCommits } from "../commit-hygiene.mjs";
 const dev = { login: "Dev1", type: "User" };
 
 /** @returns {import("../commit-hygiene.mjs").PullCommit} */
-function commit(message, { author = dev, committer = dev } = {}) {
-  return { sha: "abcdef1234567", commit: { message }, author, committer };
+function commit(message, { author = dev, committer = dev, parents = [{ sha: "parent1" }] } = {}) {
+  return { sha: "abcdef1234567", commit: { message }, author, committer, parents };
 }
 
 const clean = "feat(m1): add thing\n\nRefs #1";
@@ -61,6 +61,20 @@ test("[T-P-003 commit-hygiene] fails when the committer is GitHub's web-flow", (
   assert.match(problems.join("\n"), /committer @web-flow/);
 });
 
+test("[T-P-003 commit-hygiene] allows a merge commit by another human", () => {
+  const problems = checkCommits(
+    [
+      commit(clean, {
+        author: { login: "maintainer", type: "User" },
+        committer: { login: "maintainer", type: "User" },
+        parents: [{ sha: "parent1" }, { sha: "parent2" }],
+      }),
+    ],
+    "Dev1",
+  );
+  assert.deepEqual(problems, []);
+});
+
 test("[T-P-003 commit-hygiene] fails when the author is a bot", () => {
   const bot = { login: "dependabot[bot]", type: "Bot" };
   const problems = checkCommits(
@@ -69,6 +83,22 @@ test("[T-P-003 commit-hygiene] fails when the author is a bot", () => {
   );
   assert.equal(problems.length, 2);
   assert.match(problems[0], /is a bot/);
+});
+
+test("[T-P-003 commit-hygiene] fails when a merge commit is by a bot", () => {
+  const bot = { login: "merge-bot[bot]", type: "Bot" };
+  const problems = checkCommits(
+    [
+      commit(clean, {
+        author: bot,
+        committer: bot,
+        parents: [{ sha: "parent1" }, { sha: "parent2" }],
+      }),
+    ],
+    "Dev1",
+  );
+  assert.equal(problems.length, 2);
+  assert.match(problems.join("\n"), /is a bot/);
 });
 
 test("[T-P-003 commit-hygiene] fails when the email is not linked to an account", () => {
