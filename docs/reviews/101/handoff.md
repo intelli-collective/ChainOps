@@ -101,3 +101,11 @@ M	apps/api/vitest.config.ts
 
 - Re-run: `pnpm lint` PASS, `pnpm typecheck` PASS, `pnpm --filter @chainops/api test` PASS (18), `pnpm test:int` PASS (13)
 - Not fixed: none
+
+### Fix round 1 - autosquash and rebase
+- Fixups squashed and branch rebased onto the latest main (main gained only two spike-result docs).
+- Old base / head: feed5b2c23eeb401e54fde077165e1b9bfde1749 / c63a8b9a82d5793a19dc6e52b406c62bc5989147
+- New base: b58fd0a9a93588227177166696b676a3c110b034
+- New reviewed implementation commit SHA: 8353618f88aa16e1aa0d4bf13b33854218fcf68d
+- Check: `git range-diff feed5b2..c63a8b9 b58fd0a9a93588227177166696b676a3c110b034..8353618f88aa16e1aa0d4bf13b33854218fcf68d` shows the code unchanged apart from the squashed fixups.
+- Re-run on the new head: `pnpm lint` PASS, `pnpm typecheck` PASS, `pnpm --filter @chainops/api test` PASS (18), `pnpm test:int` PASS (13)
