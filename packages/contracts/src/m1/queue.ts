@@ -34,6 +34,18 @@ export interface JobContext<Q extends QueueName> {
   readonly retryCount: number;
 }
 
+/** Queues the worker may schedule with `every` (Jobs-and-Events.md §2, "Periodic"). */
+export type PeriodicQueueName =
+  | "m1.sweep-orphan-containers"
+  | "m3.recover-watchers"
+  | "m5.cleanup-idempotency-keys"
+  | "m5.cleanup-sessions";
+
+/** Builds one payload per organization for a scheduling window; the owning module supplies the IDs. */
+export type PeriodicPayloadProvider<Q extends PeriodicQueueName> = (
+  scheduledAt: Date,
+) => Promise<ReadonlyArray<QueuePayloads[Q]>>;
+
 /**
  * C-006 — Queue service (only M1's QueueService imports pg-boss; ADR-008 rule 2).
  * @provider m1  @consumers m1, m2, m3, m4, m5
@@ -49,6 +61,11 @@ export interface QueueService {
   ): Promise<JobId>;
   /** Worker only. */
   register<Q extends QueueName>(queue: Q, handler: (job: JobContext<Q>) => Promise<void>): void;
+  /** Worker only. Call once per periodic queue, before `every` and before the worker starts. */
+  providePeriodicPayloads<Q extends PeriodicQueueName>(
+    queue: Q,
+    provider: PeriodicPayloadProvider<Q>,
+  ): void;
   /** Worker only. Periodic work; aligned hourly sweep on DB_PROFILE=neon (ADR-008 rules 7, 10). */
   every<Q extends QueueName>(
     queue: Q,

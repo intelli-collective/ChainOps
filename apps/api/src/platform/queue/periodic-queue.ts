@@ -1,5 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
-import type { QueueName, QueuePayloads } from "@chainops/contracts";
+import type { QueueName, QueuePayloads, m1 } from "@chainops/contracts";
 import { PlatformError } from "../errors/platform.error.js";
 import { hourlySweepSeconds, type QueueProfile } from "./queue-profile.js";
 
@@ -8,16 +8,9 @@ const periodicQueues = {
   "m3.recover-watchers": { actor: "m3.watcher-recovery", onStart: true },
   "m5.cleanup-idempotency-keys": { actor: "platform.maintenance", onStart: false },
   "m5.cleanup-sessions": { actor: "platform.maintenance", onStart: false },
-} as const;
+} as const satisfies Record<m1.PeriodicQueueName, { actor: string; onStart: boolean }>;
 
-export type PeriodicQueueName = keyof typeof periodicQueues;
-
-/** The owning worker module supplies real org IDs through its approved data source. */
-export type PeriodicPayloadProvider<Q extends PeriodicQueueName> = (
-  scheduledAt: Date,
-) => Promise<readonly QueuePayloads[Q][]>;
-
-export function isPeriodicQueue(queue: QueueName): queue is PeriodicQueueName {
+export function isPeriodicQueue(queue: QueueName): queue is m1.PeriodicQueueName {
   return Object.hasOwn(periodicQueues, queue);
 }
 
@@ -39,15 +32,15 @@ interface PeriodicState extends PeriodicWork {
 }
 
 export class PeriodicQueue {
-  private readonly work = new Map<PeriodicQueueName, PeriodicState>();
-  private readonly timers = new Map<PeriodicQueueName | "sweep", NodeJS.Timeout>();
+  private readonly work = new Map<m1.PeriodicQueueName, PeriodicState>();
+  private readonly timers = new Map<m1.PeriodicQueueName | "sweep", NodeJS.Timeout>();
   private stopping = false;
 
   get isStopping(): boolean {
     return this.stopping;
   }
 
-  register(queue: PeriodicQueueName, work: PeriodicWork): void {
+  register(queue: m1.PeriodicQueueName, work: PeriodicWork): void {
     this.work.set(queue, { ...work });
   }
 
@@ -93,7 +86,11 @@ export class PeriodicQueue {
 
   // Slots follow the wall clock, so each delay is measured to the next boundary. A timer that
   // fires early sees the old slot and is scheduled again for the remainder.
-  private atEachBoundary(key: PeriodicQueueName | "sweep", cadence: number, run: () => void): void {
+  private atEachBoundary(
+    key: m1.PeriodicQueueName | "sweep",
+    cadence: number,
+    run: () => void,
+  ): void {
     this.timers.set(
       key,
       setTimeout(
@@ -114,7 +111,7 @@ export class PeriodicQueue {
     return seconds * 1_000;
   }
 
-  private tick(queue: PeriodicQueueName, work: PeriodicState, profile: QueueProfile): void {
+  private tick(queue: m1.PeriodicQueueName, work: PeriodicState, profile: QueueProfile): void {
     const cadence = this.cadence(work, profile);
     const slot = Math.floor(Date.now() / cadence);
     if (this.stopping || work.running || (work.lastSlot !== undefined && work.lastSlot >= slot))
@@ -146,7 +143,7 @@ export class PeriodicQueue {
 }
 
 export function periodicJobId(
-  queue: PeriodicQueueName,
+  queue: m1.PeriodicQueueName,
   orgId: string,
   scheduledAt: Date,
   startId?: string,
@@ -159,8 +156,8 @@ export function periodicJobId(
 }
 
 export function assertPeriodicActor(
-  queue: PeriodicQueueName,
-  payload: QueuePayloads[PeriodicQueueName],
+  queue: m1.PeriodicQueueName,
+  payload: QueuePayloads[m1.PeriodicQueueName],
 ): void {
   if (payload.actor.kind !== "system" || payload.actor.component !== periodicQueues[queue].actor) {
     throw new Error(`Unexpected system actor for periodic queue ${queue}`);
