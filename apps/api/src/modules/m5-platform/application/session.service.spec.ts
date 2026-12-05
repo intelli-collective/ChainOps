@@ -32,6 +32,7 @@ function fakeRepository() {
     }),
     findByTokenHash: vi.fn((_db: unknown, hash: string) => Promise.resolve(rows.get(hash))),
     touch,
+    deleteByTokenHash: vi.fn(),
     deleteById: vi.fn(),
     deleteByUser: vi.fn(),
   };
@@ -128,5 +129,15 @@ describe("SessionService", () => {
     expect(repo.deleteById).toHaveBeenCalledWith(tx, "s-1");
     await service.revokeAllForUserInTx(tx, USER, "s-2");
     expect(repo.deleteByUser).toHaveBeenCalledWith(tx, USER, "s-2");
+  });
+
+  it("[ADR-019 r1.5] sign-out deletes by the token's hash; a malformed or missing token is a no-op", async () => {
+    const created = await service.createInTx(tx, USER);
+    await service.revokeByToken(created.token);
+    expect(repo.deleteByTokenHash).toHaveBeenCalledWith({}, hashSessionToken(created.token));
+    repo.deleteByTokenHash.mockClear();
+    await service.revokeByToken(undefined);
+    await service.revokeByToken("not a token");
+    expect(repo.deleteByTokenHash).not.toHaveBeenCalled();
   });
 });
