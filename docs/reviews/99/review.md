@@ -145,3 +145,70 @@ No new Critical or High findings.
 - Cause of the single first-run integration failure in round 1: not reproduced.
 
 - Decision: **PASS WITH WARNINGS** - R99-01 and the other round 1 findings are fixed, every acceptance criterion is met and verified; R99-10 to R99-13 stay open until fixed or accepted by a named owner.
+
+---
+
+## Review round 3 - 2026-12-05
+- Previous reviewed SHA: `98ab974` (now `b7b5c17`); new reviewed SHA: `00d1124324afcc5dcf88f5121c6d327ae37629cc`; base `2a06a58ef6b4cb4a331cfed737b0ce9f1b19abd4`.
+- Delta reviewed: `git range-diff 169ec0f..23fbb90 2a06a58..c7bd30e` (commits 1-13 identical), `c7bd30e` and `00d1124`.
+- Revision check: handoff matches the code (merge-base, changed files; only the handoff changed after the reviewed SHA; 17 commits, all `Refs #99`; no AI co-author trailers). The handoff says "Not pushed"; origin and PR #317 are now at `76dedb6`, draft, mergeable.
+- Reviewer: Claude (claude-sonnet-5-5), session started after `/clear`. Skills applied: code-review; security and documentation checks done inline on the delta.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R99-10 | Open (Medium) | Fixed and verified for handler failures; the expiry/heartbeat remainder is now R99-14 | `queue.service.ts` `handle()` and the pg-boss `error` listener; int `[ADR-008 rule 18]` passes, and fails when the new log lines are disabled |
+| R99-11 | Open (Medium) | Fixed and verified | `queue.service.ts` `beforeApplicationShutdown` / `onApplicationShutdown`; int `[ADR-008 rule 6]` passes, and fails when the API stops the queue early again |
+| R99-12 | Open (Medium) | Fixed and verified | PR #317 body names the C-006 change and doc amendments and tags the M2, M3 and M5 owners (match CODEOWNERS) |
+| R99-13 | Open (Low) | Fixed and verified (docs) | `Configuration-List.md` lists `migrate` for both variables; passing them in Compose stays with #86 |
+
+### New findings
+No new Critical, High or Medium findings.
+
+| ID | Severity | File | Issue and evidence | Recommended fix | CONFIRMED/POSSIBLE | Status / owner |
+|---|---|---|---|---|---|---|
+| R99-14 | Low | queue.service.ts `handle()` | A job dead-lettered by expiry or a lost heartbeat never passes through the wrapper, so no `job.dead_lettered` warning is written (ADR-008 r18). Disclosed in the handoff and PR body. | Open a follow-up ticket (for example with the structured logger or `pnpm jobs:dead`). | CONFIRMED (traced) | Open - Trishan |
+
+Note, not a finding: on the worker, `stop()` now runs from both shutdown hooks. With a hung periodic provider the second call can wait another 5 s; the worst case (30 s + 5 s) stays inside the 45 s grace.
+
+### Requirements compliance
+| AC | Result | Evidence |
+|---|---|---|
+| #99 AC1 rollback / commit | Met | `pnpm test:int` (22) |
+| #99 AC2 queue names | Met | same run; unit tests |
+| #99 AC3 SIGTERM mid-job | Met | same run |
+| #99 AC4 app role | Met | same run |
+| Periodic scope (JOB-14) | Met | same run; unit tests |
+| Post-commit wake-up (JOB-08, ADR-008 r9) | Met | same run |
+
+### Security observations
+- The delta touches no grants, routes, permissions, signer or sandbox.
+- New log lines carry queue, job ID and an error code or name; the int test asserts the error message is absent.
+
+### Testing assessment
+| Command (worktree at `00d1124`) | Handoff result | Re-run by reviewer |
+|---|---|---|
+| `pnpm lint --force` | PASS | PASS (7 tasks) |
+| `pnpm typecheck --force` | PASS | PASS (6 tasks) |
+| `pnpm test --force` | PASS (611 + 29) | PASS (611 + 29) |
+| `pnpm --filter @chainops/config test` | PASS | PASS (24) |
+| `pnpm test:int` | PASS (22) | PASS (22) |
+| `drizzle-kit check`, `pnpm db:generate` | PASS | PASS, no changes |
+| `pnpm build` | PASS | PASS (4 tasks) |
+| CI script tests | PASS (34) | PASS (34) |
+| `git diff --check 2a06a58...00d1124` | not reported | PASS |
+
+- CI on PR #317 (head `76dedb6`): build, lint, typecheck, test-unit, commitlint, commit-hygiene, install, pr-title and pr-body pass. CI does not run `test:int`.
+- Two temporary mutations confirmed that the new tests detect R99-10 and R99-11; the worktree was removed.
+
+### Warnings and unverified items
+| Item | Owner |
+|---|---|
+| R99-14 (Low) | Trishan |
+| Worker port 3002 unpublished and unrouted; both timeout variables passed to `migrate` | #86 |
+| Neon behaviour (SP-04b) | Trishan |
+| Grants after a later pg-boss upgrade are not covered by `0002` | Trishan, at the next pin change |
+| Docker image build at `00d1124`, coverage and `consistency.py`: not re-run | Trishan |
+| Cause of the single round 1 integration failure: not reproduced | Trishan |
+
+- The PR body still says the round 2 fixes are not re-reviewed; update it when this report is committed.
+- Decision: **PASS WITH WARNINGS** - no open Critical, High or Medium finding; every acceptance criterion is met and verified; R99-14 and the items above are tracked.
