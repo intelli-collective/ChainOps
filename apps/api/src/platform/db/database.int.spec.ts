@@ -17,7 +17,7 @@ import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { migrate } from "../../migrate.js";
 import { WorkerModule } from "../../worker.module.js";
 import { createDatabasePool } from "./database.pool.js";
-import { DatabaseService } from "./database.service.js";
+import { DatabaseService, type Tx } from "./database.service.js";
 import { QueueService, queueCorrelation } from "../queue/queue.service.js";
 import { NonRetryableJobError } from "../errors/platform.error.js";
 import { assertDeliveredTwice } from "../../../test/support/queue/assert-delivered-twice.js";
@@ -429,6 +429,78 @@ it("[JOB-14] dispatches periodic work for each provided tenant through the worke
     await expect.poll(() => [...seen].sort(), { timeout: 5_000 }).toEqual([...orgs].sort());
   } finally {
     await worker.beforeApplicationShutdown();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);
+
+it("[JOB-14] runs at every start and isolates a failing tenant", async () => {
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "1");
+  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const queue = "m1.sweep-orphan-containers";
+  const org = randomUUID();
+  const startAndWait = async () => {
+    const worker = new QueueService("worker");
+    const seen: string[] = [];
+    worker.providePeriodicPayloads(queue, (scheduledAt) =>
+      Promise.resolve(
+        ["not-a-uuid", org].map((orgId) => ({
+          ...QUEUE_PAYLOAD_SCHEMAS[queue].parse({
+            v: 1,
+            orgId: org,
+            correlationId: randomUUID(),
+            actor: { kind: "system", component: "m1.orphan-sweeper" },
+            sweepAt: scheduledAt.toISOString(),
+          }),
+          orgId: orgId as typeof org,
+        })) as never,
+      ),
+    );
+    worker.every(queue, 3_600, async ({ data }) => {
+      seen.push(data.orgId);
+      await Promise.resolve();
+    });
+    try {
+      await worker.start(appUrl);
+      await expect.poll(() => seen, { timeout: 5_000 }).toEqual([org]);
+    } finally {
+      await worker.beforeApplicationShutdown();
+    }
+  };
+  try {
+    await startAndWait();
+    await startAndWait();
+    expect(log).toHaveBeenCalledWith(
+      `Periodic queue dispatch failed: ${queue} reason=PLATFORM_VALIDATION_FAILED`,
+    );
+  } finally {
+    log.mockRestore();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);
+
+it("[JOB-08] keeps the commit and warns when the worker cannot be nudged", async () => {
+  vi.stubEnv("DATABASE_URL", appUrl);
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const producer = new QueueService("api");
+  const database = new DatabaseService("api");
+  const queue = "m1.process-github-event";
+  try {
+    await producer.start();
+    const id = await database.withTransaction((tx) =>
+      producer.sendInTx(tx, queue, githubEventPayload()),
+    );
+    expect(await producer.findJobState(queue, id)).toBe("created");
+    expect(warn).toHaveBeenCalledWith(`queue.nudge_failed queue=${queue}`);
+
+    await database.db.transaction((tx) => producer.sendInTx(tx as Tx, queue, githubEventPayload()));
+    expect(warn).toHaveBeenCalledWith(`queue.nudge_skipped queue=${queue}: use withTransaction`);
+  } finally {
+    warn.mockRestore();
+    await producer.beforeApplicationShutdown();
+    await database.onApplicationShutdown();
     vi.unstubAllEnvs();
   }
 }, 20_000);

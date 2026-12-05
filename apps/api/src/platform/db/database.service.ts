@@ -30,8 +30,14 @@ export class DatabaseService implements OnApplicationShutdown {
     client.release();
   }
 
-  static afterCommit(tx: ContractTx, key: string, callback: () => void | Promise<void>): void {
-    DatabaseService.commitCallbacks.get(tx)?.set(key, callback);
+  /**
+   * Runs `callback` after `tx` commits. Only the transaction handed out by `withTransaction`
+   * is tracked: returns false for any other one, including a nested savepoint.
+   */
+  static afterCommit(tx: ContractTx, key: string, callback: () => void | Promise<void>): boolean {
+    const callbacks = DatabaseService.commitCallbacks.get(tx);
+    callbacks?.set(key, callback);
+    return callbacks !== undefined;
   }
 
   async withTransaction<T>(operation: (tx: Tx) => Promise<T>): Promise<T> {

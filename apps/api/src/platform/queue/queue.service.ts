@@ -174,10 +174,11 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
       ...(options.startAfterSeconds === undefined ? {} : { startAfter: options.startAfterSeconds }),
     });
     if (!id) throw new Error(`No job was inserted for ${queue}`);
-    DatabaseService.afterCommit(tx, queue, () => {
-      if (this.runtime === "worker") this.nudge(queue);
-      else return requestQueueNudge(queue);
+    const scheduled = DatabaseService.afterCommit(tx, queue, async () => {
+      if (this.runtime === "worker") return this.nudge(queue);
+      await requestQueueNudge(queue).catch(() => console.warn(`queue.nudge_failed queue=${queue}`));
     });
+    if (!scheduled) console.warn(`queue.nudge_skipped queue=${queue}: use withTransaction`);
     return id as JobId;
   }
 
@@ -226,17 +227,33 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
     this.register(queue, handler);
     this.periodic.register(queue, {
       intervalSeconds,
-      enqueue: async (scheduledAt) => {
-        const boss = this.boss;
-        if (!boss) return;
-        for (const provided of await provider(scheduledAt)) {
-          const payload = readPayload(queue, provided);
-          assertPeriodicActor(queue, payload);
-          await boss.send(queue, payload, { id: periodicJobId(queue, payload.orgId, scheduledAt) });
-        }
-        this.nudge(queue);
-      },
+      enqueue: (scheduledAt, startId) => this.dispatch(queue, provider, scheduledAt, startId),
     });
+  }
+
+  /** One tenant's failure does not stop the others. The first failure is rethrown for a retry. */
+  private async dispatch(
+    queue: PeriodicQueueName,
+    provider: PeriodicPayloadProvider<PeriodicQueueName>,
+    scheduledAt: Date,
+    startId?: string,
+  ): Promise<void> {
+    const payloads = await provider(scheduledAt);
+    const failures: unknown[] = [];
+    for (const provided of payloads) {
+      const boss = this.boss;
+      if (!boss || this.periodic.isStopping) return;
+      try {
+        const payload = readPayload(queue, provided);
+        assertPeriodicActor(queue, payload);
+        const id = periodicJobId(queue, payload.orgId, scheduledAt, startId);
+        await boss.send(queue, payload, { id });
+      } catch (error) {
+        failures.push(error);
+      }
+    }
+    this.nudge(queue);
+    if (failures.length) throw failures[0];
   }
 
   nudge(queue: QueueName): void {
@@ -281,12 +298,13 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
   }
 
   async beforeApplicationShutdown(): Promise<void> {
-    await this.periodic.stop();
+    // Not awaited yet: a slow provider must not delay the point where workers stop claiming jobs.
+    const periodicStopped = this.periodic.stop();
     this.workerIds.clear();
     const boss = this.boss;
     const pool = this.pool;
     try {
-      await boss?.stop({ graceful: true, timeout: 30_000 });
+      await Promise.all([periodicStopped, boss?.stop({ graceful: true, timeout: 30_000 })]);
     } finally {
       this.boss = undefined;
       this.pool = undefined;
