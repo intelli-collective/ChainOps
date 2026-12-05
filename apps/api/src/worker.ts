@@ -10,11 +10,18 @@ export async function startWorker(
   signals: Pick<EventEmitter, "once"> = process,
   connectDatabase = false,
 ) {
-  const app = await NestFactory.createApplicationContext(WorkerModule);
-  if (connectDatabase) {
+  const httpApp = connectDatabase ? await NestFactory.create(WorkerModule) : undefined;
+  const app = httpApp ?? (await NestFactory.createApplicationContext(WorkerModule));
+  if (httpApp) {
     try {
+      const port = Number(process.env.CHAINOPS_WORKER_PORT ?? 3002);
+      if (!Number.isInteger(port) || port < 1 || port > 65535) {
+        throw new Error("Invalid CHAINOPS_WORKER_PORT");
+      }
+      await httpApp.init();
       await app.get(DatabaseService).connect();
       await app.get(QueueService).start();
+      await httpApp.listen(port, "0.0.0.0");
     } catch (error) {
       await app.close();
       throw error;

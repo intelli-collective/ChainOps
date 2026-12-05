@@ -15,10 +15,9 @@ import { sql } from "drizzle-orm";
 import type pg from "pg";
 import { PgBoss, fromDrizzle, type Job, type JobResult } from "pg-boss";
 import { createDatabasePool } from "../db/database.pool.js";
-import type { Tx } from "../db/database.service.js";
+import { DatabaseService, type Tx } from "../db/database.service.js";
 import { NonRetryableJobError, PlatformError } from "../errors/platform.error.js";
 import {
-  hourlySweepSeconds,
   pollSeconds,
   queueSchema,
   queueTimers,
@@ -26,6 +25,15 @@ import {
   type QueueProfile,
 } from "./queue-profile.js";
 import { queueRegistry } from "./queue-registry.js";
+import {
+  PeriodicQueue,
+  assertPeriodicActor,
+  isPeriodicQueue,
+  periodicJobId,
+  type PeriodicPayloadProvider,
+  type PeriodicQueueName,
+} from "./periodic-queue.js";
+import { requestQueueNudge } from "./queue-nudge.client.js";
 
 type Handler<Q extends QueueName> = (job: m1.JobContext<Q>) => Promise<void>;
 
@@ -50,7 +58,11 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
     (boss: PgBoss, profile: QueueProfile) => Promise<string>
   >();
   private readonly workerIds = new Map<QueueName, string>();
-  private sweep?: NodeJS.Timeout;
+  private readonly periodic = new PeriodicQueue();
+  private readonly payloadProviders = new Map<
+    PeriodicQueueName,
+    PeriodicPayloadProvider<PeriodicQueueName>
+  >();
 
   constructor(private readonly runtime: "api" | "worker") {}
 
@@ -137,11 +149,9 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
         for (const [queue, register] of this.registrations) {
           this.workerIds.set(queue, await register(boss, profile));
         }
-        if (profile === "neon") {
-          this.sweep = setInterval(() => {
-            for (const id of this.workerIds.values()) boss.notifyWorker(id);
-          }, hourlySweepSeconds * 1_000);
-        }
+        this.periodic.start(profile, () => {
+          for (const queue of this.workerIds.keys()) this.nudge(queue);
+        });
       }
     } catch (error) {
       await this.beforeApplicationShutdown();
@@ -164,6 +174,10 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
       ...(options.startAfterSeconds === undefined ? {} : { startAfter: options.startAfterSeconds }),
     });
     if (!id) throw new Error(`No job was inserted for ${queue}`);
+    DatabaseService.afterCommit(tx, queue, () => {
+      if (this.runtime === "worker") this.nudge(queue);
+      else return requestQueueNudge(queue);
+    });
     return id as JobId;
   }
 
@@ -176,13 +190,58 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
       boss.work(
         queue,
         { batchSize: 1, perJobResults: true, pollingIntervalSeconds: pollSeconds(queue, profile) },
-        (jobs) => Promise.all(jobs.map((job) => this.handle(queue, handler, job))),
+        async (jobs) => {
+          const results = await Promise.all(jobs.map((job) => this.handle(queue, handler, job)));
+          // A wake-up drains ready work one job at a time even with Neon's long idle backstop.
+          this.nudge(queue);
+          return results;
+        },
       ),
     );
   }
 
-  every(): never {
-    throw new Error("Periodic work requires a tenant-scoped payload provider");
+  providePeriodicPayloads<Q extends PeriodicQueueName>(
+    queue: Q,
+    provider: PeriodicPayloadProvider<Q>,
+  ): void {
+    if (this.runtime !== "worker" || this.boss) {
+      throw new Error("Configure periodic payload providers before starting the worker");
+    }
+    if (this.payloadProviders.has(queue))
+      throw new Error(`Payload provider already registered for ${queue}`);
+    this.payloadProviders.set(queue, provider);
+  }
+
+  every<Q extends QueueName>(queue: Q, intervalSeconds: number, handler: Handler<Q>): void {
+    if (!isPeriodicQueue(queue)) throw new Error("Queue is not declared periodic");
+    if (
+      !Number.isSafeInteger(intervalSeconds) ||
+      intervalSeconds < 1 ||
+      intervalSeconds * 1_000 > 2_147_483_647
+    ) {
+      throw new Error("Invalid periodic queue interval");
+    }
+    const provider = this.payloadProviders.get(queue);
+    if (!provider) throw new Error(`No tenant-scoped payload provider for ${queue}`);
+    this.register(queue, handler);
+    this.periodic.register(queue, {
+      intervalSeconds,
+      enqueue: async (scheduledAt) => {
+        const boss = this.boss;
+        if (!boss) return;
+        for (const provided of await provider(scheduledAt)) {
+          const payload = readPayload(queue, provided);
+          assertPeriodicActor(queue, payload);
+          await boss.send(queue, payload, { id: periodicJobId(queue, payload.orgId, scheduledAt) });
+        }
+        this.nudge(queue);
+      },
+    });
+  }
+
+  nudge(queue: QueueName): void {
+    const id = this.workerIds.get(queue);
+    if (id) this.boss?.notifyWorker(id);
   }
 
   async findJobState(queue: QueueName, id: JobId) {
@@ -222,7 +281,7 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
   }
 
   async beforeApplicationShutdown(): Promise<void> {
-    clearInterval(this.sweep);
+    await this.periodic.stop();
     this.workerIds.clear();
     const boss = this.boss;
     const pool = this.pool;

@@ -7,6 +7,11 @@ import { createDatabasePool, type DatabaseRuntime } from "./database.pool.js";
 export type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0] & ContractTx;
 
 export class DatabaseService implements OnApplicationShutdown {
+  private static readonly commitCallbacks = new WeakMap<
+    ContractTx,
+    Map<string, () => void | Promise<void>>
+  >();
+
   private pool?: Pool;
   private database?: NodePgDatabase;
 
@@ -25,8 +30,24 @@ export class DatabaseService implements OnApplicationShutdown {
     client.release();
   }
 
-  withTransaction<T>(operation: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.db.transaction((transaction) => operation(transaction as Tx));
+  static afterCommit(tx: ContractTx, key: string, callback: () => void | Promise<void>): void {
+    DatabaseService.commitCallbacks.get(tx)?.set(key, callback);
+  }
+
+  async withTransaction<T>(operation: (tx: Tx) => Promise<T>): Promise<T> {
+    const callbacks = new Map<string, () => void | Promise<void>>();
+    const value = await this.db.transaction(async (transaction) => {
+      const tx = transaction as Tx;
+      DatabaseService.commitCallbacks.set(tx, callbacks);
+      try {
+        return await operation(tx);
+      } finally {
+        DatabaseService.commitCallbacks.delete(tx);
+      }
+    });
+    // A notification only accelerates pickup. Its failure cannot undo an already committed job.
+    await Promise.allSettled([...callbacks.values()].map(async (callback) => callback()));
+    return value;
   }
 
   async onApplicationShutdown(): Promise<void> {

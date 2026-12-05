@@ -5,10 +5,12 @@ import { MonitoringJobsModule } from "./modules/m3-monitoring/monitoring.jobs.mo
 import { GovernanceJobsModule } from "./modules/m4-governance/governance.jobs.module.js";
 import { PlatformAccessJobsModule } from "./modules/m5-platform/platform-access.jobs.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
+import { QueueNudgeHttpModule } from "./platform/queue/http/queue-nudge.http.module.js";
 
 @Module({
   imports: [
     PlatformModule.forRuntime("worker"),
+    QueueNudgeHttpModule,
     PipelineJobsModule,
     DeploymentJobsModule,
     MonitoringJobsModule,

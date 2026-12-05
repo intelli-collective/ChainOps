@@ -14,7 +14,7 @@ export class PlatformModule {
         { provide: QueueService, useFactory: () => new QueueService(runtime) },
         { provide: m1.QUEUE_SERVICE, useExisting: QueueService },
       ],
-      exports: [DatabaseService, m1.QUEUE_SERVICE],
+      exports: [DatabaseService, QueueService, m1.QUEUE_SERVICE],
     };
   }
 }
