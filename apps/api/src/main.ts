@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
 import { DatabaseService } from "./platform/db/database.service.js";
 import { describeError } from "./platform/db/describe-error.js";
+import { QueueService } from "./platform/queue/queue.service.js";
 
 function notFound(_request: unknown, response: ServerResponse): void {
   response.statusCode = 404;
@@ -28,6 +29,7 @@ if (import.meta.main) {
   const app = await createApi();
   try {
     await app.get(DatabaseService).connect();
+    await app.get(QueueService).start();
     // Validation of this variable arrives with platform/config (T-P-009).
     await app.listen(Number(process.env.CHAINOPS_API_PORT ?? 3001));
   } catch (error) {

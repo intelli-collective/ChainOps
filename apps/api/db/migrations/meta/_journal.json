@@ -15,6 +15,13 @@
       "when": 1796438198872,
       "tag": "0001_platform_app_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796445085226,
+      "tag": "0002_platform_queue_grants",
+      "breakpoints": true
     }
   ]
 }
