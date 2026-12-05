@@ -2,8 +2,10 @@ import "reflect-metadata";
 import type { ServerResponse } from "node:http";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
+import { Logger } from "nestjs-pino";
 import { AppModule } from "./app.module.js";
 import { DatabaseService } from "./platform/db/database.service.js";
+import { loadConfig } from "./platform/config/load-config.js";
 import { describeError } from "./platform/db/describe-error.js";
 import { QueueService } from "./platform/queue/queue.service.js";
 
@@ -15,7 +17,8 @@ function notFound(_request: unknown, response: ServerResponse): void {
 
 export async function createApi(): Promise<INestApplication> {
   // rawBody: the GitHub webhook signature is checked on the raw bytes (ADR-018).
-  const app = await NestFactory.create(AppModule, { rawBody: true });
+  const app = await NestFactory.create(AppModule, { rawBody: true, bufferLogs: true });
+  app.useLogger(app.get(Logger));
   app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
   await app.init();
@@ -25,15 +28,24 @@ export async function createApi(): Promise<INestApplication> {
   return app;
 }
 
-if (import.meta.main) {
+async function startApi(): Promise<void> {
+  // Validate first, so a bad setting ends the process with one line of names (ADR-009 rule 3).
+  const config = loadConfig("api");
   const app = await createApi();
   try {
     await app.get(DatabaseService).connect();
     await app.get(QueueService).start();
-    // Validation of this variable arrives with platform/config (T-P-009).
-    await app.listen(Number(process.env.CHAINOPS_API_PORT ?? 3001));
+    await app.listen(config.CHAINOPS_API_PORT);
   } catch (error) {
     await app.close();
+    throw error;
+  }
+}
+
+if (import.meta.main) {
+  try {
+    await startApi();
+  } catch (error) {
     console.error(`API startup failed: ${describeError(error)}`);
     process.exitCode = 1;
   }

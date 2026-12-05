@@ -2,6 +2,7 @@ import { fileURLToPath } from "node:url";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { migrate as runMigrations } from "drizzle-orm/node-postgres/migrator";
 import { createDatabasePool } from "./platform/db/database.pool.js";
+import { loadConfig } from "./platform/config/load-config.js";
 import { describeError } from "./platform/db/describe-error.js";
 import { QueueService } from "./platform/queue/queue.service.js";
 
@@ -28,6 +29,8 @@ export async function migrate(connectionString = process.env.DATABASE_MIGRATOR_U
 
 if (import.meta.main) {
   try {
+    // Validate first, so a bad setting ends the process with one line of names (ADR-009 rule 3).
+    loadConfig("migrate");
     await migrate();
     console.log("Database migrations are up to date");
   } catch (error) {
