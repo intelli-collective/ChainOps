@@ -89,3 +89,17 @@ Make `pnpm dev` start the full local stack in Docker (postgres, migrate, api, wo
 - Documentation consistency check needed: yes, service names and variables against Configuration-List and ADR-011
 - Commands to re-run: `docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml --profile tunnel config --quiet`; `pnpm lint`
 - Out of scope, don't review: `apps/**`, `packages/**`, docker socket proxy (T-M1-014), hosted overlay (T-P-029)
+
+## Fix round 1
+- Previous reviewed SHA: 5ff8f964bf65a14570e5f34cb1293fc2568dbcee (base 2a06a58ef6b4cb4a331cfed737b0ce9f1b19abd4)
+- New reviewed SHA: 75e322f (base 5a1ac65, rebased: `main` gained #99 pg-boss QueueService). Fixups autosquashed, so every commit SHA changed. Delta: `git range-diff 2a06a58..5ff8f96 5a1ac65..75e322f`
+
+| Finding | Change | Files | Evidence |
+|---|---|---|---|
+| R86-01 | Empty read-only file mounted over `/repo/.env` in every dev service | `infra/compose/compose.dev.yaml`, `infra/compose/dev-empty.env` (new, empty) | `test -s /repo/.env` false in api, web, worker, migrate, smee, deps |
+| Rebase | `migrate.ts` on new `main` reads `CHAINOPS_INSTALL_PROFILE` and `CHAINOPS_RUN_TIMEOUT_MINUTES` (Configuration-List now lists migrate for both); added to the migrate service | `infra/compose/compose.yaml` | migrate exit 0; `pgboss.queue` has 42 rows |
+| R86-02 | Not fixed: low, dev-only; accepted as is pending lead view | - | - |
+| R86-03 | Not fixed: hardhat-node image for hosted is a T-P-029 / T-P-026 question for the lead | - | - |
+
+Commands re-run on 75e322f's tree: `config --quiet` PASS; `up -d --wait` all healthy in 47 s (deps reinstall for pg-boss); web 200; `eth_chainId` `0x7a69`; api edit → `Restarting 'dist/main.js'`, same container, healthy again; `pnpm dev:down` PASS; `prettier --check infra` PASS.
+AC 2 (api health 200) unchanged: still waits for #88 or the lead's acceptance.
