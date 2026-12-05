@@ -4,6 +4,7 @@ import { DeploymentJobsModule } from "./modules/m2-deployment/deployment.jobs.mo
 import { MonitoringJobsModule } from "./modules/m3-monitoring/monitoring.jobs.module.js";
 import { GovernanceJobsModule } from "./modules/m4-governance/governance.jobs.module.js";
 import { PlatformAccessJobsModule } from "./modules/m5-platform/platform-access.jobs.module.js";
+import { WorkerHealthHttpModule } from "./platform/health/worker-health.http.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
 import { QueueNudgeHttpModule } from "./platform/queue/http/queue-nudge.http.module.js";
 
@@ -11,6 +12,7 @@ import { QueueNudgeHttpModule } from "./platform/queue/http/queue-nudge.http.mod
   imports: [
     PlatformModule.forRuntime("worker"),
     QueueNudgeHttpModule,
+    WorkerHealthHttpModule,
     PipelineJobsModule,
     DeploymentJobsModule,
     MonitoringJobsModule,

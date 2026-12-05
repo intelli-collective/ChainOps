@@ -24,6 +24,9 @@ import { QueueService, queueCorrelation } from "../queue/queue.service.js";
 import { NonRetryableJobError } from "../errors/platform.error.js";
 import { assertDeliveredTwice } from "../../../test/support/queue/assert-delivered-twice.js";
 
+// The worker's config requires a wallet key and the api refuses one (CFG-04): placeholder only.
+const WORKER_KEY_PLACEHOLDER = Buffer.alloc(32, 1).toString("base64");
+
 const exec = promisify(execFile);
 const root = fileURLToPath(new URL("../../../../../", import.meta.url));
 const api = join(root, "apps/api");
@@ -349,6 +352,7 @@ it("[#99 AC3] SIGTERM lets the real worker entry point finish an active job", as
         DATABASE_URL: appUrl,
         DB_PROFILE: "standard",
         CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS: "1",
+        CHAINOPS_WALLET_KEY: WORKER_KEY_PLACEHOLDER,
       },
       stdio: ["ignore", "ignore", "ignore", "ipc"],
     },
@@ -387,7 +391,12 @@ it.each([
   ["worker.js", "Worker failed"],
 ])("[DB-37] %s exits with the cause when it is given the migrator role", async (entry, prefix) => {
   const started = exec(process.execPath, [join(api, "dist", entry)], {
-    env: { ...process.env, DATABASE_URL: migratorUrl, CHAINOPS_API_PORT: "0" },
+    env: {
+      ...process.env,
+      DATABASE_URL: migratorUrl,
+      // No port setting: start-up fails on the role check before the api listens.
+      ...(entry === "worker.js" ? { CHAINOPS_WALLET_KEY: WORKER_KEY_PLACEHOLDER } : {}),
+    },
     timeout: 30_000,
   });
 
@@ -511,6 +520,7 @@ it("[JOB-08] wakes the internal worker over HTTP only after commit", async () =>
   vi.stubEnv("DATABASE_URL", appUrl);
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "60");
+  vi.stubEnv("CHAINOPS_WALLET_KEY", WORKER_KEY_PLACEHOLDER);
   const workerApp = await NestFactory.create(WorkerModule, { logger: false });
   const worker = workerApp.get(QueueService);
   const producer = new QueueService("api");

@@ -24,6 +24,31 @@ describe("api entry point", () => {
     expect(await response.json()).toMatchObject({ statusCode: 404 });
   });
 
+  it("[HLT-01] answers liveness without a database", async () => {
+    const response = await fetch(`${url}/api/v1/health/live`);
+
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ status: "ok" });
+  });
+
+  it("[AC-T-P-009-03] fails readiness with Problem Details while the database is unreachable", async () => {
+    // The test env points DATABASE_URL at a closed local port and the queue is not started.
+    const response = await fetch(`${url}/api/v1/health/ready`, {
+      headers: { "x-request-id": "test-correlation-0001" },
+    });
+
+    expect(response.status).toBe(503);
+    expect(response.headers.get("content-type")).toContain("application/problem+json");
+    expect(response.headers.get("retry-after")).toBe("10");
+    expect(await response.json()).toEqual({
+      type: "urn:chainops:problem:platform-unavailable",
+      title: "ChainOps is temporarily unavailable. Try again shortly.",
+      status: 503,
+      code: "PLATFORM_UNAVAILABLE",
+      correlationId: "test-correlation-0001",
+    });
+  }, 15_000);
+
   it("[ADR-008 rule 9] keeps the queue wake-up URL off the public API", async () => {
     const response = await fetch(`${url}/internal/queue/nudge`, {
       method: "POST",

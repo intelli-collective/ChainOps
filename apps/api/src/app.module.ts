@@ -4,11 +4,13 @@ import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.mo
 import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
 import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.module.js";
 import { PlatformAccessHttpModule } from "./modules/m5-platform/platform-access.http.module.js";
+import { HealthHttpModule } from "./platform/health/health.http.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
 
 @Module({
   imports: [
     PlatformModule.forRuntime("api"),
+    HealthHttpModule,
     PipelineHttpModule,
     DeploymentHttpModule,
     MonitoringHttpModule,
