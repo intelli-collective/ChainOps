@@ -119,3 +119,44 @@ Provide the C-006 transaction-bound enqueue service and worker registration, pro
 - Documentation consistency check needed: yes, check periodic registration and delivery of internal nudges against C-006, ADR-008 and the recorded spike.
 - Commands to re-run: `pnpm test:int`, `pnpm --filter @chainops/api exec drizzle-kit check`, and `pnpm db:generate`.
 - Out of scope, don't review: business handlers, independent Compose work, and Neon cost measurements.
+
+## Fix round 1
+
+- Date: 2026-12-05. Fixes made with Claude Code, which also wrote the review. Re-review in a fresh session.
+- Previous reviewed SHA: `f614969aa8d7f8585af20846317af8fef773315d`
+- New reviewed SHA: `ca88ade58e67c90ad5731d3c0932d272a48f0edc`
+- Base unchanged: `b58fd0a9a93588227177166696b676a3c110b034`. Review delta: `f614969..ca88ade` (`ce006d2` in that range only updates this handoff).
+- Pushed to origin: no. Working tree: code committed; handoff and review report committed after it.
+- PR: [#317](https://github.com/intelli-collective/ChainOps/pull/317). It needs the C-006 consumers (M1, M2, M3, M5) tagged.
+- Lead approvals, given in the development session on 2026-12-05: add the periodic payload provider to C-006 (additive), make the R99-08 doc edits, and ignore `docs/**` in ESLint.
+
+| Finding | What changed | File paths | Test evidence |
+| --- | --- | --- | --- |
+| R99-01 | Start-up dispatch of the sweep and recovery queues has an ID unique to that start. | `apps/api/src/platform/queue/periodic-queue.ts`, `queue.service.ts` | int `[JOB-14] runs at every start and isolates a failing tenant`; unit `[JOB-09]` |
+| R99-02 | Tenants are dispatched independently. A failed window is retried (60 s on `standard`, next hourly sweep on `neon`) and logged with a reason code. | same | same int test; unit `[JOB-14] retries a failed dispatch in the same window` |
+| R99-03 | Every periodic queue dispatches the current window at start. Cleanups keep the stable ID. | `periodic-queue.ts` | unit `[JOB-14] runs a daily task at start and again on the next wall-clock boundary` |
+| R99-04 | pg-boss stops without waiting for providers. The wait for them is limited to 5 s. | `periodic-queue.ts`, `queue.service.ts` | unit `[ADR-008 rule 6] stops waiting for a hung provider` (scheduler only) |
+| R99-05 | `providePeriodicPayloads`, `PeriodicQueueName` and `PeriodicPayloadProvider` added to C-006. | `packages/contracts/src/m1/queue.ts`, `docs/predev/04-Contracts/contracts.d.ts`, `Contract-Catalogue.md`, `Jobs-and-Events.md` | `pnpm typecheck` |
+| R99-06 | A failed nudge logs a warning without the URL. The commit still succeeds. | `queue.service.ts` | int `[JOB-08] keeps the commit and warns when the worker cannot be nudged` |
+| R99-07 | A send outside `withTransaction` logs a warning. | `database.service.ts`, `queue.service.ts` | same int test |
+| R99-08 | ADR-008 rules 7 and 8: built-in cron off on both profiles. BE-26: worker nudge controller exception. | `ADR-008-jobs-pg-boss.md`, `Backend-Conventions.md`, `Jobs-Queue-and-Outbox.md` | documentation only |
+| R99-09 | Timers target the next wall-clock boundary. | `periodic-queue.ts` | unit `[JOB-14] does not skip a window when a timer fires before the wall-clock boundary` |
+
+- Also changed: `eslint.config.js` ignores `docs/**`. The pre-commit hook could not lint `contracts.d.ts`, which belongs to no TypeScript project.
+
+| Command (at `ca88ade`) | Result | Key output |
+| --- | --- | --- |
+| `pnpm lint --force` | PASS | 7 tasks succeeded. |
+| `pnpm typecheck --force` | PASS | 6 tasks succeeded. |
+| `pnpm test --force` | PASS | 611 contracts and 22 API tests. |
+| `pnpm --filter @chainops/config test` | PASS | 24 tests. |
+| `pnpm test:int` | PASS | 15 tests on PostgreSQL 18. |
+| `pnpm --filter @chainops/api exec drizzle-kit check` | PASS | History valid. |
+| `pnpm db:generate` | PASS | No schema changes. |
+| `git diff --check origin/main...HEAD` | PASS | No whitespace errors. |
+| `python3 -I docs/predev/08-Review/scripts/consistency.py docs/predev` | FAIL | Two hits (`Shared-Tables.md:803`, `ADR-021…:73`), identical at `f614969`. |
+
+- Not run: coverage, Neon measurement, Docker production build, product E2E, CI.
+- Findings not fixed: none.
+- Still open from the review: `21d6baf` has not been reviewed, and the single suite-level integration failure noted in the report has no captured cause.
+- Re-run: `pnpm test` and `pnpm test:int`.
