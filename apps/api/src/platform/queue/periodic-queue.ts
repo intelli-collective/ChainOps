@@ -1,5 +1,6 @@
-import { createHash } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import type { QueueName, QueuePayloads } from "@chainops/contracts";
+import { PlatformError } from "../errors/platform.error.js";
 import { hourlySweepSeconds, type QueueProfile } from "./queue-profile.js";
 
 const periodicQueues = {
@@ -20,50 +21,89 @@ export function isPeriodicQueue(queue: QueueName): queue is PeriodicQueueName {
   return Object.hasOwn(periodicQueues, queue);
 }
 
+const retryMilliseconds = 60_000;
+// Leaves room inside the 45 s Compose grace period (ADR-008 rule 6).
+const stopWaitMilliseconds = 5_000;
+
 interface PeriodicWork {
   readonly intervalSeconds: number;
-  readonly enqueue: (scheduledAt: Date) => Promise<void>;
+  /** `startId` is set until the start-up dispatch succeeds. */
+  readonly enqueue: (scheduledAt: Date, startId?: string) => Promise<void>;
+}
+
+interface PeriodicState extends PeriodicWork {
   lastSlot?: number;
+  startId?: string;
   running?: Promise<void>;
+  retry?: NodeJS.Timeout;
 }
 
 export class PeriodicQueue {
-  private readonly work = new Map<PeriodicQueueName, PeriodicWork>();
-  private readonly timers: NodeJS.Timeout[] = [];
+  private readonly work = new Map<PeriodicQueueName, PeriodicState>();
+  private readonly timers = new Map<PeriodicQueueName | "sweep", NodeJS.Timeout>();
   private stopping = false;
 
+  get isStopping(): boolean {
+    return this.stopping;
+  }
+
   register(queue: PeriodicQueueName, work: PeriodicWork): void {
-    this.work.set(queue, work);
+    this.work.set(queue, { ...work });
   }
 
   start(profile: QueueProfile, wakeWorkers: () => void): void {
     this.stopping = false;
-    const now = Date.now();
     for (const [queue, work] of this.work) {
-      const cadence = this.cadence(work, profile);
-      work.lastSlot = periodicQueues[queue].onStart ? undefined : Math.floor(now / cadence);
-      this.tick(queue, work, cadence, now);
+      work.lastSlot = undefined;
+      work.running = undefined;
+      // A restart inside a window must not be swallowed by the job the previous process inserted.
+      // Other queues keep the stable id, so a start only fills a window that has no job yet.
+      work.startId = periodicQueues[queue].onStart ? randomUUID() : undefined;
+      this.tick(queue, work, profile);
       if (profile === "standard") {
-        this.timers.push(setInterval(() => this.tick(queue, work, cadence, Date.now()), cadence));
+        this.atEachBoundary(queue, this.cadence(work, profile), () =>
+          this.tick(queue, work, profile),
+        );
       }
     }
     if (profile === "neon") {
-      this.timers.push(
-        setInterval(() => {
-          wakeWorkers();
-          const now = Date.now();
-          for (const [queue, work] of this.work)
-            this.tick(queue, work, this.cadence(work, profile), now);
-        }, hourlySweepSeconds * 1_000),
-      );
+      this.atEachBoundary("sweep", hourlySweepSeconds * 1_000, () => {
+        wakeWorkers();
+        for (const [queue, work] of this.work) this.tick(queue, work, profile);
+      });
     }
   }
 
   async stop(): Promise<void> {
     this.stopping = true;
-    for (const timer of this.timers.splice(0)) clearInterval(timer);
+    for (const timer of this.timers.values()) clearTimeout(timer);
+    this.timers.clear();
+    for (const work of this.work.values()) clearTimeout(work.retry);
     const pending = [...this.work.values()].flatMap(({ running }) => (running ? [running] : []));
-    await Promise.all(pending);
+    if (!pending.length) return;
+    let limit: NodeJS.Timeout | undefined;
+    await Promise.race([
+      Promise.all(pending),
+      new Promise<void>((resolve) => {
+        limit = setTimeout(resolve, stopWaitMilliseconds);
+      }),
+    ]);
+    clearTimeout(limit);
+  }
+
+  // Slots follow the wall clock, so each delay is measured to the next boundary. A timer that
+  // fires early sees the old slot and is scheduled again for the remainder.
+  private atEachBoundary(key: PeriodicQueueName | "sweep", cadence: number, run: () => void): void {
+    this.timers.set(
+      key,
+      setTimeout(
+        () => {
+          run();
+          this.atEachBoundary(key, cadence, run);
+        },
+        cadence - (Date.now() % cadence),
+      ),
+    );
   }
 
   private cadence(work: PeriodicWork, profile: QueueProfile): number {
@@ -74,24 +114,46 @@ export class PeriodicQueue {
     return seconds * 1_000;
   }
 
-  private tick(queue: PeriodicQueueName, work: PeriodicWork, cadence: number, now: number): void {
-    const slot = Math.floor(now / cadence);
+  private tick(queue: PeriodicQueueName, work: PeriodicState, profile: QueueProfile): void {
+    const cadence = this.cadence(work, profile);
+    const slot = Math.floor(Date.now() / cadence);
     if (this.stopping || work.running || (work.lastSlot !== undefined && work.lastSlot >= slot))
       return;
-    work.lastSlot = slot;
+    clearTimeout(work.retry);
     work.running = work
-      .enqueue(new Date(slot * cadence))
-      .catch(() => console.error(`Periodic queue dispatch failed: ${queue}`))
+      .enqueue(new Date(slot * cadence), work.startId)
+      .then(() => {
+        work.lastSlot = slot;
+        work.startId = undefined;
+      })
+      .catch((error: unknown) => {
+        const reason =
+          error instanceof PlatformError
+            ? error.code
+            : error instanceof Error
+              ? error.name
+              : "unknown";
+        console.error(`Periodic queue dispatch failed: ${queue} reason=${reason}`);
+        // On neon the next hourly sweep retries, so a failure never adds a database wake-up.
+        if (!this.stopping && profile === "standard" && cadence > retryMilliseconds) {
+          work.retry = setTimeout(() => this.tick(queue, work, profile), retryMilliseconds);
+        }
+      })
       .finally(() => {
         work.running = undefined;
       });
   }
 }
 
-export function periodicJobId(queue: PeriodicQueueName, orgId: string, scheduledAt: Date): string {
+export function periodicJobId(
+  queue: PeriodicQueueName,
+  orgId: string,
+  scheduledAt: Date,
+  startId?: string,
+): string {
   // An opaque UUIDv8 keeps duplicate starts and overlapping workers in the same pg-boss row.
   const digest = createHash("sha256")
-    .update(`chainops:periodic:${queue}:${orgId}:${scheduledAt.toISOString()}`)
+    .update(`chainops:periodic:${queue}:${orgId}:${scheduledAt.toISOString()}:${startId ?? ""}`)
     .digest("hex");
   return `${digest.slice(0, 8)}-${digest.slice(8, 12)}-8${digest.slice(13, 16)}-8${digest.slice(17, 20)}-${digest.slice(20, 32)}`;
 }
