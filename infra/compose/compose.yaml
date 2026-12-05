@@ -93,15 +93,14 @@ services:
     volumes:
       - storage:/var/lib/chainops/storage
     healthcheck:
-      # Port check until the health endpoints land (#88, T-P-009); then switch to
-      # GET /api/v1/health/ready (HLT-02).
+      # Readiness: cached database and queue status (ADR-009 rule 13, HLT-02).
       test:
         - CMD
         - node
         - -e
-        - "require('node:net').connect(Number(process.env.CHAINOPS_API_PORT || 3001), '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
+        - "fetch('http://127.0.0.1:' + (process.env.CHAINOPS_API_PORT || 3001) + '/api/v1/health/ready').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))"
       interval: 5s
-      timeout: 3s
+      timeout: 8s
       retries: 30
       start_period: 20s
     depends_on:
@@ -167,6 +166,17 @@ services:
       CHAINOPS_STORAGE_WARN_PERCENT:
     volumes:
       - storage:/var/lib/chainops/storage
+    healthcheck:
+      # Internal liveness on port 3002, never published (ADR-009 rule 14, HLT-03).
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:' + (process.env.CHAINOPS_WORKER_PORT || 3002) + '/internal/health/live').then((r) => process.exit(r.status === 200 ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
     depends_on:
       migrate:
         condition: service_completed_successfully
