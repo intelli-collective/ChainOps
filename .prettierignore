@@ -5,3 +5,6 @@ docs/
 .claude/
 pnpm-lock.yaml
 packages/config/test/fixtures/
+# Hardhat output of the ChainVault fixture (git-ignored in the fixture folder)
+apps/api/test/fixtures/chainvault/artifacts/
+apps/api/test/fixtures/chainvault/cache/

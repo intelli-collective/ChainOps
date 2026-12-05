@@ -9,5 +9,7 @@
     "experimentalDecorators": true,
     "emitDecoratorMetadata": true
   },
-  "include": ["src", "test", "db/bootstrap-schema.ts", "drizzle.config.ts", "vitest.config.ts"]
+  "include": ["src", "test", "db/bootstrap-schema.ts", "drizzle.config.ts", "vitest.config.ts"],
+  // The ChainVault fixture is its own Hardhat project with its own node_modules (T-P-017).
+  "exclude": ["test/fixtures/chainvault"]
 }
