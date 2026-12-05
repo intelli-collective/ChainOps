@@ -22,6 +22,13 @@
       "when": 1796445085226,
       "tag": "0002_platform_queue_grants",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796454668056,
+      "tag": "0003_m5_add_users_sessions",
+      "breakpoints": true
     }
   ]
 }
