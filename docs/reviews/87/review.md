@@ -67,3 +67,28 @@ Surface: database credentials and role separation. `api`/`worker` and `migrate` 
 - Docker image and Compose `migrate` service not built or run; verify with #86.
 - Neon behaviour not tested.
 - SP-06 journal-order check belongs to #118 and must accept a missing base journal; not part of this ticket.
+
+## Review round 2
+
+- Reviewed SHA: `13e848662b7a8207618f4b2850884d3eeb626374`; delta `8fa8afa..13e8486`. Base unchanged (`5e44f80`). Only handoff and review docs follow it.
+- After this review the `fixup!` commit was autosquashed at the developer's request: `8fa8afa` + `7b2b8aa` became `062e290`, `311ce61` is now `bb1b5c7`, `13e8486` is now `8c3deff`, `ef28641` is now `f0fda53`. `git diff` shows identical trees for `13e8486`/`8c3deff` and for the old and new branch heads. All commits carry `Refs #87`; no AI co-author trailers.
+- Reviewer: Claude (claude-sonnet-5-5), 2026-12-05. Claude Code also wrote the fix round, so this round is not tool-independent. Security and documentation checks were done inline.
+
+| Finding | Outcome | Evidence |
+|---|---|---|
+| R87-01 High | Fixed and verified | Schemas are in the snapshot; `0000` generated, `0001` custom grants. Integration test generates a probe module table, finds no `CREATE SCHEMA` and applies it to PostgreSQL 18. |
+| R87-02 Medium | Partially fixed | Both statements are in `Configuration-List.md`, covering Compose and Neon. The #86 ticket body still does not ask for them. Owner: Trishan (note on #86). |
+| R87-03 Medium | Fixed and verified | `describeError` prints the root cause and removes database URLs; unit test and API/worker start-up tests pass. |
+| R87-04 Low | Fixed and verified | Unit tests cover wrong role and closed pool. Saturation probe on a real database: 10 clients held, the 11th failed once after 10001 ms with the matched message. |
+| R87-05 Low | Fixed and verified | Retry exhaustion, no-retry, DB-46 timeouts and start-up failure tests added and passing. |
+
+New findings: none.
+
+Re-run on `13e8486` code: `pnpm lint`, `pnpm typecheck` (cached), `pnpm test` (607 contracts, 24 config, 11 api), `pnpm test:int` (8), `drizzle-kit check`, `pnpm db:generate` (no changes), `git diff --check`: all PASS.
+
+Unverified: CI (no workflow in the repository), image build and Compose (#86), Neon, coverage.
+
+Acceptance criteria: #87 AC1, AC2 (under the provisioning of R87-02) and AC3 Met. The later-migration goal is now Met.
+
+### Overall decision: **PASS WITH WARNINGS**
+Open: R87-02 (Medium, Trishan) and the unverified items above.
