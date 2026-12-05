@@ -110,3 +110,31 @@ Paths below are from the diff between the base and implementation commits in §9
 - Documentation consistency check needed: yes, compare role provisioning and migrator boundaries with ADR-006.
 - Commands to re-run: `pnpm test:int` and `pnpm --filter @chainops/api exec drizzle-kit check`.
 - Out of scope, don't review: Compose role provisioning, pg-boss, and business module tables.
+
+## Fix round 1
+
+- Previous reviewed SHA: `8fa8afa8a9dd1642e8fdd85d611320ff1a661728`
+- New reviewed SHA: `13e848662b7a8207618f4b2850884d3eeb626374` (a `fixup!` commit for `8fa8afa` plus a docs commit; autosquash before merge). The commands below were re-run on this commit. Not pushed.
+- Base: unchanged.
+- Tool: Claude Code (the same tool that wrote the review).
+
+| Finding | What changed | Paths | Test evidence |
+| --- | --- | --- | --- |
+| R87-01 | The five schemas are declared for drizzle-kit. Migrations rebuilt: generated `0000_platform_base_schemas`, `--custom` `0001_platform_app_grants`. The unmerged old `0000` was deleted and regenerated; `meta/` was formatted with Prettier. | `apps/api/db/**` | `[#87] applies a module's first table migration on top of the base migrations`; `[#87 AC1]` now expects 2 journal rows |
+| R87-02 | Both database privilege statements added to the configuration list. The #86 ticket is not yet updated. | `docs/predev/02-Platform/Configuration-List.md` | Documentation only |
+| R87-03 | Migrate, API and worker failures print the root cause name, code and message, with database URLs removed. | `apps/api/src/platform/db/describe-error.ts`, `migrate.ts`, `main.ts`, `worker.ts` | `describe-error.spec.ts`; `[DB-37] main.js / worker.js exits with the cause` |
+| R87-04 | No retry on a closed pool, a wrong role or a pool-wait timeout. ASSUMPTION: one 10 s pool wait is enough; if waits should retry, drop the message check. | `apps/api/src/platform/db/database.pool.ts` | `[DB-45] does not retry` cases (pool-wait case uses a mocked error with pg-pool's message) |
+| R87-05 | Added retry exhaustion, no-retry, session timeout and start-up failure tests. | `database.pool.spec.ts`, `database.int.spec.ts` | See below |
+
+| Command | Result | Key output |
+| --- | --- | --- |
+| `pnpm lint` | PASS | 7 tasks |
+| `pnpm typecheck` | PASS | 6 tasks |
+| `pnpm test` | PASS | 607 contracts, 24 config, 11 api |
+| `pnpm test:int` | PASS | 8 tests |
+| `pnpm --filter @chainops/api exec drizzle-kit check` | PASS | accepted |
+| `pnpm db:generate` | PASS | no schema changes |
+| `git diff --check` | PASS | tracked files |
+
+- Not run: image build, Compose, coverage (not enabled), CI (branch not pushed).
+- Schemas touched: platform (M5), pipeline (M1), governance (M4), deploy (M2), monitor (M3).
