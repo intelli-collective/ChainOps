@@ -88,3 +88,16 @@ M	apps/api/vitest.config.ts
 - Documentation consistency check needed: yes - README vs ADR-010 rule 6 and Repository-Structure §6
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm test:int`
 - Out of scope, don't review: `apps/api/src/**`, `packages/**`
+
+## Fix round 1
+- Previous reviewed SHA: 0bd6a39b67571b4a88bc5f45147bf7275dc07df5; new reviewed SHA: c63a8b9a82d5793a19dc6e52b406c62bc5989147 (fixup commits, to be autosquashed before the PR is marked ready)
+- Base unchanged: feed5b2c23eeb401e54fde077165e1b9bfde1749
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R101-01 | README keeps the suite inside `public/<facade>.int.spec.ts` (ADR-010 rule 6) and says why a non-spec file under `src/` must not hold it | apps/api/test/support/stand-ins/README.md | doc only |
+| R101-02 | `afterAll` now registered at module top level; pool created lazily | apps/api/test/support/db/test-database.ts | Temporary log in the hook: old code never ran it, new code logs `ended = true` (log removed before commit) |
+| R101-03 | Barrier waits at most 3 s, under Vitest's 5 s default, then fails with a clear message; timer is cleared | apps/api/test/support/db/test-database.int.spec.ts | `[#101 AC2]` tests still PASS |
+
+- Re-run: `pnpm lint` PASS, `pnpm typecheck` PASS, `pnpm --filter @chainops/api test` PASS (18), `pnpm test:int` PASS (13)
+- Not fixed: none

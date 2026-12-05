@@ -50,3 +50,16 @@ No security surface (A-K) touched: test-only code. Container and role passwords 
 - CI run of the integration project - verify once the CI workflow ticket adds `test-integration` (owner: Trishan).
 - R101-02 runtime behaviour - verify as described in the finding.
 - Coverage - not run (report-only in sprint 1, TST-15).
+
+## Review round 2 - 2026-12-05
+- Previous reviewed SHA: 0bd6a39b67571b4a88bc5f45147bf7275dc07df5; new reviewed SHA: c63a8b9a82d5793a19dc6e52b406c62bc5989147; delta reviewed: 0bd6a39..c63a8b9 (two fixup commits, apps/ only)
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R101-01 | Open (Medium) | Fixed and verified | README now places the suite in `public/<facade>.int.spec.ts`; `tsconfig.build.json` excludes `src/**/*.spec.ts`, which matches `*.int.spec.ts` |
+| R101-02 | Open (Medium, POSSIBLE) | Fixed and verified; original now CONFIRMED | Temporary log in the hook: at 0bd6a39 it never ran (pool leaked); at c63a8b9 it ran with `pool.ended = true`. Log removed, not committed |
+| R101-03 | Open (Low) | Fixed and verified | Barrier gives up after 3 s (below Vitest's 5 s default) and clears its timer; `[#101 AC2]` tests PASS |
+
+- Re-run: `pnpm lint` PASS, `pnpm typecheck` PASS, `pnpm --filter @chainops/api test` PASS (18), `pnpm test:int` PASS (13).
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - no open findings; CI remains UNVERIFIED (no workflow in the repository, owner Trishan). Fixup commits must be autosquashed before the PR is marked ready (ADR-030 rule 5); the reviewed SHAs then change and the handoff records the new pair.
