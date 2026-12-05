@@ -47,7 +47,11 @@ class RetryingPool extends pg.Pool {
   }
 }
 
-export function createDatabasePool(runtime: DatabaseRuntime, connectionString?: string): pg.Pool {
+export function createDatabasePool(
+  runtime: DatabaseRuntime,
+  connectionString?: string,
+  appPoolSize = 10,
+): pg.Pool {
   const migrating = runtime === "migrate";
   const variable = migrating ? "DATABASE_MIGRATOR_URL" : "DATABASE_URL";
   const role = migrating ? "chainops_migrator" : "chainops_app";
@@ -55,7 +59,7 @@ export function createDatabasePool(runtime: DatabaseRuntime, connectionString?: 
 
   const pool = new RetryingPool({
     connectionString,
-    max: migrating ? 1 : 10,
+    max: migrating ? 1 : appPoolSize,
     connectionTimeoutMillis: 10_000,
     statement_timeout: runtime === "api" ? 30_000 : 300_000,
     idle_in_transaction_session_timeout: 60_000,

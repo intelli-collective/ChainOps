@@ -1,9 +1,10 @@
 import type { OnApplicationShutdown } from "@nestjs/common";
+import type { Tx as ContractTx } from "@chainops/contracts";
 import { drizzle, type NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Pool } from "pg";
 import { createDatabasePool, type DatabaseRuntime } from "./database.pool.js";
 
-export type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0];
+export type Tx = Parameters<Parameters<NodePgDatabase["transaction"]>[0]>[0] & ContractTx;
 
 export class DatabaseService implements OnApplicationShutdown {
   private pool?: Pool;
@@ -25,7 +26,7 @@ export class DatabaseService implements OnApplicationShutdown {
   }
 
   withTransaction<T>(operation: (tx: Tx) => Promise<T>): Promise<T> {
-    return this.db.transaction(operation);
+    return this.db.transaction((transaction) => operation(transaction as Tx));
   }
 
   async onApplicationShutdown(): Promise<void> {

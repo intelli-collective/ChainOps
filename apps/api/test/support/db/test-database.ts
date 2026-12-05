@@ -41,7 +41,7 @@ export async function withRollbackTx<T>(body: (tx: Tx) => Promise<T>): Promise<T
   let result: T | undefined;
   try {
     await testDatabase().transaction(async (tx) => {
-      result = await body(tx);
+      result = await body(tx as Tx);
       throw new RollbackSignal();
     });
   } catch (error) {
