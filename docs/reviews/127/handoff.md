@@ -99,3 +99,19 @@ Persist immutable pipeline configuration versions. Provide the default version f
 - Documentation consistency check needed: yes, T-16, ADR-026 rule 4 and the Node default in accepted RCR-01.
 - Commands to re-run: focused #127 integration suite, `pnpm typecheck`, and `pnpm --filter @chainops/api exec drizzle-kit check`.
 - Out of scope, don't review: HTTP settings, project wizard, run lifecycle, sandbox execution and shared contract changes.
+
+## Fix round 1
+
+- Previous reviewed SHA: `e8756183d0d51c2d3df68eeb597c7bfc0f3e4cff`
+- New implementation SHA: `92bb3f0b7a73fd9a14f8b6840f89b8b58f3241f8`
+
+| Finding | Change | Test evidence |
+| --- | --- | --- |
+| R127-01 | `apps/api/src/modules/m1-pipeline/infra/pipeline-config.repository.ts` returns the existing database-unavailable error on insert rejection and drops the database cause, which can contain command text. | `pipeline-config.service.int.spec.ts` triggers a real foreign-key failure and verifies the marker is absent from the serialized warning. |
+| R127-02 | `apps/api/src/modules/m1-pipeline/application/pipeline-config.service.int.spec.ts` runs both saves against separate connections to an isolated migrated database from `apps/api/test/support/db/global-setup.ts`. | Both operations read v1. Exactly one creates v2 and the other conflicts. Retrying the losing settings creates v3. |
+| R127-03 | `apps/api/src/platform/db/database.int.spec.ts` compares the applied journal with the checked-in migration hashes and timestamps and generates a probe against the current schema. | Both formerly failing tests pass. The probe is an additive table migration and applies successfully. |
+
+- `pnpm test:int --maxWorkers=1 --testTimeout=30000` — PASS, 167 tests in 20 files.
+- `VITEST_MAX_WORKERS=1 pnpm test` — PASS, API 239, contracts 611, config 24. Ran with loopback access.
+- `pnpm lint` and `pnpm typecheck` — PASS.
+- Findings left unfixed: none. No migrations or contract files changed in this fix round.
