@@ -1,0 +1,207 @@
+# ChainOps base Compose file (ADR-011 rule 14). Never used alone: add compose.dev.yaml
+# (pnpm dev) or, from Sprint 3, compose.hosted.yaml.
+# Values come from the repository's .env (pnpm chainops:init), passed with --env-file.
+# Each service lists only the variables it may read (CFG-04, Configuration-List "Services").
+# A bare name passes the value through from .env; a name missing there is left unset.
+name: chainops
+
+# Non-secret settings read by web, api and worker. Secrets never go in an anchor (CFG-04).
+x-common-env: &common-env
+  NODE_ENV: ${NODE_ENV:-production}
+  CHAINOPS_INSTALL_PROFILE: ${CHAINOPS_INSTALL_PROFILE:-local}
+  CHAINOPS_PUBLIC_URL: ${CHAINOPS_PUBLIC_URL:-http://localhost:3000}
+
+# chainops-app: one image for api, worker and migrate (ADR-011 rule 10).
+x-app-image: &app-image
+  image: chainops-app:local
+  build:
+    context: ../..
+    dockerfile: apps/api/Dockerfile
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_USER:
+      POSTGRES_PASSWORD:
+      POSTGRES_DB:
+      # Read only by postgres-init on the first start of an empty volume (ADR-006 rule 7).
+      CHAINOPS_DB_APP_PASSWORD:
+      CHAINOPS_DB_MIGRATOR_PASSWORD:
+    volumes:
+      # postgres 18 images keep data under /var/lib/postgresql/<major>/docker.
+      - postgres-data:/var/lib/postgresql
+      - ./postgres-init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", 'pg_isready -U "$${POSTGRES_USER}" -d "$${POSTGRES_DB}"']
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  # One-shot: applies migrations as chainops_migrator, then exits (ADR-006 rules 7-8).
+  migrate:
+    <<: *app-image
+    command: ["node", "dist/migrate.js"]
+    restart: "no"
+    environment:
+      NODE_ENV:
+      LOG_LEVEL:
+      # Profile and run timeout size the pg-boss queue policies created here (ADR-006 rule 8).
+      CHAINOPS_INSTALL_PROFILE: ${CHAINOPS_INSTALL_PROFILE:-local}
+      CHAINOPS_RUN_TIMEOUT_MINUTES:
+      # The migrator URL goes to migrate only (ADR-006 rule 7).
+      DATABASE_MIGRATOR_URL:
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  api:
+    <<: *app-image
+    command: ["node", "dist/main.js"]
+    stop_grace_period: 45s
+    environment:
+      <<: *common-env
+      CHAINOPS_INSTALL_ID:
+      CHAINOPS_WORKER_INTERNAL_URL:
+      CHAINOPS_API_PORT: ${CHAINOPS_API_PORT:-3001}
+      LOG_LEVEL:
+      CHAINOPS_LOG_FORMAT:
+      DATABASE_URL:
+      DATABASE_URL_DIRECT:
+      DB_PROFILE:
+      CHAINOPS_DATA_KEY:
+      CHAINOPS_DATA_KEY_PREVIOUS:
+      CHAINOPS_SETUP_TOKEN:
+      CHAINOPS_SIGNUP_MODE:
+      CHAINOPS_EMAIL_VERIFICATION:
+      CHAINOPS_COOKIE_SECURE:
+      CHAINOPS_RUNS_ENABLED:
+      CHAINOPS_RUNS_PER_ORG_PER_DAY:
+      CHAINOPS_RUNNER_DEFAULT_NODE:
+      CHAINOPS_LOCAL_RPC_URL:
+      CHAINOPS_ALLOW_PRIVATE_RPC:
+      CHAINOPS_GITHUB_APP_ID:
+      CHAINOPS_GITHUB_APP_SLUG:
+      CHAINOPS_GITHUB_APP_PRIVATE_KEY:
+      CHAINOPS_GITHUB_APP_WEBHOOK_SECRET:
+      CHAINOPS_GITHUB_APP_CLIENT_ID:
+      CHAINOPS_GITHUB_APP_CLIENT_SECRET:
+      CHAINOPS_WEBHOOK_PROXY_URL:
+      CHAINOPS_EMAIL_TRANSPORT:
+      CHAINOPS_STORAGE_DIR:
+      # No CHAINOPS_WALLET_KEY here: the api never decrypts deployer keys (ADR-016, CFG-04).
+    volumes:
+      - storage:/var/lib/chainops/storage
+    healthcheck:
+      # Port check until the health endpoints land (#88, T-P-009); then switch to
+      # GET /api/v1/health/ready (HLT-02).
+      test:
+        - CMD
+        - node
+        - -e
+        - "require('node:net').connect(Number(process.env.CHAINOPS_API_PORT || 3001), '127.0.0.1').on('connect', () => process.exit(0)).on('error', () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 20s
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  worker:
+    <<: *app-image
+    command: ["node", "dist/worker.js"]
+    stop_grace_period: 45s
+    environment:
+      <<: *common-env
+      CHAINOPS_INSTALL_ID:
+      CHAINOPS_WORKER_PORT:
+      LOG_LEVEL:
+      CHAINOPS_LOG_FORMAT:
+      DATABASE_URL:
+      DATABASE_URL_DIRECT:
+      DB_PROFILE:
+      CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS:
+      # The wallet keys go to the worker only (ADR-016, ADR-017 rule 1).
+      CHAINOPS_WALLET_KEY:
+      CHAINOPS_WALLET_KEY_PREVIOUS:
+      CHAINOPS_DATA_KEY:
+      CHAINOPS_DATA_KEY_PREVIOUS:
+      CHAINOPS_RUNS_ENABLED:
+      CHAINOPS_RUN_CONCURRENCY:
+      CHAINOPS_RUNS_PER_ORG_PER_DAY:
+      CHAINOPS_RUN_CPUS:
+      CHAINOPS_RUN_MEMORY_MB:
+      CHAINOPS_RUN_PIDS_LIMIT:
+      CHAINOPS_RUN_WORKSPACE_MB:
+      CHAINOPS_RUN_TIMEOUT_MINUTES:
+      CHAINOPS_STAGE_TIMEOUT_CHECKOUT_MINUTES:
+      CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES:
+      CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES:
+      CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES:
+      CHAINOPS_RUN_LOG_STAGE_MAX_MB:
+      CHAINOPS_RUN_LOG_TOTAL_MAX_MB:
+      CHAINOPS_RUN_ARTIFACTS_MAX_MB:
+      CHAINOPS_RUN_ARTIFACT_FILE_MAX_MB:
+      CHAINOPS_RUN_ARTIFACT_MAX_FILES:
+      CHAINOPS_RUN_SOURCE_ARCHIVE_MAX_MB:
+      CHAINOPS_RUNNER_IMAGE:
+      CHAINOPS_RUNNER_DEFAULT_NODE:
+      CHAINOPS_RUN_DOCKER_HOST:
+      CHAINOPS_LOCAL_RPC_URL:
+      CHAINOPS_ALLOW_PRIVATE_RPC:
+      CHAINOPS_WATCHER_POLL_LOCAL_SECONDS:
+      CHAINOPS_WATCHER_POLL_SEPOLIA_SECONDS:
+      CHAINOPS_WATCHER_CHECKPOINT_MAX_MINUTES:
+      CHAINOPS_WATCHERS_ENABLED:
+      CHAINOPS_GITHUB_APP_ID:
+      CHAINOPS_GITHUB_APP_PRIVATE_KEY:
+      CHAINOPS_EMAIL_TRANSPORT:
+      CHAINOPS_EMAIL_FROM:
+      CHAINOPS_SMTP_HOST:
+      CHAINOPS_SMTP_PORT:
+      CHAINOPS_SMTP_SECURITY:
+      CHAINOPS_SMTP_USER:
+      CHAINOPS_SMTP_PASSWORD:
+      CHAINOPS_STORAGE_DIR:
+      CHAINOPS_STORAGE_WARN_PERCENT:
+    volumes:
+      - storage:/var/lib/chainops/storage
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+
+  # ASSUMPTION: no web Dockerfile exists yet and no ticket owns one; the hosted overlay or a
+  # later ticket supplies chainops-web (ADR-011 rule 10). compose.dev.yaml runs `next dev`.
+  web:
+    image: chainops-web:local
+    environment:
+      <<: *common-env
+      CHAINOPS_API_INTERNAL_URL: ${CHAINOPS_API_INTERNAL_URL:-http://api:3001}
+      CHAINOPS_WEB_PORT: ${CHAINOPS_WEB_PORT:-3000}
+      LOG_LEVEL:
+      NEXT_TELEMETRY_DISABLED: ${NEXT_TELEMETRY_DISABLED:-1}
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Local chain 31337. Reachable only on the Compose network at http://hardhat-node:8545;
+  # port 8545 is never published (ADR-011 rule 17): account #0's key is public.
+  hardhat-node:
+    image: chainops-hardhat-node:local
+    build:
+      context: ./hardhat-node
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:8545', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'eth_chainId', params: [] }) }).then((r) => r.json()).then((b) => process.exit(b.result === '0x7a69' ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 3s
+      retries: 30
+      start_period: 10s
+
+volumes:
+  postgres-data:
+  storage:

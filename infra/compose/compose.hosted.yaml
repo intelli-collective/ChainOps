@@ -1,0 +1,4 @@
+# Hosted overlay — Sprint 3, ADR-011 rule 16 / ADR-012 (ticket T-P-029).
+# Placeholder only: not used before then. It will pin images by digest, add caddy (the only
+# service publishing 80/443), set restart: unless-stopped, and publish no other ports.
+services: {}
