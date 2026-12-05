@@ -1,11 +1,13 @@
 import { execFile, spawn } from "node:child_process";
 import { randomBytes, randomUUID } from "node:crypto";
 import { once } from "node:events";
+import type { AddressInfo } from "node:net";
 import { cp, mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { QUEUE_PAYLOAD_SCHEMAS, type JobId } from "@chainops/contracts";
+import { NestFactory } from "@nestjs/core";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
@@ -13,6 +15,7 @@ import { migrate as runMigrations } from "drizzle-orm/node-postgres/migrator";
 import pg from "pg";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { migrate } from "../../migrate.js";
+import { WorkerModule } from "../../worker.module.js";
 import { createDatabasePool } from "./database.pool.js";
 import { DatabaseService } from "./database.service.js";
 import { QueueService, queueCorrelation } from "../queue/queue.service.js";
@@ -393,3 +396,95 @@ it.each([
     ) as string,
   });
 });
+
+it("[JOB-14] dispatches periodic work for each provided tenant through the worker", async () => {
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "60");
+  const worker = new QueueService("worker");
+  const queue = "m3.recover-watchers";
+  const seen: string[] = [];
+  const orgs = [randomUUID(), randomUUID()];
+  try {
+    expect(() => worker.every(queue, 3_600, async () => {})).toThrow(
+      "No tenant-scoped payload provider",
+    );
+    worker.providePeriodicPayloads(queue, (scheduledAt) =>
+      Promise.resolve(
+        [...orgs, orgs[0]].map((orgId) =>
+          QUEUE_PAYLOAD_SCHEMAS[queue].parse({
+            v: 1,
+            orgId,
+            correlationId: randomUUID(),
+            actor: { kind: "system", component: "m3.watcher-recovery" },
+            sweepAt: scheduledAt.toISOString(),
+          }),
+        ),
+      ),
+    );
+    worker.every(queue, 3_600, async ({ data }) => {
+      seen.push(data.orgId);
+      await Promise.resolve();
+    });
+    await worker.start(appUrl);
+    await expect.poll(() => [...seen].sort(), { timeout: 5_000 }).toEqual([...orgs].sort());
+  } finally {
+    await worker.beforeApplicationShutdown();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);
+
+it("[JOB-08] wakes the internal worker over HTTP only after commit", async () => {
+  vi.stubEnv("DATABASE_URL", appUrl);
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "60");
+  const workerApp = await NestFactory.create(WorkerModule, { logger: false });
+  const worker = workerApp.get(QueueService);
+  const producer = new QueueService("api");
+  const database = new DatabaseService("api");
+  const queue = "m1.process-github-event";
+  const seen: JobId[] = [];
+  const requested = vi.spyOn(globalThis, "fetch");
+  try {
+    worker.register(queue, async ({ id }) => {
+      seen.push(id);
+      await Promise.resolve();
+    });
+    await workerApp.init();
+    await worker.start();
+    await workerApp.listen(0, "127.0.0.1");
+    const server = workerApp.getHttpServer() as { address(): AddressInfo };
+    const url = `http://127.0.0.1:${server.address().port}`;
+    vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", url);
+    await producer.start();
+
+    const rolledBack = new Error("rollback the HTTP notification");
+    await expect(
+      database.withTransaction(async (tx) => {
+        await producer.sendInTx(tx, queue, githubEventPayload());
+        throw rolledBack;
+      }),
+    ).rejects.toBe(rolledBack);
+    expect(requested).not.toHaveBeenCalled();
+
+    const id = await database.withTransaction(async (tx) => {
+      const id = await producer.sendInTx(tx, queue, githubEventPayload());
+      expect(requested).not.toHaveBeenCalled();
+      return id;
+    });
+    expect(requested).toHaveBeenCalledOnce();
+    await expect.poll(() => seen, { timeout: 5_000 }).toContain(id);
+    const invalid = await fetch(`${url}/internal/queue/nudge`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ queue: `${queue}.dead` }),
+    });
+    expect(invalid.status).toBe(400);
+    await invalid.body?.cancel();
+  } finally {
+    requested.mockRestore();
+    await workerApp.close();
+    await producer.beforeApplicationShutdown();
+    await database.onApplicationShutdown();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);

@@ -23,4 +23,14 @@ describe("api entry point", () => {
     expect(response.headers.get("content-type")).toContain("application/json");
     expect(await response.json()).toMatchObject({ statusCode: 404 });
   });
+
+  it("[ADR-008 rule 9] keeps the queue wake-up URL off the public API", async () => {
+    const response = await fetch(`${url}/internal/queue/nudge`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ queue: "m1.execute-run" }),
+    });
+    expect(response.status).toBe(404);
+    await response.body?.cancel();
+  });
 });
