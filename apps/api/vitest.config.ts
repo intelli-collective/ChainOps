@@ -10,6 +10,14 @@ export default defineConfig({
         extends: true,
         test: { name: "unit", include: ["src/**/*.spec.ts"], exclude: ["src/**/*.int.spec.ts"] },
       },
+      {
+        extends: true,
+        test: {
+          name: "integration",
+          include: ["src/**/*.int.spec.ts"],
+          hookTimeout: 120_000,
+        },
+      },
     ],
   },
 });

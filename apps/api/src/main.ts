@@ -3,6 +3,8 @@ import type { ServerResponse } from "node:http";
 import type { INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { AppModule } from "./app.module.js";
+import { DatabaseService } from "./platform/db/database.service.js";
+import { describeError } from "./platform/db/describe-error.js";
 
 function notFound(_request: unknown, response: ServerResponse): void {
   response.statusCode = 404;
@@ -24,6 +26,13 @@ export async function createApi(): Promise<INestApplication> {
 
 if (import.meta.main) {
   const app = await createApi();
-  // Validation of this variable arrives with platform/config (T-P-009).
-  await app.listen(Number(process.env.CHAINOPS_API_PORT ?? 3001));
+  try {
+    await app.get(DatabaseService).connect();
+    // Validation of this variable arrives with platform/config (T-P-009).
+    await app.listen(Number(process.env.CHAINOPS_API_PORT ?? 3001));
+  } catch (error) {
+    await app.close();
+    console.error(`API startup failed: ${describeError(error)}`);
+    process.exitCode = 1;
+  }
 }
