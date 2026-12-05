@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { BeforeApplicationShutdown } from "@nestjs/common";
+import type { BeforeApplicationShutdown, OnApplicationShutdown } from "@nestjs/common";
 import {
   QUEUE_NAME_VALUES,
   QUEUE_PAYLOAD_SCHEMAS,
@@ -13,7 +13,7 @@ import {
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import type pg from "pg";
-import { PgBoss, fromDrizzle, type Job, type JobResult } from "pg-boss";
+import { PgBoss, fromDrizzle, type JobResult, type JobWithMetadata } from "pg-boss";
 import { createDatabasePool } from "../db/database.pool.js";
 import { DatabaseService, type Tx } from "../db/database.service.js";
 import { NonRetryableJobError, PlatformError } from "../errors/platform.error.js";
@@ -37,6 +37,12 @@ type Handler<Q extends QueueName> = (job: m1.JobContext<Q>) => Promise<void>;
 
 export const queueCorrelation = new AsyncLocalStorage<CorrelationId>();
 
+// A code or error name only: messages can carry payload values or URLs (LOG-05).
+function failureCode(error: unknown): string {
+  if (error instanceof PlatformError) return error.code;
+  return error instanceof Error ? error.name : "unknown";
+}
+
 function readPayload<Q extends QueueName>(queue: Q, payload: unknown): QueuePayloads[Q] {
   if (!QUEUE_NAME_VALUES.includes(queue)) {
     throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Unknown queue");
@@ -48,7 +54,9 @@ function readPayload<Q extends QueueName>(queue: Q, payload: unknown): QueuePayl
   return parsed.data as QueuePayloads[Q];
 }
 
-export class QueueService implements m1.QueueService, BeforeApplicationShutdown {
+export class QueueService
+  implements m1.QueueService, BeforeApplicationShutdown, OnApplicationShutdown
+{
   private pool?: pg.Pool;
   private boss?: PgBoss;
   private readonly registrations = new Map<
@@ -124,7 +132,9 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
       persistQueueStats: false,
       reindex: false,
     });
-    boss.on("error", () => console.error("pg-boss background operation failed"));
+    boss.on("error", (error) =>
+      console.error(`pg-boss background operation failed code=${failureCode(error)}`),
+    );
     return boss;
   }
 
@@ -152,7 +162,7 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
         });
       }
     } catch (error) {
-      await this.beforeApplicationShutdown();
+      await this.stop();
       throw error;
     }
   }
@@ -188,7 +198,12 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
     this.registrations.set(queue, (boss, profile) =>
       boss.work(
         queue,
-        { batchSize: 1, perJobResults: true, pollingIntervalSeconds: pollSeconds(queue, profile) },
+        {
+          batchSize: 1,
+          perJobResults: true,
+          includeMetadata: true,
+          pollingIntervalSeconds: pollSeconds(queue, profile),
+        },
         async (jobs) => {
           const results = await Promise.all(jobs.map((job) => this.handle(queue, handler, job)));
           // A wake-up drains ready work one job at a time even with Neon's long idle backstop.
@@ -274,7 +289,7 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
   private async handle<Q extends QueueName>(
     queue: Q,
     handler: Handler<Q>,
-    job: Job<unknown>,
+    job: JobWithMetadata<unknown>,
   ): Promise<JobResult> {
     try {
       const data = readPayload(queue, job.data);
@@ -285,8 +300,9 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
       return { id: job.id, status: "completed" };
     } catch (error) {
       const terminal = error instanceof NonRetryableJobError;
-      if (terminal)
-        console.warn(`job.dead_lettered queue=${queue} id=${job.id} code=${error.code}`);
+      const line = `queue=${queue} id=${job.id} code=${failureCode(error)}`;
+      if (terminal || job.retryCount >= job.retryLimit) console.warn(`job.dead_lettered ${line}`);
+      else console.warn(`job.failed ${line} retry=${job.retryCount}`);
       return {
         id: job.id,
         status: terminal ? "deadletter" : "failed",
@@ -295,7 +311,17 @@ export class QueueService implements m1.QueueService, BeforeApplicationShutdown 
     }
   }
 
+  // The worker stops claiming jobs as early as possible. The API keeps the queue until Nest has
+  // closed HTTP intake, so a request in flight can still send (ADR-008 rule 6).
   async beforeApplicationShutdown(): Promise<void> {
+    if (this.runtime === "worker") await this.stop();
+  }
+
+  async onApplicationShutdown(): Promise<void> {
+    await this.stop();
+  }
+
+  async stop(): Promise<void> {
     // Not awaited yet: a slow provider must not delay the point where workers stop claiming jobs.
     const periodicStopped = this.periodic.stop();
     this.workerIds.clear();
