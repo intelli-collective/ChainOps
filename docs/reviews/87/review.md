@@ -92,3 +92,12 @@ Acceptance criteria: #87 AC1, AC2 (under the provisioning of R87-02) and AC3 Met
 
 ### Overall decision: **PASS WITH WARNINGS**
 Open: R87-02 (Medium, Trishan) and the unverified items above.
+
+## Review round 3
+
+- Correction to round 2; no code change, reviewed SHA unchanged (`8c3deff`, tree-identical to `13e8486`). Reviewer: Claude (claude-sonnet-5-5), 2026-12-05.
+- R87-02: **Fixed and verified.** Round 2 checked only the #86 ticket body. A comment on #86 posted 2026-12-05T02:40:27Z (issuecomment-7430452163) already asks for both statements, for the init script and Neon, and they are in `Configuration-List.md`. The ticket body itself is unchanged.
+
+Open findings: none. Unverified items from round 2 remain (CI, image build and Compose, Neon, coverage), owner Trishan.
+
+### Overall decision: **PASS WITH WARNINGS**
