@@ -59,3 +59,18 @@ Not counted as requirements: `PLATFORM_CSRF_REJECTED` is PROPOSED in Error-Codes
 - The real request path (browser → reverse proxy / Next.js → API) keeps `Origin` and `Sec-Fetch-Site`. If the proxy strips them, every write would get 403. Verify with the first e2e sign-in flow (T-M5-006 / T-M5-015).
 - Browser check of `CHAINOPS_COOKIE_SECURE=auto` over `http://localhost` (ADR-019 Verification) — needs sign-in (T-M5-006).
 - `database.int.spec.ts` failure on `main` is outside this range; needs its own ticket (lead).
+
+---
+
+## Review round 2 - 2026-12-05
+- Previous reviewed SHA: d1e8dd864dfa7f0bfbb8f7e8070b8669b9341a8b; new reviewed SHA: f2ea336fe73eda622739d9a92ff98d537382526a; delta reviewed: `git range-diff ca9aa61..d1e8dd8 ca9aa61..f2ea336` (base unchanged; commit 1 identical, commit 2 differs only in `session-guard.int.spec.ts`)
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R116-01 | Open (Low) | Not fixed - tracked, owner: lead (route-enumeration test, T-M5-007 / M1 webhook ticket) | no change in delta |
+| R116-02 | Open (Low) | Fixed and verified | new test "[ADR-019 r3.1] refuses PUT, PATCH and DELETE without Sec-Fetch-Site or Origin" + same-origin DELETE → 200; re-run `npx vitest run --project integration src/modules/m5-platform/http/session-guard.int.spec.ts` → PASS 12 |
+| R116-03 | Closed by review | Closed | — |
+| R116-04 | Open (Low, POSSIBLE) | Not fixed - tracked, owner: lead (C-037) | no change in delta |
+
+- New findings: none (delta is test-only; no `fixup!` or AI co-author lines in `ca9aa61..HEAD`)
+- Decision: **PASS WITH WARNINGS** - all ACs met; R116-01 and R116-04 (Low) and the §9 unverified proxy-path items stay tracked.
