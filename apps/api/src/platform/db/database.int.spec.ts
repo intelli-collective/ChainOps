@@ -7,6 +7,7 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { QUEUE_PAYLOAD_SCHEMAS, type JobId } from "@chainops/contracts";
+import { Controller, Get, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
@@ -18,6 +19,7 @@ import { migrate } from "../../migrate.js";
 import { WorkerModule } from "../../worker.module.js";
 import { createDatabasePool } from "./database.pool.js";
 import { DatabaseService, type Tx } from "./database.service.js";
+import { PlatformModule } from "../platform.module.js";
 import { QueueService, queueCorrelation } from "../queue/queue.service.js";
 import { NonRetryableJobError } from "../errors/platform.error.js";
 import { assertDeliveredTwice } from "../../../test/support/queue/assert-delivered-twice.js";
@@ -290,8 +292,8 @@ it("[#99 AC1, AC2, AC4] commits a business write and job together, then handles 
       .poll(() => producer.listDeadLetterSources(queue, 10), { timeout: 5_000 })
       .toContain(terminal);
   } finally {
-    await worker.beforeApplicationShutdown();
-    await producer.beforeApplicationShutdown();
+    await worker.stop();
+    await producer.stop();
     await database.onApplicationShutdown();
     vi.unstubAllEnvs();
   }
@@ -374,7 +376,7 @@ it("[#99 AC3] SIGTERM lets the real worker entry point finish an active job", as
   } finally {
     if (worker.exitCode === null && worker.signalCode === null) worker.kill("SIGKILL");
     await exited;
-    await producer.beforeApplicationShutdown();
+    await producer.stop();
     await database.onApplicationShutdown();
     vi.unstubAllEnvs();
   }
@@ -428,7 +430,7 @@ it("[JOB-14] dispatches periodic work for each provided tenant through the worke
     await worker.start(appUrl);
     await expect.poll(() => [...seen].sort(), { timeout: 5_000 }).toEqual([...orgs].sort());
   } finally {
-    await worker.beforeApplicationShutdown();
+    await worker.stop();
     vi.unstubAllEnvs();
   }
 }, 20_000);
@@ -464,7 +466,7 @@ it("[JOB-14] runs at every start and isolates a failing tenant", async () => {
       await worker.start(appUrl);
       await expect.poll(() => seen, { timeout: 5_000 }).toEqual([org]);
     } finally {
-      await worker.beforeApplicationShutdown();
+      await worker.stop();
     }
   };
   try {
@@ -499,7 +501,7 @@ it("[JOB-08] keeps the commit and warns when the worker cannot be nudged", async
     expect(warn).toHaveBeenCalledWith(`queue.nudge_skipped queue=${queue}: use withTransaction`);
   } finally {
     warn.mockRestore();
-    await producer.beforeApplicationShutdown();
+    await producer.stop();
     await database.onApplicationShutdown();
     vi.unstubAllEnvs();
   }
@@ -555,8 +557,114 @@ it("[JOB-08] wakes the internal worker over HTTP only after commit", async () =>
   } finally {
     requested.mockRestore();
     await workerApp.close();
-    await producer.beforeApplicationShutdown();
+    await producer.stop();
     await database.onApplicationShutdown();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);
+
+it("[ADR-008 rule 18] logs every failed job and names the ones that reach the dead letter", async () => {
+  vi.stubEnv("DATABASE_URL", appUrl);
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "1");
+  vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const worker = new QueueService("worker");
+  const producer = new QueueService("api");
+  const database = new DatabaseService("api");
+  const noRetry = "m5.cleanup-sessions";
+  const retried = "m1.process-github-event";
+  const fail = async () => {
+    await Promise.resolve();
+    throw new TypeError("secret detail");
+  };
+  try {
+    worker.register(noRetry, fail);
+    worker.register(retried, fail);
+    await producer.start();
+    const dead = await database.withTransaction((tx) =>
+      producer.sendInTx(
+        tx,
+        noRetry,
+        QUEUE_PAYLOAD_SCHEMAS[noRetry].parse({
+          v: 1,
+          orgId: randomUUID(),
+          correlationId: randomUUID(),
+          actor: { kind: "system", component: "platform.maintenance" },
+          sweepAt: new Date().toISOString(),
+        }),
+      ),
+    );
+    const retry = await database.withTransaction((tx) =>
+      producer.sendInTx(tx, retried, githubEventPayload()),
+    );
+    await worker.start();
+    await expect
+      .poll((): unknown[] => warn.mock.calls.flat(), { timeout: 5_000 })
+      .toEqual(
+        expect.arrayContaining([
+          `job.dead_lettered queue=${noRetry} id=${dead} code=TypeError`,
+          `job.failed queue=${retried} id=${retry} code=TypeError retry=0`,
+        ]),
+      );
+    expect(warn.mock.calls.flat().join()).not.toContain("secret detail");
+  } finally {
+    await worker.stop();
+    await producer.stop();
+    await database.onApplicationShutdown();
+    warn.mockRestore();
+    vi.unstubAllEnvs();
+  }
+}, 20_000);
+
+it("[ADR-008 rule 6] the API finishes an in-flight send before it stops the queue", async () => {
+  vi.stubEnv("DATABASE_URL", appUrl);
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
+  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const entered = Promise.withResolvers<void>();
+  const released = Promise.withResolvers<void>();
+  let send = (): Promise<JobId> => Promise.reject(new Error("The fixture is not ready"));
+  class SendController {
+    async post() {
+      entered.resolve();
+      await released.promise;
+      return { id: await send() };
+    }
+  }
+  Controller("probe")(SendController);
+  Get()(
+    SendController.prototype,
+    "post",
+    Object.getOwnPropertyDescriptor(SendController.prototype, "post")!,
+  );
+  class SendModule {}
+  Module({ imports: [PlatformModule.forRuntime("api")], controllers: [SendController] })(
+    SendModule,
+  );
+  const nest = await NestFactory.create(SendModule, { logger: false });
+  let closing: Promise<void> | undefined;
+  try {
+    const queue = nest.get(QueueService);
+    const database = nest.get(DatabaseService);
+    send = () =>
+      database.withTransaction((tx) =>
+        queue.sendInTx(tx, "m1.process-github-event", githubEventPayload()),
+      );
+    await queue.start();
+    await nest.listen(0, "127.0.0.1");
+    const server = nest.getHttpServer() as { address(): AddressInfo };
+    const response = fetch(`http://127.0.0.1:${server.address().port}/probe`);
+    await entered.promise;
+    closing = nest.close();
+    // Long enough for a queue stopped before HTTP intake to be gone.
+    await new Promise((resolve) => setTimeout(resolve, 1_500));
+    released.resolve();
+    expect((await response).status).toBe(200);
+  } finally {
+    released.resolve();
+    await (closing ?? nest.close());
+    warn.mockRestore();
     vi.unstubAllEnvs();
   }
 }, 20_000);
