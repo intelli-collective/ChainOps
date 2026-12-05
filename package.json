@@ -8,6 +8,9 @@
     "node": "24.23.0"
   },
   "scripts": {
+    "dev": "docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml --profile tunnel up --build",
+    "dev:down": "docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml --profile tunnel down",
+    "dev:reset": "docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml --profile tunnel down --volumes --remove-orphans",
     "build": "turbo run build",
     "lint": "turbo run lint lint:root",
     "lint:root": "eslint eslint.config.js prettier.config.js commitlint.config.js && prettier --check .",
@@ -16,6 +19,7 @@
     "test:int": "pnpm --filter @chainops/api test:int",
     "db:generate": "pnpm --filter @chainops/api db:generate",
     "db:migrate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api db:migrate",
+    "chainops:init": "node infra/compose/scripts/chainops-init.mjs",
     "prepare": "husky"
   },
   "devDependencies": {

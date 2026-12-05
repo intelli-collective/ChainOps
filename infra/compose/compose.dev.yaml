@@ -1,0 +1,138 @@
+# Dev overlay (ADR-011 rule 15), started by `pnpm dev`. The repository is bind-mounted at
+# /repo and dependencies live in named volumes, so editing source never rebuilds an image:
+# api and worker restart from tsc --watch output, web runs `next dev`.
+# Ports are bound to 127.0.0.1 only (SET-01); hardhat-node is never published (ADR-011 r17).
+
+x-dev: &dev
+  image: chainops-dev:local
+  build: !reset null
+  working_dir: /repo
+  init: true
+  volumes:
+    - ../..:/repo
+    # Hide the root .env: each service gets only its own variables from compose.yaml (CFG-04).
+    - ./dev-empty.env:/repo/.env:ro
+    # Linux-built dependencies in volumes; they hide any node_modules on the host.
+    - dev-node-modules:/repo/node_modules
+    - dev-node-modules-api:/repo/apps/api/node_modules
+    - dev-node-modules-web:/repo/apps/web/node_modules
+    - dev-node-modules-config:/repo/packages/config/node_modules
+    - dev-node-modules-contracts:/repo/packages/contracts/node_modules
+    - dev-node-modules-api-client:/repo/packages/api-client/node_modules
+
+services:
+  # One-shot: installs dependencies into the volumes and builds the shared packages.
+  # Runs on every `pnpm dev`. Store and metadata cache sit in the node_modules volume, so
+  # only the first start downloads everything.
+  deps:
+    <<: *dev
+    build:
+      context: ../..
+      dockerfile: infra/compose/dev.Dockerfile
+    restart: "no"
+    environment:
+      CI: "true"
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm config set store-dir /repo/node_modules/.pnpm-store &&
+        pnpm config set cache-dir /repo/node_modules/.pnpm-cache &&
+        pnpm install --frozen-lockfile &&
+        pnpm exec turbo run build --filter=./packages/*
+
+  migrate:
+    <<: *dev
+    working_dir: /repo/apps/api
+    environment:
+      NODE_ENV: development
+    command: ["sh", "-c", "pnpm exec tsc -p tsconfig.build.json && node dist/migrate.js"]
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  # tsc --watch writes apps/api/dist; node --watch restarts on every new output.
+  # Only the api runs tsc: the worker restarts from the same dist output.
+  api:
+    <<: *dev
+    working_dir: /repo/apps/api
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      CHAINOPS_LOG_FORMAT: ${CHAINOPS_LOG_FORMAT:-pretty}
+    command:
+      - sh
+      - -c
+      - >-
+        pnpm exec tsc -p tsconfig.build.json --watch --preserveWatchOutput &
+        exec node --watch-path=dist dist/main.js
+    ports:
+      - "127.0.0.1:3001:3001"
+
+  worker:
+    <<: *dev
+    working_dir: /repo/apps/api
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+      CHAINOPS_LOG_FORMAT: ${CHAINOPS_LOG_FORMAT:-pretty}
+    command: ["node", "--watch-path=dist", "dist/worker.js"]
+    depends_on:
+      api:
+        condition: service_started
+
+  web:
+    <<: *dev
+    working_dir: /repo/apps/web
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+    command: ["pnpm", "exec", "next", "dev", "--hostname", "0.0.0.0", "--port", "3000"]
+    ports:
+      - "127.0.0.1:3000:3000"
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:3000/').then((r) => process.exit(r.status < 500 ? 0 : 1), () => process.exit(1))"
+      interval: 5s
+      timeout: 10s
+      retries: 60
+      start_period: 20s
+    depends_on:
+      deps:
+        condition: service_completed_successfully
+
+  postgres:
+    ports:
+      - "127.0.0.1:5432:5432"
+
+  # Webhook relay for laptops (Local-Setup §3). Forwards smee deliveries to the api;
+  # exits quietly when CHAINOPS_WEBHOOK_PROXY_URL is not set yet.
+  smee:
+    <<: *dev
+    profiles: ["tunnel"]
+    restart: "no"
+    environment:
+      CHAINOPS_WEBHOOK_PROXY_URL:
+    command:
+      - sh
+      - -c
+      - >-
+        if [ -z "$${CHAINOPS_WEBHOOK_PROXY_URL:-}" ]; then
+        echo "CHAINOPS_WEBHOOK_PROXY_URL is not set; webhook tunnel not started (Local-Setup §3).";
+        exit 0; fi;
+        exec pnpm dlx smee-client@5.0.0 --url "$$CHAINOPS_WEBHOOK_PROXY_URL"
+        --target http://api:3001/api/v1/webhooks/github
+    depends_on:
+      api:
+        condition: service_started
+
+volumes:
+  dev-node-modules:
+  dev-node-modules-api:
+  dev-node-modules-web:
+  dev-node-modules-config:
+  dev-node-modules-contracts:
+  dev-node-modules-api-client:
