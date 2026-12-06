@@ -79,3 +79,13 @@ M apps/api/src/modules/m5-platform/public/project-lifecycle.int.spec.ts
 - Documentation consistency check needed: yes - ADR-020 rule 6.0 vs `JobEnvelope`; Error-Codes messages for the two M5 project codes
 - Commands to re-run: the int spec files above and `pnpm --filter @chainops/api test`
 - Out of scope, don't review: `docs/reviews/144`, other modules
+
+## Fix round 1
+- New reviewed commit SHA: e187ff1 (the two `fixup!` commits were autosquashed into the feat and test commits; base unchanged, 9ca13bd). Previous reviewed SHA: 1d8b56e. Use `git range-diff 9ca13bd..1d8b56e 9ca13bd..e187ff1`.
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R143-01 | New int spec records the SQL of a rolled-back transaction: the guard sends `... for share` on `platform.projects` alone before it reads the row; other-org project gets the lock query only. Mutation check: with `.for("share")` removed the test fails. | `infra/projects.repository.int.spec.ts` | 3 tests PASS. LIMIT: it checks the statement, not that a second session blocks (uncommitted seed rows are invisible to a second connection); labelled ASSUMPTION in the file |
+| R143-02 | `assertProjectActiveInTx` rethrows a read error as `UnavailableError`, like `getLifecycle`; header comment now true | `application/project-lifecycle.service.ts` | covered by the existing C-002 suite (no error path test) |
+| R143-03 | `M5_PROJECT_NOT_FOUND` message is now the `PLATFORM_NOT_FOUND` text | `application/project-lifecycle.service.ts` | C-002 suite asserts code and category only |
+- Not changed: the test stand-ins in `apps/api/test/support/stand-ins/m5/` still return "Project not found." for `M5_PROJECT_NOT_FOUND` (shared test code, outside this ticket).
+- Commands re-run: `vitest run --project integration src/modules/m5-platform` PASS 20 files / 205 tests; `vitest run --project unit` PASS 331; `pnpm lint` and `pnpm typecheck` clean.
