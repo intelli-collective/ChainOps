@@ -1,5 +1,5 @@
 # Required PR checks for main (ADR-011 rules 1, 5, 6; ADR-030 rules 2-4, 7.1).
-# test-integration, migrations-check and openapi-drift are added by T-P-014 / T-P-015.
+# openapi-drift is added by T-P-015.
 # Third-party actions are pinned by commit SHA (ADR-011). No pull_request_target:
 # PR code only ever runs with the read-only token below.
 name: ci
@@ -74,6 +74,66 @@ jobs:
       - run: pnpm test
       - name: Test the CI scripts
         run: node --test ".github/scripts/test/*.test.mjs"
+
+  test-integration:
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: package.json, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      # The api imports the built workspace packages (contracts); the api itself runs from source.
+      - run: pnpm exec turbo run build --filter=@chainops/api^...
+      # Testcontainers starts postgres:18-alpine on the runner's Docker (ADR-010 rule 2).
+      - run: pnpm test:int
+
+  # ADR-004 rule 6, DB-32 and the SP-06 result: journal order, drizzle-kit check,
+  # "no schema changes", and a migrate on an empty database and on top of main's migrations.
+  migrations-check:
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: postgres:18-alpine
+        # Throwaway CI database, reachable only from this job; trust auth means no password here.
+        env: { POSTGRES_HOST_AUTH_METHOD: trust }
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s
+          --health-retries 12
+    env:
+      BASE_SHA: ${{ github.event.pull_request.base.sha }}
+      PGHOST: 127.0.0.1
+      PGUSER: postgres
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        # Full history: the journal and the upgrade step read main's migrations at BASE_SHA.
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: package.json, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Journal order (main is an unchanged prefix, timestamps increase)
+        run: node .github/scripts/migration-journal.mjs
+      - name: drizzle-kit check
+        run: pnpm --filter @chainops/api exec drizzle-kit check
+      - name: No schema changes after generate
+        # generate exits 0 even when it writes a migration, so the working tree is checked.
+        run: |
+          pnpm --filter @chainops/api exec drizzle-kit generate
+          if [ -n "$(git status --porcelain -- apps/api/db/migrations)" ]; then
+            git status --short -- apps/api/db/migrations
+            echo "::error title=migrations-check::table files and migrations differ: run pnpm db:generate and commit the migration"
+            exit 1
+          fi
+      - run: pnpm exec turbo run build --filter=@chainops/api
+      - name: Apply on an empty database and on top of main's migrations
+        run: bash .github/scripts/migrations-apply.sh
 
   build:
     needs: install

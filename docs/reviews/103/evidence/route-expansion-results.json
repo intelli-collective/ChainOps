@@ -1,0 +1,11 @@
+{
+  "finding": "R103-02",
+  "initialDirectLoad": "PASS",
+  "clientSideEntry": "PASS",
+  "manualCollapseAndUnrelatedRenders": "PASS",
+  "backForward": "PASS",
+  "manualExpansionOnUnrelatedRoute": "PASS",
+  "desktopMobileSharedState": "PASS",
+  "mobileClientSideEntry": "PASS",
+  "errors": []
+}

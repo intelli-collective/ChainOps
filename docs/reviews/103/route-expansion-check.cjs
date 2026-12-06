@@ -1,0 +1,43 @@
+const { chromium } = require('playwright');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+(async () => {
+ const browser=await chromium.launch({executablePath:'/usr/bin/chromium',args:['--no-sandbox']});
+ const page=await browser.newPage({viewport:{width:1440,height:900}});
+ const base='http://localhost:3000/orgs/chainops-team/projects/019ae000-0000-7000-8000-000000000301';
+ const errors=[];page.on('pageerror',error=>errors.push(error.message));
+ const activate=async()=>{await page.getByRole('button',{name:'Development navigation preview:'}).click();await page.locator('aside').getByRole('button',{name:'Build (CI) Pipeline'}).waitFor();};
+ const parent=()=>page.locator('aside').getByRole('button',{name:'Build (CI) Pipeline',exact:true});
+ const expanded=async(value)=>{await page.waitForFunction(value=>document.querySelector('aside summary')?.getAttribute('aria-expanded')===String(value),value);};
+ // Exercise the actual Next App Router, as an in-page Link would, without adding a product route/control.
+ const push=async(path)=>{await page.evaluate(path=>window.next.router.push(path),path);await page.waitForURL('**'+path);};
+ await page.goto(base+'/build/runs/128');await activate();await expanded(true);
+ await page.goto(base+'/overview');await activate();await expanded(false);
+ await push(base+'/build/runs/128');await expanded(true);
+ assert.equal(await page.locator('aside').getByRole('link',{name:'Runs',exact:true}).isVisible(),true);
+ await parent().click();await expanded(false);
+ // Preview toggle causes unrelated renders but must not erase manual collapse.
+ await page.getByRole('button',{name:'Development navigation preview:'}).click();
+ await page.getByRole('button',{name:'Development navigation preview:'}).click();await expanded(false);
+ await push(base+'/overview');await expanded(false);
+ await page.goBack();await page.waitForURL('**/build/runs/128');await expanded(true);
+ await parent().click();await expanded(false);
+ await page.goForward();await page.waitForURL('**/overview');await expanded(false);
+ await parent().click();await expanded(true);
+ await push(base+'/registry');await expanded(true);
+ await page.setViewportSize({width:360,height:900});await page.getByRole('button',{name:'Open navigation'}).click();
+ const mobile=page.getByRole('dialog',{name:'Project navigation drawer'});
+ assert.equal(await mobile.getByRole('button',{name:'Build (CI) Pipeline'}).getAttribute('aria-expanded'),'true');
+ await mobile.getByRole('button',{name:'Build (CI) Pipeline'}).click();
+ await page.keyboard.press('Escape');await page.setViewportSize({width:1440,height:900});await expanded(false);
+ await page.setViewportSize({width:360,height:900});
+ await push(base+'/build/runs/129');await page.getByRole('button',{name:'Open navigation'}).click();
+ await mobile.getByRole('button',{name:'Build (CI) Pipeline',expanded:true}).waitFor();
+ assert.equal(await mobile.getByRole('link',{name:'Runs',exact:true}).getAttribute('aria-current'),'page');
+ await page.screenshot({path:__dirname+'/evidence/route-transition-mobile.png'});
+ await page.keyboard.press('Escape');await page.setViewportSize({width:1440,height:900});await expanded(true);
+ await page.screenshot({path:__dirname+'/evidence/route-transition-desktop.png'});
+ assert.deepEqual(errors,[]);
+ fs.writeFileSync(__dirname+'/evidence/route-expansion-results.json',JSON.stringify({finding:'R103-02',initialDirectLoad:'PASS',clientSideEntry:'PASS',manualCollapseAndUnrelatedRenders:'PASS',backForward:'PASS',manualExpansionOnUnrelatedRoute:'PASS',desktopMobileSharedState:'PASS',mobileClientSideEntry:'PASS',errors},null,2)+'\n');
+ await browser.close();console.log('PASS R103-02 actual client routing, history, manual toggles and shared desktop/mobile expansion');
+})().catch(error=>{console.error(error);process.exit(1)});
