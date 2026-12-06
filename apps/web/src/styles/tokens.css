@@ -97,6 +97,7 @@
   --co-tab-default-fg: var(--co-palette-cad4d1);
   --co-tab-selected-bg: var(--co-palette-174642);
   --co-tab-selected-fg: var(--co-palette-74e6ef);
+  --co-table-header-bg: #192321;
   --co-text-control: var(--co-palette-e4edeb);
   --co-text-link: var(--co-palette-57c7bd);
   --co-text-muted: var(--co-palette-879894);
