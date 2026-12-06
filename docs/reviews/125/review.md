@@ -98,3 +98,24 @@ New findings:
 | R125-06 | Low | apps/api/src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts:189,234-237 | The new test has no requirement ID (TST-02). It also seeds a second project with a raw `INSERT INTO platform.projects`, which ties an M1 test to M5's column list. The M2 lifecycle-hooks test does the same, so this is an existing pattern. | Prefix the test with `[AC-M1.1.F02]` (or the matching AC). Later, add a second project to the shared fixtures (`test/support/fixtures`) and seed it through `seedTenancy`. | CONFIRMED | Open |
 
 - Decision: **PASS WITH WARNINGS** - all round 1 findings are fixed and verified, and both acceptance criteria are still met. R125-05 must be fixed (rebase, regenerate, short re-review) before merge. R125-06 is non-blocking (owner: M1).
+
+---
+
+## Review round 3 - 2026-12-06
+- Previous reviewed SHA: `f32cb725d3d10304f93e0b5a1b926707beb002b9` (base `d230854`); new reviewed SHA: `bb5370d4eaaf8a9d651abb78b0649c7b93f8301a` (base `268f632`, handoff Fix round 2 at `f6f93e0`).
+- Delta reviewed: `git range-diff d230854..281a4cb 268f632..f6f93e0`. The only code change is the migration renumbering (`0012/0013` to `0013/0014`) and the regenerated snapshots. The SQL bodies, including the R125-01 index and the R125-02 trigger, are identical to round 2. `bb5370d..f6f93e0` changes only review docs, and there are no `Co-Authored-By` lines.
+- Re-run by reviewer at `bb5370d`: `drizzle-kit check` PASS, full integration suite PASS (210 tests / 28 files).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R125-05 | Open | Fixed and verified against `268f632`, but **superseded by R125-07** | Rebase onto `268f632` and the regenerated `0013`/`0014` are correct for that base. `origin/main` has since moved again (see R125-07). |
+| R125-06 | Open (Low) | Partially fixed | `[AC-M1.1.F02]` added (`github-ingress.int.spec.ts:189`). The raw `INSERT INTO platform.projects` remains. The handoff leaves it as a Low warning, but no owner acceptance is recorded yet. Owner: M1. |
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R125-07 | High | apps/api/db/migrations/0013_m1_add_github_ingress_tables.sql:1-15; apps/api/src/modules/m1-pipeline/infra/tables/github-installations.table.ts; github-ingress.int.spec.ts:118-187 | #126 has merged into `origin/main` (`d3633c7`, commit `08fe800`). It adds its own `0013_m1_add_github_installations.sql`, which creates `pipeline.github_installations` (plus `github_install_states` and the org/user FKs), and its own `github-installations.table.ts`. #125 also creates that table and file. `git merge-tree origin/main bb5370d` reports add/add conflicts on `github-installations.table.ts`, `meta/0013_snapshot.json` and `_journal.json`. Even with the conflicts resolved, the branch's migration would run a second `CREATE TABLE "pipeline"."github_installations"` and fail. The two definitions also differ: main has `status DEFAULT 'connected'` and index `github_installations_github_installation_id_active_key`, while #125 has no default and index `..._key`. #125's test expects the `_key` name. | Rebase onto `origin/main` and treat T-13 as delivered by #126: (1) drop #125's `github-installations.table.ts` and keep main's, which already holds `github_install_states` (re-add `.$type<GitHubInstallationId>()` on `id` only if the M1 owner wants it, as a separate small change); (2) delete this branch's `0013`/`0014` SQL, snapshots and journal entries, and regenerate only `repositories` + `webhook_deliveries` as `0014_m1_add_github_ingress_tables` (generated) and `0015_m1_github_ingress_foreign_keys` (`--custom`: `repositories_project_id_fkey` and the binding trigger only, since the org/user FKs already exist on main); (3) change the T-13 test to expect `github_installations_github_installation_id_active_key`, or drop the installation part, since #126's tests cover T-13; (4) update the handoff file list, re-run `drizzle-kit check`, the drift check and the integration suite, and send a Fix round 3 for a short round 4. | CONFIRMED (`git show origin/main:apps/api/db/migrations/0013_m1_add_github_installations.sql`; merge-tree output) | Open - blocks merge |
+
+- Process note (not a finding): #126 was listed as depending on #125 but merged first with its own T-13 table, so both tickets carry the same scope. After this rebase, #125 delivers T-14 and T-15 only. Update the #125 ticket's scope line to match.
+- Decision: **FAIL** - R125-07 is an open High finding. The branch can no longer be rebased or merged on current `main` without a migration that would fail. Everything else is fixed or accepted as Low.
