@@ -300,9 +300,15 @@ importers:
       '@chainops/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
+      '@fontsource-variable/inter':
+        specifier: 5.3.0
+        version: 5.3.0
+      lucide-react:
+        specifier: 1.87.0
+        version: 1.87.0(@types/react@19.3.3)(react@19.3.1)
       next:
         specifier: 16.5.0
-        version: 16.5.0(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
+        version: 16.5.0(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1)
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -963,6 +969,9 @@ packages:
   '@eslint/plugin-kit@0.7.3':
     resolution: {integrity: sha512-IkO+/KEUvwbVpiURZg+P7zF74z5Jxe0UgJxVni+RtoHQ6IZieXaO02kmadomap/q+l6bc/jdPGGqTjhuZnuz1Q==}
     engines: {node: ^20.19.0 || ^22.13.0 || >=24}
+
+  '@fontsource-variable/inter@5.3.0':
+    resolution: {integrity: sha512-OupL48va4JNofb97w6NYeF9S7W/kHNKM0Er8Dem5nqi4jeOLrVJDoE8tZEpnMJmtkvNbB1EIPPwHcdkF6b1oUA==}
 
   '@grpc/grpc-js@1.14.7':
     resolution: {integrity: sha512-W4W/fcBMGRVtG6dW2c7cw2mnpS3hvbBd+oQXjh2iYFTZDk1JJmcNqkM5KSaPubQpamlUUurrlb7G1s9NJeERmQ==}
@@ -2902,6 +2911,15 @@ packages:
   lru-cache@10.4.3:
     resolution: {integrity: sha512-JNAzZcXrCt42VGLuYz0zfAzDfAvJWW6AfYlDBQyDV5DClI2m5sAmK+OIO7s59XfsRsWHp02jAJrRadPRGTt6SQ==}
 
+  lucide-react@1.87.0:
+    resolution: {integrity: sha512-SknCZh7z3kMrElgPqccejETuS8GQwm69UoISu9XyeyXZIXdVUmrBukvbfAsy81JwrrojoiyZmnYRo/uzABIpFw==}
+    peerDependencies:
+      '@types/react': '*'
+      react: ^16.5.1 || ^17.0.0 || ^18.0.0 || ^19.0.0
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+
   luxon@3.7.2:
     resolution: {integrity: sha512-vtEhXh/gNjI9Yg1u4jX/0YVPMvxzHuGgCm6tC5kZyb08yjGWGnqAjGJvcXbqQR2P3MyMEFnRbpcdFS6PBcLqew==}
     engines: {node: '>=12'}
@@ -4301,6 +4319,8 @@ snapshots:
     dependencies:
       '@eslint/core': 1.2.1
       levn: 0.4.1
+
+  '@fontsource-variable/inter@5.3.0': {}
 
   '@grpc/grpc-js@1.14.7':
     dependencies:
@@ -6005,6 +6025,12 @@ snapshots:
 
   lru-cache@10.4.3: {}
 
+  lucide-react@1.87.0(@types/react@19.3.3)(react@19.3.1):
+    dependencies:
+      react: 19.3.1
+    optionalDependencies:
+      '@types/react': 19.3.3
+
   luxon@3.7.2: {}
 
   magic-string@1.4.5:
@@ -6091,7 +6117,7 @@ snapshots:
       pino-http: 11.0.0
       rxjs: 7.8.2
 
-  next@16.5.0(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
+  next@16.5.0(@opentelemetry/api@1.10.0)(@types/node@24.19.4)(react-dom@19.3.1(react@19.3.1))(react@19.3.1):
     dependencies:
       '@next/env': 16.5.0
       '@next/safe-image-optimization': 0.0.5
@@ -6111,6 +6137,7 @@ snapshots:
       '@next/swc-linux-x64-musl': 16.5.0
       '@next/swc-win32-arm64-msvc': 16.5.0
       '@next/swc-win32-x64-msvc': 16.5.0
+      '@opentelemetry/api': 1.10.0
       sharp: 0.35.6(@types/node@24.19.4)
     transitivePeerDependencies:
       - '@babel/core'

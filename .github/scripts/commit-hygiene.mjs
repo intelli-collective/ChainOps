@@ -1,6 +1,7 @@
 // commit-hygiene check for ci.yml (ADR-030 rule 3.3).
-// Fails if any PR commit has an author or committer that is a bot or not the PR author,
-// a co-author trailer naming an AI tool or vendor, or a Claude-Session trailer.
+// Fails if any PR commit has an author or committer that is a bot, GitHub's web-flow or an
+// email not linked to a GitHub account, a co-author trailer naming an AI tool or vendor, or a
+// Claude-Session trailer. Any linked human account may commit (e.g. a lead adding review docs).
 // Reads PR metadata only, through the GitHub REST API; it runs no PR code.
 import { pathToFileURL } from "node:url";
 
@@ -29,14 +30,13 @@ function isBot(user) {
 /**
  * @param {GitHubUser} user
  * @param {"author" | "committer"} role
- * @param {string} prAuthor
  * @returns {string | null}
  */
-function identityProblem(user, role, prAuthor) {
-  if (!user) return `${role} email is not linked to a GitHub account (expected @${prAuthor})`;
+function identityProblem(user, role) {
+  if (!user) return `${role} email is not linked to a GitHub account`;
   if (isBot(user)) return `${role} @${user.login} is a bot`;
-  if (user.login.toLowerCase() !== prAuthor.toLowerCase())
-    return `${role} @${user.login} is not the PR author @${prAuthor}`;
+  // web-flow commits come from the GitHub web UI or cloud agents, not a developer's clone.
+  if (user.login.toLowerCase() === "web-flow") return `${role} @web-flow is not a developer`;
   return null;
 }
 
@@ -44,16 +44,15 @@ function identityProblem(user, role, prAuthor) {
  * Problems in the PR's commits; an empty list means every commit is clean.
  *
  * @param {PullCommit[]} commits
- * @param {string} prAuthor login of the PR author
  * @returns {string[]}
  */
-export function checkCommits(commits, prAuthor) {
+export function checkCommits(commits) {
   const problems = [];
   for (const c of commits) {
     const short = c.sha.slice(0, 7);
     for (const p of [
-      identityProblem(c.author, "author", prAuthor),
-      identityProblem(c.committer, "committer", prAuthor),
+      identityProblem(c.author, "author"),
+      identityProblem(c.committer, "committer"),
     ]) {
       if (p) problems.push(`${short}: ${p}`);
     }
@@ -84,9 +83,9 @@ async function fetchCommits({ api, repo, pr, token }) {
 }
 
 async function main() {
-  const { GITHUB_API_URL, GITHUB_REPOSITORY, PR_NUMBER, PR_AUTHOR, GITHUB_TOKEN } = process.env;
-  if (!GITHUB_REPOSITORY || !PR_NUMBER || !PR_AUTHOR || !GITHUB_TOKEN) {
-    console.error("::error::GITHUB_REPOSITORY, PR_NUMBER, PR_AUTHOR and GITHUB_TOKEN are required");
+  const { GITHUB_API_URL, GITHUB_REPOSITORY, PR_NUMBER, GITHUB_TOKEN } = process.env;
+  if (!GITHUB_REPOSITORY || !PR_NUMBER || !GITHUB_TOKEN) {
+    console.error("::error::GITHUB_REPOSITORY, PR_NUMBER and GITHUB_TOKEN are required");
     return 2;
   }
   const commits = await fetchCommits({
@@ -95,7 +94,7 @@ async function main() {
     pr: PR_NUMBER,
     token: GITHUB_TOKEN,
   });
-  const problems = checkCommits(commits, PR_AUTHOR);
+  const problems = checkCommits(commits);
   if (commits.length >= API_COMMIT_LIMIT)
     problems.push(
       `PR has ${API_COMMIT_LIMIT}+ commits; the API cannot list them all, so split the PR`,

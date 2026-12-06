@@ -1,0 +1,19 @@
+{
+  "source": "I6290:40229;6183:875, VariableID:2:52; browser-results.json computed styles",
+  "method": "WCAG relative luminance after black 20% overlay, sRGB channels",
+  "compositedBackground": [
+    0,
+    97.60000000000001,
+    86.4
+  ],
+  "selectedTextContrast": 6.51762885957918,
+  "selectedStateVsSidebarContrast": 2.7014267706943076,
+  "focusVsSelectionContrast": 4.989078456399535,
+  "stateThreshold": 3,
+  "decision": "Owner-approved retention of exact Figma; WCAG 2.2 SC 1.4.11 limitation remains, remediation deferred to #349. No new indicator/underline/colour change authorized.",
+  "scope": "Main-state visual cue is distinct from text readability, control identification, keyboard focus, expanded chevrons and selected-submenu border.",
+  "reference": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+  "submenuAccentVsNeutral": 9.670024383569533,
+  "expandedCyanVsSidebar": 10.880006363691855,
+  "followUp": "https://github.com/intelli-collective/ChainOps/issues/349"
+}

@@ -361,6 +361,8 @@ Access: Writes: M1 (`m1.repositories.linkInTx` inside M5's createProject transac
 | `last_error` | text, nullable | safe message, no tokens |
 | `created_at`, `updated_at` | timestamp | |
 
+Keys: `project_id` is unique. `github_repo_id` is unique among rows with `status = 'connected'`, so a GitHub repository backs at most one connected ChainOps project (M1 owner decision, 2026-12-06). A disconnected row does not reserve the GitHub repository. The `(project_id, github_repo_id)` binding cannot be changed after insert (DEC-M1-019).
+
 ### T-15 `pipeline.webhook_deliveries`
 Owner: M1 · DECIDED (ADR-018 rule 3; IMP-D-008) · Serves: FR-M1-023, FR-M1-027, NFR-009, ENT-013, DEC-M1-016
 Shared only through its FK to `pipeline_runs` (same module) and the "Project archived/deleted" results that depend on M5's `projects.getLifecycle`. Otherwise M1-private; field details beyond the dedup key are LATER (M1 backlog, IMP-D-008).

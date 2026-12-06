@@ -124,7 +124,7 @@ PR to main
      ├─ pr-title                (title format)
      ├─ pr-body                 ("Closes #<n>" in the body)
      ├─ commitlint              (every commit: Conventional Commits, ADR-030 r2)
-     ├─ commit-hygiene          (author = PR author; no AI co-author trailers, ADR-030 r3)
+     ├─ commit-hygiene          (human linked authors, no bots/web-flow; no AI co-author trailers, ADR-030 r3)
      └─ build                   (apps + images, amd64, no push)
 PR to main + nightly on main
  └─ e2e                         (Playwright on the Compose stack; required from Sprint 3)

@@ -3,7 +3,8 @@
 // removes its own binding; T-INT-009 checks that no TEMP-STAND-IN remains.
 // They are NOT the test stand-ins (test/support/stand-ins/m5/): src must not import test code.
 // Fail-closed (R1): every call throws, so no change can commit without its audit event or
-// notification (C-004, C-005). The permission binding was replaced by the real service (#131).
+// notification (C-004, C-005). The permission (#131) and audit (#132) bindings were replaced
+// by the real services.
 import type { Provider } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 
@@ -53,14 +54,6 @@ export const tempStandInProviders: Provider[] = [
       ["fromRequest", "forSystem"],
       ["forSystem"],
     ),
-  },
-  {
-    provide: m5.AUDIT_SERVICE,
-    useValue: notReady<m5.AuditService>("AuditService", [
-      "recordInTx",
-      "recordStandalone",
-      "listRecentForProject",
-    ]),
   },
   {
     provide: m5.NOTIFICATION_SERVICE,

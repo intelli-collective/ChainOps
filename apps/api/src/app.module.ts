@@ -1,4 +1,5 @@
 import { Module } from "@nestjs/common";
+import { CrossModuleWiringModule } from "./cross-module-wiring.module.js";
 import { PipelineHttpModule } from "./modules/m1-pipeline/pipeline.http.module.js";
 import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.module.js";
 import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
@@ -10,6 +11,7 @@ import { PlatformModule } from "./platform/platform.module.js";
 @Module({
   imports: [
     PlatformModule.forRuntime("api"),
+    CrossModuleWiringModule,
     HealthHttpModule,
     PipelineHttpModule,
     DeploymentHttpModule,
