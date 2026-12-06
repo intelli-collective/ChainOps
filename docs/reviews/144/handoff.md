@@ -74,9 +74,9 @@ M packages/contracts/src/m5/permission.ts
 - Base commit SHA: 0700f16be718170beb13417b362517e4495f7e0d
 - Implementation branch: 144-orgs-action-availability
 - Reviewed implementation commit SHA: 8d17e124e81ceebfc8d70b71d74504dc9dfcf428
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean except this handoff file
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/358 (draft)
 
 ## 10. Instructions for Claude's review
 - Review range: `0700f16...8d17e12`
