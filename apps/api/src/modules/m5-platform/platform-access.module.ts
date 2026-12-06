@@ -1,15 +1,20 @@
 import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
+import { CallContextService } from "./application/call-context.service.js";
+import { MembersDirectoryService } from "./application/members-directory.service.js";
 import { NotificationService } from "./application/notification.service.js";
 import { PermissionService } from "./application/permission.service.js";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
+import { MembersRepository } from "./infra/members.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { PermissionFactsRepository } from "./infra/permission-facts.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { AuditFacade } from "./public/audit.facade.js";
+import { CallContextFactoryFacade } from "./public/call-context-factory.facade.js";
+import { MembersDirectoryFacade } from "./public/members-directory.facade.js";
 import { NotificationFacade } from "./public/notification.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
 
@@ -32,6 +37,13 @@ import { PermissionFacade } from "./public/permission.facade.js";
     NotificationService,
     // C-005 (#133): the real notification service.
     { provide: m5.NOTIFICATION_SERVICE, useClass: NotificationFacade },
+    MembersRepository,
+    MembersDirectoryService,
+    // C-003 (#134): the real members directory (also C-033 pusher matching).
+    { provide: m5.MEMBERS_DIRECTORY, useClass: MembersDirectoryFacade },
+    CallContextService,
+    // C-003 (#134): the real call context factory.
+    { provide: m5.CALL_CONTEXT_FACTORY, useClass: CallContextFactoryFacade },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
