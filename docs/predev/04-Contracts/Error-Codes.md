@@ -102,7 +102,7 @@ Columns: **Code** · **HTTP** · **Owner** · **Category** · **Meaning / when u
 | `M1_INSTALLATION_ALREADY_LINKED` | 409 | M1 | conflict | Installation already linked to another ChainOps org | "This GitHub installation is already linked to another organization." | DECIDED ADR-018 tests |
 | `M1_REPOSITORY_NOT_GRANTED` | 404 | M1 | notFound | Repository not in the installation's grant | "ChainOps can't access this repository. Grant access in GitHub." | DECIDED ADR-026 r11 |
 | `M1_RELEASE_BRANCH_MISSING` | 409 | M1 | ineligible | Repo has no `main` branch → project creation blocked | "This repository has no `main` branch. ChainOps releases only from `main`." | DECIDED Gate1 OQ-27, ADR-026 r7.2 |
-| `M1_WEBHOOK_SIGNATURE_INVALID` | 401 | M1 | denied | Webhook HMAC missing/wrong; nothing stored | Not user-facing (GitHub only) | DECIDED ADR-018 r2.4 |
+| `M1_WEBHOOK_SIGNATURE_INVALID` | 401 | M1 | denied | Webhook HMAC missing/wrong; no payload stored, only capped metadata per ADR-018 r3.7 | Not user-facing (GitHub only) | DECIDED ADR-018 r2.4 |
 | `M1_PIPELINE_CONFIG_INVALID` | 400 | M1 | invalidInput | Pipeline settings fail validation; field `errors[]` | Field messages | DECIDED ADR-024 r6.1 (code PROPOSED) |
 | `M1_CONFIG_VERSION_CONFLICT` | 409 | M1 | staleContext | Concurrent config save lost the version race | "Settings changed while you were editing. Reload to see the latest." | DECIDED ADR-026 r4.3 |
 | `M1_BUILD_VARIABLE_INVALID` | 400 | M1 | invalidInput | Bad variable name or value size | Field message | PROPOSED |
