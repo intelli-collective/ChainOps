@@ -69,15 +69,25 @@ The ticket's ACs have no IDs; `[T-M5-010-AC1..3]` is an ASSUMPTION.
 - Base branch: main
 - Base commit SHA: 05119ec (`git merge-base origin/main HEAD` after rebasing; old base was d3633c7)
 - Implementation branch: 133-notifications-publish-delivery
-- Reviewed implementation commit SHA: 7aaa24a (was eab506f before the rebase)
+- Reviewed implementation commit SHA: 9ee7dfd (after fix round 1; was 7aaa24a, and eab506f before the rebase)
 - Pushed to origin: yes, by force-with-lease after the rebase (AGENTS §6.6)
 - Working tree at handoff: clean
 - PR: https://github.com/intelli-collective/ChainOps/pull/357 (draft)
 
 ## 10. Instructions for Claude's review
-- Review range: `05119ec...7aaa24a`
+- Review range: `05119ec...9ee7dfd`
 - Focus first on: `application/notification.service.ts` (`deliver`: forJob first, member filtering, tenant scope), `domain/notification-recipients.ts`, migration `0016`.
 - Security surfaces touched: job permission re-check (`system.notification.deliver`), tenant scoping of reads, a new shared table (migration). Letters A-K: UNAVAILABLE - not looked up in this session.
 - Documentation consistency check needed: yes, ADR-028 r7 "else" wording versus the alert fallback.
 - Commands to re-run: the three new integration files and `src/app-wiring.int.spec.ts`; unit suite.
 - Out of scope, don't review: `temp-stand-in.providers.*` beyond the removed notification entry; unrelated integration failures above.
+
+## Fix round 1
+- Previous reviewed SHA: 7aaa24a. New reviewed SHA: 9ee7dfd. Base unchanged: 05119ec. Fixes were folded into the original commits (fixup + autosquash), so use `git range-diff 05119ec..7aaa24a 05119ec..9ee7dfd`.
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R133-01 | Formatted the regenerated migration metadata | `apps/api/db/migrations/meta/_journal.json`, `meta/0016_snapshot.json` | `prettier --check .` passes locally |
+| R133-02 | PR retitled in lower case | PR #357 title | CI `pr-title` (see PR) |
+| R133-03 | Added the archived-project delivery test | `application/notification.service.int.spec.ts` | 12/12 pass |
+| R133-04 | Not changed | - | Left open: the class export is needed by the jobs module; owner to decide |
+- Commands re-run: `prettier --check .` PASS; `eslint .` (api) PASS; unit 310 PASS; `notification.service.int.spec.ts` 12/12 PASS.
