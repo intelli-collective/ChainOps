@@ -52,9 +52,12 @@ describe("M5 TEMP-STAND-IN bindings", () => {
   });
 
   it("fails closed from the bindings that are still temporary", async () => {
-    const lifecycle = app.get<m5.ProjectLifecycleService>(m5.PROJECT_LIFECYCLE_SERVICE);
+    const membership = app.get<m5.MembershipCommands>(m5.MEMBERSHIP_COMMANDS);
     await expect(
-      lifecycle.getLifecycle({} as Parameters<typeof lifecycle.getLifecycle>[0], {} as never),
+      membership.removeProjectMember(
+        {} as Parameters<typeof membership.removeProjectMember>[0],
+        {} as Parameters<typeof membership.removeProjectMember>[1],
+      ),
     ).rejects.toThrow(/TEMP-STAND-IN/);
   });
 });
