@@ -25,8 +25,7 @@ historical light redesigns are not alternative authorities.
   system sans-serif loading fallback. Use evidenced weights 400/600/700. The Figma font
   binary revision is unknown: verify loaded fonts and visual metrics before claiming fidelity.
 - Keep native button/link semantics, accessible names and visible keyboard focus.
-  State/status meaning needs visible text, not colour alone. This foundation does not
-  provide future dialog, table, form or product status components.
+  Shared display components use visible status text and preserve native table and button semantics.
 
 ## Provenance boundaries
 
@@ -45,6 +44,18 @@ Focus colour comes from Atlas. Its 2px width is approved reuse of node `6437:205
 stroke, not a discovered focus-width variable. Utility button states share their source
 background alias; do not invent a hover colour. The three inspected effect styles are
 empty, so `--co-shadow` is `none`; this is not an invented elevation scale.
+
+## Shared display components
+
+- Use the private `#ui/data-table`, `#ui/pagination`, `#ui/status-badge`, `#ui/screen-states`, and
+  `#ui/key-value-panel` entries. Screens supply safe copy, stable row IDs, accessible sort controls,
+  and available cursor actions. Long values may wrap or use the named table scroll region.
+- The table header consumes `--co-table-header-bg`, sourced from Finalized node `6290:40733`.
+  Badge variants reuse the existing semantic status pairs. Variant dimensions and outline opacity
+  are local to the display stylesheet and retain their source references in the validation report.
+- Standard web tests render the actual React components and check authoritative enum and formatter
+  behavior. Chromium interaction and computed-style evidence is documented in
+  [the #104 validation report](../../../../docs/reviews/104/validation.md).
 
 ## Regeneration and validation
 
