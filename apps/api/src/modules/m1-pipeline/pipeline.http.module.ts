@@ -8,17 +8,25 @@ import { WebhookService } from "./application/webhook.service.js";
 import { WebhookController } from "./http/webhook.controller.js";
 import { WebhookDeliveriesRepository } from "./infra/webhook-deliveries.repository.js";
 import { InstallationService } from "./application/installation.service.js";
+import { RepositoriesService } from "./application/repositories.service.js";
 import { GithubInstallController } from "./http/github-install.controller.js";
+import { GithubRepositoriesController } from "./http/github-repositories.controller.js";
 import { GithubSetupController } from "./http/github-setup.controller.js";
 import { GithubInstallationsRepository } from "./infra/github-installations.repository.js";
 import { PipelineModule } from "./pipeline.module.js";
 
 @Module({
   imports: [PipelineModule],
-  controllers: [GithubSetupController, GithubInstallController, WebhookController],
+  controllers: [
+    GithubSetupController,
+    GithubInstallController,
+    GithubRepositoriesController,
+    WebhookController,
+  ],
   providers: [
     GithubInstallationsRepository,
     InstallationService,
+    RepositoriesService,
     WebhookDeliveriesRepository,
     WebhookService,
     InvalidSignatureLimiter,
