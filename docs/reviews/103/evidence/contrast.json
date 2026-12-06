@@ -10,5 +10,9 @@
   "selectedStateVsSidebarContrast": 2.7014267706943076,
   "focusVsSelectionContrast": 4.989078456399535,
   "stateThreshold": 3,
-  "decision": "OPEN: owner approval needed for an additional persistent non-colour indicator"
+  "decision": "OPEN: retain exact Figma, no underline or added main indicator; owner disposition required for remaining main-state contrast limitation",
+  "scope": "Main-state visual cue is distinct from text readability, control identification, keyboard focus, expanded chevrons and selected-submenu border.",
+  "reference": "https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html",
+  "submenuAccentVsNeutral": 9.670024383569533,
+  "expandedCyanVsSidebar": 10.880006363691855
 }
