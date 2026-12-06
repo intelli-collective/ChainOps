@@ -68,3 +68,19 @@ Run `git diff --name-status 9ca13bd...356c2d2`. 12 files, all under `apps/api/` 
 - Documentation consistency check needed: yes, C-033 lifecycle result vs the catalogue (see section 8).
 - Commands to re-run: the first two rows of section 7.
 - Out of scope, don't review: `cross-module-wiring.module.ts`, M1 ingress, `packages/contracts`.
+
+## Fix round 1
+- Previous reviewed SHA: 356c2d2dcd8e33ca64c4d4df2346d751b4a91752. New reviewed SHA: f67911e (fixups autosquashed; base unchanged, 9ca13bd, so the old SHAs no longer exist on the branch).
+- Range to re-review: `9ca13bd...f67911e`; delta against the old revision: `git range-diff 9ca13bd..356c2d2 9ca13bd..f67911e`.
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R134-01 | NOT FIXED. Needs an owner decision. Recommended: split AC 3 and the lifecycle scope item to #143 and the M1 ingress ticket, record it on #134, and re-scope. #143 is still open, so option (b) is not possible yet. | none | - |
+| R134-02 | Assumption pinned by a test; the semantics are unchanged and still need an owner decision. | `public/members-directory.int.spec.ts` | "ASSUMPTION: getUserSummaries resolves a user for a context of any organization" |
+| R134-03 | Unit tests: a database failure gives `UnavailableError` for every directory method and for `forUser`; a malformed project ID is a 404 before any read. | `application/members-directory.service.spec.ts`, `application/call-context.service.spec.ts` | 7 unit tests pass |
+| R134-04 | Assumption pinned by a test; the semantics are unchanged and still need an owner decision. | `public/members-directory.int.spec.ts` | "ASSUMPTION: matching is scoped to the organization, not to ctx.projectId" |
+| R134-05 | Test tags renamed to `[AC-T-M5-011.2]`. | `public/members-directory.int.spec.ts` | - |
+| R134-06 | `RequestScope` moved into the application layer; `http/request-scope.ts` now imports it from there. | `application/call-context.service.ts`, `http/request-scope.ts` | typecheck and lint pass |
+
+- Commands re-run: both contract specs (32 tests pass), the two new unit specs (7 pass), `pnpm lint`, `pnpm typecheck`. The full M5 integration and unit suites were not re-run after the fixes.
+- Not fixed: R134-01 (owner decision, above). R134-02 and R134-04 are pinned, not decided.
