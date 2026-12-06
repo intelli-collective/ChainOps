@@ -33,6 +33,14 @@
     "#ui/button": "./src/lib/ui/button.tsx",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",
-    "#shell/stand-in-context": "./src/shell/stand-in-context.ts"
+    "#shell/stand-in-context": "./src/shell/stand-in-context.ts",
+    "#shell/use-shell-context": "./src/shell/use-shell-context.ts",
+    "#shell/feature-availability": "./src/shell/feature-availability.ts",
+    "#shell/app-shell": "./src/shell/app-shell.tsx",
+    "#shell/sidebar": "./src/shell/sidebar.tsx",
+    "#shell/header": "./src/shell/header.tsx",
+    "#shell/context-switcher": "./src/shell/context-switcher.tsx",
+    "#shell/placeholder-page": "./src/shell/placeholder-page.tsx",
+    "#shell/settings-navigation": "./src/shell/settings-navigation.tsx"
   }
 }
