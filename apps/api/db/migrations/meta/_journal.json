@@ -71,6 +71,20 @@
       "when": 1796489155856,
       "tag": "0009_m5_audit_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796530664503,
+      "tag": "0010_m1_add_runs_stages_artifacts",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796530672349,
+      "tag": "0011_m1_run_integrity",
+      "breakpoints": true
     }
   ]
 }
