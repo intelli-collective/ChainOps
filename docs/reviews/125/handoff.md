@@ -88,3 +88,19 @@ Add T-13 through T-15 so the GitHub setup and webhook tickets can persist link m
 - Documentation consistency check needed: yes, T-13 to T-15 and ADR-018 rules 2.4 and 3.
 - Commands to re-run: focused #125 PostgreSQL suite, Drizzle Kit check and no-drift generation.
 - Out of scope, don't review: callback, webhook controller, crypto, retention workers and trigger-to-run workflow.
+
+## Fix round 1
+
+- Previous reviewed SHA: `eb465de167de77347116303b27560b9940e784e7`
+- New implementation SHA: `f32cb725d3d10304f93e0b5a1b926707beb002b9`
+
+| Finding | Change | Evidence |
+|---|---|---|
+| R125-01 | Added a partial unique index for connected GitHub repository IDs and documented the owner decision in T-14. | `allows a GitHub repository to be linked again after its previous project disconnects` |
+| R125-02 | Added a database trigger preventing changes to the project/repository binding. | `reserves an external installation ID until its active link is removed` checks both immutable columns. |
+| R125-03 | Added negative cases for commit SHA, duplicate count, invalid-row repository/commit/run metadata, and a claimed ID on verified rows. | `refuses verified keys or body-derived metadata on invalid-signature rows` |
+| R125-04 | Branded the webhook delivery primary key as `WebhookDeliveryId`. | API typecheck. |
+
+Commands re-run: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test --filter @chainops/api` PASS (273 tests); `pnpm test:int --maxWorkers=1 --testTimeout=30000` PASS (205 tests / 26 files); `pnpm --filter @chainops/api exec drizzle-kit check` PASS; `pnpm db:generate --name m1_repository_identity_drift` PASS (no schema changes).
+
+Unresolved review findings: none. The project-delete action that disconnects the repository remains an ASSUMPTION from the owner decision and needs a follow-up alongside #126.
