@@ -1,0 +1,205 @@
+// HTTP integration tests for GET /api/v1/orgs/:orgId/github/repositories (T-M1-006, IMP-M1-007).
+import { Global, type INestApplication, Module } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import type { GitHubInstallationId } from "@chainops/contracts";
+import { m5 } from "@chainops/contracts";
+import { generateKeyPairSync } from "node:crypto";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
+import { fx } from "../../../../test/support/fixtures/index.js";
+import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
+import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
+import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { PlatformModule } from "../../../platform/platform.module.js";
+import {
+  GITHUB_APP_TOKEN_CLIENT,
+  type GitHubAppTokenClient,
+} from "../application/installation-token.service.js";
+import {
+  GITHUB_REPOSITORIES_CLIENT,
+  type GitHubRepositoriesClient,
+} from "../application/repositories.service.js";
+import { githubInstallations } from "../infra/tables/github-installations.table.js";
+import { repositories } from "../infra/tables/repositories.table.js";
+import { PipelineHttpModule } from "../pipeline.http.module.js";
+import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
+
+const ORG_ID = fx.org.chainOpsTeam.id;
+const { privateKey } = generateKeyPairSync("rsa", {
+  modulusLength: 2048,
+  publicKeyEncoding: { type: "spki", format: "pem" },
+  privateKeyEncoding: { type: "pkcs8", format: "pem" },
+});
+const SECRET_INSTALL_TOKEN = "ghs_http_test_token_never_exposed";
+
+let allowOrgView = true;
+let githubError: Error | undefined;
+
+const permissions = {
+  can: (...args: Parameters<m5.PermissionService["can"]>) =>
+    new PermissionStandIn({ allow: allowOrgView ? ["org.view"] : [] }).can(...args),
+  assertCan: (...args: Parameters<m5.PermissionService["assertCan"]>) =>
+    new PermissionStandIn({ allow: allowOrgView ? ["org.view"] : [] }).assertCan(...args),
+  forJob: (...args: Parameters<m5.PermissionService["forJob"]>) =>
+    new PermissionStandIn().forJob(...args),
+  evaluateMany: (...args: Parameters<m5.PermissionService["evaluateMany"]>) =>
+    new PermissionStandIn({ allow: allowOrgView ? ["org.view"] : [] }).evaluateMany(...args),
+} satisfies m5.PermissionService;
+
+const tokenClient: GitHubAppTokenClient = {
+  createInstallationToken: () =>
+    Promise.resolve({ token: SECRET_INSTALL_TOKEN, expiresAt: "2026-12-06T22:00:00Z" }),
+};
+
+const reposClient: GitHubRepositoriesClient = {
+  listInstallationRepositories: () => {
+    if (githubError) return Promise.reject(githubError);
+    return Promise.resolve([
+      { githubRepoId: 501n, fullName: "chainops/chainvault", defaultBranch: "main" },
+      { githubRepoId: 502n, fullName: "chainops/legacy", defaultBranch: "master" },
+    ]);
+  },
+  hasBranch: () => Promise.resolve(false),
+};
+
+@Global()
+@Module({
+  providers: [
+    { provide: m5.PERMISSION_SERVICE, useValue: permissions },
+    { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    { provide: GITHUB_APP_TOKEN_CLIENT, useValue: tokenClient },
+    { provide: GITHUB_REPOSITORIES_CLIENT, useValue: reposClient },
+    {
+      provide: INSTALL_SESSION_RESOLVER,
+      useValue: () => ({ userId: fx.user.owner.id, sessionId: "http-session-repos" }),
+    },
+  ],
+  exports: [
+    m5.PERMISSION_SERVICE,
+    m5.AUDIT_SERVICE,
+    GITHUB_APP_TOKEN_CLIENT,
+    GITHUB_REPOSITORIES_CLIENT,
+    INSTALL_SESSION_RESOLVER,
+  ],
+})
+class ReposTestDepsModule {}
+
+@Module({
+  imports: [PlatformModule.forRuntime("api"), ReposTestDepsModule, PipelineHttpModule],
+})
+class ReposHttpTestModule {}
+
+describe("GET /api/v1/orgs/:orgId/github/repositories (T-M1-006)", () => {
+  let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
+  let app: INestApplication;
+  let baseUrl: string;
+
+  beforeAll(async () => {
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.databaseUrl;
+    process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
+    process.env.CHAINOPS_GITHUB_APP_ID = "12345";
+    process.env.CHAINOPS_GITHUB_APP_PRIVATE_KEY = privateKey;
+
+    app = await NestFactory.create(ReposHttpTestModule, { logger: false, abortOnError: false });
+    await app.get(DatabaseService).withTransaction(seedTenancy);
+    app.setGlobalPrefix("api/v1");
+    await app.listen(0, "127.0.0.1");
+    baseUrl = `${await app.getUrl()}/api/v1/orgs/${ORG_ID}/github/repositories`;
+  });
+
+  beforeEach(async () => {
+    allowOrgView = true;
+    githubError = undefined;
+    await app.get(DatabaseService).withTransaction(async (tx) => {
+      await tx.delete(repositories);
+      await tx.delete(githubInstallations);
+    });
+  });
+
+  afterAll(async () => {
+    try {
+      await app?.close();
+    } finally {
+      await database?.stop();
+    }
+  });
+
+  it("[AC-T-M1-006] returns repositories with mainExists and without installation token", async () => {
+    await app.get(DatabaseService).withTransaction(async (tx) => {
+      const [inst] = await tx
+        .insert(githubInstallations)
+        .values({
+          organizationId: ORG_ID,
+          githubInstallationId: 9901n,
+          githubAccountLogin: "chainops-team",
+          repoAccess: "all",
+          status: "connected",
+          connectedByUserId: fx.user.owner.id,
+        })
+        .returning();
+
+      await tx.insert(repositories).values({
+        projectId: fx.project.chainVault.id,
+        installationId: inst!.id as GitHubInstallationId,
+        githubRepoId: 501n,
+        fullName: "chainops/chainvault",
+        defaultBranch: "main",
+        status: "connected",
+      });
+    });
+
+    const res = await fetch(baseUrl);
+    expect(res.status).toBe(200);
+    const bodyText = await res.text();
+    expect(bodyText).not.toContain(SECRET_INSTALL_TOKEN);
+    expect(JSON.parse(bodyText)).toEqual({
+      repositories: [
+        {
+          githubRepoId: "501",
+          fullName: "chainops/chainvault",
+          defaultBranch: "main",
+          releaseBranch: "main",
+          mainExists: true,
+          alreadyLinkedProjectId: fx.project.chainVault.id,
+        },
+        {
+          githubRepoId: "502",
+          fullName: "chainops/legacy",
+          defaultBranch: "master",
+          releaseBranch: "main",
+          mainExists: false,
+          alreadyLinkedProjectId: null,
+        },
+      ],
+    });
+  });
+
+  it("[AC-T-M1-006] returns 403 ROLE_INSUFFICIENT, 409 M1_GITHUB_NOT_CONNECTED, and 503 on GitHub failure", async () => {
+    allowOrgView = false;
+    const denied = await fetch(baseUrl);
+    expect(denied.status).toBe(403);
+    expect(((await denied.json()) as { code: string }).code).toBe("M5_FORBIDDEN");
+
+    allowOrgView = true;
+    const notConnected = await fetch(baseUrl);
+    expect(notConnected.status).toBe(409);
+    expect(((await notConnected.json()) as { code: string }).code).toBe("M1_GITHUB_NOT_CONNECTED");
+
+    await app.get(DatabaseService).withTransaction(async (tx) => {
+      await tx.insert(githubInstallations).values({
+        organizationId: ORG_ID,
+        githubInstallationId: 9902n,
+        githubAccountLogin: "chainops-team",
+        repoAccess: "all",
+        status: "connected",
+        connectedByUserId: fx.user.owner.id,
+      });
+    });
+    githubError = new UnavailableError("github");
+    const ghDown = await fetch(baseUrl);
+    expect(ghDown.status).toBe(503);
+    expect(((await ghDown.json()) as { code: string }).code).toBe("PLATFORM_UNAVAILABLE");
+  });
+});
