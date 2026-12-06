@@ -57,9 +57,9 @@ Run `git diff --name-status 9ca13bd...356c2d2`. 12 files, all under `apps/api/` 
 - Base commit SHA: 9ca13bde82373e3b12c73bd4260604d7b0248c82
 - Implementation branch: 134-members-directory-context-factory
 - Reviewed implementation commit SHA: 356c2d2dcd8e33ca64c4d4df2346d751b4a91752
-- Pushed to origin: no
+- Pushed to origin: no at handoff; yes after fix round 1
 - Working tree at handoff: clean (before this file)
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/363 (draft; opened after fix round 1, pushed to origin)
 
 ## 10. Instructions for Claude's review
 - Review range: `9ca13bd...356c2d2`
