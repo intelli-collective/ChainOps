@@ -63,6 +63,28 @@ export class ProjectsRepository {
     return row?.project;
   }
 
+  /**
+   * Like `findInTx`, but first takes `SELECT … FOR SHARE` on the project row only (not the
+   * organization row), so archive's `FOR UPDATE` waits for the caller's transaction (ADR-020 rule
+   * 5.2). The lock is taken without a join: Postgres wants unqualified names in `FOR SHARE OF`.
+   */
+  async findForShareInTx(tx: Tx, scope: ProjectScope): Promise<ProjectRow | undefined> {
+    const [locked] = await tx
+      .select({ id: projects.id })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.id, scope.projectId),
+          eq(projects.organizationId, scope.organizationId),
+          isNull(projects.deletedAt),
+        ),
+      )
+      .for("share");
+    // Read after the lock, so the row cannot change before the caller's transaction ends. This
+    // also applies the organization-deleted rule (ADR-029 R-01).
+    return locked ? this.findInTx(tx, scope) : undefined;
+  }
+
   /** The user's membership in the project in scope; undefined when none or out of scope. */
   async findMemberInTx(
     tx: Tx,

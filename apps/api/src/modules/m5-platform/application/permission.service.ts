@@ -91,9 +91,9 @@ export class PermissionService {
 
   /**
    * Builds `ctx` from the envelope and re-checks `action` for the job's actor (ADR-020 rule 6.0).
-   * ASSUMPTION: checking that payload IDs belong to `payload.projectId` is T-M5-024 (#143), which
-   * also adds the archive/restore queue exemptions; until then system lifecycle rules apply as
-   * listed in catalogue §5.
+   * OPEN: ADR-020 rule 6.0 also says `forJob` verifies that payload IDs belong to
+   * `payload.projectId`. `JobEnvelope` carries only `orgId` and `projectId`, so there is nothing
+   * more to check without a contract change (asked in #143); handlers check their own IDs.
    */
   async forJob(payload: JobEnvelope, action: AnyAction): Promise<CallContext> {
     if (payload.v !== 1) {
