@@ -64,3 +64,19 @@ Not counted as requirements: PROPOSED 300/min starting rate (ADR-007 r13), ASSUM
 - Behaviour behind Caddy / real client IP: not testable until T-P-029. Verify with a proxied integration test once `trust proxy` is set.
 - Live GitHub delivery (smee/ngrok): not run. Verify with one real push and redelivery after #154.
 - Coverage: not reported by the runner.
+
+## Review round 2 - 2026-12-06
+- Previous reviewed SHA: `d7a44c8869db488904cbac44ea7f4ff2534f9b6e`; new reviewed SHA: `77a8754ff6d00f9989f5835f4a26375191280775`. Base `9ca13bd` unchanged (autosquash only). Delta reviewed: `git diff d7a44c8 77a8754 -- apps`; no files outside `m1-pipeline` changed.
+- Independence note: Claude wrote the fix in this delta in the same session as this review. A human M1 reviewer should read the delta (5 files, ~140 lines) before approving.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R138-01 | High, Open | Fixed and verified | Route `ThrottlerGuard` and M1 `ThrottlerModule.forRoot` removed (`webhook.controller.ts`, `pipeline.http.module.ts`). `InvalidSignatureLimiter` counts only failed verifications per IP in an M1-local `ThrottlerStorageService` (`invalid-signature-limiter.ts`). Over the limit, the service throws `PLATFORM_RATE_LIMITED` (a `PlatformError`, BE-15) before any metadata write, and the controller sets `Retry-After`. Int test "[ADR-018 r2.4, ADR-007 r13] limits failed signatures per IP but never valid deliveries": the IP gets 429 + `Retry-After`, then 5 valid deliveries from the same IP return 200. |
+| R138-02 | Low, Open | Not fixed | Deferred to the M1 owner (Trishan); non-blocking. |
+| R138-03 | Low, Open | Not fixed | Deferred to the M1 owner (Trishan); non-blocking. |
+| R138-04 | Low, Open | Not fixed | Deferred to the M1 owner (Trishan); non-blocking. |
+
+- Re-run on `77a8754`: `pnpm lint` PASS; `pnpm typecheck` PASS (commit hook); `pnpm --filter @chainops/api test` PASS (338); `pnpm test:int webhook.controller.int.spec.ts github-ingress.int.spec.ts sign-in.int.spec.ts sign-up.int.spec.ts --maxWorkers=1 --testTimeout=30000` PASS (34).
+- New findings: none. Note: requests from a blocked IP are still HMAC-checked, so valid ones pass; the 10 MB body limit bounds that cost.
+- Open assumption for the owner: 300 failures/min/IP (ADR-007 r13 PROPOSED value; ADR-018 r2.4 names no number).
+- Decision: **PASS WITH WARNINGS** - no Critical or High finding is open, and all listed acceptance criteria are Met and re-verified. Warnings R138-02, R138-03, R138-04 and the rate-limit assumption stay with the M1 owner (Trishan) until fixed or accepted.
