@@ -1646,6 +1646,23 @@
       },
       "sourceNodeId": "I6290:40717;6187:14065;6290:46748",
       "mappingReason": "Finalized Pipeline Runs source; neutral raw float 0.098477587 is quantized to nearest 8-bit channel 25, retaining 1px cyan left stroke separately. Expanded-parent/selected-submenu only."
+    },
+    {
+      "id": "component:6290:40733:table-header",
+      "name": "semantic/table/header",
+      "type": "COLOR",
+      "collectionId": "component:6290:40733",
+      "modeId": "finalized",
+      "classification": "component-derived",
+      "css": "--co-table-header-bg",
+      "value": {
+        "r": 0.09803921568627451,
+        "g": 0.13725490196078433,
+        "b": 0.12941176470588237,
+        "a": 1
+      },
+      "sourceNodeId": "6290:40733",
+      "mappingReason": "Finalized sortable table header fill #192321."
     }
   ],
   "typography": [
