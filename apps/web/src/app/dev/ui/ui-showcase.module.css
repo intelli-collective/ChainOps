@@ -5,17 +5,14 @@
   display: grid;
   gap: var(--co-space-lg);
 }
-.showcase h1,
-.showcase h2,
-.showcase h3,
-.showcase p {
+.showcase :where(h1, h2, h3, p) {
   margin: 0 0 var(--co-space-sm);
 }
 .showcase h1 {
   font-size: var(--co-type-heading-size);
   line-height: var(--co-type-heading-line-height);
 }
-.showcase h2 {
+.showcase > section > h2 {
   font-size: var(--co-type-body-size);
   font-weight: var(--co-type-label-weight);
 }
