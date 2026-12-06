@@ -80,3 +80,19 @@ Not counted as requirements (proposals or open questions): `:orgId` vs `{slug}` 
 Requirements now: "Contract suite passes; replaces TEMP-STAND-IN" → **Met** (verified in CI). Other ACs unchanged (Met).
 - New findings: none (delta is test-only; no production code changed).
 - Decision: **PASS WITH WARNINGS** - the blocking High is fixed and every AC is met and verified; R139-02…09 stay open with named owners and must be fixed or accepted by them (R139-02 and R139-05 before merge, per the PR question).
+
+---
+
+## Review round 3 - 2026-12-06 (owner decisions, no code change)
+- Reviewed SHA unchanged: 8abcdd5e0c99470b0c10994c3a8af60ab86808d1. Decisions recorded on PR #362 (comment 7460764487).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R139-02 | Open (Medium) | Accepted by Trishan (M1), 2026-12-06: the caller (M5) checks `project.view` / `org.view` before calling C-032; M1 answers only for the given ID. Contract wording change ("caller already has …") is a lead-path follow-up; M5 owner confirmation pending | Matches C-034 (Contract-Catalogue.md:442) and C-012 (:196); `getOrgInstallation` returns no `Result`, so it can't report "denied" |
+| R139-05 | Open (Medium) | Closed - no change needed: `:orgId` follows API-03 (ADR-007 r3, "IDs (not slugs) in paths"); the ticket text is wrong. Ticket text fix is a lead-path follow-up | API-Conventions.md:35 |
+| R139-03, R139-04 | Open (Medium) | Not fixed - owner: Trishan (M1) to decide: fix here or follow-up | unchanged |
+| R139-06…09 | Open (Low) | Not fixed | unchanged |
+
+- Route scoping checked: `@Requires` is a marker until T-M5-007 (requires.decorator.ts:1); `RepositoriesService.listForOrganization` enforces `assertCan(ctx, 'org.view', { type: 'organization', id: organizationId })` with the path `orgId`. No finding.
+- New findings: none.
+- Decision: **PASS WITH WARNINGS** (unchanged) - open warnings: R139-02 follow-up (M5 confirmation + contract text), R139-03, R139-04, R139-06…09.
