@@ -32,6 +32,11 @@
   "imports": {
     "#ui/data-table": "./src/components/data-table.tsx",
     "#ui/pagination": "./src/components/pagination.tsx",
+    "#ui/status-badge": "./src/components/status-badge.tsx",
+    "#ui/status-badge-map": "./src/components/status-badge-map.ts",
+    "#ui/screen-states": "./src/components/screen-states.tsx",
+    "#ui/key-value-panel": "./src/components/key-value-panel.tsx",
+    "#ui/copy-button": "./src/components/copy-button.tsx",
     "#ui/button": "./src/lib/ui/button.tsx",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",

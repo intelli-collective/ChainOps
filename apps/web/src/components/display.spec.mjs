@@ -4,6 +4,9 @@ import { createElement as h } from "react";
 import { renderToStaticMarkup as render } from "react-dom/server";
 import { DataTable } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
+import { CopyButton } from "#ui/copy-button";
+import { KeyValuePanel } from "#ui/key-value-panel";
+import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 
 const columns = [
   {
@@ -68,4 +71,50 @@ test("[#104] renders only available cursor actions and labels the current range"
   for (const props of [{}, { busy: true, previous: () => {}, next: () => {} }]) {
     assert.equal((mark(props).match(/ disabled=""/g) ?? []).length, 2);
   }
+});
+
+test("[#104] renders each screen state with the caller's text and optional action", () => {
+  assert.match(render(h(Loading, { message: "Getting results" })), /role="status">Getting results/);
+  const props = {
+    title: "Nothing here",
+    message: "<No results>",
+    action: h("a", { href: "/account" }, "Back"),
+  };
+  for (const State of [Empty, ErrorPanel, Denied]) {
+    const html = render(h(State, props));
+    assert.match(html, /<h2[^>]*>.*Nothing here<\/h2>/);
+    assert.match(html, /&lt;No results&gt;/);
+    assert.match(html, /href="\/account">Back/);
+    assert.doesNotMatch(render(h(State, { title: "Title" })), /<a\b/);
+  }
+  assert.match(
+    render(h(ErrorPanel, { title: "Error", correlationId: "REF-1" })),
+    /Reference <code>REF-1<\/code>/,
+  );
+  assert.doesNotMatch(render(h(Denied, { title: "Forbidden" })), /role="alert"/);
+});
+
+test("[#104] details retain zero, use a missing label and offer only explicit copy actions", () => {
+  const html = render(
+    h(KeyValuePanel, {
+      title: "Transaction",
+      items: [
+        { id: "zero", label: "Gas", value: 0 },
+        { id: "missing", label: "Block", value: null },
+        { id: "hash", label: "Hash", value: "0xa…b", copyValue: "0xabbbb" },
+      ],
+    }),
+  );
+  assert.match(html, /<dl[^>]*>.*<dt>Gas<\/dt><dd>0<\/dd>/);
+  assert.match(html, /<dt>Block<\/dt><dd>.*Not available/);
+  assert.match(html, /<dt>Hash<\/dt><dd>0xa…b/);
+  assert.match(html, /aria-label="Copy Hash"/);
+  assert.doesNotMatch(html, /Copy Gas|Copy Block|0xabbbb/);
+});
+
+test("[#104] copy control has a named native button and a quiet feedback region before activation", () => {
+  const html = render(h(CopyButton, { label: "Copy transaction", value: "exact value" }));
+  assert.match(html, /<button aria-label="Copy transaction" type="button"/);
+  assert.match(html, /role="status"><\/span>/);
+  assert.doesNotMatch(html, /Copied|exact value/);
 });
