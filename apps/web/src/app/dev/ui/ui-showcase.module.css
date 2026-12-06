@@ -99,3 +99,45 @@
   border: 1px solid var(--co-border-control);
   box-shadow: var(--co-shadow);
 }
+
+.displayStack {
+  display: grid;
+  gap: var(--co-space-md);
+  min-inline-size: 0;
+}
+
+.displayStack .surface {
+  --sample-bg: var(--co-bg-section);
+}
+
+.badgeExamples {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--co-space-sm);
+}
+
+.sortControl {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--co-space-sm);
+  min-block-size: 24px;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.sortControl svg {
+  flex: none;
+}
+
+.sortControl:hover {
+  text-decoration: underline;
+}
+
+.sortControl:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
