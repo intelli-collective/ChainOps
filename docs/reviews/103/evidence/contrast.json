@@ -1,0 +1,14 @@
+{
+  "source": "I6290:40229;6183:875, VariableID:2:52; browser-results.json computed styles",
+  "method": "WCAG relative luminance after black 20% overlay, sRGB channels",
+  "compositedBackground": [
+    0,
+    97.60000000000001,
+    86.4
+  ],
+  "selectedTextContrast": 6.51762885957918,
+  "selectedStateVsSidebarContrast": 2.7014267706943076,
+  "focusVsSelectionContrast": 4.989078456399535,
+  "stateThreshold": 3,
+  "decision": "OPEN: owner approval needed for an additional persistent non-colour indicator"
+}

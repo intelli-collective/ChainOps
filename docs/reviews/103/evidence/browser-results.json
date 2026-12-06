@@ -1,0 +1,46 @@
+{
+  "sizes": [
+    {
+      "width": 1440,
+      "overflow": false,
+      "font": true
+    },
+    {
+      "width": 1280,
+      "overflow": false,
+      "font": true
+    },
+    {
+      "width": 1024,
+      "overflow": false,
+      "font": true
+    },
+    {
+      "width": 768,
+      "overflow": false,
+      "font": true
+    },
+    {
+      "width": 360,
+      "overflow": false,
+      "font": true
+    }
+  ],
+  "measured": {
+    "width": 206,
+    "height": 30,
+    "background": "rgb(0, 122, 108)",
+    "overlay": "linear-gradient(rgba(0, 0, 0, 0.2), rgba(0, 0, 0, 0.2)), none",
+    "color": "rgb(237, 243, 241)",
+    "radius": "6px",
+    "font": "\"Inter Variable\", sans-serif",
+    "size": "14px",
+    "sidebar": 256,
+    "padding": "40px",
+    "canvas": "rgb(16, 15, 13)"
+  },
+  "linksTested": 14,
+  "directProjectRoutesTested": 28,
+  "keyboard": "drawer/switcher Escape and return-focus PASS; search autofocus PASS; hidden navigation absent PASS",
+  "errors": []
+}
