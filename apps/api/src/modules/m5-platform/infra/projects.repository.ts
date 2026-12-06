@@ -61,6 +61,19 @@ export class ProjectsRepository {
     return row && { userId: row.userId as UserId, role: row.role as ProjectRole };
   }
 
+  /** Every current member of the project in scope with their role; empty when out of scope. */
+  async listMembersInTx(tx: Tx, scope: ProjectScope): Promise<ProjectMemberRow[]> {
+    const rows = await tx
+      .select({ userId: projectMembers.userId, role: projectMembers.role })
+      .from(projectMembers)
+      .innerJoin(projects, eq(projects.id, projectMembers.projectId))
+      .innerJoin(organizations, withOrganization)
+      .where(inScope(scope))
+      .orderBy(asc(projectMembers.createdAt), asc(projectMembers.userId));
+    // The role CHECK constraint limits stored values to ProjectRole codes.
+    return rows.map((row) => ({ userId: row.userId as UserId, role: row.role as ProjectRole }));
+  }
+
   /** User IDs on the run-approver list of the project in scope (T-09), oldest first. */
   async listRunApproverIdsInTx(tx: Tx, scope: ProjectScope): Promise<UserId[]> {
     const rows = await tx
