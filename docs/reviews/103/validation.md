@@ -1,6 +1,6 @@
 # #103 implementation validation
 
-Reviewed source: `aa1ab82ac8e9fd6230c36487de08a956b2b71e7f`; base `d907a4bd5bc7f45c8312374cfe8fbf6a5ff028c2`.
+Final source: `2b39f2cb9d8544719160da2c4dfcd0d023493ef3`; base `d3633c7263c4667112d17b280ae851d6365f9090`. Original reviewed range and mapping are in handoff.md Fix round 1.
 Linux Cloud; Node 24.23.0 / pnpm 12.25.1; Chromium headless through existing environment Playwright; Docker 29.9.2. Later commits change only docs/reviews/103/. This is implementation evidence, not an independent review.
 
 ## Approved scope and accessibility disposition
@@ -12,10 +12,10 @@ Preserve exact finalized Figma. Main selection's **2.70:1** adjacent contrast is
 |---|---|---|---|
 | `pnpm install --frozen-lockfile` | Workspace | PASS | Lockfile up to date; supply-chain policy passes |
 | `pnpm lint` / `pnpm typecheck` | Final source | PASS | Seven/six tasks; hooks preserved |
-| `pnpm test` | Final source | PASS | Web 17, config 24, contracts 611, API 264 |
-| `pnpm --filter @chainops/web test` | Source/drift + shell models | PASS | 17 tests |
+| `pnpm test` | Final source | PASS | Web 18, config 24, contracts 611, API 280 |
+| `pnpm --filter @chainops/web test` | Source/drift + shell models | PASS | 18 tests |
 | `pnpm build` | Final workspace incl. production web | PASS | Four tasks; frontend production build succeeds |
-| `pnpm test:int` | Latest full backend run | FAIL | 169 pass, 1 fail, 17 skipped; two affected suites |
+| `pnpm test:int` | Latest full backend run | FAIL | Healthy retry: 207 passed / 3 failed plus worker error; serial diagnostic also fails (details below) |
 | `node --test .github/scripts/test/*.test.mjs` | CI scripts | PASS | 34 tests |
 | `pnpm --filter @chainops/web tokens:check` | Generated drift | PASS | No drift; existing #91 tests unchanged |
 | `NODE_PATH=<environment-node-modules> node docs/reviews/103/browser-check.cjs` | Actual dev browser | PASS | Five widths, 14 destinations, all 28 direct project routes, settings/switching/focus |
@@ -25,7 +25,7 @@ Preserve exact finalized Figma. Main selection's **2.70:1** adjacent contrast is
 | Full Compose business-flow E2E | Future module screens | NOT RUN | No repository web E2E runner/business flow; existing environment Playwright used for shell smoke |
 Coverage: UNAVAILABLE — commands did not print it. Chromium testing is not AT or comprehensive WCAG certification.
 
-Latest integration failures: database.int.spec.ts suite could not start its healthy container (17 skipped); pipeline-config.service.int.spec.ts concurrent-save test received HTTP 409 because its test container was not running. No backend files differ from base. These are observed infrastructure failures, not claimed as baseline PASS. An earlier run had 183/187 with four five-second database-suite failures; its focused retry passed 17/17 without changes or timeout overrides. That historical retry does not supersede the latest full-suite failure. Healthy full integration remains a pre-ready concern.
+Final integration investigation after rebase: initial attempt failed creating PostgreSQL because Docker's vfs storage exhausted the 7.9GB filesystem. Removed only this ticket's stopped disposable web containers/generated dev cache and unused Node image cache. PostgreSQL started healthy on retry. The unchanged full suite then reported 207 passed / 3 failed / worker SIGABRT. The existing users.table.int.spec.ts expects shared fixture IDs absent; upstream github-install.controller.int.spec.ts commits seedTenancy in beforeAll and cleans only GitHub tables. Duplicate users_pkey and a missing expected foreign-key failure result. Backend files are identical to main; no #103 frontend code is imported into those tests. A complete serial diagnostic with `pnpm test:int --maxWorkers=1` also failed (165 passed / 37 failed / 8 skipped, worker SIGABRT), exposing committed fixture collisions across additional suites. No assertions, timeouts, security settings or test selection were changed. Worker SIGABRT remains separately unproven in cause. Mandatory integration is **not green**; an upstream M1/M5 test-isolation correction is needed. No out-of-scope backend fix was made.
 The standard dev image build failed fetching pnpm via Corepack. Browser servers used the identical pinned Node image with the existing toolchain and checkout bind-mounted as uid 1000. No dependency, TLS, test or security policy bypass. No secret files read.
 
 ## Acceptance criteria (issue has no formal AC IDs)
@@ -49,5 +49,7 @@ Development fixture label/preview toggle and unavailable profile/notification co
 [W3C SC 1.4.11](https://www.w3.org/WAI/WCAG22/Understanding/non-text-contrast.html) distinguishes optional control boundaries from required state information against adjacent colours; this is not a default-vs-hover colour comparison. [SC 1.4.1](https://www.w3.org/WAI/WCAG22/Understanding/use-of-color.html) distinguishes visible cues from programmatic information. Preserve exact Figma per owner disposition; do not claim comprehensive WCAG compliance. Remediation is deferred to #349.
 No new auth/session/membership behavior, API calls/business writes, module-internal imports, contracts/tables/enums/queues or dependencies. Feature flags are UX only. Real M5.3.F02 tenant authorization remains M5 integration, not stand-in functionality. Backend permission/archive/handler/audit requirements are N/A to display-only placeholders. R91-02 remains untouched and current path has no spaces.
 
-## Review state
-Implementation/validation complete for independent-review handoff with the accepted limitation and failed integration infrastructure results above. PR #346 stays draft; no genuine Claude review.md or human PR approvals are claimed. See handoff.md for exact range and reviewer instructions.
+## Stage 7 review and readiness
+The genuine independent review.md is committed and preserved unchanged: **PASS WITH WARNINGS**. R103-02 is implemented and regression-tested, using shared pathname-aware render-time state reconciliation rather than an effect. Direct/client entry, browser history, intentional toggles, unrelated renders and desktop/mobile consistency pass; see route-expansion-check.cjs, route-expansion-results.json and route-transition-*.png. Existing Figma CSS/token treatment is unchanged.
+R103-01 remains formally open: the developer accepted prior decisions for implementation, but Trishan0/Fazreen11 must personally confirm provenance/risk acceptance at final human approval. R103-03 remains a lead-owned deferred documentation correction; tickets.json untouched. #349 is unchanged and not WCAG compliant. No fresh independent delta verdict is fabricated; the original review had no blockers or mandatory delta-review instruction.
+PR #346 remains draft because the required full integration gate fails in unchanged backend code on latest main. Unit tests, lint, typecheck, production build and browser checks pass. A green CI snapshot cannot replace the failed local full integration result. No human approvals or merge claimed. See handoff.md Fix round 1 for old/new SHAs and findings disposition.

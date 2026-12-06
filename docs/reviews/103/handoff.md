@@ -88,3 +88,19 @@ Main visual-state contrast against WCAG 2.2 SC 1.4.11: **not met, owner-accepted
 - Documentation consistency check needed: yes - 14 groups, approved state rules, #349 accepted limitation, truthful integration results, production stand-in boundary.
 - Commands to re-run: pnpm --filter @chainops/web test; pnpm lint; pnpm typecheck; pnpm build. Use existing Chromium/Playwright for browser-check.cjs; investigate/rerun failed integration suites on healthy Docker, then full pnpm test:int if warranted.
 - Out of scope, don't review: module business internals and unrelated #91 defects. Do not implement #349 inside #103. Use chainops-code-review, write the genuine docs/reviews/103/review.md for this SHA; do not treat this handoff as a review. PASS never replaces human approval. Keep PR draft pending review.
+
+## Fix round 1 — R103-02
+- Previous base / implementation: `d907a4bd5bc7f45c8312374cfe8fbf6a5ff028c2` / `aa1ab82ac8e9fd6230c36487de08a956b2b71e7f`.
+- New base / implementation (delta target): `d3633c7263c4667112d17b280ae851d6365f9090` / `2b39f2cb9d8544719160da2c4dfcd0d023493ef3`.
+- Genuine review: old commit 654ff008 → rebased 2e0ceb4; review.md preserved byte-for-byte (SHA256 e684bf25fac42db6b95ffdf1b711db66efd9cc65595671197541dc7e23cceb93). Original verdict remains PASS WITH WARNINGS; no new independent verdict is claimed.
+| Finding | Disposition / change | Files | Evidence |
+|---|---|---|---|
+| R103-01 | Open for direct owner confirmation at final human approval; accepted for implementation per developer's Stage 7 instruction, not formally resolved | Original review unchanged | Trishan0/Fazreen11 still must confirm decisions themselves |
+| R103-02 | Corrected: guarded pathname reconciliation before paint; manual state shared across desktop/mobile; same-route renders do not reset toggles | app-shell.tsx, sidebar.tsx, navigation.ts, navigation.spec.mjs under apps/web/src/shell/ | 18 web tests; route-expansion-check.cjs and evidence/route-expansion-results.json |
+| R103-03 | Deferred to Trishan; no tickets.json change | Original review unchanged | No docs/predev diff from main |
+- Chosen React approach: [adjust state during render on prop changes](https://react.dev/learn/you-might-not-need-an-effect#adjusting-some-state-when-a-prop-changes), guarded by pathname identity. Avoids an effect committing stale collapsed UI and avoids remount/reset of manual toggles. Native details still handles keyboard behavior; same-value toggle events are no-ops.
+- Actual browser: direct entry, client-side Next App Router entry, back/forward, manual collapse, unrelated renders, manual expansion on other routes and shared desktop/mobile state PASS. No product-only test links/routes introduced. Full prior shell sweep PASS after rebase.
+- Frozen install, pnpm test (web 18 / config 24 / contracts 611 / API 280), pnpm build, pnpm lint and pnpm typecheck PASS on new implementation.
+- Full integration: initial Docker creation failed (disk full); disposable ticket web containers/cache reclaimed. Healthy-container default retry FAIL (207 passed, 3 failed, worker error); serial diagnostic `pnpm test:int --maxWorkers=1` also FAIL (165 passed, 37 failed, 8 skipped, worker error). Shared fixture IDs remain committed by upstream HTTP suites, conflicting with M5 tests; no backend diff from main. No tests/assertions/timeouts weakened or unrelated fixes made. See validation.md.
+- #349 and Figma states unchanged. R91-02 untouched. No extra delta review is mandated by the original non-blocking review; this delta is available for the human reviewers. No fabricated delta approval.
+- PR must remain draft while the mandatory integration gate is red. Ready/merge requires upstream test-isolation repair or an explicit applicable repository disposition; direct owner confirmation remains a separate final human action. Do not merge.
