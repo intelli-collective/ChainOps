@@ -87,7 +87,8 @@ M packages/contracts/src/m5/permission.ts
 - Out of scope, don't review: `docs/reviews/133`, other modules
 
 ## Fix round 1
-- New reviewed commit SHA: 76b2941498199388bf6c5a50bdd0d845da06ce4a (a `fixup!` of 8d17e12; not yet autosquashed). Previous reviewed SHA: 8d17e124e81ceebfc8d70b71d74504dc9dfcf428.
+- New reviewed commit SHA: 2f069f3 (the `fixup!` was autosquashed into the implementation commit; base unchanged, 0700f16). Previous reviewed SHA: 8d17e12 (round 1) and 76b2941 (the fixup before squashing). The code tree is identical to 76b2941. Use `git range-diff 0700f16..8d17e12 0700f16..2f069f3`.
+- Lead approval of the contracts change (R144-01): the developer reports the lead approves on the PR. UNAVAILABLE - the PR is not open yet, so no name or date is recorded.
 | Finding | What changed | Files | Evidence |
 |---|---|---|---|
 | R144-04 | `findVisibleInTx` filters by project ID in SQL; the ID is lower-cased and a non-UUID is a 404 before any query | `infra/projects.repository.ts`, `application/orgs.service.ts` | int tests: upper-case ID 200, non-UUID 404 |
