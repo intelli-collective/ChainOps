@@ -1,24 +1,12 @@
 // TEMP-STAND-IN bindings (#114) must fail closed (R1) and resolve for every M5 token.
 import { NestFactory } from "@nestjs/core";
-import {
-  type CallContext,
-  type CorrelationId,
-  m1,
-  m5,
-  type OrganizationId,
-} from "@chainops/contracts";
+import { m1, m5 } from "@chainops/contracts";
 import { Global, type INestApplicationContext, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { CallContextFactory } from "../../../platform/context/call-context.factory.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformAccessModule } from "../platform-access.module.js";
-
-const orgId = "019ae000-0000-7000-8000-000000000201" as OrganizationId;
-const ctx: CallContext = {
-  actor: { kind: "system", component: "platform.maintenance" },
-  organizationId: orgId,
-  correlationId: "019ae000-0000-7000-8000-000000000c09" as CorrelationId,
-};
 
 /**
  * Hosts PlatformAccessModule with the globals it needs. The real permission service (#131) is
@@ -28,10 +16,11 @@ const ctx: CallContext = {
 @Module({
   providers: [
     { provide: DatabaseService, useValue: {} },
+    { provide: CallContextFactory, useValue: {} },
     { provide: m1.QUEUE_SERVICE, useValue: {} },
     { provide: ConfigService, useValue: new ConfigService({ CHAINOPS_EMAIL_VERIFICATION: "off" }) },
   ],
-  exports: [DatabaseService, ConfigService, m1.QUEUE_SERVICE],
+  exports: [DatabaseService, ConfigService, CallContextFactory, m1.QUEUE_SERVICE],
 })
 class InertPlatformModule {}
 
@@ -62,10 +51,10 @@ describe("M5 TEMP-STAND-IN bindings", () => {
     }
   });
 
-  it("throws synchronously from the synchronous forSystem", () => {
-    const factory = app.get<m5.CallContextFactory>(m5.CALL_CONTEXT_FACTORY);
-    expect(() =>
-      factory.forSystem("m3.watcher", { organizationId: orgId }, ctx.correlationId),
-    ).toThrow(/TEMP-STAND-IN/);
+  it("fails closed from the bindings that are still temporary", async () => {
+    const lifecycle = app.get<m5.ProjectLifecycleService>(m5.PROJECT_LIFECYCLE_SERVICE);
+    await expect(
+      lifecycle.getLifecycle({} as Parameters<typeof lifecycle.getLifecycle>[0], {} as never),
+    ).rejects.toThrow(/TEMP-STAND-IN/);
   });
 });

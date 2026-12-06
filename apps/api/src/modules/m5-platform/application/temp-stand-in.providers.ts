@@ -3,8 +3,8 @@
 // removes its own binding; T-INT-009 checks that no TEMP-STAND-IN remains.
 // They are NOT the test stand-ins (test/support/stand-ins/m5/): src must not import test code.
 // Fail-closed (R1): every call throws, so no change can commit without its audit event or
-// notification (C-004, C-005). The permission (#131), audit (#132) and notification (#133)
-// and project lifecycle (#143) bindings were replaced by the real services.
+// notification (C-004, C-005). The permission (#131), audit (#132), notification (#133),
+// members directory and call context (#134), and project lifecycle (#143) bindings now use real services.
 import type { Provider } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 
@@ -32,22 +32,6 @@ export function notReady<T extends object>(
 
 /** TEMP-STAND-IN bindings, one per token not yet implemented (contracts.d.ts §18). */
 export const tempStandInProviders: Provider[] = [
-  {
-    provide: m5.MEMBERS_DIRECTORY,
-    useValue: notReady<m5.MembersDirectory>("MembersDirectory", [
-      "findProjectMemberByEmail",
-      "filterCurrentProjectMembers",
-      "getUserSummaries",
-    ]),
-  },
-  {
-    provide: m5.CALL_CONTEXT_FACTORY,
-    useValue: notReady<m5.CallContextFactory>(
-      "CallContextFactory",
-      ["fromRequest", "forSystem"],
-      ["forSystem"],
-    ),
-  },
   {
     provide: m5.PROJECT_LIFECYCLE_COMMANDS,
     useValue: notReady<m5.ProjectLifecycleCommands>("ProjectLifecycleCommands", [
