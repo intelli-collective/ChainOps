@@ -78,18 +78,26 @@ Add T-17 through T-19, enforce the run and stage transition rules, and allocate 
 ## 9. Git
 
 - Base branch: main
-- Base commit SHA: 6fe4aaae64ca6d4e8b222d5d84560feb51efbe68
+- Base commit SHA: d907a4bd5bc7f45c8312374cfe8fbf6a5ff028c2
 - Implementation branch: 140-add-run-stage-tables
-- Reviewed implementation commit SHA: 4d66d4241a5f07af8899d3809de91239100fe19b
-- Pushed to origin: no
+- Reviewed implementation commit SHA: a9e7e4d7e4e94e340ab61745f56c4b60c18a93dc
+- Pushed to origin: pending at the time of this update
 - Working tree at handoff: clean at the implementation commit before refreshing this handoff
-- PR: UNAVAILABLE - branch is local
+- PR: UNAVAILABLE - draft creation follows this commit
 
 ## 10. Instructions for Claude's review
 
-- Review range: `6fe4aaae64ca6d4e8b222d5d84560feb51efbe68...4d66d4241a5f07af8899d3809de91239100fe19b`
+- Review range: `d907a4bd5bc7f45c8312374cfe8fbf6a5ff028c2...a9e7e4d7e4e94e340ab61745f56c4b60c18a93dc`
 - Focus first on: outcome immutability, stage rules, project-scoped foreign keys and number allocation across transactions.
 - Security surfaces touched (A-K from the security invariants): B (project binding), F (artifact evidence storage), K (concurrent allocation and rollback).
 - Documentation consistency check needed: yes, compare T-17 through T-19 and SM-1/SM-2.
 - Commands to re-run: focused run-status tests, PostgreSQL integration suite, and Drizzle Kit check.
 - Out of scope, don't review: executor, HTTP routes, and cross-module facades.
+
+
+## Rebase before draft PR
+
+- Previous range: `6fe4aaae64ca6d4e8b222d5d84560feb51efbe68...4d66d4241a5f07af8899d3809de91239100fe19b`.
+- The commits added to main were documentation only. Application source, migrations, package files and tests match the revision that passed the full suite above.
+- `pnpm test:int --maxWorkers=1 --testTimeout=30000 src/modules/m1-pipeline/infra/tables/pipeline-runs.int.spec.ts` — PASS, 4 tests after rebasing.
+- `pnpm --filter @chainops/api exec drizzle-kit check` — PASS after rebasing.
