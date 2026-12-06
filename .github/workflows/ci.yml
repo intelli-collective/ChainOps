@@ -1,5 +1,4 @@
 # Required PR checks for main (ADR-011 rules 1, 5, 6; ADR-030 rules 2-4, 7.1).
-# openapi-drift is added by T-P-015.
 # Third-party actions are pinned by commit SHA (ADR-011). No pull_request_target:
 # PR code only ever runs with the read-only token below.
 name: ci
@@ -134,6 +133,27 @@ jobs:
       - run: pnpm exec turbo run build --filter=@chainops/api
       - name: Apply on an empty database and on top of main's migrations
         run: bash .github/scripts/migrations-apply.sh
+
+  # ADR-007 rule 15, API-21: the committed OpenAPI file and typed client must match the controllers.
+  openapi-drift:
+    needs: install
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: package.json, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm openapi:generate
+      - name: Committed spec and client are current
+        run: |
+          if [ -n "$(git status --porcelain -- apps/api/openapi.json packages/api-client/src/schema.ts)" ]; then
+            git diff -- apps/api/openapi.json packages/api-client/src/schema.ts | head -200
+            echo "::error title=openapi-drift::the api changed: run pnpm openapi:generate and commit openapi.json and schema.ts"
+            exit 1
+          fi
 
   build:
     needs: install
