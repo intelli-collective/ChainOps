@@ -104,3 +104,19 @@ Add T-13 through T-15 so the GitHub setup and webhook tickets can persist link m
 Commands re-run: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test --filter @chainops/api` PASS (273 tests); `pnpm test:int --maxWorkers=1 --testTimeout=30000` PASS (205 tests / 26 files); `pnpm --filter @chainops/api exec drizzle-kit check` PASS; `pnpm db:generate --name m1_repository_identity_drift` PASS (no schema changes).
 
 Unresolved review findings: none. The project-delete action that disconnects the repository remains an ASSUMPTION from the owner decision and needs a follow-up alongside #126.
+
+## Fix round 2
+
+- Previous reviewed SHA: `f32cb725d3d10304f93e0b5a1b926707beb002b9`
+- New base SHA: `268f6321e1bea9aaf946c8396729e02d51434b7c` (previous base: `d2308548296d1799104dbe296ba5385f2f96ecc9`)
+- New implementation SHA: `bb5370d4eaaf8a9d651abb78b0649c7b93f8301a`
+- Range-diff pair: old `d230854...f32cb72`; new `268f632...bb5370d`.
+
+| Finding | Change | Evidence |
+|---|---|---|
+| R125-05 | Rebased onto current main, discarded the colliding unmerged migrations, and regenerated ingress SQL/snapshots as `0013` plus custom foreign keys and trigger as `0014`. | Drizzle check, no-drift generation and full integration suite. |
+| R125-06 | Added the required `[AC-M1.1.F02]` test ID. The raw fixture insert remains for a second platform project; moving this into shared M5 test fixtures is outside this ticket’s approved module scope. | The new repository relink integration test; existing suite setup. |
+
+Commands: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test --filter @chainops/api` PASS (279 tests); `pnpm test:int --maxWorkers=1 --testTimeout=30000` PASS (210 tests / 28 files); `pnpm --filter @chainops/api exec drizzle-kit check` PASS; `pnpm db:generate --name m1_github_ingress_drift` PASS (no schema changes).
+
+R125-06 remains a Low warning for the raw SQL fixture setup; all other review findings are fixed. The project-delete disconnect behavior remains the previously recorded ASSUMPTION and follow-up for #126/M5.
