@@ -85,3 +85,12 @@ M packages/contracts/src/m5/permission.ts
 - Documentation consistency check needed: yes - hide/disable mapping vs Error-Codes 3.1 and Permission-Catalogue rows 13-19
 - Commands to re-run: the int spec and `pnpm test` above
 - Out of scope, don't review: `docs/reviews/133`, other modules
+
+## Fix round 1
+- New reviewed commit SHA: 76b2941498199388bf6c5a50bdd0d845da06ce4a (a `fixup!` of 8d17e12; not yet autosquashed). Previous reviewed SHA: 8d17e124e81ceebfc8d70b71d74504dc9dfcf428.
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R144-04 | `findVisibleInTx` filters by project ID in SQL; the ID is lower-cased and a non-UUID is a 404 before any query | `infra/projects.repository.ts`, `application/orgs.service.ts` | int tests: upper-case ID 200, non-UUID 404 |
+| R144-05 (part) | Owner/Admin on an archived project tested; K2 test waits for R144-03 | `http/orgs.int.spec.ts` | 24 int tests PASS |
+- Commands re-run: `vitest run --project integration .../orgs.int.spec.ts` PASS 24; eslint on `m5-platform` clean; `pnpm typecheck` PASS.
+- Not fixed, owner decision needed: R144-01 (lead approval of the contracts change, or keep the type inside M5), R144-02 (`@Requires` for session-only routes), R144-03 (email verification on create and list).
