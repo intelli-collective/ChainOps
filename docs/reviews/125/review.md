@@ -148,3 +148,17 @@ New findings:
 - Requirements: "`migrations-check` passes" is **Met** (local `drizzle-kit check` + no drift; the CI job does not exist yet). "Duplicate delivery ID rejected" is **Met** (`[AC-M1.3.F02] rejects a duplicate verified delivery ID`, `23505 webhook_deliveries_delivery_id_key`, re-run PASS). T-14/T-15 match Shared-Tables. T-13 is correctly left to #126, matching the updated issue scope.
 - Security: no new surface. `webhook_deliveries` constraints (verified-id/claimed-id split, invalid-signature metadata refusal) are unchanged from round 2.
 - Decision: **PASS WITH WARNINGS** - R125-07 is fixed and verified, both acceptance criteria are met, and no Critical or High finding is open. Open warnings, all owned by M1 (Trishan): R125-06 (accept or fix), R125-08 (handoff list + commit/PR title), R125-09 (draft PR and green CI), and R125-10 (owner decision on the pre-existing red integration suite on `main`).
+
+## Review round 5 - 2026-12-06
+- Previous reviewed SHA: `8e16e89ef2276dde65ffcd27f4e1c2d72b12d60f`; new reviewed SHA: `46c26b78a481bfe9be1999d11093d6558e538775` (base `d3633c7`, handoff Fix round 4 at `d545e50`).
+- Delta reviewed: commit message only. `git diff 8e16e89 46c26b7` is empty (identical tree), so the round 4 verification (drizzle-kit check, no drift, focused suite 5/5, full suite identical to `main`) still applies. The branch was force-pushed with lease from `1f1fe7f`. The handoff and review docs are unchanged apart from §4 and the new rounds. There are no AI trailers.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R125-06 | Open (Low) | Accepted by Trishan Fernando (M1 owner), 2026-12-06 | Replace the raw `platform.projects` insert when shared fixtures gain a second project. |
+| R125-08 | Open (Low) | Fixed and verified | Handoff §4 matches `git diff --name-status d3633c7...46c26b7`. Commit and PR title: `feat(m1): add github repository and delivery tables`. |
+| R125-09 | Open (Low) | Partially fixed | Draft PR https://github.com/intelli-collective/ChainOps/pull/354 (`Closes #125`). CI results are pending; confirm green before merge. |
+| R125-10 | Open - owner decision | Accepted by Trishan Fernando (M1 owner), 2026-12-06 | #125 may merge when its full integration result matches `main`'s. The pre-existing failures are tracked in https://github.com/intelli-collective/ChainOps/issues/353. |
+
+- New findings: none.
+- Decision: **PASS WITH WARNINGS** - all findings are fixed or owner-accepted. One item remains: green CI on #354 (R125-09). PASS does not replace the human approval on the PR.
