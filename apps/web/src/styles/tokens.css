@@ -71,6 +71,11 @@
   --co-radius-pill: 999px;
   --co-selection-cyan: var(--co-palette-74e6ef);
   --co-shadow: none;
+  --co-shell-content-bg: #100f0d;
+  --co-shell-expanded-fg: #01d4e5;
+  --co-shell-selection-bg: #007a6c;
+  --co-shell-selection-overlay: #00000033;
+  --co-shell-submenu-selected-bg: #191919;
   --co-space-lg: 24px;
   --co-space-md: 16px;
   --co-space-sm: 8px;

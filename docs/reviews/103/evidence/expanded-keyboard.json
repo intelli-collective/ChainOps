@@ -1,0 +1,7 @@
+{
+  "space": "collapses",
+  "enter": "expands",
+  "hiddenChild": "not visible while collapsed",
+  "semantics": "button expanded false/true",
+  "errors": []
+}

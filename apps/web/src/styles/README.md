@@ -118,3 +118,50 @@ and includes the required individual chevron export. No dependency-policy exclus
 override is retained. Lockfiles are updated with pnpm and verified by frozen installation.
 The original issue's light-mode criterion remains unsatisfied until the team lead formally
 approves the dark-only deviation; developer authorization is not represented as lead approval.
+
+## Application shell (#103)
+
+Owner-approved scope and size exception: issue #103 comment 7453005242 (2026-12-06,
+Kaveesha conveying Trishan0/Fazreen11 approval); navigation count: comment 7452903741.
+The fourteen groups use finalized labels; Registry report stays nested. Source frames:
+6290:40216 (dashboard), 6290:40704 (builds), 6290:43540 (settings). Sidebar is 256px,
+content padding 40px, rows 30px/6px radius; these are observed component dimensions,
+not a new scale. The shared controls do not recreate the hidden 80px toolbar.
+Brand image is a genuine read-only export of 6362:20408.
+
+`--co-shell-selection-bg` is the resolved finalized fill at
+`I6290:40229;6183:875`: VariableID:2:52 → 2:51 → 149:18, Dark mode 2:3,
+#007a6c. `--co-shell-selection-overlay` retains its second fill, black at 20%.
+CSS layers the overlay over the base (approximately #006256 when composited).
+These narrowly scoped component-derived roles do not change Atlas action roles or
+import any other legacy palette. Actual computed colour/contrast is in validation.md.
+
+Implementation decisions approved with the plan: below 768px, native modal navigation
+drawer; 16px narrow content padding. Native dialogs provide containment/Escape and
+return focus to their trigger. No spring motion, hover-only menus or forced route focus.
+Page headings/breadcrumbs/actions belong to screens. The reusable placeholder is server-rendered.
+
+Production serializes no stand-in organizations and cannot enable the development
+navigation preview. Fixtures are display-only, explicitly labelled, and never claim
+sessions, memberships or permissions. Until T-M5-013 integration, production shows
+URL context, unavailable switching, and no unfinished navigation. Development preview
+uses the same components with only availability changed. Unknown context is never
+silently replaced. Fixture names/IDs trace to #101 and finalized overlays 6290:44561–62;
+extra `demo-*` IDs are visibly non-production examples, not contract fixtures.
+The shell content surface also retains the literal #100f0d fill from 6437:20532
+through `--co-shell-content-bg`; the pre-existing Atlas `--co-bg-shell` (#111111)
+is unchanged. This is a component-derived fill, not an invented palette colour.
+
+Stage 5 source reinspection (6290:40216 / 6290:40704 / 6290:43540):
+main selected links retain green with no underline or new edge indicator, including
+hover. Expanded parents use cyan #01d4e5 and upward chevron. Selected submenu source
+`I6290:40717;6187:14065;6290:46748` is 170×30px with 6px radius, neutral fill
+(raw channel 0.098477587, rendered nearest byte #191919), 1px cyan inside left stroke,
+13px/600 Inter and 16px text inset. Its row begins 26px inside the 206px group.
+Separate selectors prevent main selection from leaking into nested links. Build › Runs
+reuses `/build`; Configuration has no approved route and remains absent. Native details
+handles keyboard expansion; explicit button/expanded semantics supplement Chromium's
+CSS-layout-dependent summary accessibility mapping. Focus remains independent.
+These are established Figma treatments, not accessibility modifications. Reassessment
+and any remaining contrast limitation are recorded in validation.md; no claim of full
+WCAG compliance or approval to alter the main selection is implied.
