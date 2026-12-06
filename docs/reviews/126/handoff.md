@@ -90,3 +90,24 @@ A	apps/api/src/platform/http/requires.decorator.ts
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/application/installation.int.spec.ts src/modules/m1-pipeline/http/github-install.controller.int.spec.ts`
 - Out of scope, don't review: `packages/contracts/**` (untouched)
+
+## Fix round 1
+- Previous reviewed commit SHA: `cd5e6017c2c66b4eb149ec10e7096c8357d9ac12`
+- New reviewed commit SHA: `a6b50e5cbfdd5eccf2c8a76be932be6fc2e69311` (fixup commits `e2e3da5`, `f7b90b9`, `a6b50e5`)
+
+| Finding | What changed | File | Test evidence |
+|---|---|---|---|
+| R126-01 | Moved `InstallationService` and `GithubInstallationsRepository` to `PipelineHttpModule`; added `@Global()` `CrossModuleWiringModule` in `AppModule` exporting `PlatformAccessModule` and `INSTALL_SESSION_RESOLVER` (using M5 `sessionOf`); removed `@Optional()` on `m5.PERMISSION_SERVICE`, `m5.AUDIT_SERVICE`, and `INSTALL_SESSION_RESOLVER` | `apps/api/src/cross-module-wiring.module.ts`, `apps/api/src/app.module.ts`, `apps/api/src/modules/m1-pipeline/pipeline.module.ts`, `apps/api/src/modules/m1-pipeline/pipeline.http.module.ts`, `apps/api/src/modules/m1-pipeline/application/installation.service.ts`, `apps/api/src/modules/m1-pipeline/http/github-install.controller.ts`, `apps/api/src/app-wiring.int.spec.ts` | `[AC-T-M1-004] wires real M5 permission and audit services into the install routes in AppModule`; `worker.spec.ts` (1/1 passed) |
+| R126-02 | Added `ASSUMPTION:` doc comment noting `@Requires` is a metadata marker only until T-M5-007 adds the guard; lead-path file requiring lead approval | `apps/api/src/platform/http/requires.decorator.ts` | `pnpm lint`, `pnpm typecheck` |
+| R126-03 | Added real-permission integration test with `realPermissions(tx)`, `realAudit(tx)`, and `seedTenancy(tx)` verifying Owner/Admin allowed and Member/PM refused with `ROLE_INSUFFICIENT` and zero DB writes | `apps/api/src/modules/m1-pipeline/application/installation.int.spec.ts` | `[AC-T-M1-004] allows only Owner/Admin to connect GitHub with the real permission service` |
+
+### Commands re-run
+- `pnpm lint` — PASS (7/7 turbo tasks)
+- `pnpm typecheck` — PASS (6/6 turbo tasks)
+- `pnpm --filter @chainops/api test` — PASS (32 test files, 280 tests)
+- `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/application/installation.int.spec.ts src/modules/m1-pipeline/http/github-install.controller.int.spec.ts src/app-wiring.int.spec.ts` — PASS (3 test files, 8 tests)
+- Not fixed: R126-04…07 (deferred, see review)
+
+### Open questions for the lead
+1. Is the composition-root wiring (`apps/api/src/cross-module-wiring.module.ts`) OK, or should `PlatformAccessModule` be `@Global()`?
+2. Is `apps/api/src/platform/http/requires.decorator.ts` (lead-path file) approved in this PR?
