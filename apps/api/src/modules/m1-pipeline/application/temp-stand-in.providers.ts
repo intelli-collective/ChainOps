@@ -45,13 +45,6 @@ export const tempStandInProviders: Provider[] = [
     useValue: notReady<m1.RpcClientFactory>("RpcClientFactory", ["clientFor"]),
   },
   {
-    provide: m1.GITHUB_STATUS_SERVICE,
-    useValue: notReady<m1.GitHubStatusService>("GitHubStatusService", [
-      "getProjectSourceStatus",
-      "getOrgInstallation",
-    ]),
-  },
-  {
     provide: m1.PROJECT_SETUP_SERVICE,
     useValue: notReady<m1.ProjectSetupService>("ProjectSetupService", [
       "listGrantedRepositories",
@@ -78,7 +71,6 @@ export const tempStandInTokens = [
   m1.ARTIFACT_READ_SERVICE,
   m1.ENVIRONMENT_READ_SERVICE,
   m1.RPC_CLIENT_FACTORY,
-  m1.GITHUB_STATUS_SERVICE,
   m1.PROJECT_SETUP_SERVICE,
   m1.PIPELINE_LIFECYCLE_HOOKS,
 ] as const;
