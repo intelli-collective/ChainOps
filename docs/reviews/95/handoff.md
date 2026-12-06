@@ -81,3 +81,23 @@ M	apps/api/src/modules/m1-pipeline/pipeline.module.ts
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm --filter @chainops/api test:int`
 - Out of scope, don't review: `packages/contracts/**` (untouched)
+
+## Fix round 1
+- Previous reviewed commit SHA: `7d5efb4437a322b2c1fe8d06864231a5a5931873`
+- New reviewed commit SHA: `1976424ee48bf16f83629406560a5ae5e80f7ebc` (fixup commits `5e6f28a`, `12d519c`, `1976424`)
+
+| Finding | What changed | File | Test evidence |
+|---|---|---|---|
+| R95-01 | Injected `GITHUB_SETUP_LOGGER` into `GithubSetupService` wired to `pino(loggerOptions("api", ..., []), sink)` (empty secrets list); exercised wrong token, invalid state, throwing `exchangeCode`, and completion; verified temporary PEM log failure and reverted | `apps/api/src/modules/m1-pipeline/application/github-setup.service.ts`, `apps/api/src/modules/m1-pipeline/application/github-setup.int.spec.ts` | `[AC-T-M1-003] keeps setup token, PEM, webhook secret, and client secret absent from real service logs` |
+| R95-02 | `createSetupSessionInTx` now upserts on `singletonKey` (`consumedAt = null`), replacing prior unconsumed state; `ASSUMPTION:` `CHAINOPS_SETUP_TOKEN` stays usable until an App exists (ADR-016 r6.1) while `state` stays single-use with 1-hour expiry (r6.2) | `apps/api/src/modules/m1-pipeline/infra/github-app-credentials.repository.ts`, `apps/api/src/modules/m1-pipeline/infra/tables/github-app-credentials.table.ts`, `apps/api/src/modules/m1-pipeline/application/github-setup.service.ts`, `apps/api/src/modules/m1-pipeline/application/github-setup.int.spec.ts` | `[AC-T-M1-003] replaces prior unconsumed state on restart, recovers from exchange failure, and locks after completion` |
+| R95-03 | Added HTTP controller integration spec covering `GET /setup/status` (200), `POST /setup/start` (200, 401 `M1_SETUP_TOKEN_INVALID`, 400 strict schema), `POST /setup/complete` (201, 409 `M1_SETUP_ALREADY_COMPLETED`) | `apps/api/src/modules/m1-pipeline/http/github-setup.controller.int.spec.ts` | `github-setup.controller.int.spec.ts` (3/3 passed) |
+| R95-04 | Mapped `FetchGitHubManifestClient` / `exchangeCode` failures to `UnavailableError("github")` (503 Problem response, no code or response body in message) | `apps/api/src/modules/m1-pipeline/application/github-setup.service.ts` | `github-setup.int.spec.ts` (asserts `UnavailableError`) |
+| R95-05 | Changed completion log to single-object form `this.logger.log({ appId: inserted.appId, msg: "GitHub App setup completed" })` | `apps/api/src/modules/m1-pipeline/application/github-setup.service.ts` | `github-setup.int.spec.ts` |
+| R95-06 | Added `ASSUMPTION:` comment at top of `envelope-encryption.ts` explaining M1 placement vs ADR-016 r2.4 | `apps/api/src/modules/m1-pipeline/infra/crypto/envelope-encryption.ts` | `envelope-encryption.spec.ts` (6/6 passed) |
+
+### Commands re-run
+- `pnpm lint` — PASS (7/7 turbo tasks)
+- `pnpm typecheck` — PASS (6/6 turbo tasks)
+- `pnpm --filter @chainops/api test` — PASS (31 test files, 279 tests)
+- `pnpm --filter @chainops/api test:int` — PASS (27 test files, 205 tests)
+- Not fixed: none
