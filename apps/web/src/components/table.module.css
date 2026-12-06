@@ -41,6 +41,7 @@
   background: var(--co-table-header-bg);
   color: var(--co-text-secondary);
   font-weight: 400;
+  overflow-wrap: normal;
 }
 
 .table td {
