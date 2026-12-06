@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs"
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs"
   },
   "dependencies": {
     "@chainops/contracts": "workspace:*",
@@ -31,6 +31,8 @@
   },
   "imports": {
     "#ui/button": "./src/lib/ui/button.tsx",
-    "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx"
+    "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
+    "#shell/navigation": "./src/shell/navigation.ts",
+    "#shell/stand-in-context": "./src/shell/stand-in-context.ts"
   }
 }
