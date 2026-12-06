@@ -151,3 +151,17 @@ extra `demo-*` IDs are visibly non-production examples, not contract fixtures.
 The shell content surface also retains the literal #100f0d fill from 6437:20532
 through `--co-shell-content-bg`; the pre-existing Atlas `--co-bg-shell` (#111111)
 is unchanged. This is a component-derived fill, not an invented palette colour.
+
+Stage 5 source reinspection (6290:40216 / 6290:40704 / 6290:43540):
+main selected links retain green with no underline or new edge indicator, including
+hover. Expanded parents use cyan #01d4e5 and upward chevron. Selected submenu source
+`I6290:40717;6187:14065;6290:46748` is 170×30px with 6px radius, neutral fill
+(raw channel 0.098477587, rendered nearest byte #191919), 1px cyan inside left stroke,
+13px/600 Inter and 16px text inset. Its row begins 26px inside the 206px group.
+Separate selectors prevent main selection from leaking into nested links. Build › Runs
+reuses `/build`; Configuration has no approved route and remains absent. Native details
+handles keyboard expansion; explicit button/expanded semantics supplement Chromium's
+CSS-layout-dependent summary accessibility mapping. Focus remains independent.
+These are established Figma treatments, not accessibility modifications. Reassessment
+and any remaining contrast limitation are recorded in validation.md; no claim of full
+WCAG compliance or approval to alter the main selection is implied.

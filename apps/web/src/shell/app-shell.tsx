@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { usePathname } from "next/navigation";
 import type { ProjectContext } from "#shell/navigation";
-import { availableNavigation, navigation } from "#shell/navigation";
+import { availableNavigation, navigation, navigationExpansion } from "#shell/navigation";
 import { featureAvailability } from "#shell/feature-availability";
 import type { ShellOrganization } from "#shell/stand-in-context";
 import { Sidebar } from "#shell/sidebar";
@@ -22,6 +22,17 @@ export function AppShell({
   readonly children: ReactNode;
 }) {
   const pathname = usePathname();
+  const menu = navigation(context);
+  const [expansion, setExpansion] = useState(() => navigationExpansion(undefined, pathname, menu));
+  const reconciled = navigationExpansion(expansion, pathname, menu);
+  // Guarded render-time adjustment avoids an effect committing stale collapsed UI.
+  if (reconciled !== expansion) setExpansion(reconciled);
+  const onExpanded = (id: string, open: boolean) =>
+    setExpansion((previous) =>
+      previous.expanded[id] === open
+        ? previous
+        : { ...previous, expanded: { ...previous.expanded, [id]: open } },
+    );
   const [preview, setPreview] = useState(false);
   const drawer = useRef<HTMLDialogElement>(null);
   const close = () => drawer.current?.close();
@@ -33,9 +44,11 @@ export function AppShell({
     desktop.addEventListener("change", changed);
     return () => desktop.removeEventListener("change", changed);
   }, []);
-  const items = availableNavigation(navigation(context), featureAvailability(development, preview));
+  const items = availableNavigation(menu, featureAvailability(development, preview));
   const sidebar = (
     <Sidebar
+      expanded={reconciled.expanded}
+      onExpanded={onExpanded}
       context={context}
       organizations={organizations}
       items={items}

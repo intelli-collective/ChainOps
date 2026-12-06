@@ -39,6 +39,19 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
     section,
     icon: id,
     href: href(org, project),
+    ...(id === "build"
+      ? {
+          children: [
+            {
+              id: "build-runs",
+              label: "Runs",
+              section,
+              icon: "build",
+              href: links.builds(org, project),
+            },
+          ],
+        }
+      : {}),
   }));
 }
 
@@ -69,4 +82,28 @@ export function settingsNavigation(context: ProjectContext) {
     }[tab],
     href: links.projectSettings(context.orgSlug, context.projectId, tab),
   }));
+}
+
+export type NavigationExpansion = {
+  readonly pathname: string;
+  readonly expanded: Readonly<Record<string, boolean>>;
+};
+
+/** Reconcile only route changes, preserving manual toggles on unrelated renders. */
+export function navigationExpansion(
+  previous: NavigationExpansion | undefined,
+  pathname: string,
+  items: readonly NavigationItem[],
+): NavigationExpansion {
+  if (previous?.pathname === pathname) return previous;
+  const expanded = { ...previous?.expanded };
+  const visit = (entries: readonly NavigationItem[]) => {
+    for (const item of entries)
+      if (item.children?.length) {
+        expanded[item.id] = isCurrent(pathname, item.href) || expanded[item.id] || false;
+        visit(item.children);
+      }
+  };
+  visit(items);
+  return { pathname, expanded };
 }

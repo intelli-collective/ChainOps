@@ -2,7 +2,13 @@ import { URL } from "node:url";
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { access } from "node:fs/promises";
-import { navigation, isCurrent, availableNavigation, settingsNavigation } from "./navigation.ts";
+import {
+  navigation,
+  navigationExpansion,
+  isCurrent,
+  availableNavigation,
+  settingsNavigation,
+} from "./navigation.ts";
 import { featureAvailability } from "./feature-availability.ts";
 
 const context = { orgSlug: "example", projectId: "project" };
@@ -51,4 +57,32 @@ test("[#103] feature map enables only delivered IDs and filters nested items", (
   };
   assert.equal(availableNavigation([parent], { overview: true })[0].children.length, 0);
   assert.equal(availableNavigation(navigation(context), { registry: true })[0].id, "registry");
+});
+
+test("[#103] build submenu reuses the approved runs route and excludes configuration", () => {
+  const build = availableNavigation(navigation(context), featureAvailability(true, true)).find(
+    (item) => item.id === "build",
+  );
+  assert.equal(build.children.length, 1);
+  assert.equal(build.children[0].label, "Runs");
+  assert.equal(build.children[0].href, build.href);
+});
+
+test("[#103 R103-02] route entry and history reveal submenu without resetting manual state", () => {
+  const menu = navigation(context);
+  const overview = "/orgs/example/projects/project/overview";
+  const run = "/orgs/example/projects/project/build/runs/128";
+  let state = navigationExpansion(undefined, overview, menu);
+  assert.equal(state.expanded.build, false);
+  state = navigationExpansion(state, run, menu);
+  assert.equal(state.expanded.build, true);
+  state = { ...state, expanded: { ...state.expanded, build: false } };
+  assert.equal(navigationExpansion(state, run, menu), state);
+  state = navigationExpansion(state, overview, menu);
+  assert.equal(state.expanded.build, false);
+  state = navigationExpansion(state, run, menu);
+  assert.equal(state.expanded.build, true);
+  state = navigationExpansion(state, overview, menu);
+  assert.equal(state.expanded.build, true);
+  assert.equal(navigationExpansion(undefined, run, menu).expanded.build, true);
 });
