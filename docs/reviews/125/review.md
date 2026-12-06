@@ -74,3 +74,27 @@ Not counted as requirements (proposals or open questions): `repo_access` codes `
   - ASSUMPTION: project delete (M5) sets the project's repository row to `disconnected`. Archive leaves it `connected` so a restore still works. If delete does not disconnect it, the repository stays blocked for new projects. Track this in a follow-up M5 ticket alongside #126.
   - Later (post-MVP): monorepos with several Hardhat roots would need the key widened to `(github_repo_id, root_directory)`. Not in scope now.
 - R125-01 status: **Decided - fix required in #125**. R125-02 to R125-04 are unchanged.
+
+---
+
+## Review round 2 - 2026-12-06
+- Previous reviewed SHA: `eb465de167de77347116303b27560b9940e784e7`; new reviewed SHA: `f32cb725d3d10304f93e0b5a1b926707beb002b9` (fixup commit; handoff Fix round 1 at `281a4cb`)
+- Delta reviewed: `eb465de..f32cb72`. The base is unchanged (`d230854`), there are no commits from another author, `f32cb72..281a4cb` changes only `docs/reviews/125/handoff.md`, and there are no `Co-Authored-By` lines.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R125-01 | Decided - fix required | Fixed and verified | `0012`: `CREATE UNIQUE INDEX repositories_connected_github_repo_id_key ... WHERE status = 'connected'`, mirrored in `repositories.table.ts`. T-14 Keys line added in `Shared-Tables.md`, citing the owner decision. New test: a second connected link gets `23505`, and the relink after `disconnected` succeeds. |
+| R125-02 | Open | Fixed and verified | `0013`: `guard_repository_binding_update` trigger raises `repositories_binding_immutable` on a change to `project_id` or `github_repo_id`. Status updates still pass. Both columns are tested. |
+| R125-03 | Open | Fixed and verified | Negative cases added for `commit_sha`, `duplicate_count`, `repository_id`/`commit_sha`/`run_id` on invalid rows, and `claimed_delivery_id` on a verified row. |
+| R125-04 | Open | Fixed and verified | `webhook-deliveries.table.ts`: `.$type<WebhookDeliveryId>()`. |
+
+Re-run by reviewer at `f32cb72`: `drizzle-kit check` PASS, `pnpm db:generate --name m1_review_drift` gives "No schema changes" (tree clean), `pnpm --filter @chainops/api typecheck` PASS, full integration suite PASS (205 tests / 26 files). Lint and unit tests were not re-run.
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R125-05 | Medium | apps/api/db/migrations/0012_*, 0013_*, meta/_journal.json | `origin/main` (`268f632`) has since gained `0012_m1_add_github_app_credentials.sql` plus its snapshot and journal entry. This branch's `0012`/`0013` now collide with it, and rebasing will conflict on `_journal.json` and `meta/0012_snapshot.json`. The reviewed code is correct against its base, but it can't merge as it is. | Follow DB-31: rebase on `origin/main`, delete this branch's `0012`/`0013` SQL, snapshots and journal entries, and regenerate. That gives `0013_m1_add_github_ingress_tables` (generated) and `0014_m1_github_ingress_foreign_keys` (`--custom`, re-pasting the FKs and trigger). Then re-run `drizzle-kit check`, the drift check and the integration suite. Send the range-diff for a short round 3, so the regenerated SQL is approved rather than assumed. | CONFIRMED (`git diff --name-status d230854 origin/main -- apps/api/db/migrations`) | Open - required before merge |
+| R125-06 | Low | apps/api/src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts:189,234-237 | The new test has no requirement ID (TST-02). It also seeds a second project with a raw `INSERT INTO platform.projects`, which ties an M1 test to M5's column list. The M2 lifecycle-hooks test does the same, so this is an existing pattern. | Prefix the test with `[AC-M1.1.F02]` (or the matching AC). Later, add a second project to the shared fixtures (`test/support/fixtures`) and seed it through `seedTenancy`. | CONFIRMED | Open |
+
+- Decision: **PASS WITH WARNINGS** - all round 1 findings are fixed and verified, and both acceptance criteria are still met. R125-05 must be fixed (rebase, regenerate, short re-review) before merge. R125-06 is non-blocking (owner: M1).
