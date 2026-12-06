@@ -11,13 +11,21 @@ function commit(message, { author = dev, committer = dev } = {}) {
 
 const clean = "feat(m1): add thing\n\nRefs #1";
 
-test("[T-P-003 commit-hygiene] passes clean commits by the PR author", () => {
-  assert.deepEqual(checkCommits([commit(clean)], "dev1"), []);
+test("[T-P-003 commit-hygiene] passes clean commits by a developer", () => {
+  assert.deepEqual(checkCommits([commit(clean)]), []);
+});
+
+test("[#343] passes a commit by another team member, e.g. a lead adding review docs", () => {
+  const lead = { login: "Lead1", type: "User" };
+  assert.deepEqual(
+    checkCommits([commit(clean), commit(clean, { author: lead, committer: lead })]),
+    [],
+  );
 });
 
 test("[T-P-003 commit-hygiene] allows a human pair co-author", () => {
   const message = `${clean}\nCo-authored-by: A Person <a.person@example.com>`;
-  assert.deepEqual(checkCommits([commit(message)], "Dev1"), []);
+  assert.deepEqual(checkCommits([commit(message)]), []);
 });
 
 const aiTrailers = [
@@ -31,52 +39,39 @@ const aiTrailers = [
 ];
 for (const trailer of aiTrailers) {
   test(`[T-P-003 commit-hygiene] fails on '${trailer}'`, () => {
-    const problems = checkCommits([commit(`${clean}\n${trailer}`)], "Dev1");
+    const problems = checkCommits([commit(`${clean}\n${trailer}`)]);
     assert.equal(problems.length, 1);
     assert.match(problems[0], /AI tool or vendor/);
   });
 }
 
 test("[T-P-003 commit-hygiene] fails on a Claude-Session trailer", () => {
-  const problems = checkCommits(
-    [commit(`${clean}\nClaude-Session: https://claude.ai/code/session_x`)],
-    "Dev1",
-  );
+  const problems = checkCommits([
+    commit(`${clean}\nClaude-Session: https://claude.ai/code/session_x`),
+  ]);
   assert.match(problems.join("\n"), /Claude-Session/);
 });
 
-test("[T-P-003 commit-hygiene] fails when the author is someone else", () => {
-  const problems = checkCommits(
-    [commit(clean, { author: { login: "other", type: "User" } })],
-    "Dev1",
-  );
-  assert.match(problems.join("\n"), /author @other is not the PR author/);
-});
-
 test("[T-P-003 commit-hygiene] fails when the committer is GitHub's web-flow", () => {
-  const problems = checkCommits(
-    [commit(clean, { committer: { login: "web-flow", type: "User" } })],
-    "Dev1",
-  );
-  assert.match(problems.join("\n"), /committer @web-flow/);
+  const problems = checkCommits([
+    commit(clean, { committer: { login: "web-flow", type: "User" } }),
+  ]);
+  assert.match(problems.join("\n"), /committer @web-flow is not a developer/);
 });
 
 test("[T-P-003 commit-hygiene] fails when the author is a bot", () => {
   const bot = { login: "dependabot[bot]", type: "Bot" };
-  const problems = checkCommits(
-    [commit(clean, { author: bot, committer: bot })],
-    "dependabot[bot]",
-  );
+  const problems = checkCommits([commit(clean, { author: bot, committer: bot })]);
   assert.equal(problems.length, 2);
   assert.match(problems[0], /is a bot/);
 });
 
 test("[T-P-003 commit-hygiene] fails when the email is not linked to an account", () => {
-  const problems = checkCommits([commit(clean, { author: null })], "Dev1");
+  const problems = checkCommits([commit(clean, { author: null })]);
   assert.match(problems.join("\n"), /author email is not linked/);
 });
 
 test("[T-P-003 commit-hygiene] reports every bad commit, not only the first", () => {
   const bad = `${clean}\nCo-Authored-By: Claude <noreply@anthropic.com>`;
-  assert.equal(checkCommits([commit(bad), commit(clean), commit(bad)], "Dev1").length, 2);
+  assert.equal(checkCommits([commit(bad), commit(clean), commit(bad)]).length, 2);
 });
