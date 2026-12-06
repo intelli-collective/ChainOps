@@ -2,8 +2,10 @@ import type {
   CorrelationId,
   ErrorCode,
   Failure,
+  GateDenialReason,
   m1,
   PermissionDenyReason,
+  SignerRefusalCode,
 } from "@chainops/contracts";
 
 /** Base class of every thrown error (ADR-002 rule 7, BE-15, contracts.d.ts §3). */
@@ -71,5 +73,20 @@ export class ValidationFailedError extends PlatformError {
 export class ResultFailureError extends PlatformError {
   constructor(readonly failure: Failure<string>) {
     super(failure.code, failure.message);
+  }
+}
+
+/**
+ * Thrown by the signer (contracts.d.ts §3, ADR-017 rule 2.2). `code` is M1_SIGNER_UNAVAILABLE for
+ * DECRYPTION_FAILED and SIGNER_UNAVAILABLE, else M1_SIGNING_REFUSED (Error-Codes §3.3).
+ */
+export class SignerError extends PlatformError {
+  constructor(
+    readonly reason: SignerRefusalCode,
+    readonly gateDenialReasons?: ReadonlyArray<GateDenialReason>,
+    options?: ErrorOptions,
+  ) {
+    const unavailable = reason === "DECRYPTION_FAILED" || reason === "SIGNER_UNAVAILABLE";
+    super(unavailable ? "M1_SIGNER_UNAVAILABLE" : "M1_SIGNING_REFUSED", reason, options);
   }
 }
