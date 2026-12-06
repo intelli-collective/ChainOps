@@ -1,0 +1,90 @@
+# Review Handoff - #125 add GitHub installation, repository and delivery tables
+
+## 1. Phase
+
+- Ticket: #125 / T-M1-002 - add GitHub installation, repository and delivery tables
+- Module: M1 Pipeline & Execution
+- Developer: Trishan Fernando
+- Development tool: Codex
+- Date: 2026-12-06
+
+## 2. Objective
+
+Add T-13 through T-15 so the GitHub setup and webhook tickets can persist link metadata and deduplicate verified deliveries.
+
+## 3. Implemented
+
+- Added the installation, repository and delivery tables with UUIDv7 primary keys and database timestamps.
+- Enforced one active link per GitHub installation and one repository per ChainOps project. GitHub IDs use bigint.
+- Backed verified delivery deduplication with a unique key. Invalid-signature rows have a separate, optional claimed ID and constrained metadata. The duplicate display result stays out of persisted rows.
+- Added a generated migration and a custom migration for the cross-schema foreign keys.
+
+## 4. Changed files
+
+- A `apps/api/db/migrations/0012_m1_add_github_ingress_tables.sql`
+- A `apps/api/db/migrations/0013_m1_github_ingress_foreign_keys.sql`
+- A `apps/api/db/migrations/meta/0012_snapshot.json`
+- A `apps/api/db/migrations/meta/0013_snapshot.json`
+- M `apps/api/db/migrations/meta/_journal.json`
+- A `apps/api/src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts`
+- A `apps/api/src/modules/m1-pipeline/infra/tables/github-installations.table.ts`
+- A `apps/api/src/modules/m1-pipeline/infra/tables/repositories.table.ts`
+- A `apps/api/src/modules/m1-pipeline/infra/tables/webhook-deliveries.table.ts`
+
+## 5. Approved references
+
+- `docs/predev/03-Shared-Data/Shared-Tables.md` - T-13, T-14 and T-15.
+- `docs/predev/03-Shared-Data/Shared-Enums-and-States.md` - §20 and §23. Repository access uses the existing shared `GithubRepoAccess` type.
+- `docs/predev/01-Decisions/ADR/ADR-018-github-integration-security.md` - rules 1.3, 2.4, 3.1, 3.3 and 3.7.
+- `docs/predev/02-Platform/Database-Conventions.md` - DB-1, DB-4, DB-14–15, DB-19 and DB-29–32.
+- Requirements: M1.1.F01, M1.1.F02, FR-M1-023, FR-M1-027 and NFR-009.
+- Not approved / open: §21 repository-access naming is marked proposed in the shared enum document. The implementation uses the existing contract values `all` and `selected`.
+
+## 6. Acceptance criteria
+
+| AC | Status (Met / Partially met / Not met / Not verified) | Evidence (test name, command or path) |
+| --- | --- | --- |
+| #125 - migrations-check | Met locally | Drizzle Kit check and no-drift generation passed, and the full integration suite applied the migrations to a fresh PostgreSQL 18 database. The named GitHub workflow is tracked in #118. |
+| #125 / AC-M1.3.F02 - duplicate delivery ID rejected | Met | `rejects a duplicate verified delivery ID` verifies PostgreSQL returns 23505 and leaves the original row intact. |
+| ADR-018 rules 2.4 and 3.7 - invalid-signature metadata separation | Met | `keeps invalid-signature claims separate from the verified dedup key` and `refuses verified keys or body-derived metadata on invalid-signature rows` use the migrated database. |
+| T-13/T-14 - installation and repository uniqueness | Met | `reserves an external installation ID until its active link is removed` also verifies the one-repository-per-project constraint and bigint round trips. |
+
+## 7. Verification
+
+| Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
+| --- | --- | --- | --- |
+| `pnpm lint` | Workspace | PASS | 7 tasks successful. |
+| `pnpm typecheck` | Workspace | PASS | 6 tasks successful. |
+| `VITEST_MAX_WORKERS=1 pnpm test` | Unit | PASS | API 273, contracts 611, config 24, web 11. |
+| `pnpm test:int --maxWorkers=1 --testTimeout=30000 src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts` | #125 on PostgreSQL 18 | PASS | 4 tests passed. |
+| `pnpm test:int --maxWorkers=1 --testTimeout=30000` | Full integration suite | PASS | 204 tests across 26 files. |
+| `pnpm --filter @chainops/api exec drizzle-kit check` | Migration journal | PASS | No collisions. |
+| `pnpm db:generate --name m1_check_github_ingress` | Schema drift | PASS | No schema changes. |
+
+- Coverage: UNAVAILABLE - coverage reporting was off.
+- Not run, and why: E2E and Hardhat. This ticket adds only storage and constraints.
+- Test limitations: Database constraints are verified. A live GitHub callback, request signature checks, invalid-signature rate cap, duplicate counters and retention are application behavior for later work.
+
+## 8. Known limitations and unfinished items
+
+- Waiting on #126 and #138 for the installation callback and webhook serving path.
+- Open questions for owners: none for this storage scope.
+
+## 9. Git
+
+- Base branch: main
+- Base commit SHA: d2308548296d1799104dbe296ba5385f2f96ecc9
+- Implementation branch: 125-add-github-ingress-tables
+- Reviewed implementation commit SHA: eb465de167de77347116303b27560b9940e784e7
+- Pushed to origin: no
+- Working tree at handoff: clean at the implementation commit
+- PR: UNAVAILABLE - branch is local
+
+## 10. Instructions for Claude's review
+
+- Review range: `d2308548296d1799104dbe296ba5385f2f96ecc9...eb465de167de77347116303b27560b9940e784e7`
+- Focus first on: PostgreSQL deduplication, claimed-ID separation and cross-schema constraints.
+- Security surfaces touched (A-K from the security invariants): H (GitHub metadata storage), K (deduplication).
+- Documentation consistency check needed: yes, T-13 to T-15 and ADR-018 rules 2.4 and 3.
+- Commands to re-run: focused #125 PostgreSQL suite, Drizzle Kit check and no-drift generation.
+- Out of scope, don't review: callback, webhook controller, crypto, retention workers and trigger-to-run workflow.
