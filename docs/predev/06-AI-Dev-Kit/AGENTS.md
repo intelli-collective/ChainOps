@@ -126,7 +126,7 @@ Run one workspace: `pnpm --filter @chainops/api test` (package names PROPOSED in
    `git fetch && GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main && git push --force-with-lease`
    No `fix typo` / `address review` commits reach `main`.
 6. When `main` moves: `git fetch && git rebase origin/main && git push --force-with-lease` (ticket branches only).
-7. **No AI attribution, ever:** no `Co-Authored-By:` naming an AI tool or vendor, no "Generated with …", no session links — in commits or PRs. The developer is the only author and committer. CI check `commit-hygiene` fails otherwise. Human pair co-authors are fine.
+7. **No AI attribution, ever:** no `Co-Authored-By:` naming an AI tool or vendor, no "Generated with …", no session links — in commits or PRs. Commit under your own identity (a lead may add review-doc commits under theirs). CI check `commit-hygiene` fails on AI trailers, bots or `web-flow`. Human pair co-authors are fine.
 8. Never use `git commit --no-verify`. Never rewrite history that is already on `main`.
 9. Open a **draft** PR to `main` after the first commit. Title = same format as commits. Body = PR template with `Closes #<n>`. One ticket per PR, aim < ~600 changed lines.
 10. The module owner approves every PR of their module (backup if the owner is the author or away); lead paths (contracts, migrations, platform, `docs/predev`, `.github`, agent files) need the lead — all enforced by CODEOWNERS (ADR-030 r5). The author merges with **Rebase and merge** once green and approved.
