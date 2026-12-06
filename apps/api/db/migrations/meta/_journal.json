@@ -85,6 +85,13 @@
       "when": 1796530672349,
       "tag": "0011_m1_run_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796541338899,
+      "tag": "0012_m1_add_github_app_credentials",
+      "breakpoints": true
     }
   ]
 }
