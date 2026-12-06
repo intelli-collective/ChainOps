@@ -19,6 +19,7 @@
     "test:int": "pnpm --filter @chainops/api test:int",
     "db:generate": "pnpm --filter @chainops/api db:generate",
     "db:migrate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api db:migrate",
+    "openapi:generate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api openapi:generate && pnpm --filter @chainops/api-client generate",
     "chainops:init": "node infra/compose/scripts/chainops-init.mjs",
     "prepare": "husky"
   },
