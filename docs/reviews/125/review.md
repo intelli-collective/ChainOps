@@ -119,3 +119,32 @@ New findings:
 
 - Process note (not a finding): #126 was listed as depending on #125 but merged first with its own T-13 table, so both tickets carry the same scope. After this rebase, #125 delivers T-14 and T-15 only. Update the #125 ticket's scope line to match.
 - Decision: **FAIL** - R125-07 is an open High finding. The branch can no longer be rebased or merged on current `main` without a migration that would fail. Everything else is fixed or accepted as Low.
+
+## Review round 4 - 2026-12-06
+- Previous reviewed SHA: `bb5370d4eaaf8a9d651abb78b0649c7b93f8301a` (base `268f632`); new reviewed SHA: `8e16e89ef2276dde65ffcd27f4e1c2d72b12d60f` (base `d3633c7`, handoff Fix round 3 at `36f3ddb`).
+- Revision check: `git merge-base origin/main 8e16e89` = `d3633c7` = current `origin/main`. `8e16e89..36f3ddb` changes only `docs/reviews/125/`. The branch has one code commit with `Refs #125` and no `Co-Authored-By` or AI trailers.
+- Delta reviewed: `git range-diff 268f632..bb5370d d3633c7..8e16e89`. Changes are limited to the migrations, the journal and the ingress test. `repositories.table.ts`, `webhook-deliveries.table.ts` and `Shared-Tables.md` are byte-identical to round 3. `github-installations.table.ts` is no longer changed (main's #126 version is used).
+- Re-run by reviewer at `8e16e89` (worktree, Docker 29.10.1):
+  - `drizzle-kit check`: PASS.
+  - `pnpm db:generate --name review_drift`: "No schema changes".
+  - Focused `github-ingress.int.spec.ts`: PASS (5/5).
+  - Full `pnpm test:int --maxWorkers=1 --testTimeout=30000`: FAIL, 3 failed / 212 passed, plus 1 worker `SIGABRT` in `m1-pipeline/http/github-setup.controller.int.spec.ts`.
+  - The same command on `origin/main` (`d3633c7`) fails identically: the same 3 tests in `m5-platform/infra/tables/users.table.int.spec.ts` (`23505 users_pkey`, id `...0105`) and the same `SIGABRT` file. The failures are pre-existing on `main` and not caused by #125 (see R125-10).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R125-07 | Open (High) | Fixed and verified | `0014_m1_add_github_ingress_tables.sql` creates only `repositories` and `webhook_deliveries`, and its generated FKs reference main's `github_installations`. `0015` contains only `repositories_project_id_fkey` and the binding trigger; the org/user FKs and the duplicate `CREATE TABLE` are gone. The journal appends idx 14/15 after main's `0013_m1_add_github_installations`. The T-13 assertions were removed from the test, which now inserts into main's table. The R125-01 partial unique index and the R125-02 trigger SQL are unchanged from round 2. |
+| R125-06 | Partially fixed (Low) | Not fixed - still open (Low) | The raw `INSERT INTO platform.projects` remains (`github-ingress.int.spec.ts` second `[AC-M1.1.F02]` test). The handoff defers it to a shared-fixture improvement. No owner acceptance is recorded yet. Owner: M1 (Trishan). |
+| R125-01 to R125-05 | Fixed | Still fixed | Unchanged SQL; R125-05 is superseded by this rebase. |
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R125-08 | Low | docs/reviews/125/handoff.md:22-33 (§4); commit `8e16e89` subject | Handoff §4 still lists `0012`/`0013` migrations and `github-installations.table.ts`. The actual set is `0014`/`0015` + snapshots, `_journal.json`, `repositories.table.ts`, `webhook-deliveries.table.ts`, the ingress test and `Shared-Tables.md`. Fix round 3 pins the revision, so the review range is not in doubt. The commit subject "add github installation and delivery tables" and the issue's suggested PR title still name the installation table that #126 now owns. | Update §4 to the real file list. Before opening the PR, reword the commit to e.g. `feat(m1): add github repository and delivery tables` (keep `Refs #125`), and use the same PR title. | CONFIRMED (`git diff --name-status d3633c7...8e16e89`) | Open |
+| R125-09 | Low | process (AGENTS.md §6.9) | No PR exists for `125-add-github-ingress-tables` (`gh pr list --head ...` is empty), so there is no CI evidence, and the `migrations-check` job does not exist yet (`ci.yml:2`, T-P-014/015). Local `drizzle-kit check` and the drift check stand in for it. | Open the draft PR (`Closes #125`) after the reword, and confirm CI is green before merge. | CONFIRMED | Open |
+| R125-10 | Low (not caused by #125) | apps/api/src/modules/m5-platform/infra/tables/users.table.int.spec.ts; apps/api/src/modules/m1-pipeline/http/github-setup.controller.int.spec.ts | The full integration suite is red on `main` itself. The users tests collide on fixture id `019ae000-...-0105` (`users_pkey`), and the #126 controller test crashes its worker with `SIGABRT`. #125 adds no failure, but the handoff's merge gate ("green full-suite run before merge") cannot be met by #125 alone. | Open a separate issue for M5 (fixture id clash) and M1/#126 (worker crash). The M1 owner decides whether #125 may merge with an identical-to-main suite result, recording name and date. | CONFIRMED (both runs above) | Open - owner decision |
+
+- Requirements: "`migrations-check` passes" is **Met** (local `drizzle-kit check` + no drift; the CI job does not exist yet). "Duplicate delivery ID rejected" is **Met** (`[AC-M1.3.F02] rejects a duplicate verified delivery ID`, `23505 webhook_deliveries_delivery_id_key`, re-run PASS). T-14/T-15 match Shared-Tables. T-13 is correctly left to #126, matching the updated issue scope.
+- Security: no new surface. `webhook_deliveries` constraints (verified-id/claimed-id split, invalid-signature metadata refusal) are unchanged from round 2.
+- Decision: **PASS WITH WARNINGS** - R125-07 is fixed and verified, both acceptance criteria are met, and no Critical or High finding is open. Open warnings, all owned by M1 (Trishan): R125-06 (accept or fix), R125-08 (handoff list + commit/PR title), R125-09 (draft PR and green CI), and R125-10 (owner decision on the pre-existing red integration suite on `main`).
