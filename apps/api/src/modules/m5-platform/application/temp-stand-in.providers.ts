@@ -4,7 +4,7 @@
 // They are NOT the test stand-ins (test/support/stand-ins/m5/): src must not import test code.
 // Fail-closed (R1): every call throws, so no change can commit without its audit event or
 // notification (C-004, C-005). The permission (#131), audit (#132) and notification (#133)
-// bindings were replaced by the real services.
+// and project lifecycle (#143) bindings were replaced by the real services.
 import type { Provider } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 
@@ -32,13 +32,6 @@ export function notReady<T extends object>(
 
 /** TEMP-STAND-IN bindings, one per token not yet implemented (contracts.d.ts §18). */
 export const tempStandInProviders: Provider[] = [
-  {
-    provide: m5.PROJECT_LIFECYCLE_SERVICE,
-    useValue: notReady<m5.ProjectLifecycleService>("ProjectLifecycleService", [
-      "assertProjectActiveInTx",
-      "getLifecycle",
-    ]),
-  },
   {
     provide: m5.MEMBERS_DIRECTORY,
     useValue: notReady<m5.MembersDirectory>("MembersDirectory", [

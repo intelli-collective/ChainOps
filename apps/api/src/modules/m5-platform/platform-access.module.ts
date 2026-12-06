@@ -3,6 +3,7 @@ import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
 import { NotificationService } from "./application/notification.service.js";
 import { PermissionService } from "./application/permission.service.js";
+import { ProjectLifecycleService } from "./application/project-lifecycle.service.js";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
@@ -12,6 +13,7 @@ import { ProjectsRepository } from "./infra/projects.repository.js";
 import { AuditFacade } from "./public/audit.facade.js";
 import { NotificationFacade } from "./public/notification.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
+import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
 
 // TEMP-STAND-IN (#114): every real-service ticket replaces its token's binding here.
 @Module({
@@ -24,6 +26,9 @@ import { PermissionFacade } from "./public/permission.facade.js";
     PermissionService,
     // C-001 (#131): the real permission service.
     { provide: m5.PERMISSION_SERVICE, useClass: PermissionFacade },
+    ProjectLifecycleService,
+    // C-002 (#143): the real project lifecycle guard.
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useClass: ProjectLifecycleFacade },
     AuditEventsRepository,
     AuditService,
     // C-004 (#132): the real audit service.
