@@ -1,11 +1,14 @@
 // C-005 contract suite: M5 notification API (ADR-028 rules 5–7, TST-11).
-// Runs against the stand-in now; the real-service ticket adds the real side (withRollbackTx).
+// Runs against the stand-in and the real service (#133). The real side uses a recording queue:
+// pg-boss needs the whole worker, and the queue itself is tested in platform/queue.
 import type { m5, NotificationEventId, RunId, Tx } from "@chainops/contracts";
 import { links } from "@chainops/contracts";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { NotificationStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import { NotificationService as RealNotificationService } from "../application/notification.service.js";
+import { NotificationFacade } from "./notification.facade.js";
 
 type NotificationService = m5.NotificationService;
 
@@ -37,6 +40,13 @@ const notificationContract = defineContractSuite<NotificationService>(
 );
 
 notificationContract("stand-in", () => new NotificationStandIn());
+notificationContract("real", () => {
+  const queue = { sendInTx: vi.fn().mockResolvedValue("019ae000-0000-7000-8000-000000000a99") };
+  const none = undefined as never;
+  return new NotificationFacade(
+    new RealNotificationService(queue as never, none, none, none, none),
+  );
+});
 
 // Stand-in only: the helpers another module's test uses to assert "notification Y published".
 it("[C-005] stand-in exposes published notifications by type", async () => {

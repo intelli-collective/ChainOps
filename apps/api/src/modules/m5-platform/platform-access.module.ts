@@ -1,13 +1,16 @@
 import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
+import { NotificationService } from "./application/notification.service.js";
 import { PermissionService } from "./application/permission.service.js";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
+import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { PermissionFactsRepository } from "./infra/permission-facts.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { AuditFacade } from "./public/audit.facade.js";
+import { NotificationFacade } from "./public/notification.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
 
 // TEMP-STAND-IN (#114): every real-service ticket replaces its token's binding here.
@@ -25,6 +28,10 @@ import { PermissionFacade } from "./public/permission.facade.js";
     AuditService,
     // C-004 (#132): the real audit service.
     { provide: m5.AUDIT_SERVICE, useClass: AuditFacade },
+    NotificationsRepository,
+    NotificationService,
+    // C-005 (#133): the real notification service.
+    { provide: m5.NOTIFICATION_SERVICE, useClass: NotificationFacade },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
@@ -35,6 +42,9 @@ import { PermissionFacade } from "./public/permission.facade.js";
     m5.NOTIFICATION_SERVICE,
     m5.PROJECT_LIFECYCLE_COMMANDS,
     m5.MEMBERSHIP_COMMANDS,
+    // Not a facade: only M5's own PlatformAccessJobsModule injects it, to register the
+    // `m5.deliver-notification` handler in the worker. Other modules use the token above.
+    NotificationService,
   ],
 })
 export class PlatformAccessModule {}
