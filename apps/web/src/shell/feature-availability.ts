@@ -2,6 +2,7 @@
 const implemented = {
   overview: false,
   build: false,
+  "build-runs": false,
   artifacts: false,
   scans: false,
   approvals: false,

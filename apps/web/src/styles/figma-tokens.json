@@ -1612,6 +1612,40 @@
       },
       "sourceNodeId": "6437:20532",
       "mappingReason": "Finalized Page content SOLID fill (#100f0d); separate from existing Atlas shell #111111."
+    },
+    {
+      "id": "component:6290:46748:accent",
+      "name": "semantic/shell/submenu/accent",
+      "type": "COLOR",
+      "collectionId": "component:6290:46748",
+      "modeId": "finalized",
+      "classification": "component-derived",
+      "css": "--co-shell-expanded-fg",
+      "value": {
+        "r": 0.00392156862745098,
+        "g": 0.8313725490196079,
+        "b": 0.8980392156862745,
+        "a": 1
+      },
+      "sourceNodeId": "I6290:40717;6187:14065;6290:46745;6180:6146",
+      "mappingReason": "Finalized Pipeline Runs source; neutral raw float 0.098477587 is quantized to nearest 8-bit channel 25, retaining 1px cyan left stroke separately. Expanded-parent/selected-submenu only."
+    },
+    {
+      "id": "component:6290:46748:background",
+      "name": "semantic/shell/submenu/background",
+      "type": "COLOR",
+      "collectionId": "component:6290:46748",
+      "modeId": "finalized",
+      "classification": "component-derived",
+      "css": "--co-shell-submenu-selected-bg",
+      "value": {
+        "r": 0.09803921568627451,
+        "g": 0.09803921568627451,
+        "b": 0.09803921568627451,
+        "a": 1
+      },
+      "sourceNodeId": "I6290:40717;6187:14065;6290:46748",
+      "mappingReason": "Finalized Pipeline Runs source; neutral raw float 0.098477587 is quantized to nearest 8-bit channel 25, retaining 1px cyan left stroke separately. Expanded-parent/selected-submenu only."
     }
   ],
   "typography": [

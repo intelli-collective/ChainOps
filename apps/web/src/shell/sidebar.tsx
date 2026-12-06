@@ -47,10 +47,16 @@ function NavigationLink({
   item,
   pathname,
   onNavigate,
+  expanded,
+  onExpanded,
+  level = "main",
 }: {
+  readonly level?: "main" | "submenu";
   readonly item: NavigationItem;
   readonly pathname: string;
   readonly onNavigate: () => void;
+  readonly expanded: Readonly<Record<string, boolean>>;
+  readonly onExpanded: (id: string, open: boolean) => void;
 }) {
   const Icon = icons[item.icon as keyof typeof icons];
   const current = isCurrent(pathname, item.href);
@@ -58,25 +64,39 @@ function NavigationLink({
     <Link
       href={item.href}
       onClick={onNavigate}
-      className={styles.navLink}
+      className={level === "main" ? styles.navLink : styles.submenuLink}
       aria-current={current ? "page" : undefined}
     >
-      {Icon && <Icon size={16} aria-hidden="true" />}
+      {level === "main" && Icon && <Icon size={16} aria-hidden="true" />}
       <span>{item.label}</span>
     </Link>
   );
   if (!item.children?.length) return link;
   return (
-    <details open={current || undefined}>
-      <summary className={styles.nestedSummary}>
-        {item.label}
+    <details
+      open={expanded[item.id] ?? false}
+      onToggle={(event) => onExpanded(item.id, event.currentTarget.open)}
+    >
+      <summary
+        className={styles.nestedSummary}
+        role="button"
+        aria-expanded={expanded[item.id] ?? false}
+      >
+        {Icon && <Icon size={16} aria-hidden="true" />}
+        <span>{item.label}</span>
         <ChevronDown size={16} aria-hidden="true" />
       </summary>
-      {link}
       <ul className={styles.nested}>
         {item.children.map((child) => (
           <li key={child.id}>
-            <NavigationLink item={child} pathname={pathname} onNavigate={onNavigate} />
+            <NavigationLink
+              expanded={expanded}
+              onExpanded={onExpanded}
+              item={child}
+              pathname={pathname}
+              onNavigate={onNavigate}
+              level="submenu"
+            />
           </li>
         ))}
       </ul>
@@ -90,12 +110,16 @@ export function Sidebar({
   items,
   pathname,
   onNavigate,
+  expanded,
+  onExpanded,
 }: {
   readonly context: ProjectContext;
   readonly organizations: readonly ShellOrganization[];
   readonly items: readonly NavigationItem[];
   readonly pathname: string;
   readonly onNavigate: () => void;
+  readonly expanded: Readonly<Record<string, boolean>>;
+  readonly onExpanded: (id: string, open: boolean) => void;
 }) {
   const sections = [...new Set(items.map((item) => item.section))];
   return (
@@ -126,7 +150,13 @@ export function Sidebar({
                 .filter((item) => item.section === section)
                 .map((item) => (
                   <li key={item.id}>
-                    <NavigationLink item={item} pathname={pathname} onNavigate={onNavigate} />
+                    <NavigationLink
+                      item={item}
+                      pathname={pathname}
+                      onNavigate={onNavigate}
+                      expanded={expanded}
+                      onExpanded={onExpanded}
+                    />
                   </li>
                 ))}
             </ul>
