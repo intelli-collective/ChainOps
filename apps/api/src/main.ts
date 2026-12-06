@@ -3,6 +3,8 @@ import type { IncomingMessage, ServerResponse } from "node:http";
 import { NotFoundException, type INestApplication } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
+import type { NestExpressApplication } from "@nestjs/platform-express";
+import { registerWebhookBodyParser } from "./modules/m1-pipeline/http/webhook-body-parser.js";
 import { AppModule } from "./app.module.js";
 import { CORRELATION_HEADER, correlationIdFor } from "./platform/context/correlation-id.js";
 import { DatabaseService } from "./platform/db/database.service.js";
@@ -24,10 +26,14 @@ function notFound(request: IncomingMessage, response: ServerResponse): void {
 
 export async function createApi(): Promise<INestApplication> {
   // rawBody: the GitHub webhook signature is checked on the raw bytes (ADR-018).
-  const app = await NestFactory.create(AppModule, { rawBody: true, bufferLogs: true });
+  const app = await NestFactory.create<NestExpressApplication>(AppModule, {
+    rawBody: true,
+    bufferLogs: true,
+  });
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
+  registerWebhookBodyParser(app);
   await app.init();
   // Nest answers JSON 404 only under the prefix. This covers every other path, so it must stay
   // the last handler: register any other middleware before init().

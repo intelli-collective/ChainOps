@@ -18,6 +18,7 @@ export interface LogSettings {
 export const REDACT_PATHS = [
   "req.headers.authorization",
   "req.headers.cookie",
+  'req.headers["x-hub-signature-256"]',
   'res.headers["set-cookie"]',
   "*.password",
   "*.privateKey",

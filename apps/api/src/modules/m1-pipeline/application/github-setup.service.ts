@@ -294,6 +294,18 @@ export class GithubSetupService {
     };
   }
 
+  async getWebhookSecret(): Promise<string | undefined> {
+    const override = this.config.get<string>("CHAINOPS_GITHUB_APP_WEBHOOK_SECRET");
+    if (override) return override;
+    const row = await this.db.withTransaction((tx) => this.repo.findAppInTx(tx));
+    if (!row) return undefined;
+    return this.crypto.decrypt(
+      "github-app",
+      { table: TABLE_NAME, column: "webhook_secret_enc", rowId: row.id },
+      row.webhookSecretEnc,
+    );
+  }
+
   private hasEnvOverrideApp(): boolean {
     return (
       this.config.get<number>("CHAINOPS_GITHUB_APP_ID") !== undefined &&
