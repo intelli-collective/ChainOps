@@ -80,3 +80,23 @@ Add GitHub webhook ingress with raw-body signature verification, delivery dedupl
 - Documentation consistency check needed: yes, ADR-018 invalid-signature rule and Error Codes alignment.
 - Commands to rerun: the unit and focused integration commands in §7.
 - Out of scope: #154 run admission, T-M1-038 worker delivery, full retention lifecycle.
+
+## Fix round 1
+- Previous reviewed SHA: `d7a44c8869db488904cbac44ea7f4ff2534f9b6e`
+- New reviewed SHA: `77a8754ff6d00f9989f5835f4a26375191280775` (after `--autosquash`; the pre-squash fixup was `28148b6`; then `InvalidSignatureRateLimitedError` changed to extend `PlatformError` (BE-15))
+- Base unchanged: `9ca13bde82373e3b12c73bd4260604d7b0248c82` (autosquash only, no new base)
+- Delta to review: `git diff d7a44c8869db488904cbac44ea7f4ff2534f9b6e 77a8754 -- apps` (same base, so a plain diff of the two implementation commits)
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R138-01 | Removed the route `ThrottlerGuard` and M1's `ThrottlerModule.forRoot`. Only failed signature verifications are counted per IP, in an M1-local `ThrottlerStorageService`. Over the limit: 429 `PLATFORM_RATE_LIMITED` + `Retry-After`, no metadata row, the log counts the drop. Verified deliveries are never counted or refused. | `application/invalid-signature-limiter.ts` (new), `application/webhook.service.ts`, `http/webhook.controller.ts`, `pipeline.http.module.ts` | `invalid-signature-limiter.spec.ts` (2 tests); `webhook.controller.int.spec.ts` "[ADR-018 r2.4, ADR-007 r13] limits failed signatures per IP but never valid deliveries" |
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS |
+| `pnpm typecheck` | PASS (also run by the commit hook) |
+| `pnpm --filter @chainops/api test` | PASS, 338 tests |
+| `pnpm test:int webhook.controller.int.spec.ts github-ingress.int.spec.ts sign-in.int.spec.ts sign-up.int.spec.ts --maxWorkers=1 --testTimeout=30000` | PASS, 34 tests |
+
+- ASSUMPTION: limit is 300 failures per minute per IP (ADR-007 r13 PROPOSED anonymous value; ADR-018 r2.4 names no number). One constant in `invalid-signature-limiter.ts`; owner to confirm.
+- Not fixed in this round: R138-02, R138-03, R138-04 (Low, non-blocking). Left open for the owner to schedule or accept.
