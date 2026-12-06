@@ -2,8 +2,11 @@
 // Real PostgreSQL (TST-04) and real Nest pipeline: CSRF guard, schema pipe, problem filter.
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { afterAll, beforeAll, beforeEach, describe, expect, inject, it } from "vitest";
-import { testDatabase } from "../../../../test/support/db/test-database.js";
+import { m5 } from "@chainops/contracts";
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
+import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
   GITHUB_MANIFEST_CLIENT,
@@ -14,6 +17,7 @@ import {
   githubSetupSessions,
 } from "../infra/tables/github-app-credentials.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
+import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
 
 const PUBLIC_URL = "http://localhost:3000";
 const SETUP_TOKEN = "<CHAINOPS_SETUP_TOKEN_HTTP_32_BYTES_MIN>";
@@ -34,18 +38,34 @@ const mockManifestClient: GitHubManifestClient = {
 
 @Global()
 @Module({
-  providers: [{ provide: GITHUB_MANIFEST_CLIENT, useValue: mockManifestClient }],
-  exports: [GITHUB_MANIFEST_CLIENT],
+  providers: [
+    { provide: GITHUB_MANIFEST_CLIENT, useValue: mockManifestClient },
+    { provide: m5.PERMISSION_SERVICE, useValue: new PermissionStandIn() },
+    { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    {
+      provide: INSTALL_SESSION_RESOLVER,
+      useValue: () => {
+        throw new Error("Public setup routes must not resolve an installation session");
+      },
+    },
+  ],
+  exports: [
+    GITHUB_MANIFEST_CLIENT,
+    m5.PERMISSION_SERVICE,
+    m5.AUDIT_SERVICE,
+    INSTALL_SESSION_RESOLVER,
+  ],
 })
-class MockManifestModule {}
+class SetupTestDepsModule {}
 
 @Module({
-  imports: [PlatformModule.forRuntime("api"), MockManifestModule, PipelineHttpModule],
+  imports: [PlatformModule.forRuntime("api"), SetupTestDepsModule, PipelineHttpModule],
 })
 class SetupHttpTestModule {}
 
 describe("/api/v1/setup HTTP routes (T-M1-003)", () => {
   let app: INestApplication;
+  let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
   let baseUrl: string;
 
   const postJson = (path: string, body: unknown) =>
@@ -56,25 +76,29 @@ describe("/api/v1/setup HTTP routes (T-M1-003)", () => {
     });
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = inject("databaseUrl");
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.databaseUrl;
     process.env.CHAINOPS_PUBLIC_URL = PUBLIC_URL;
     process.env.CHAINOPS_SETUP_TOKEN = SETUP_TOKEN;
 
-    app = await NestFactory.create(SetupHttpTestModule, { logger: false });
+    app = await NestFactory.create(SetupHttpTestModule, { logger: false, abortOnError: false });
     app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
     baseUrl = `${await app.getUrl()}/api/v1/setup`;
   });
 
   beforeEach(async () => {
-    await testDatabase().delete(githubAppCredentials);
-    await testDatabase().delete(githubSetupSessions);
+    const { db } = app.get(DatabaseService);
+    await db.delete(githubAppCredentials);
+    await db.delete(githubSetupSessions);
   });
 
   afterAll(async () => {
-    await testDatabase().delete(githubAppCredentials);
-    await testDatabase().delete(githubSetupSessions);
-    await app.close();
+    try {
+      await app?.close();
+    } finally {
+      await database?.stop();
+    }
   });
 
   it("[AC-T-M1-003] GET /setup/status returns 200 without a session", async () => {

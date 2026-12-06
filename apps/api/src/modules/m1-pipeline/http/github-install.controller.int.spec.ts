@@ -2,22 +2,18 @@
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { m5 } from "@chainops/contracts";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { testDatabase } from "../../../../test/support/db/test-database.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
-import type { Tx } from "../../../platform/db/database.service.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
   GITHUB_OAUTH_CLIENT,
   type GitHubOAuthClient,
 } from "../application/installation.service.js";
 import { INSTALL_SESSION_RESOLVER } from "../http/github-install.controller.js";
-import {
-  githubInstallations,
-  githubInstallStates,
-} from "../infra/tables/github-installations.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 
 const PUBLIC_URL = "http://localhost:3000";
@@ -53,6 +49,7 @@ class InstallHttpTestModule {}
 
 describe("/api/v1/orgs/:orgId/github/install HTTP routes (T-M1-004)", () => {
   let app: INestApplication;
+  let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
   let baseUrl: string;
 
   const postJson = (path: string, body: unknown = {}) =>
@@ -63,7 +60,9 @@ describe("/api/v1/orgs/:orgId/github/install HTTP routes (T-M1-004)", () => {
     });
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = inject("databaseUrl");
+    // HTTP requests commit across connections, so this suite owns its database.
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.databaseUrl;
     process.env.CHAINOPS_PUBLIC_URL = PUBLIC_URL;
     process.env.CHAINOPS_GITHUB_APP_ID = "12345";
     process.env.CHAINOPS_GITHUB_APP_SLUG = "chainops-http-app";
@@ -72,20 +71,19 @@ describe("/api/v1/orgs/:orgId/github/install HTTP routes (T-M1-004)", () => {
     process.env.CHAINOPS_GITHUB_APP_PRIVATE_KEY =
       "-----BEGIN RSA PRIVATE KEY-----\nTEST_PLACEHOLDER\n-----END RSA PRIVATE KEY-----";
 
-    await testDatabase().transaction(async (tx) => {
-      await seedTenancy(tx as Tx);
-    });
-
-    app = await NestFactory.create(InstallHttpTestModule, { logger: false });
+    app = await NestFactory.create(InstallHttpTestModule, { logger: false, abortOnError: false });
+    await app.get(DatabaseService).withTransaction(seedTenancy);
     app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
     baseUrl = `${await app.getUrl()}/api/v1/orgs/${ORG_ID}/github/install`;
   });
 
   afterAll(async () => {
-    await testDatabase().delete(githubInstallations);
-    await testDatabase().delete(githubInstallStates);
-    await app.close();
+    try {
+      await app?.close();
+    } finally {
+      await database?.stop();
+    }
   });
 
   it("[AC-T-M1-004] POST /start returns installUrl and POST /callback links installation", async () => {
