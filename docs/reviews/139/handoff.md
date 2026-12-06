@@ -76,3 +76,23 @@ M	apps/api/src/modules/m1-pipeline/public/github-status.int.spec.ts
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/public/github-status.int.spec.ts src/modules/m1-pipeline/http/github-repositories.controller.int.spec.ts`
 - Out of scope, don't review: `packages/contracts/**` (untouched)
+
+## Fix round 1
+- Previous reviewed SHA: 3df0541e1e880850d5c77ecc5020fa8cb1813a7a
+- New reviewed SHA: 8abcdd5e0c99470b0c10994c3a8af60ab86808d1 (fixup squashed into `feat(m1): add repository listing route and integration tests`)
+- Base unchanged: 9ca13bde82373e3b12c73bd4260604d7b0248c82 (range-diff: `git range-diff 9ca13bd..3df0541 9ca13bd..8abcdd5`)
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R139-01 | HTTP spec now owns an isolated database (`startTestDatabase()`), seeds through `DatabaseService`, stops the database in `afterAll`; no committed rows leak into the shared test database | `apps/api/src/modules/m1-pipeline/http/github-repositories.controller.int.spec.ts` | full `pnpm test:int`: 50 files, 356 passed, 1 skipped (Hardhat-node `skipIf`, unrelated); CI run 47671784793 `test-integration` pass |
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS |
+| `pnpm typecheck` | PASS |
+| `pnpm test:int` (full) | PASS (50 files, 356 passed, 1 skipped) |
+| CI on PR #362 (run 47671784793) | all checks pass |
+
+Not fixed in this round:
+- R139-02 (C-032 facade authorization) and R139-05 (`:orgId` vs `{slug}`): owner decision requested on PR #362 (https://github.com/intelli-collective/ChainOps/pull/362#issuecomment-7460550489), M1 owner Trishan + M5.
+- R139-03, R139-04 (Medium) and R139-06…09 (Low): listed on PR #362; fix here or in a follow-up as the M1 owner decides.
