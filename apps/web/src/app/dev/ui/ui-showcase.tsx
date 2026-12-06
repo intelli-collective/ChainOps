@@ -2,6 +2,7 @@ import type { CSSProperties } from "react";
 import ChevronDown from "lucide-react/icons/chevron-down";
 import { Button } from "#ui/button";
 import source from "../../../styles/figma-tokens.json";
+import { DisplayShowcase } from "./display-showcase";
 import styles from "./ui-showcase.module.css";
 
 type Variables = CSSProperties & { [key: `--${string}`]: string };
@@ -56,9 +57,10 @@ export function UiShowcase() {
           <Button disabled>Unavailable</Button>
         </div>
       </section>
+      <DisplayShowcase />
       <section aria-labelledby="status">
         <h2 id="status">Status pairings</h2>
-        <p className={styles.muted}>Labelled colour samples, not a product status-badge system.</p>
+        <p className={styles.muted}>Semantic colour pairs used by the shared display components.</p>
         <div className={styles.grid}>
           {["success", "warning", "error", "info", "neutral"].map((name) => (
             <article

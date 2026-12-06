@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs"
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/lib/format/*.spec.mjs"
   },
   "dependencies": {
     "@chainops/contracts": "workspace:*",
@@ -38,6 +38,8 @@
     "#ui/key-value-panel": "./src/components/key-value-panel.tsx",
     "#ui/copy-button": "./src/components/copy-button.tsx",
     "#ui/button": "./src/lib/ui/button.tsx",
+    "#format/relative-time": "./src/lib/format/relative-time.ts",
+    "#format/eth-wei": "./src/lib/format/eth-wei.ts",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",
     "#shell/stand-in-context": "./src/shell/stand-in-context.ts",
