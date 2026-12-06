@@ -1559,6 +1559,59 @@
       "codeSyntax": {
         "WEB": "var(--co-finalized-atlas-text-white)"
       }
+    },
+    {
+      "id": "component:6290:40229:selection:base",
+      "name": "semantic/shell/selection/base",
+      "type": "COLOR",
+      "collectionId": "VariableCollectionId:2:36",
+      "modeId": "2:3",
+      "classification": "component-derived",
+      "css": "--co-shell-selection-bg",
+      "value": {
+        "r": 0,
+        "g": 0.47843137254901963,
+        "b": 0.4235294117647059,
+        "a": 1
+      },
+      "sourceNodeId": "I6290:40229;6183:875",
+      "sourceVariableId": "VariableID:2:52",
+      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 \u2192 2:51 \u2192 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
+    },
+    {
+      "id": "component:6290:40229:selection:overlay",
+      "name": "semantic/shell/selection/overlay",
+      "type": "COLOR",
+      "collectionId": "VariableCollectionId:2:36",
+      "modeId": "2:3",
+      "classification": "component-derived",
+      "css": "--co-shell-selection-overlay",
+      "value": {
+        "r": 0,
+        "g": 0,
+        "b": 0,
+        "a": 0.2
+      },
+      "sourceNodeId": "I6290:40229;6183:875",
+      "sourceVariableId": "VariableID:2:52",
+      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 \u2192 2:51 \u2192 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
+    },
+    {
+      "id": "component:6437:20532:surface",
+      "name": "semantic/shell/content/background",
+      "type": "COLOR",
+      "collectionId": "component:6437:20532",
+      "modeId": "finalized",
+      "classification": "component-derived",
+      "css": "--co-shell-content-bg",
+      "value": {
+        "r": 0.06274509803921569,
+        "g": 0.058823529411764705,
+        "b": 0.050980392156862744,
+        "a": 1
+      },
+      "sourceNodeId": "6437:20532",
+      "mappingReason": "Finalized Page content SOLID fill (#100f0d); separate from existing Atlas shell #111111."
     }
   ],
   "typography": [
