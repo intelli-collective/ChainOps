@@ -32,7 +32,7 @@
   padding: var(--co-space-sm) var(--co-space-md);
   text-align: start;
   vertical-align: middle;
-  overflow-wrap: anywhere;
+  overflow-wrap: break-word;
 }
 
 .table th {
