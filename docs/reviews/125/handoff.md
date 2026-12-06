@@ -120,3 +120,21 @@ Unresolved review findings: none. The project-delete action that disconnects the
 Commands: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test --filter @chainops/api` PASS (279 tests); `pnpm test:int --maxWorkers=1 --testTimeout=30000` PASS (210 tests / 28 files); `pnpm --filter @chainops/api exec drizzle-kit check` PASS; `pnpm db:generate --name m1_github_ingress_drift` PASS (no schema changes).
 
 R125-06 remains a Low warning for the raw SQL fixture setup; all other review findings are fixed. The project-delete disconnect behavior remains the previously recorded ASSUMPTION and follow-up for #126/M5.
+
+## Fix round 3
+
+- Previous reviewed SHA: `bb5370d4eaaf8a9d651abb78b0649c7b93f8301a` (base `268f6321e1bea9aaf946c8396729e02d51434b7c`)
+- New base SHA: `d3633c7263c4667112d17b280ae851d6365f9090`
+- New implementation SHA: `8e16e89ef2276dde65ffcd27f4e1c2d72b12d60f`
+- Range-diff pair: old `268f632...f6f93e0`; new `d3633c7...4527ea5`.
+
+| Finding | Change | Evidence |
+|---|---|---|
+| R125-07 | Kept #126's `github-installations.table.ts` and T-13 migration; #125 now generates only T-14/T-15 tables as `0014` and adds only the project FK and immutable binding trigger in custom `0015`. Removed duplicate T-13 assertions from this phase. Updated #125's issue scope and served requirements. | `0014_m1_add_github_ingress_tables.sql` creates only `repositories` and `webhook_deliveries`; the focused ingress suite passes. |
+| R125-06 | Requirement ID is present. The test's raw `platform.projects` insert remains; shared M5 fixture changes are outside this ticket's module scope. | `[AC-M1.1.F02] allows a GitHub repository to be linked again after its previous project disconnects`. |
+
+Commands: `pnpm lint` PASS; `pnpm typecheck` PASS; focused `pnpm test:int --maxWorkers=1 --testTimeout=30000 src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts` PASS (5 tests); `pnpm --filter @chainops/api exec drizzle-kit check` PASS; `pnpm db:generate --name m1_github_ingress_drift` PASS (no schema changes).
+
+Full integration command `pnpm test:int --maxWorkers=1 --testTimeout=30000` was run twice and failed both times. The latest run had 4 failing files and 39 failed tests, plus one worker `SIGABRT`; failures included duplicate fixture user IDs (`23505 users_pkey`) in M5 tests. The #125 ingress integration file passed in the focused run. This remains unresolved and needs a green full-suite run before merge.
+
+R125-06 remains a Low warning pending owner acceptance or a later shared-fixture improvement. The project-delete disconnect behavior remains the recorded ASSUMPTION and follow-up alongside #126/M5.
