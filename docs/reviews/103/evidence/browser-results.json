@@ -39,6 +39,15 @@
     "padding": "40px",
     "canvas": "rgb(16, 15, 13)"
   },
+  "submenu": {
+    "background": "rgb(25, 25, 25)",
+    "border": "rgb(1, 212, 229)",
+    "borderWidth": "1px",
+    "fontSize": "13px",
+    "fontWeight": "600",
+    "underline": "none",
+    "indent": 46
+  },
   "linksTested": 14,
   "directProjectRoutesTested": 28,
   "keyboard": "drawer/switcher Escape and return-focus PASS; search autofocus PASS; hidden navigation absent PASS",
