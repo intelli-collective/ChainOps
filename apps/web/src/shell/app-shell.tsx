@@ -33,10 +33,7 @@ export function AppShell({
     desktop.addEventListener("change", changed);
     return () => desktop.removeEventListener("change", changed);
   }, []);
-  const items = availableNavigation(
-    navigation(context),
-    featureAvailability(development, preview).preview,
-  );
+  const items = availableNavigation(navigation(context), featureAvailability(development, preview));
   const sidebar = (
     <Sidebar
       context={context}

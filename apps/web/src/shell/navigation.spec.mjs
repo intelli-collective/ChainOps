@@ -34,12 +34,21 @@ test("[#103] detail paths select parents without matching sibling prefixes", () 
 test("[#103] unfinished navigation is absent and preview cannot enable production", () => {
   for (const override of [false, true]) {
     assert.deepEqual(
-      availableNavigation(navigation(context), featureAvailability(false, override).preview),
+      availableNavigation(navigation(context), featureAvailability(false, override)),
       [],
     );
   }
   assert.equal(
-    availableNavigation(navigation(context), featureAvailability(true, true).preview).length,
+    availableNavigation(navigation(context), featureAvailability(true, true)).length,
     14,
   );
+});
+
+test("[#103] feature map enables only delivered IDs and filters nested items", () => {
+  const parent = {
+    ...navigation(context)[0],
+    children: [{ ...navigation(context)[1], id: "future" }],
+  };
+  assert.equal(availableNavigation([parent], { overview: true })[0].children.length, 0);
+  assert.equal(availableNavigation(navigation(context), { registry: true })[0].id, "registry");
 });

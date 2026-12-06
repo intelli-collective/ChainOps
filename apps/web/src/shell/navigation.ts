@@ -12,106 +12,34 @@ export type NavigationItem = {
 
 /** ADR-003 r6; labels follow finalized Figma. No report or invented configuration item. */
 export function navigation({ orgSlug: org, projectId: project }: ProjectContext): NavigationItem[] {
-  return [
-    {
-      id: "overview",
-      label: "Overview",
-      section: "",
-      icon: "overview",
-      href: links.projectOverview(org, project),
-    },
-    {
-      id: "build",
-      label: "Build (CI) Pipeline",
-      section: "Build",
-      icon: "build",
-      href: links.builds(org, project),
-    },
-    {
-      id: "artifacts",
-      label: "Artifacts",
-      section: "Build",
-      icon: "artifacts",
-      href: links.artifacts(org, project),
-    },
-    {
-      id: "scans",
-      label: "Security Scans",
-      section: "Security",
-      icon: "scans",
-      href: links.scans(org, project),
-    },
-    {
-      id: "approvals",
-      label: "Approvals",
-      section: "Security",
-      icon: "approvals",
-      href: links.approvals(org, project),
-    },
-    {
-      id: "deployments",
-      label: "Release (CD) Pipelines",
-      section: "Deploy",
-      icon: "deployments",
-      href: links.deployments(org, project),
-    },
-    {
-      id: "registry",
-      label: "Contract Registry",
-      section: "Deploy",
-      icon: "registry",
-      href: links.registry(org, project),
-    },
-    {
-      id: "monitoring",
-      label: "Monitoring",
-      section: "Operate",
-      icon: "monitoring",
-      href: links.monitoring(org, project),
-    },
-    {
-      id: "alerts",
-      label: "Alerts",
-      section: "Operate",
-      icon: "alerts",
-      href: links.alerts(org, project),
-    },
-    {
-      id: "environments",
-      label: "Environments",
-      section: "Manage",
-      icon: "environments",
-      href: links.environments(org, project),
-    },
-    {
-      id: "variables",
-      label: "Environment Variables",
-      section: "Manage",
-      icon: "variables",
-      href: links.variables(org, project),
-    },
-    {
-      id: "audit",
-      label: "Audit",
-      section: "Manage",
-      icon: "audit",
-      href: links.audit(org, project),
-    },
-    {
-      id: "team",
-      label: "Team Info",
-      section: "Manage",
-      icon: "team",
-      href: links.team(org, project),
-    },
-    {
-      id: "settings",
-      label: "Settings",
-      section: "Manage",
-      icon: "settings",
-      href: links.projectSettings(org, project, "general"),
-    },
+  const rows: readonly [string, string, string, (org: string, project: ProjectId) => string][] = [
+    ["overview", "Overview", "", links.projectOverview],
+    ["build", "Build (CI) Pipeline", "Build", links.builds],
+    ["artifacts", "Artifacts", "Build", links.artifacts],
+    ["scans", "Security Scans", "Security", links.scans],
+    ["approvals", "Approvals", "Security", links.approvals],
+    ["deployments", "Release (CD) Pipelines", "Deploy", links.deployments],
+    ["registry", "Contract Registry", "Deploy", links.registry],
+    ["monitoring", "Monitoring", "Operate", links.monitoring],
+    ["alerts", "Alerts", "Operate", links.alerts],
+    ["environments", "Environments", "Manage", links.environments],
+    ["variables", "Environment Variables", "Manage", links.variables],
+    ["audit", "Audit", "Manage", links.audit],
+    ["team", "Team Info", "Manage", links.team],
+    [
+      "settings",
+      "Settings",
+      "Manage",
+      (org, project) => links.projectSettings(org, project, "general"),
+    ],
   ];
+  return rows.map(([id, label, section, href]) => ({
+    id,
+    label,
+    section,
+    icon: id,
+    href: href(org, project),
+  }));
 }
 
 export function isCurrent(pathname: string, href: string): boolean {
@@ -121,15 +49,13 @@ export function isCurrent(pathname: string, href: string): boolean {
 
 export function availableNavigation(
   items: readonly NavigationItem[],
-  preview: boolean,
+  availability: Readonly<Record<string, boolean>>,
 ): NavigationItem[] {
-  // Future module tickets explicitly enable their stable IDs here after shipping screens.
-  const implemented: ReadonlySet<string> = new Set();
   return items
-    .filter((item) => preview || implemented.has(item.id))
+    .filter((item) => availability[item.id] === true)
     .map((item) => ({
       ...item,
-      ...(item.children ? { children: availableNavigation(item.children, preview) } : {}),
+      ...(item.children ? { children: availableNavigation(item.children, availability) } : {}),
     }));
 }
 
