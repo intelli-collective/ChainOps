@@ -62,3 +62,15 @@ Not counted as requirements (proposals or open questions): `repo_access` codes `
 - `pnpm lint`, `pnpm typecheck` and the unit suite were not re-run. CI on the draft PR would verify them.
 - The `migrations-check` CI job itself does not exist yet (#118). Its local equivalent was reproduced; confirm it on the PR once #118 lands.
 - The M1 module `AGENTS.md` is still missing, so no module-specific rules could be checked (also noted in #140).
+
+---
+
+## Owner decision - 2026-12-06
+- **R125-01 - decided by Trishan Fernando (M1 owner and lead), 2026-12-06:** one GitHub repository may back only **one connected project** at a time.
+  - Enforce it with a partial unique index on `pipeline.repositories (github_repo_id) WHERE status = 'connected'`. That also gives the webhook ingress (#138) its lookup index.
+  - Add the index in #125, inside generated migration `0012` (regenerate it; do not add a third migration). Push the change as `--fixup` commits and record it in a handoff "Fix round" for re-review.
+  - Update T-14 in `docs/predev/03-Shared-Data/Shared-Tables.md` (Keys: `github_repo_id` unique among `connected` rows), citing this decision. The lead approves this shared-table change.
+  - Add a test: a second connected link for the same `github_repo_id` fails with `23505`, and a link succeeds once the first row is `disconnected`.
+  - ASSUMPTION: project delete (M5) sets the project's repository row to `disconnected`. Archive leaves it `connected` so a restore still works. If delete does not disconnect it, the repository stays blocked for new projects. Track this in a follow-up M5 ticket alongside #126.
+  - Later (post-MVP): monorepos with several Hardhat roots would need the key widened to `(github_repo_id, root_directory)`. Not in scope now.
+- R125-01 status: **Decided - fix required in #125**. R125-02 to R125-04 are unchanged.
