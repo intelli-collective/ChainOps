@@ -21,15 +21,17 @@ Add T-13 through T-15 so the GitHub setup and webhook tickets can persist link m
 
 ## 4. Changed files
 
-- A `apps/api/db/migrations/0012_m1_add_github_ingress_tables.sql`
-- A `apps/api/db/migrations/0013_m1_github_ingress_foreign_keys.sql`
-- A `apps/api/db/migrations/meta/0012_snapshot.json`
-- A `apps/api/db/migrations/meta/0013_snapshot.json`
+Current set after Fix round 3 (`git diff --name-status d3633c7...46c26b7`); T-13 is delivered by #126:
+
+- A `apps/api/db/migrations/0014_m1_add_github_ingress_tables.sql`
+- A `apps/api/db/migrations/0015_m1_github_ingress_foreign_keys.sql`
+- A `apps/api/db/migrations/meta/0014_snapshot.json`
+- A `apps/api/db/migrations/meta/0015_snapshot.json`
 - M `apps/api/db/migrations/meta/_journal.json`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/github-ingress.int.spec.ts`
-- A `apps/api/src/modules/m1-pipeline/infra/tables/github-installations.table.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/repositories.table.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/webhook-deliveries.table.ts`
+- M `docs/predev/03-Shared-Data/Shared-Tables.md`
 
 ## 5. Approved references
 
@@ -138,3 +140,16 @@ Commands: `pnpm lint` PASS; `pnpm typecheck` PASS; focused `pnpm test:int --maxW
 Full integration command `pnpm test:int --maxWorkers=1 --testTimeout=30000` was run twice and failed both times. The latest run had 4 failing files and 39 failed tests, plus one worker `SIGABRT`; failures included duplicate fixture user IDs (`23505 users_pkey`) in M5 tests. The #125 ingress integration file passed in the focused run. This remains unresolved and needs a green full-suite run before merge.
 
 R125-06 remains a Low warning pending owner acceptance or a later shared-fixture improvement. The project-delete disconnect behavior remains the recorded ASSUMPTION and follow-up alongside #126/M5.
+
+## Fix round 4
+
+- Previous reviewed SHA: `8e16e89ef2276dde65ffcd27f4e1c2d72b12d60f` (base `d3633c7`)
+- New implementation SHA: `46c26b78a481bfe9be1999d11093d6558e538775` (base `d3633c7`). Commit message reworded only; `git diff 8e16e89 46c26b7` is empty (identical tree).
+
+| Finding | Change | Evidence |
+|---|---|---|
+| R125-08 | §4 now lists the real file set. Code commit reworded to `feat(m1): add github repository and delivery tables` (keeps `Refs #125`); the PR uses the same title. | `git diff --name-status d3633c7...46c26b7`; empty `git diff 8e16e89 46c26b7` |
+| R125-09 | Draft PR opened to `main` with `Closes #125`. | PR link in review round 5 |
+| R125-06 | Accepted as Low by Trishan Fernando (M1 owner), 2026-12-06; replace the raw `platform.projects` insert when shared fixtures gain a second project. | Owner decision |
+| R125-10 | Trishan Fernando (M1 owner), 2026-12-06: #125 may merge when its full integration result matches `main`'s; the pre-existing failures are tracked in a separate issue. | Owner decision; issue link in review round 5 |
+
