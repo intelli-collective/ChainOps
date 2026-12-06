@@ -1,10 +1,13 @@
 import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
+import { AuditService } from "./application/audit.service.js";
 import { PermissionService } from "./application/permission.service.js";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
+import { AuditEventsRepository } from "./infra/audit-events.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { PermissionFactsRepository } from "./infra/permission-facts.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
+import { AuditFacade } from "./public/audit.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
 
 // TEMP-STAND-IN (#114): every real-service ticket replaces its token's binding here.
@@ -18,6 +21,10 @@ import { PermissionFacade } from "./public/permission.facade.js";
     PermissionService,
     // C-001 (#131): the real permission service.
     { provide: m5.PERMISSION_SERVICE, useClass: PermissionFacade },
+    AuditEventsRepository,
+    AuditService,
+    // C-004 (#132): the real audit service.
+    { provide: m5.AUDIT_SERVICE, useClass: AuditFacade },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
