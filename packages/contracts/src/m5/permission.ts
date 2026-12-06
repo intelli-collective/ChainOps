@@ -6,6 +6,7 @@ import type {
   AuditResourceType,
   OrganizationId,
   ProjectId,
+  Reason,
   UserId,
 } from "../common/index.js";
 import type { PermissionDenyReason } from "../errors/index.js";
@@ -135,4 +136,11 @@ export interface PermissionService {
     resource: Resource,
     attrs?: PermissionAttrs,
   ): Promise<ReadonlyMap<PermissionAction, PermissionDecision>>;
+}
+
+/** Action availability for hide/disable (ADR-027 rule 5), from `PermissionService.evaluateMany`. */
+export interface ActionAvailability {
+  readonly action: PermissionAction;
+  readonly visibility: "shown" | "disabled" | "hidden";
+  readonly reason: Reason | null;
 }
