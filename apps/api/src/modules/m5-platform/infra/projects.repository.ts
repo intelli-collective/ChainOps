@@ -4,8 +4,15 @@
 // and every project of a deleted organization, are not found (T-07, ADR-024 r4.3, ADR-029 R-01);
 // archived projects are returned, and the caller decides what archive blocks (ADR-024).
 import { Injectable } from "@nestjs/common";
-import type { ProjectRole, ProjectScope, UserId } from "@chainops/contracts";
-import { and, asc, eq, isNull, type SQL } from "drizzle-orm";
+import type {
+  OrgRole,
+  OrgScope,
+  ProjectId,
+  ProjectRole,
+  ProjectScope,
+  UserId,
+} from "@chainops/contracts";
+import { and, asc, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { projectMembers } from "./tables/project-members.table.js";
 import { organizations } from "./tables/organizations.table.js";
@@ -30,6 +37,17 @@ const inScope = (scope: ProjectScope): SQL | undefined =>
     isNull(projects.deletedAt),
     isNull(organizations.deletedAt),
   );
+
+/** A project in the project list, with the caller's own project role (null for Owner/Admin without one). */
+export interface VisibleProjectRow {
+  readonly id: ProjectId;
+  readonly name: string;
+  readonly description: string | null;
+  readonly framework: string;
+  readonly archivedAt: Date | null;
+  readonly createdAt: Date;
+  readonly role: ProjectRole | null;
+}
 
 const withOrganization = eq(organizations.id, projects.organizationId);
 
@@ -84,5 +102,78 @@ export class ProjectsRepository {
       .where(inScope(scope))
       .orderBy(asc(projectRunApprovers.createdAt), asc(projectRunApprovers.userId));
     return rows.map((row) => row.userId as UserId);
+  }
+
+  /**
+   * Live projects of the organization the user may see (Permission-Catalogue `project.view`, Yes*
+   * option C): an Owner or Admin sees all, a Member only projects where they hold a role.
+   * `orgRole` comes from the caller's own membership row, read in the same transaction. Archived
+   * projects are included (read-only, ADR-024). By name.
+   */
+  listVisibleInTx(
+    tx: Tx,
+    scope: OrgScope,
+    userId: UserId,
+    orgRole: OrgRole,
+  ): Promise<VisibleProjectRow[]> {
+    return this.visibleInTx(tx, scope, userId, orgRole, undefined);
+  }
+
+  /** The one project, if the user may see it (same rules as `listVisibleInTx`). */
+  async findVisibleInTx(
+    tx: Tx,
+    scope: ProjectScope,
+    userId: UserId,
+    orgRole: OrgRole,
+  ): Promise<VisibleProjectRow | undefined> {
+    const [row] = await this.visibleInTx(
+      tx,
+      scope,
+      userId,
+      orgRole,
+      eq(projects.id, scope.projectId),
+    );
+    return row;
+  }
+
+  private async visibleInTx(
+    tx: Tx,
+    scope: OrgScope,
+    userId: UserId,
+    orgRole: OrgRole,
+    extra: SQL | undefined,
+  ): Promise<VisibleProjectRow[]> {
+    const rows = await tx
+      .select({
+        id: projects.id,
+        name: projects.name,
+        description: projects.description,
+        framework: projects.framework,
+        archivedAt: projects.archivedAt,
+        createdAt: projects.createdAt,
+        role: projectMembers.role,
+      })
+      .from(projects)
+      .innerJoin(organizations, withOrganization)
+      .leftJoin(
+        projectMembers,
+        and(eq(projectMembers.projectId, projects.id), eq(projectMembers.userId, userId)),
+      )
+      .where(
+        and(
+          eq(projects.organizationId, scope.organizationId),
+          isNull(projects.deletedAt),
+          isNull(organizations.deletedAt),
+          orgRole === "member" ? isNotNull(projectMembers.userId) : undefined,
+          extra,
+        ),
+      )
+      .orderBy(asc(projects.name), asc(projects.id));
+    // The role CHECK constraint limits stored values to ProjectRole codes.
+    return rows.map((row) => ({
+      ...row,
+      id: row.id as ProjectId,
+      role: row.role as ProjectRole | null,
+    }));
   }
 }
