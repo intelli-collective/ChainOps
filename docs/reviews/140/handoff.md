@@ -10,13 +10,14 @@
 
 ## 2. Objective
 
-Add T-17 through T-19 and the run and stage transition rules. This handoff covers the verified foundation while the allocation mechanism for run numbers is OPEN.
+Add T-17 through T-19, enforce the run and stage transition rules, and allocate run numbers per project.
 
 ## 3. Implemented
 
 - Added three M1-owned tables with project-scoped keys and forward-only migrations.
 - Implemented pure run and stage transition rules and the canonical stage order.
 - Added a database trigger that preserves recorded outcomes, config bindings, and finished runs.
+- Added project-scoped number allocation. The creator inserts the run in the same Read Committed transaction that acquires the lock.
 
 ## 4. Changed files
 
@@ -27,10 +28,12 @@ Add T-17 through T-19 and the run and stage transition rules. This handoff cover
 - M `apps/api/db/migrations/meta/_journal.json`
 - A `apps/api/src/modules/m1-pipeline/domain/run-status.spec.ts`
 - A `apps/api/src/modules/m1-pipeline/domain/run-status.ts`
+- A `apps/api/src/modules/m1-pipeline/infra/run-number.repository.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/artifacts.table.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/pipeline-runs.int.spec.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/pipeline-runs.table.ts`
 - A `apps/api/src/modules/m1-pipeline/infra/tables/pipeline-stages.table.ts`
+- A `docs/reviews/140/handoff.md` (initial handoff committed before the allocator).
 
 ## 5. Approved references
 
@@ -39,7 +42,8 @@ Add T-17 through T-19 and the run and stage transition rules. This handoff cover
 - `docs/predev/03-Shared-Data/Shared-Enums-and-States.md` - SM-1, SM-2 and run, stage and artifact codes.
 - `docs/predev/02-Platform/Database-Conventions.md` - DB-1, DB-2, DB-4, DB-7, DB-10, DB-14–15, DB-19 and DB-29–32.
 - Requirements: M1.4.F02, FR-M1-051, BR-003 and BR-004.
-- Not approved / open: LATER-M1-016 allocation strategy.
+- Owner decision, 2026-12-06: LATER-M1-016 uses a transaction-scoped per-project advisory lock and the next number from existing rows.
+- Not approved / open: none.
 
 ## 6. Acceptance criteria
 
@@ -47,7 +51,7 @@ Add T-17 through T-19 and the run and stage transition rules. This handoff cover
 | --- | --- | --- |
 | #140 / AC-M1.4.F02 - all allowed and forbidden transitions | Met | Seven tests in `run-status.spec.ts` check all run-state pairs, stage status pairs in the tested run contexts, and the stage order. |
 | #140 / AC-M1.4.F02 - an outcome cannot change once set | Met | The run transition matrix rejects outcome replacement. PostgreSQL rejects replacement and clearing before finish, and replacement after finish, in `pipeline-runs.int.spec.ts`. |
-| #140 / FR-M1-051 - project-scoped run numbering | Partially met | The table enforces positive, per-project unique numbers. Allocation awaits the LATER-M1-016 owner decision. |
+| #140 / FR-M1-051 - project-scoped run numbering | Met | PostgreSQL tests verify start at 1 for each project, four concurrent inserts with distinct consecutive numbers, and reuse after rollback. |
 
 ## 7. Verification
 
@@ -57,34 +61,35 @@ Add T-17 through T-19 and the run and stage transition rules. This handoff cover
 | `pnpm typecheck` | Workspace | PASS | 6 tasks successful. |
 | `VITEST_MAX_WORKERS=1 pnpm test` | Unit | PASS | API 271, contracts 611, config 24, web 11. |
 | `pnpm --filter @chainops/api test src/modules/m1-pipeline/domain/run-status.spec.ts` | Status model | PASS | 7 tests. |
-| `pnpm test:int --maxWorkers=1 --testTimeout=30000` | PostgreSQL 18 | PASS | 189 tests across 22 files. |
+| `pnpm test:int --maxWorkers=1 --testTimeout=30000` | PostgreSQL 18 | PASS | 191 tests across 22 files, including the four run-table and numbering tests. |
 | `pnpm --filter @chainops/api exec drizzle-kit check` | Migration journal | PASS | No migration collisions. |
 | `pnpm db:generate --name m1_check_run_schema` | Schema drift | PASS | No schema changes. |
 
+- A preliminary full integration run hit stale dependency links after the temporary worktree was recreated. A frozen-lockfile install resolved it, and the complete rerun passed.
 - Coverage: UNAVAILABLE - coverage reporting was off.
 - Not run, and why: E2E and Hardhat. #140 adds no browser flow or chain execution.
-- Test limitations: Run creation, execution and allocation integration are outside this verified revision.
+- Test limitations: The PostgreSQL tests perform real inserts. The webhook ingress and worker will call the allocator when their own entry points land.
 
 ## 8. Known limitations and unfinished items
 
-- OPEN (LATER-M1-016): DB-2 fixes the scope and uniqueness of run numbers. The deferred-decision file proposes a per-project counter. Confirm whether to use a transaction lock and the next number in existing run rows, or a dedicated private counter table. Recommendation: transaction lock, to keep the migration within the three ticket tables.
-- Open questions for owners: M1 owner to decide LATER-M1-016 before completing the phase.
+- The run creator must use Read Committed and insert the assigned number in the same transaction. Locking and reading are separate statements so a waiting transaction sees the committed insert.
+- Open questions for owners: none.
 
 ## 9. Git
 
 - Base branch: main
 - Base commit SHA: 6fe4aaae64ca6d4e8b222d5d84560feb51efbe68
 - Implementation branch: 140-add-run-stage-tables
-- Reviewed implementation commit SHA: 8a86acf7d42bbc9132339c202b08527653d67912
+- Reviewed implementation commit SHA: 4d66d4241a5f07af8899d3809de91239100fe19b
 - Pushed to origin: no
-- Working tree at handoff: clean at the implementation commit before adding this handoff
+- Working tree at handoff: clean at the implementation commit before refreshing this handoff
 - PR: UNAVAILABLE - branch is local
 
 ## 10. Instructions for Claude's review
 
-- Review range: `6fe4aaae64ca6d4e8b222d5d84560feb51efbe68...8a86acf7d42bbc9132339c202b08527653d67912`
-- Focus first on: outcome immutability, stage rules and project-scoped foreign keys.
-- Security surfaces touched (A-K from the security invariants): B (project binding), F (artifact evidence storage).
+- Review range: `6fe4aaae64ca6d4e8b222d5d84560feb51efbe68...4d66d4241a5f07af8899d3809de91239100fe19b`
+- Focus first on: outcome immutability, stage rules, project-scoped foreign keys and number allocation across transactions.
+- Security surfaces touched (A-K from the security invariants): B (project binding), F (artifact evidence storage), K (concurrent allocation and rollback).
 - Documentation consistency check needed: yes, compare T-17 through T-19 and SM-1/SM-2.
 - Commands to re-run: focused run-status tests, PostgreSQL integration suite, and Drizzle Kit check.
-- Out of scope, don't review: executor, HTTP routes, cross-module facades, and the still-open allocation strategy.
+- Out of scope, don't review: executor, HTTP routes, and cross-module facades.
