@@ -45,13 +45,13 @@ Refs #123
 ❌ `updated stuff` · `WIP` · `feat: webhook + runs + ui + tests` (one giant commit)
 
 ### 3. Authorship (no AI co-authors)
-3.1 Every commit is authored **and** committed by the developer's own identity (the GitHub account that opens the PR). `git config user.email` = that account's verified email or its `…@users.noreply.github.com` address.
+3.1 Every commit is authored **and** committed by the developer's own identity (the GitHub account that opens the PR). (amended 2026-12-06, #343: a lead or reviewer may add commits, such as review documents, to a ticket branch under their own identity; never an AI tool, bot or `web-flow`.) `git config user.email` = that account's verified email or its `…@users.noreply.github.com` address.
 3.2 No AI attribution anywhere: no `Co-Authored-By:` trailer naming an AI tool or an AI vendor address, no "Generated with …" lines, no session links, in commits or PR descriptions. Human pair-programming co-authors are allowed.
 3.3 Enforcement:
    - `.claude/settings.json` (committed) contains `"attribution": { "commit": "", "pr": "", "sessionUrl": false }`.
    - Root `AGENTS.md` (read by Codex) and `CLAUDE.md` state rule 3.2.
    - Agents commit from the developer's own clone (Claude Code CLI / IDE, Codex CLI / IDE). A cloud agent may be used only if its commits show the developer as author; otherwise the developer re-commits locally.
-   - Required CI check `commit-hygiene` fails if any PR commit has an author or committer that is a bot or not the PR author, or a trailer matching `(?i)co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|copilot|cursor|gemini|bot)`, or a `Claude-Session:` trailer.
+   - Required CI check `commit-hygiene` fails if any PR commit has an author or committer that is a bot, GitHub's `web-flow` or an email not linked to a GitHub account (amended 2026-12-06, #343: it no longer requires the PR author), or a trailer matching `(?i)co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|copilot|cursor|gemini|bot)`, or a `Claude-Session:` trailer.
 
 ### 4. Pull requests
 4.1 Every PR targets `main`. Title = `<type>(<scope>): <description>` (same format as commits). Body uses the PR template and contains `Closes #<n>` (auto-closes the ticket on merge because `main` is the default branch).
