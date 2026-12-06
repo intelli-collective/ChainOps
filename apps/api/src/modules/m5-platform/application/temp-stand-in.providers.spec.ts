@@ -3,9 +3,9 @@ import { NestFactory } from "@nestjs/core";
 import {
   type CallContext,
   type CorrelationId,
+  m1,
   m5,
   type OrganizationId,
-  type Tx,
 } from "@chainops/contracts";
 import { Global, type INestApplicationContext, Module } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
@@ -28,9 +28,10 @@ const ctx: CallContext = {
 @Module({
   providers: [
     { provide: DatabaseService, useValue: {} },
+    { provide: m1.QUEUE_SERVICE, useValue: {} },
     { provide: ConfigService, useValue: new ConfigService({ CHAINOPS_EMAIL_VERIFICATION: "off" }) },
   ],
-  exports: [DatabaseService, ConfigService],
+  exports: [DatabaseService, ConfigService, m1.QUEUE_SERVICE],
 })
 class InertPlatformModule {}
 
@@ -59,13 +60,6 @@ describe("M5 TEMP-STAND-IN bindings", () => {
     ]) {
       expect(app.get(token)).toBeDefined();
     }
-  });
-
-  it("rejects notification publishes, so no change commits without them (C-005)", async () => {
-    const notifications = app.get<m5.NotificationService>(m5.NOTIFICATION_SERVICE);
-    await expect(notifications.publishInTx({} as Tx, ctx, {} as never)).rejects.toThrow(
-      /TEMP-STAND-IN/,
-    );
   });
 
   it("throws synchronously from the synchronous forSystem", () => {
