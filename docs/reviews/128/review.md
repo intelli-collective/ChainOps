@@ -116,3 +116,8 @@ Not counted as requirements (proposals or open questions): name unique per proje
 ### Rebase note - 2026-12-07
 - The branch was rebased onto `origin/main` 4473198 to drop a GitHub "Update branch" merge commit (8f2db32), which failed `commit-hygiene`. `main` gained no migrations since 55c1023, so `0017` stays valid (DB-31).
 - `git range-diff 55c1023..c994f2c 4473198..4519b75`: all 7 commits are identical (`=`). The new base is 4473198 and the new reviewed SHA is bc87fd1 (was 0095391). The decision does not change.
+
+### Second rebase and R128-11 fix - 2026-12-07
+- The branch was rebased onto `origin/main` c98cdad to drop a second GitHub "Update branch" merge commit (da65c8c, committer `web-flow`), which failed `commit-hygiene`. The rebased tree is identical to da65c8c (`git diff` empty). `main` still has no migration after `0016`, so `0017` stays valid (DB-31).
+- R128-11: Fixed and verified in 5c53ecd (`test(m1): cover https-only explorer url for sepolia`). A new case in `environments.controller.int.spec.ts` expects 400 `PLATFORM_VALIDATION_FAILED` and no saved row for a Sepolia `http:` `explorerUrl`, 201 for Sepolia `https:`, and 201 for Local `http:`. The spec passes (2/2). With the Sepolia check in `environments.schema.ts` turned off, the new case fails (`expected 201 to be 400`), so it proves the rule.
+- Still open: R128-10 (Medium; written acceptance from the M1 owner and the lead in the PR, plus a linked follow-up ticket), R128-08 and R128-09 (Low; M1 owner answers). Full `pnpm test:int`: confirm in CI. The decision stays **PASS WITH WARNINGS**.
