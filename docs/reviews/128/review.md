@@ -112,3 +112,7 @@ Not counted as requirements (proposals or open questions): name unique per proje
 | full `pnpm test:int` | not re-run (the handoff did not re-run it either); confirm in CI |
 
 - Decision: **PASS WITH WARNINGS** - both High findings are fixed and verified, and every acceptance criterion is Met. The open warnings are R128-10 (Medium; the M1 owner and the lead must accept it in writing in the PR), and R128-08, R128-09 and R128-11 (Low; owner: Dulmina03, with M1 owner answers for 08 and 09). Also UNVERIFIED: the full `pnpm test:int` run; confirm it in CI.
+
+### Rebase note - 2026-12-07
+- The branch was rebased onto `origin/main` 4473198 to drop a GitHub "Update branch" merge commit (8f2db32), which failed `commit-hygiene`. `main` gained no migrations since 55c1023, so `0017` stays valid (DB-31).
+- `git range-diff 55c1023..c994f2c 4473198..4519b75`: all 7 commits are identical (`=`). The new base is 4473198 and the new reviewed SHA is bc87fd1 (was 0095391). The decision does not change.
