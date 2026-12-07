@@ -57,3 +57,16 @@ Not counted as requirements (proposals or open questions): ADR-019 r7.2 "retry i
 - `database.int.spec.ts` (`WorkerModule` boot through pg-boss) did not run on this Windows machine (`spawn pnpm ENOENT`). Verify it in CI on the PR.
 - The M1 webhook rate-limit flake was reported to pass when re-run alone; it was not re-run in this review. CI on the PR verifies it.
 - The DI wiring was checked only by the developer's deleted temporary spec. The CI run of `database.int.spec.ts` covers it.
+
+## Review round 2 - 2026-12-07
+- Previous reviewed SHA: 05e1371ff6f7fa2224f7d5dec99d1c7a2daff249; new reviewed SHA: 0a468e4fe4a47afdd04c60cf18ba3e996ab963fe; delta reviewed: `git range-diff 4473198..05e1371 8039180..0a468e4` (rebased onto main 8039180; the range-diff shows only the two fix changes).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R148-01 | Open (Medium) | Not fixed - waits for the M5 owner + lead decision before T-M5-021/022 | handoff Fix round 1 |
+| R148-02 | Open (Medium) | Not fixed - moves to T-M5-021, T-M5-022, #167 | handoff Fix round 1 |
+| R148-03 | Open (Low) | Fixed and verified | `email-smtp.transport.ts` timeouts 10 s / 10 s / 60 s; `[K4]` test re-run, PASS |
+| R148-04 | Open (Low) | Fixed and verified | test now parses with the strict contract schema and fails on an extra `token`; re-run, PASS |
+- Re-run by reviewer: unit suite PASS (374 tests); `send-email.service.int.spec.ts` PASS (2 tests).
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - R148-01 and R148-02 stay open as tracked warnings (owners above); `database.int.spec.ts` remains UNVERIFIED until CI.
