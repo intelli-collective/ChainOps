@@ -12,7 +12,7 @@ import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 
 type EnvironmentReadService = m1.EnvironmentReadService;
 
-const ctx = userCtx(fx.user.developer.id);
+const ctx = { ...userCtx(fx.user.developer.id), projectId: fx.project.chainVault.id };
 
 const environmentContract = defineContractSuite<EnvironmentReadService>(
   "EnvironmentReadService",
