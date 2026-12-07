@@ -1,18 +1,23 @@
 import { Module, type DynamicModule, type Provider } from "@nestjs/common";
-import { APP_FILTER, APP_PIPE } from "@nestjs/core";
+import { APP_FILTER, APP_INTERCEPTOR, APP_PIPE } from "@nestjs/core";
 import { m1 } from "@chainops/contracts";
 import { PlatformConfigModule } from "./config/platform-config.module.js";
 import { PlatformContextModule } from "./context/platform-context.module.js";
 import { DatabaseService } from "./db/database.service.js";
 import { ProblemDetailsFilter } from "./errors/problem-details.filter.js";
+import { EtagInterceptor } from "./http/etag.interceptor.js";
 import { platformLoggingModule } from "./logging/platform-logging.module.js";
 import { QueueService } from "./queue/queue.service.js";
 import { createSchemaValidationPipe } from "./validation/schema-validation.pipe.js";
 
-/** Public API request pipeline: validation, then Problem Details (ADR-002 rule 10.4-10.5). */
+/**
+ * Public API request pipeline: validation, then Problem Details (ADR-002 rule 10.4-10.5), and
+ * ETags on @Polled() routes (ADR-007, T-P-025).
+ */
 const API_PIPELINE: Provider[] = [
   { provide: APP_PIPE, useFactory: createSchemaValidationPipe },
   { provide: APP_FILTER, useClass: ProblemDetailsFilter },
+  { provide: APP_INTERCEPTOR, useClass: EtagInterceptor },
 ];
 
 @Module({})
