@@ -3,6 +3,7 @@
 // removes its own binding; T-INT-009 checks that no TEMP-STAND-IN remains.
 // They are NOT the test stand-ins (test/support/stand-ins/m1/): src must not import test code.
 // Fail-closed (R1): every call rejects, so nothing reads, deploys or deletes through a fake.
+// RUN_READ_SERVICE is real since T-M1-022 (#157).
 // Not bound here: SIGNER (worker only, exported only from signer-internal, ADR-017 rule 1 / R8)
 // and RunSandbox (C-008 is passed as an argument and has no token).
 import type { Provider } from "@nestjs/common";
@@ -20,10 +21,6 @@ function notReady<T extends object>(facade: string, methods: ReadonlyArray<keyof
 
 /** TEMP-STAND-IN bindings, one per M1 token in T-M1-001 (contracts.d.ts §18). */
 export const tempStandInProviders: Provider[] = [
-  {
-    provide: m1.RUN_READ_SERVICE,
-    useValue: notReady<m1.RunReadService>("RunReadService", ["getEvidence", "getRunSummaries"]),
-  },
   {
     provide: m1.ARTIFACT_READ_SERVICE,
     useValue: notReady<m1.ArtifactReadService>("ArtifactReadService", [
@@ -67,7 +64,6 @@ export const tempStandInProviders: Provider[] = [
 
 /** The tokens above, for `exports`. */
 export const tempStandInTokens = [
-  m1.RUN_READ_SERVICE,
   m1.ARTIFACT_READ_SERVICE,
   m1.ENVIRONMENT_READ_SERVICE,
   m1.RPC_CLIENT_FACTORY,
