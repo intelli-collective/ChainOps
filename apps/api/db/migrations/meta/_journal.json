@@ -127,6 +127,13 @@
       "when": 1796614538920,
       "tag": "0017_m1_add_environments",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796636257588,
+      "tag": "0018_m5_notifications_inbox_index",
+      "breakpoints": true
     }
   ]
 }

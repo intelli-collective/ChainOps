@@ -15,12 +15,14 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/lib/format/*.spec.mjs",
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
+    "@chainops/api-client": "workspace:*",
     "@chainops/contracts": "workspace:*",
     "@fontsource-variable/inter": "5.3.0",
+    "@tanstack/react-query": "5.108.5",
     "lucide-react": "1.87.0",
     "next": "16.5.0",
     "react": "19.3.1",
@@ -32,6 +34,13 @@
     "@types/react-dom": "19.3.0"
   },
   "imports": {
+    "#api/client": "./src/lib/api/client.ts",
+    "#api/error-display": "./src/lib/api/error-display.tsx",
+    "#api/query-provider": "./src/lib/api/query-provider.tsx",
+    "#api/response-error": "./src/lib/api/api-response-error.ts",
+    "#polling/options": "./src/lib/polling/polling-options.ts",
+    "#polling/use-polling": "./src/lib/polling/use-polling.ts",
+    "#polling/query": "./src/lib/polling/polled-query.ts",
     "#ui/toast": "./src/components/toast/toast.tsx",
     "#ui/typed-confirm": "./src/components/dialog/typed-confirm.tsx",
     "#ui/dialog": "./src/components/dialog/dialog.tsx",
