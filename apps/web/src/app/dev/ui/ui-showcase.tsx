@@ -3,6 +3,7 @@ import ChevronDown from "lucide-react/icons/chevron-down";
 import { Button } from "#ui/button";
 import source from "../../../styles/figma-tokens.json";
 import { DisplayShowcase } from "./display-showcase";
+import { InteractionShowcase } from "./interaction-showcase";
 import styles from "./ui-showcase.module.css";
 
 type Variables = CSSProperties & { [key: `--${string}`]: string };
@@ -58,6 +59,7 @@ export function UiShowcase() {
         </div>
       </section>
       <DisplayShowcase />
+      <InteractionShowcase />
       <section aria-labelledby="status">
         <h2 id="status">Status pairings</h2>
         <p className={styles.muted}>Semantic colour pairs used by the shared display components.</p>

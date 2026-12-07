@@ -138,3 +138,24 @@
   outline: var(--co-focus-width) solid var(--co-border-focus);
   outline-offset: var(--co-focus-width);
 }
+
+.interactionStack,
+.narrowExample {
+  display: grid;
+  gap: var(--co-space-md);
+  min-inline-size: 0;
+}
+
+.interactionColumns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 232px), 1fr));
+  gap: var(--co-space-md);
+}
+
+.narrowExample {
+  inline-size: min(100%, 232px);
+  align-self: start;
+  padding: var(--co-space-md);
+  background: var(--co-bg-card);
+  border-radius: var(--co-radius-md);
+}
