@@ -1,5 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { randomBytes } from "node:crypto";
+import { createServer } from "node:http";
+import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
@@ -11,7 +13,12 @@ import type { DatabaseService, Tx } from "../../../platform/db/database.service.
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { EnvironmentsRepository } from "../infra/environments.repository.js";
 import { environments } from "../infra/tables/environments.table.js";
-import { type ChainIdProbe, EnvironmentsService } from "./environments.service.js";
+import {
+  type ChainIdProbe,
+  type DnsLookup,
+  EnvironmentsService,
+  FetchChainIdProbe,
+} from "./environments.service.js";
 
 const INSTALL_ID = "00000000-0000-4000-8000-000000000000";
 const DATA_KEY = randomBytes(32).toString("base64");
@@ -40,10 +47,16 @@ function makeDb(tx: Tx): DatabaseService {
   } as unknown as DatabaseService;
 }
 
+const PUBLIC_DNS: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }]);
+
 function makeService(
   tx: Tx,
   chainId: bigint,
-  options: { useStandInPermissions?: PermissionStandIn; allowPrivateRpc?: boolean } = {},
+  options: {
+    useStandInPermissions?: PermissionStandIn;
+    allowPrivateRpc?: boolean;
+    dnsLookup?: DnsLookup;
+  } = {},
 ) {
   const config = makeConfig(options.allowPrivateRpc);
   const crypto = new DataEncryptionService(config);
@@ -56,6 +69,7 @@ function makeService(
     options.useStandInPermissions ?? realPermissions(tx),
     realAudit(tx),
     probe,
+    options.dnsLookup ?? PUBLIC_DNS,
   );
   return { service, crypto };
 }
@@ -181,4 +195,85 @@ describe("EnvironmentsService (T-M1-025)", () => {
         }),
       ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
     }));
+
+  it("[AC-T-M1-025] refuses duplicate environment name with M1_ENVIRONMENT_NAME_TAKEN and writes one audit row", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { service } = makeService(tx, 31337n);
+
+      const first = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Local",
+        network: "local_hardhat",
+      });
+      expect(first.ok).toBe(true);
+
+      const duplicate = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Local",
+        network: "local_hardhat",
+      });
+      expect(duplicate.ok).toBe(false);
+      if (!duplicate.ok) expect(duplicate.error.code).toBe("M1_ENVIRONMENT_NAME_TAKEN");
+
+      const audits = await realAudit(tx).listRecentForProject(PM_CTX, PROJECT_ID, 10);
+      expect(audits).toHaveLength(1);
+    }));
+
+  it("[AC-T-M1-025] refuses CGNAT, IPv4-mapped IPv6, and DNS resolving to private IPs", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { service } = makeService(tx, 11155111n);
+
+      for (const rpcUrl of [
+        "https://100.64.0.1/rpc",
+        "https://[::ffff:169.254.169.254]/latest/meta-data",
+      ]) {
+        const res = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+          name: "Sepolia",
+          network: "sepolia",
+          rpcUrl,
+        });
+        expect(res.ok).toBe(false);
+        if (!res.ok) expect(res.error.code).toBe("M1_ENVIRONMENT_RPC_URL_REJECTED");
+      }
+
+      const { service: dnsPrivateSvc } = makeService(tx, 11155111n, {
+        dnsLookup: () => Promise.resolve([{ address: "100.64.10.5" }]),
+      });
+      const dnsRes = await dnsPrivateSvc.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "SepoliaDns",
+        network: "sepolia",
+        rpcUrl: SEPOLIA_RPC_URL,
+      });
+      expect(dnsRes.ok).toBe(false);
+      if (!dnsRes.ok) expect(dnsRes.error.code).toBe("M1_ENVIRONMENT_RPC_URL_REJECTED");
+    }));
+
+  it("[AC-T-M1-025] FetchChainIdProbe refuses HTTP redirects and responses over 1 MiB", async () => {
+    let mode: "redirect" | "oversized" = "redirect";
+    const server = createServer((_req, res) => {
+      if (mode === "redirect") {
+        res.writeHead(302, { location: "http://169.254.169.254/latest/meta-data" });
+        res.end();
+        return;
+      }
+      res.writeHead(200, { "content-type": "application/json" });
+      res.end("x".repeat(1024 * 1024 + 64));
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    const probe = new FetchChainIdProbe();
+    try {
+      await expect(probe.readChainId(`http://127.0.0.1:${port}/`)).rejects.toMatchObject({
+        code: "M1_RPC_UNREACHABLE",
+      });
+      mode = "oversized";
+      await expect(probe.readChainId(`http://127.0.0.1:${port}/`)).rejects.toMatchObject({
+        code: "M1_RPC_ERROR",
+      });
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((err) => (err ? reject(err) : resolve())),
+      );
+    }
+  });
 });
