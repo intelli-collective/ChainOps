@@ -1,9 +1,18 @@
 // platform.notifications: the in-app inbox (Shared-Tables T-11; ADR-028 rules 5 and 7). Only the
 // M5 `m5.deliver-notification` handler inserts rows; producers (M1-M4) never touch this table.
-// `read_at` is the only mutable column (set by the inbox API, T-M5-018). No index beyond the
-// unique key yet: the inbox read adds its own with its query (#146).
+// `read_at` is the only mutable column (set by the inbox API, T-M5-018). The inbox reads through
+// `notifications_recipient_user_id_created_at_idx` (#146).
 import { sql } from "drizzle-orm";
-import { check, foreignKey, pgSchema, text, timestamp, unique, uuid } from "drizzle-orm/pg-core";
+import {
+  check,
+  foreignKey,
+  index,
+  pgSchema,
+  text,
+  timestamp,
+  unique,
+  uuid,
+} from "drizzle-orm/pg-core";
 import type { AuditResourceType, NotificationType } from "@chainops/contracts";
 import { AUDIT_RESOURCE_TYPE_VALUES, NOTIFICATION_TYPE_VALUES } from "@chainops/contracts";
 import { organizations } from "./organizations.table.js";
@@ -69,6 +78,12 @@ export const notifications = platform.table(
     check(
       "notifications_resource_type_check",
       sql`resource_type IN (${sqlList(AUDIT_RESOURCE_TYPE_VALUES)})`,
+    ),
+    // Inbox and bell (M5.7.F02): one recipient's rows, newest first; ties by id (API-17).
+    index("notifications_recipient_user_id_created_at_idx").on(
+      table.recipientUserId,
+      table.createdAt.desc(),
+      table.id.desc(),
     ),
   ],
 );
