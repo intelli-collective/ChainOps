@@ -3,15 +3,17 @@ import { randomBytes } from "node:crypto";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { eq } from "drizzle-orm";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { realAudit } from "../../../../test/support/m5/audit-real.js";
 import { realPermissions, seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import type { m1 } from "@chainops/contracts";
 import type { DatabaseService, Tx } from "../../../platform/db/database.service.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { EnvironmentsRepository } from "../infra/environments.repository.js";
+import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 import { environments } from "../infra/tables/environments.table.js";
 import {
   type ChainIdProbe,
@@ -47,6 +49,12 @@ function makeDb(tx: Tx): DatabaseService {
   } as unknown as DatabaseService;
 }
 
+/** Records `sendInTx` calls; pg-boss itself is tested in platform/queue. */
+function recordingQueue() {
+  const sendInTx = vi.fn().mockResolvedValue("019ae000-0000-7000-8000-000000000a01");
+  return { queue: { sendInTx } as unknown as m1.QueueService, sendInTx };
+}
+
 const PUBLIC_DNS: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }]);
 
 function makeService(
@@ -56,6 +64,7 @@ function makeService(
     useStandInPermissions?: PermissionStandIn;
     allowPrivateRpc?: boolean;
     dnsLookup?: DnsLookup;
+    queue?: m1.QueueService;
   } = {},
 ) {
   const config = makeConfig(options.allowPrivateRpc);
@@ -68,6 +77,7 @@ function makeService(
     config,
     options.useStandInPermissions ?? realPermissions(tx),
     realAudit(tx),
+    options.queue ?? recordingQueue().queue,
     probe,
     options.dnsLookup ?? PUBLIC_DNS,
   );
@@ -144,6 +154,62 @@ describe("EnvironmentsService (T-M1-025)", () => {
           chainId: 11155111,
         },
       });
+    }));
+
+  it("[AC-T-M1-026] Sepolia create enqueues m1.generate-wallet in the same transaction; Local create writes the builtin account #0 row", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { queue, sendInTx } = recordingQueue();
+
+      const { service: sepoliaSvc } = makeService(tx, 11155111n, { queue });
+      const sepolia = await sepoliaSvc.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Sepolia",
+        network: "sepolia",
+        rpcUrl: SEPOLIA_RPC_URL,
+      });
+      expect(sepolia.ok).toBe(true);
+      if (!sepolia.ok) return;
+      expect(sendInTx).toHaveBeenCalledTimes(1);
+      expect(sendInTx).toHaveBeenCalledWith(tx, "m1.generate-wallet", {
+        v: 1,
+        correlationId: PM_CTX.correlationId,
+        actor: { kind: "system", component: "m1.wallet-generator" },
+        orgId: ORG_ID,
+        projectId: PROJECT_ID,
+        environmentId: sepolia.value.id,
+        walletGeneration: 1,
+        cause: "environment_created",
+      });
+      // The worker writes the Sepolia row; the API never does.
+      expect(
+        await tx
+          .select()
+          .from(deployerWallets)
+          .where(eq(deployerWallets.environmentId, sepolia.value.id)),
+      ).toHaveLength(0);
+
+      const { service: localSvc } = makeService(tx, 31337n, { queue });
+      const local = await localSvc.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Local",
+        network: "local_hardhat",
+      });
+      expect(local.ok).toBe(true);
+      if (!local.ok) return;
+      expect(sendInTx).toHaveBeenCalledTimes(1);
+      const localWallets = await tx
+        .select()
+        .from(deployerWallets)
+        .where(eq(deployerWallets.environmentId, local.value.id));
+      expect(localWallets).toEqual([
+        expect.objectContaining({
+          projectId: PROJECT_ID,
+          address: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          generation: 1,
+          keySource: "builtin",
+          privateKeyCiphertext: null,
+          status: "active",
+        }),
+      ]);
     }));
 
   it("[AC-T-M1-025] refuses wrong chain ID with M1_ENVIRONMENT_WRONG_CHAIN and private/http RPC URLs", () =>
