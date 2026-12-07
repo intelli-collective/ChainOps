@@ -57,6 +57,11 @@
   flex: 1 1 136px;
   min-inline-size: 0;
   min-block-size: 44px;
+  font-size: var(--co-type-label-size);
   overflow-wrap: anywhere;
   white-space: normal;
+}
+
+.content .phraseInput {
+  min-block-size: 44px;
 }
