@@ -2,7 +2,7 @@
 
 Implementation `4c9db6091395d496d40572774afbe438465c78ff`, based on `447319804e709c33edb449e7891c53c189c0b230`. Draft [PR #368](https://github.com/intelli-collective/ChainOps/pull/368).
 
-Kaveesha Nethmal authorized native React forms with shared Zod, the validation-only API-11 adapter, native modal focus wrapping, typed matching and async policy, scoped toast state, visual adaptations, responsive component architecture and one PR. Trishan0 is the requested platform reviewer. No dependencies, backend changes or contract changes. See [LATER-M1-028](../../predev/07-Development-Plan/Deferred-Decisions/M1.md#later-m1-028--form-library-platform--decided).
+Kaveesha Nethmal authorized native React forms with shared Zod, the validation-only API-11 adapter, native modal focus wrapping, typed matching and async policy, scoped toast state, visual adaptations, responsive component architecture and one PR. Trishan0 is the requested platform reviewer. No dependencies, backend changes or contract changes. See [LATER-M1-028](../../predev/07-Development-Plan/Deferred-Decisions/M1.md#later-m1-028--form-library-platform--open).
 
 | Issue criterion | Result | Evidence |
 | --- | --- | --- |
@@ -36,3 +36,33 @@ Coverage unavailable. The runner did not emit coverage. Product Compose E2E, scr
 - Scope the control stroke `#58726b` to forms, from `I6290:44564;5078:636`. Use Atlas focus `6688:22871`, error foreground `6688:22884` and success `6688:22886` / `6688:22882`. Figma’s white toast text on `#008b3a` measured 4.42:1, so the toast uses Atlas severity pairs. The existing generator emits the one new CSS declaration.
 - CSS-driven responsive sizing, native checkbox and read-only, focus, pending confirmation and additional toast severities apply the approved implementation decisions. Figma SVG downloads received a proxy 403. The showcase uses the authorized Lucide fallback. Exact asset parity remains unverified.
 - Diff at handoff: 860 changed lines in shared application components, 271 in the development showcase and 1,875 reviewable changed lines overall against the 1,250–1,800 estimate. The 75-line overage is browser coverage and handoff documentation. One generated CSS line and evidence (305 JSON lines and three screenshots) are counted separately. The browser suite and showcase include the expanded responsive and lifecycle cases authorized at Checkpoint 1.
+
+## Fix round 1
+
+The corrected implementation is `8294f9dea9385b3189dd329f5d5b371e4d14ec4a`, rebased on `447319804e709c33edb449e7891c53c189c0b230`. The original independent FAIL report is preserved. The table above records the original implementation's validation.
+
+| Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
+| --- | --- | --- | --- |
+| `pnpm install --frozen-lockfile` | Workspace | PASS | Node 24.23.0 and pnpm 12.25.1. |
+| `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm --filter @chainops/web tokens:check` | Workspace and tokens | PASS | 67 web tests/subtests, 24 config tests, 611 contract tests and 348 API unit tests passed. |
+| `pnpm test:int` | PostgreSQL Testcontainers | PASS | 401 passed, with one existing optional Hardhat integration case skipped, across 53 files. |
+| `pnpm build` and artifact scan | Optimized workspace build | PASS | Showcase code and fixture markers absent from client and server application output. |
+| `node docs/reviews/105/browser-check.cjs` | Chromium dev and production | PASS | Chromium 156.0.8078.79 and Playwright 1.62.1. [Round 1 browser evidence](evidence/fix-round-1/browser-results.json). |
+| GitHub Actions | Rebased change set | PASS | [All 11 jobs passed](https://github.com/intelli-collective/ChainOps/actions/runs/47765362862) on `02ea90344eff6b3c9fe02c39dfb6a1ddd6ac1a05`, which contains the corrected implementation and preserved original review. |
+
+The browser regressions reproduced the locked dialog closing after two consecutive Escape presses and keyboard dismissal of a toast leaving focus on the body. After correction, Chromium verified consecutive Escape during a locked dialog and pending success and rejection, recovery after a direct native close, focused error visibility, retry, subsequent reopening, and focus transfer to neighboring toasts or back to the originating control. Normal Escape still closes a dismissible dialog and restores focus. Auto-expiry leaves unrelated focus in place. The responsive, contrast, field feedback and production 404 checks were rerun. All three screenshot captures were byte-identical to the originals, so the evidence directory keeps one copy of each. No contract, dependency, visual design or generated-token changes were made in this round. Coverage, actual assistive technology and mobile keyboard limitations remain as above.
+
+The fix delta is six files with 114 insertions and 30 deletions before the updated evidence and handoff. The corrected shared application diff has 896 changed lines. A standing browser CI job belongs to [#102](https://github.com/intelli-collective/ChainOps/issues/102). LATER-M1-028 remains open pending Trishan0's authorization. The independent delta verdict is pending.
+
+### Browser harness
+
+Run with Node 24.23.0 after `pnpm install --frozen-lockfile` and `pnpm --filter @chainops/contracts build`. Start the web development server with `pnpm --filter @chainops/web dev`. The harness resolves `playwright` through Node, so use an existing installation or point `NODE_PATH` at an external directory containing it. Playwright's managed Chromium must already be available, or set `CHAINOPS_CHROMIUM_EXECUTABLE` to an installed Chromium executable path. The repository's package manifests and lockfile do not add Playwright.
+
+| Setting | Purpose |
+| --- | --- |
+| `CHAINOPS_DEV_URL` | Defaults to `http://localhost:3000`. Set this when using a different dev port. Use a hostname admitted by Next's dev-origin policy. |
+| `CHAINOPS_PROD_URL` | Optional URL of a separate optimized Next server from `pnpm build`. Set it to assert the production `/dev/ui` 404. |
+| `CHAINOPS_CHROMIUM_EXECUTABLE` | Optional system Chromium override. With no override, use Playwright Chromium. |
+| `CHAINOPS_EVIDENCE` | Optional output directory. The default is a new temporary directory printed by the harness. |
+
+For this run, the existing Playwright directory was `/opt/codex/runtimes/codex-primary-runtime/dependencies/node/node_modules`, the Chromium executable was `/usr/bin/chromium`, and the dev and production URLs were `http://localhost:3011` and `http://localhost:3013`.

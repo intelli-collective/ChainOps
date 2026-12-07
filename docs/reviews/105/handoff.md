@@ -98,3 +98,20 @@ Deliver shared native controls and server field feedback, accessible dialogs and
 - Documentation consistency check needed: yes, LATER-M1-028 and token provenance.
 - Commands to rerun: `pnpm --filter @chainops/web test`, `pnpm typecheck`, and focused Chromium and production checks in validation.md.
 - Out of scope: business screens, API transport, persistent notifications, R91-02, #349 and #102.
+
+## Fix round 1
+
+- Original independent review: [bf92aed](https://github.com/intelli-collective/ChainOps/blob/bf92aedf7f62d5a2500f68fb16c1674b44acf61a/docs/reviews/105/review.md), verdict FAIL. The branch copy of `review.md` is byte-identical and retains its original Git author after autosquash.
+- Reviewed implementation before fixes: `4c9db6091395d496d40572774afbe438465c78ff`. Corrected implementation for independent delta review: `8294f9dea9385b3189dd329f5d5b371e4d14ec4a`.
+- Latest `main` at the rebase: `447319804e709c33edb449e7891c53c189c0b230`, also the original base. Use `git diff 4c9db6091395d496d40572774afbe438465c78ff 8294f9dea9385b3189dd329f5d5b371e4d14ec4a` or compare the two base-to-implementation ranges with `git range-diff`.
+
+| Finding | Change | Evidence |
+| --- | --- | --- |
+| R105-01 | The local Escape guard and native `closedby` policy protect locked dialogs. A native close that bypasses cancellation resynchronizes the modal with controlled `open`. | `dialog.tsx`, `dialog.spec.mjs`, consecutive Escape and forced native-close regressions in `browser-check.cjs`. |
+| R105-02 | Added locked, pending success and rejection, reopen and focus regressions. Permanent browser CI belongs to [#102](https://github.com/intelli-collective/ChainOps/issues/102). | `browser-check.cjs` and Round 1 [validation](validation.md#fix-round-1). |
+| R105-03 | LATER-M1-028 is OPEN and the native architecture remains the #105 implementation proposal. Trishan0's formal decision is pending. | `Deferred-Decisions/M1.md` and web foundation usage notes. |
+| R105-04 | Playwright defaults to its own Chromium and a localhost URL. Project-specific settings have documented environment overrides. | `browser-check.cjs` and [browser prerequisites](validation.md#browser-harness). |
+| R105-05 | Dismissal moves focus to the next or previous toast, or returns it to the point of entry to the list. | `toast.tsx` and keyboard dismissal and expiry assertions in `browser-check.cjs`. |
+
+- Validation: Frozen install, lint, typecheck, unit, integration, token drift, optimized build and Chromium checks passed. GitHub Actions passed all 11 jobs on the rebased change set. See [Round 1 results](validation.md#fix-round-1).
+- Independent action: use `chainops-code-review` in Claude Code to verify this delta and append an independent review round. Keep the PR in draft until the independent verdict permits proceeding. Human approval remains with Trishan0.
