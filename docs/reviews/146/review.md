@@ -56,3 +56,20 @@ Not counted as requirements: LATER-M5-008 recommended option (opening marks read
 ## 9. Unverified items
 - OpenAPI drift check passing in CI: regenerated locally; verify with the PR's CI run.
 - Migration 0018 on a populated table: `CREATE INDEX` (not `CONCURRENTLY`) locks writes briefly; fine at current size, verify if the table is large at release.
+
+---
+
+## Review round 2 - 2026-12-07
+- Previous reviewed SHA: a384830; new reviewed SHA: 273b785; delta reviewed: a384830..273b785 (code: `notifications.int.spec.ts` only; the rest is docs/reviews/146). Base unchanged (3136a93); 273b785..HEAD adds only handoff.md.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R146-01 | Open - owner M5 | Not fixed (open question, no code change expected this round) | handoff Fix round 1 |
+| R146-02 | Open - developer | Fixed and verified | "[TST-09] a notification on an archived project can still be listed and marked read"; reviewer re-run of `notifications.int.spec.ts`: PASS (11 tests) |
+| R146-03 | Open - lead | Not fixed (lead to confirm) | handoff Fix round 1 |
+| R146-04 | Open - owner M5 / lead | Not fixed (owner/lead decision) | handoff Fix round 1 |
+
+- New findings: none. Test cleanup now deletes every project of the test-only organization, which also removes the archived one.
+- Note: the fix is a `fixup!` commit; autosquash before "ready for review" changes the SHAs, so the next round must use `git range-diff`.
+- Status of the PR: kept as draft until #136 merges; the bell and inbox UI land on this branch, then the body switches to `Closes #146` (the `pr-body` check fails until then, by developer decision 2026-12-07).
+- Decision: **PASS WITH WARNINGS** - backend phase complete; R146-01, -03, -04 remain open with their owners; AC-T-M5-018-01 and -03 stay open for the UI phase.
