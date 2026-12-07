@@ -60,9 +60,9 @@ Run `git diff --name-status 4473198...05e1371`. 16 files: `apps/api/package.json
 - Base commit SHA: 447319804e709c33edb449e7891c53c189c0b230
 - Implementation branch: 148-email-sender-send-email-job
 - Reviewed implementation commit SHA: 05e1371ff6f7fa2224f7d5dec99d1c7a2daff249
-- Pushed to origin: no
+- Pushed to origin: no at handoff; yes after the review
 - Working tree at handoff: clean (before this file)
-- PR: UNAVAILABLE - not opened yet (push needs the developer's OK)
+- PR: https://github.com/intelli-collective/ChainOps/pull/371 (draft; opened after the review)
 
 ## 10. Instructions for Claude's review
 - Review range: `4473198...05e1371`
