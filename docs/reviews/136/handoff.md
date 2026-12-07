@@ -109,3 +109,13 @@ Node 24.23.0 and pnpm 12.25.1 were used. Tests ran against the working-tree cont
 - Reviewed implementation remains `89cd6c88b503107a1b276a42d65806af91010342`; subsequent commits only add handoff/source-review documentation.
 - Required Claude phase review and human lead approval remain pending. Keep PR draft; library and CSRF interpretation still need lead confirmation.
 - CI was pending at publication; live results are available on the PR Checks tab. The original section 9 records the pre-publication handoff snapshot.
+
+## Fix round 1 - 2026-12-07
+- Review: `docs/reviews/136/review.md` (Claude, round 1: PASS WITH WARNINGS).
+- New reviewed implementation commit SHA: `c5b407f` (fixes squashed into the feat commit; base unchanged `29d1bfd`).
+- R136-01 (Medium): `polling-options.ts` `intervalAfterError`: after a failed poll, 401/403/404 stop polling until the screen is opened again; 429/503 wait at least `Retry-After`; other failures keep the interval. Test: `[C-037] polling stops after 403/404 and waits for Retry-After on 429/503` (real `QueryObserver`, fake timers). README updated.
+- R136-02 (Low): `client.ts` now labels `returnTo` as an ASSUMPTION for M5's sign-in page (owner M5: the page must read and re-validate it).
+- R136-03 (Low): `ErrorMessageTable` keys are `ErrorCode | ReasonCode` from `@chainops/contracts` (contracts.d.ts §17).
+- Also caps the Retry-After wait at the 2^31-1 ms timer limit (a larger delay would fire at once).
+- Verification: web specs 11/11 PASS; `pnpm lint` PASS (8 tasks); `pnpm --filter @chainops/web typecheck` PASS; `pnpm --filter @chainops/web build` PASS (Node 24.23.0).
+- Still open for the lead (Trishan0): LATER-M1-027 library choice and the CSRF-header interpretation.
