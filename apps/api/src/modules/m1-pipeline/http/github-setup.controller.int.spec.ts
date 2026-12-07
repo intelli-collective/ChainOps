@@ -8,8 +8,10 @@ import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import {
   AuditStandIn,
   CallContextFactoryStandIn,
+  MembersDirectoryStandIn,
   PermissionStandIn,
   NotificationStandIn,
+  ProjectLifecycleStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -47,6 +49,8 @@ const mockManifestClient: GitHubManifestClient = {
     { provide: GITHUB_MANIFEST_CLIENT, useValue: mockManifestClient },
     { provide: m5.PERMISSION_SERVICE, useValue: new PermissionStandIn() },
     // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: new ProjectLifecycleStandIn() },
+    { provide: m5.MEMBERS_DIRECTORY, useValue: new MembersDirectoryStandIn() },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
@@ -61,6 +65,8 @@ const mockManifestClient: GitHubManifestClient = {
     GITHUB_MANIFEST_CLIENT,
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
+    m5.PROJECT_LIFECYCLE_SERVICE,
+    m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
     INSTALL_SESSION_RESOLVER,

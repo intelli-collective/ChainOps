@@ -68,7 +68,7 @@ assertCan(...same): Promise<{ isSelfApproval?: boolean }>   // throws ForbiddenE
 ### 5. Archived projects are read-only (IMP-C-007)
 5.1 `can()` refuses every action with `mutatesProject: true` on an archived project with `PROJECT_ARCHIVED`. Exceptions: reads, `project.restore`, `project.delete` (which requires the archived state, OQ-25), and listed system cleanup actions.
 5.2 M5 exports `assertProjectActiveInTx(tx, projectId)`, which takes `SELECT … FOR SHARE` on the project row. Writes that start long work call it **inside their transaction**: run start, deployment attempt creation, approval decision, alert-rule enable, watcher resume, and the signer (ADR-017). Archive takes `FOR UPDATE` on the same row, so archive and a new deployment cannot race.
-5.3 M5 exports `projects.getLifecycle(projectId) → 'active' | 'archived' | 'deleted'` for ingress code (webhook push → stored as ignored "Project archived", ADR-018).
+5.3 M5 exports `projects.getLifecycle(ctx, projectId) → 'active' | 'archived' | 'deleted'` for lifecycle reads. Webhook push admission calls `assertProjectActiveInTx(tx, ctx, projectId)` in its write transaction, so it holds the project row lock through run creation. An archived push is stored as ignored "Project archived" (ADR-018).
 
 ### 6. Job re-checks (IMP-C-009)
 6.0 Mechanics: every handler starts with `permissions.forJob(payload)` (ADR-008 rule 24), a thin wrapper over `can()` that reloads memberships, re-checks the job's action for its actor (a user, or the documented system action for `kind: 'system'`), checks project lifecycle and verifies payload IDs belong to `payload.projectId`. The rules below say **which actor and when**.

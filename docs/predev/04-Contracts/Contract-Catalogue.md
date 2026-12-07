@@ -104,7 +104,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-003 — Call context and members directory
 **Provider:** M5 **Consumers:** all modules **Kind:** in-process
-**Interface:** `CallContext`, `Actor`, `SystemComponent`, `CallContextFactory` (`fromRequest`, `forSystem`), `MembersDirectory` (`findProjectMemberByEmail`, `filterCurrentProjectMembers`, `getUserSummaries`); tokens `CALL_CONTEXT_FACTORY`, `MEMBERS_DIRECTORY`.
+**Interface:** `CallContext`, `Actor`, `SystemComponent`, `CallContextFactory` (`fromRequest`, `forSystem`), `MembersDirectory` (`findProjectMemberByEmail`, `findProjectMemberByEmailInTx`, `filterCurrentProjectMembers`, `getUserSummaries`); tokens `CALL_CONTEXT_FACTORY`, `MEMBERS_DIRECTORY`.
 **Authorization:** `ctx` is built **only** by the M5 guard (from the server-side session and path) or by `forJob()` (from the job envelope) — never from request bodies (ADR-002 r8, BE-20). `ctx` carries no roles. System actors use the closed `SystemComponent` list. Directory reads are scoped to a project the caller is already working in.
 **Idempotency:** reads.
 **Sync/async:** sync.
@@ -370,7 +370,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 **Idempotency:** `requestKey`; jobs keyed by `archiveOperationId` / `restoreOperationId`; Queued-run cancel is a compare-and-set.
 **Sync/async:** **one M5 transaction**: lock project `FOR UPDATE` → M2 in-flight check → set `archived_at` → M1 cancels Queued runs (+ `m1.run.cancelled` reason `project_archived`) → audit `m5.project.archived` → enqueue the two jobs. Docker and watcher-loop work happen **after commit** in the jobs (ADR-024 r2.3).
 **Errors:** `M5_FORBIDDEN`, `M5_ARCHIVE_BLOCKED_DEPLOYMENT_IN_FLIGHT` (lists attempts; nothing changes), `M5_PROJECT_NOT_FOUND`.
-**Who enforces what (ADR-024 r2.4):** Running runs cancelled — M1 job; pushes start no runs — M1 ingress via C-002 `getLifecycle` (delivery stored "Project archived"); manual runs/settings/environments/wallets/policy/build variables read-only — C-001 `PROJECT_ARCHIVED`; watchers paused "Project archived" — M3 job; alert rules stop evaluating, existing alerts keep state — M3 loop skips archived; pending approvals can't be decided — M4 `decideRun` lifecycle check; no deployments start — M2 `can()` + C-002 + pre-sign re-check; restore resumes **only** "Project archived" watchers from checkpoints; cancelled runs stay Cancelled.
+**Who enforces what (ADR-024 r2.4):** Running runs cancelled — M1 job; pushes start no runs — M1 ingress via C-002 `assertProjectActiveInTx` (delivery stored "Project archived"); manual runs/settings/environments/wallets/policy/build variables read-only — C-001 `PROJECT_ARCHIVED`; watchers paused "Project archived" — M3 job; alert rules stop evaluating, existing alerts keep state — M3 loop skips archived; pending approvals can't be decided — M4 `decideRun` lifecycle check; no deployments start — M2 `can()` + C-002 + pre-sign re-check; restore resumes **only** "Project archived" watchers from checkpoints; cancelled runs stay Cancelled.
 **Failure behaviour:** a job failure retries; the archive itself is already committed and every module's checks already block new work.
 **Versioning/change rule:** Rule 1–5. Adding an effect = new hook or queue, approved by M5 + that module.
 **Serves:** BR-023, FR-M5-090, FR-M5-091, DEC-M5-013, OD-01; Gate1 (2 Dec archive rules); IMP-C-036.
@@ -426,13 +426,13 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 **Serves:** INT-005, FR-M1-001…009, FR-M5-008, FR-M5-039, FR-M5-046; Gate1 OQ-27; IMP-C-040.
 
 ### Contract C-033 — Webhook ingress: lifecycle check and pusher matching
-**Provider:** M5 (`getLifecycle`, `findProjectMemberByEmail`) **Consumers:** M1 (webhook ingress, run creation) **Kind:** in-process
+**Provider:** M5 (`assertProjectActiveInTx`, `findProjectMemberByEmailInTx`) **Consumers:** M1 (webhook ingress, run creation) **Kind:** in-process
 **Authorization:** system component `m1.github-webhook` after HMAC verification and delivery dedup (ADR-018).
 **Idempotency:** delivery ID unique; one run per delivery.
 **Sync/async:** sync, inside the ingress transaction (delivery row + run row + `m1.execute-run`), well under GitHub's 10 s.
 **Rules:** archived → delivery stored as ignored "Project archived"; deleted → "Project deleted" (PROPOSED L5); non-`main` pushes ignored; runs disabled / quota → ignored with reason. Pusher e-mail (case-insensitive, normalized) matched only against **current members of that project**; match → `triggered_by_user_id`; no match → no personal notification (Gate1 OQ-28).
 **Errors:** none returned to GitHub except 401 on bad signature; results are stored as `WebhookDeliveryResult` (Shared-Enums #23: `accepted`, `not_trigger_branch`, `not_trigger_event`, `unknown_repository`, `project_archived`, `project_deleted`, `runs_disabled`, `quota_exceeded`; invalid signatures and duplicates are not stored).
-**Failure behaviour:** DB failure → 5xx; GitHub redelivers (same delivery ID, deduplicated).
+**Failure behaviour:** A DB failure returns 5xx and rolls back admission. Redelivery requires an explicit request through GitHub’s UI or API and uses the same delivery ID for deduplication. [GitHub redelivery documentation](https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/redelivering-webhooks).
 **Versioning/change rule:** Rule 1–5.
 **Serves:** INT-007, FR-M1-009…021, FR-M5-070/072, BR-023, DEC-M1-017; Gate1 OQ-27, OQ-28; IMP-C-016.
 

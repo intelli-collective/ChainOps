@@ -7,6 +7,7 @@ import type {
   OrgScope,
   ProjectId,
   SystemComponent,
+  Tx,
   UserId,
 } from "../common/index.js";
 
@@ -25,6 +26,13 @@ export interface UserSummary {
 export interface MembersDirectory {
   /** Case-insensitive, normalized e-mail match against CURRENT members of that project only. */
   findProjectMemberByEmail(
+    ctx: CallContext,
+    projectId: ProjectId,
+    email: string,
+  ): Promise<UserId | null>;
+  /** Same project member lookup using the caller's transaction (webhook ingress, C-033). */
+  findProjectMemberByEmailInTx(
+    tx: Tx,
     ctx: CallContext,
     projectId: ProjectId,
     email: string,

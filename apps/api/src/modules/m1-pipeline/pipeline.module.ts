@@ -41,6 +41,7 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     DataEncryptionService,
     InstallationTokenService,
     GithubRepositoriesRepository,
+    PipelineConfigRepository,
     m1.GITHUB_STATUS_SERVICE,
     RunsRepository,
     m1.RUN_READ_SERVICE,
