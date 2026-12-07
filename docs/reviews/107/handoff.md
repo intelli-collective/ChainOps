@@ -90,3 +90,18 @@ Node 24.23.0 / pnpm 12.25.1. Implementation content was verified before committi
 - Documentation consistency check needed: yes, ADR-031 rule 5, Rule-0 authority and warning-only until S3.
 - Commands to re-run: scoped helper tests and ESLint; actual checker CLI on pinned range; live ready CLI if network available. Write/delete throwaway experiments for doubtful candidate/diff behaviour.
 - Out of scope, don't review: other ticket implementation/review files and unrelated existing Windows commitlint test code.
+
+## Fix round 1
+- Previous reviewed SHA: `053e5ef87bb7ebf95e5355753cb569eade60f9d5`; new reviewed SHA: `9f9fa467b39d585a95399264bff3a4d2704437af`.
+- Base remains `394498a8c000cf16857bac870a38c8c2994ab583`; old pair `394498a...053e5ef`, new pair `394498a...9f9fa46`. Fixup autosquashed into the original build commit; only documentation follows it.
+| Finding | Change | Paths | Evidence |
+|---|---|---|---|
+| R107-01 | Candidate families recognise casing variants; canonical comparison remains exact | scripts/check-contract-names.mjs; helper tests | Regression test plus isolated experiment: both invalid casing variants now produce 1 warning each |
+| R107-02 | Queue dead-letter names derived from Jobs-and-Events naming rule | scripts/check-contract-names.mjs; helper tests | Valid `m1.execute-run.dead` now produces 0 warnings |
+| R107-03 | Every case-insensitive `.env*` path component excluded before diff/source requests | scripts/check-contract-names.mjs; helper tests | Hyphenated, uppercase and nested mock paths produce 0 source reads; no real environment file touched |
+| R107-04 | State-field code comment explicitly labels the ASSUMPTION and manual-review consequence | scripts/check-contract-names.mjs | Code/documentation consistency checked in the reviewed delta |
+- Re-run: helper tests PASS 12/12 both before autosquash and in the isolated fixed-SHA checkout; scoped ESLint PASS; repository lint/typecheck PASS before autosquash, same source content.
+- Throwaway experiment re-run at fixed SHA: case-variant warnings 1/1, dead-letter warnings 0, mocked environment-source reads 0; actual pinned checker completed in 2.33 s. Experiment deleted afterwards and never staged/committed.
+- Review round 2: PASS WITH WARNINGS, no unresolved High/Medium findings; heuristic limits and human lead approval remain as documented.
+- Draft PR: https://github.com/intelli-collective/ChainOps/pull/386; branch publication authorised. Updated history will use an explicit force-with-lease on this ticket branch only. Final CI must pass before Ready.
+- Final primary-workspace verification after isolated review: frozen install, scoped ESLint, `pnpm lint` and `pnpm typecheck` all PASS at the fixed implementation revision; no dependency/lockfile changes. The original section 9 remains the pre-publication snapshot.
