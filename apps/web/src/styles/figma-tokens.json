@@ -1576,7 +1576,7 @@
       },
       "sourceNodeId": "I6290:40229;6183:875",
       "sourceVariableId": "VariableID:2:52",
-      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 \u2192 2:51 \u2192 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
+      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 → 2:51 → 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
     },
     {
       "id": "component:6290:40229:selection:overlay",
@@ -1594,7 +1594,7 @@
       },
       "sourceNodeId": "I6290:40229;6183:875",
       "sourceVariableId": "VariableID:2:52",
-      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 \u2192 2:51 \u2192 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
+      "mappingReason": "Owner-approved #103: finalized navigation fill stack; resolved base via 2:52 → 2:51 → 149:18, with black 20% overlay. Shell only; Atlas action roles unchanged."
     },
     {
       "id": "component:6437:20532:surface",
@@ -1663,6 +1663,23 @@
       },
       "sourceNodeId": "6290:40733",
       "mappingReason": "Finalized sortable table header fill #192321."
+    },
+    {
+      "id": "ComponentDerived:6290:44564/form-control-border",
+      "name": "Typed confirmation / input stroke",
+      "collectionId": "component:6290:44564",
+      "modeId": "finalized",
+      "type": "COLOR",
+      "value": {
+        "r": 0.34509803921568627,
+        "g": 0.4470588235294118,
+        "b": 0.4196078431372549,
+        "a": 1
+      },
+      "css": "--co-form-control-border",
+      "classification": "component-derived",
+      "sourceNodeId": "I6290:44564;5078:636",
+      "mappingReason": "Resolved confirmation stroke #58726b from Finalized 11-25; approved reuse for form control contrast."
     }
   ],
   "typography": [

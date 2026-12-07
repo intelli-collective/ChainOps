@@ -30,6 +30,7 @@
     "@types/react-dom": "19.3.0"
   },
   "imports": {
+    "#ui/fields": "./src/components/forms/fields.tsx",
     "#ui/data-table": "./src/components/data-table.tsx",
     "#ui/pagination": "./src/components/pagination.tsx",
     "#ui/status-badge": "./src/components/status-badge.tsx",
