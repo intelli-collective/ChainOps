@@ -157,3 +157,18 @@ recorded. No #161 working resources were modified.
 Current CI is available at [PR #381 checks](https://github.com/intelli-collective/ChainOps/pull/381/checks).
 Completed final-head results are reported after publication; this commit does
 not pre-claim future CI or an independent delta-review verdict. Keep draft.
+
+### Final main synchronization and new helper gates
+
+All 13 checks for `1013167b4496b05026aff016f765663fc490bf1d` passed:
+[CI 47882426229](https://github.com/intelli-collective/ChainOps/actions/runs/47882426229)
+and [E2E 47882126633](https://github.com/intelli-collective/ChainOps/actions/runs/47882126633).
+The prior run was superseded/canceled when the PR description was updated.
+Main then added #107's scripts, CI checks and workflow instructions; verified
+Update branch merge `988a90c55c7563ec70c7b37b60e4a71007d0edb8` incorporates
+main `7aa3ec0c41a35518006a1adb0396e045e90e61eb` without rewriting existing history.
+Application/package/lockfile trees are identical to `ecbbc5d…`; no experiment or
+unchanged application suite was repeated locally for this tooling-only update.
+New helper lint passed; all 64 CI-script tests passed; the committed Rule-0
+advisory scan reported 0 warnings; `ticket.mjs show T-SP-05a` passed. Exact-head
+CI after this synchronization remains linked above and in the final report.
