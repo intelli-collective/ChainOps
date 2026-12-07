@@ -39,9 +39,9 @@ Read with: ADR-015…021 (security), ADR-006, 008, 012, 017, 022, 024, 025, and 
 
 **Decision and key settings.** DECIDED — [ADR-015](../01-Decisions/ADR/ADR-015-run-sandbox.md); [Gate1 OQ-11…14].
 - **Images.** One runner image per Node major: `chainops-runner:<release>-node22|node24|node26`. **Default Node 24.** Base `node:<major>-bookworm-slim` pinned by digest, built for amd64 and arm64. Slither `0.11.6` installed with `pip --require-hashes`. User `runner` (UID 10001); tools owned by root. Rebuilt monthly or on an advisory. Every run records image digest, Node, the repo's own Hardhat, Slither and solc versions (rules 1.1–1.8).
-- **Compilers.** solc caches pre-warmed in the image (latest patch of each 0.8.x from 0.8.20). Other versions download **only during Build**. Slither uses `--hardhat-ignore-compile` and reads `build-info`; no `solc-select` (rules 2.1–2.4).
+- **Compilers.** solc caches pre-warmed in the image (latest patch of each 0.8.x from 0.8.20). Other versions download **only during Build**. Slither uses `--hardhat-ignore-compile` and reads `build-info`. `solc-select` is present only as Slither's hash-pinned transitive dependency: it never downloads, installs or selects a compiler, and its executable is not on `PATH` (rules 2.1–2.4). Each stage gets a fresh copy of the pristine compiler cache on `/workspace`, checked against the image's SHA-256 manifest before the stage runs; a mismatch → **Execution error** (rule 2.5).
 - **One container per run.** PID 1 is `tini` + `sleep` as `runner`. Each stage is one `exec` as `runner`. Between stages the worker runs `kill -KILL -1` as `runner` to remove left-over processes (rules 4.1–4.2).
-- **Hardening.** `User=runner`, `CapDrop=ALL`, `no-new-privileges`, default seccomp, `Privileged=false`, no devices, **no host bind mounts, no Docker socket**, no host PID/IPC/network namespace, no restart policy, no secrets in container `Env`. Labels `chainops.managed`, `install_id`, `run_id`, `deadline`. The create request is built by **one M1 function** with no user-controlled fields, and a snapshot test fails if a forbidden field appears (rules 3.7, 5.1–5.5).
+- **Hardening.** `User=runner`, `CapDrop=ALL`, `no-new-privileges`, default seccomp, `Privileged=false`, no devices, **no host bind mounts, no Docker socket**, no host PID/IPC/network namespace, no restart policy, no secrets in container `Env`. **Read-only root filesystem** with tmpfs `/tmp` and `$HOME` (`noexec,nosuid,nodev`) and a per-run `/workspace` volume; no writable-root fallback (rule 5.4, decided on SP-05a). Labels `chainops.managed`, `install_id`, `run_id`, `deadline`. The create request is built by **one M1 function** with no user-controlled fields, and a snapshot test fails if a forbidden field appears (rules 3.7, 5.1–5.5).
 - **Limits** (starting values; recheck after F-2):
 
   | | Local | Hosted |
@@ -59,16 +59,16 @@ Read with: ADR-015…021 (security), ADR-006, 008, 012, 017, 022, 024, 025, and 
 - **Artifacts are pulled at the end of Build**, before any Test code runs. The tar is parsed in memory: regular files only, no `..`, no absolute paths, size caps. SHA-256 is taken over the stored bytes (rules 11.1–11.4).
 - **Cancel / timeout.** Record reason → SIGKILL → remove container and volumes → write outcome once. A sweeper (every 10 min and at worker start) removes managed containers whose run is finished or past deadline + 5 min (rule 10).
 - **Logs.** Demultiplexed, ANSI stripped, lines capped at 4 KB (rule 10.1).
-- OPEN: read-only root filesystem (rule 5.4) and the per-run disk-cap mechanism (rule 6.3) depend on spikes.
+- OPEN: the per-run disk-cap mechanism (rule 6.3) depends on the rootless-VPS spike.
 
 **What remains risky (accepted).**
 - A kernel or container-runtime zero-day still escapes — but only as the unprivileged user `chainops-runner`.
 - Repository code can transform a secret (for example reverse it) to beat masking. Same as any CI.
 - Code from Build/Test can change files a later stage reads (build-info, Slither inputs). The evidence then describes what the repository's own toolchain produced; the platform stays safe (ADR-021 rule 4.4).
 - No `.git` folder and no submodules in runs (documented limit).
-- If the writable layer must stay (rule 5.4 fails), repo code can change tool files inside its own container. The container is thrown away after the run.
+- Repository code can write to its own `/workspace` copy of the compiler cache. The manifest check before each stage catches a changed copy (rule 2.5). Whether a hostile Hardhat config can still affect a stage is verified by SP-09.
 
-**Verification / spike.** SP-01 (sandbox network policy), SP-02 (rootless Docker + socket proxy on the VPS), SP-05 (solc/Hardhat/Slither on arm64, incl. read-only root). Tests: container-spec snapshot; malicious fixture (socket, metadata, hardhat-node, fork bomb, disk fill, surviving background process, secret echo) → all denied or Execution error; tar fixture with symlink/`..` rejected.
+**Verification / spike.** SP-01 (sandbox network policy), SP-02 (rootless Docker + socket proxy on the VPS), SP-05a (offline Hardhat + Slither with a read-only root on amd64; done), SP-05b (arm64), SP-09 (hostile Hardhat config against the compiler cache). Tests: container-spec snapshot; malicious fixture (socket, metadata, hardhat-node, fork bomb, disk fill, surviving background process, secret echo) → all denied or Execution error; tar fixture with symlink/`..` rejected.
 
 **Sources.** ADR-015 rules 1–11; FR-M1-013/014, FR-M1-017…020, FR-M1-032…047, FR-M1-050, FR-M1-052…054, FR-M1-076; NFR-003…006, NFR-011; DEC-M1-002, DEC-M1-003, DEC-M1-004, DEC-M1-013…015; IMP-S-001…003, S-006…008, S-012…014.
 
