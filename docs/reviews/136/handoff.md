@@ -101,3 +101,11 @@ Node 24.23.0 and pnpm 12.25.1 were used. Tests ran against the working-tree cont
 - Documentation consistency check needed: yes, C-037, ADR-003 polling and ADR-019 CSRF wording; proposed LATER-M1-027 decision.
 - Commands to re-run: focused 10-test command above, web typecheck and production web build; full web test script on Linux/CI.
 - Out of scope, don't review: other modules' feature screens, existing Windows token-test implementation and backend business logic. No review.md exists yet.
+
+## Publication update - 2026-12-07
+- User authorized publication after review. Branch `136-query-client-polling-errors` is pushed to origin.
+- Draft PR: https://github.com/intelli-collective/ChainOps/pull/384; lead reviewer Trishan0 requested; `lead-review` label applied.
+- Independent source-only assessment: `docs/reviews/136/source-review.md`. No confirmed actionable defects were found in the supplied source; reviewer had no filesystem/test tools and did not independently verify execution. Suggested browser-hook, deferred-abort and initial-304 coverage is not a confirmed defect.
+- Reviewed implementation remains `89cd6c88b503107a1b276a42d65806af91010342`; subsequent commits only add handoff/source-review documentation.
+- Required Claude phase review and human lead approval remain pending. Keep PR draft; library and CSRF interpretation still need lead confirmation.
+- CI was pending at publication; live results are available on the PR Checks tab. The original section 9 records the pre-publication handoff snapshot.
