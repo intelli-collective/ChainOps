@@ -17,9 +17,11 @@ cache. The former needs cache placement on the existing executable workspace;
 the latter needs upstream `--skip-clean` for the forced-compilation comparison.
 Neither required a writable root or a replacement compiler downloader.
 
-**Formal acceptance remains pending.** ADR-015 rule 5.4 is still OPEN; this note
-records a proposed disposition, not owner acceptance. Container CPU/memory/PID
-enforcement, arm64 and direct Windows/macOS Docker Desktop behavior are
+**Owner decision recorded:** Trishan0 (M1 owner and lead), with M4 concurrence
+from Kaveesha Nethmal, accepted the disposition on 2026-12-07 (see §11).
+The lead's ADR amendment is committed on this PR and awaits merge; main's ADR
+status changes when that amendment merges. Container CPU/memory/PID
+enforcement, arm64 and direct Windows/macOS Docker Desktop behavior remain
 **NOT VERIFIED**. These limitations do not invalidate the individual successful
 offline, equivalence or read-only-root experiments.
 
@@ -33,14 +35,19 @@ and defensible fallbacks?
 Authority: `Spikes.md` SP-05; `05-Security/Risk-List.md` SP-05 and R-01/R-06;
 ADR-015 rules 1–2, 5–6; ADR-001 rules 2–5/13; ADR-011 image/CI provisions;
 FR-M1-032/033/035–037/039/041/042/047 and FR-M4-001–005; M1/M4 agent instructions;
-ADR-030/031, Agent-Workflow and Definition-of-Done. No production code, contract,
-schema, release infrastructure or formal ADR text changed.
+ADR-030/031, Agent-Workflow and Definition-of-Done. The experimental work changed
+no production code, contract, schema or release infrastructure. The lead's later
+ADR amendment is preserved and attributed in §11.
 
 [Checkpoint 1 authorization](https://github.com/intelli-collective/ChainOps/issues/94#issuecomment-7476722411)
 records the developer's scoped exceptions: pinned transitive solc-select may be
 installed but must not manage compilers; this rootless Cloud environment may be
 used with external bounds despite unavailable cgroup enforcement. These are
 experimental exceptions, not production security-policy amendments.
+Trishan0 subsequently **ratified both exceptions for the spike only** on
+2026-12-07, with M4 concurrence, in [disposition D5](https://github.com/intelli-collective/ChainOps/pull/381#issuecomment-7490208017).
+That ratification does not accept the cgroup-none configuration for production.
+Disposition D2 supplies the production dependency clarification recorded in §11.
 
 ## 3. Repository baseline and fixture provenance
 
@@ -128,6 +135,13 @@ mode/devices. Workspace used a named volume. HOME and /tmp remained writable
 **noexec**, nosuid/nodev tmpfs; /tmp was 256 MiB, HOME 512 MiB, nofile 4096.
 Actual container inspection and `/proc` observations are preserved.
 
+Neither the author's harness nor Claude's independent reproduction harness
+configured CPU, memory or PID limits: no `--cpus`, `--memory` or `--pids-limit`
+was requested. Recorded inspection shows `NanoCpus=0`, `Memory=0` and
+`PidsLimit=null`. Enforcement was not exercised even on a host supporting cgroups;
+its **NOT VERIFIED** status is not explained solely by the author's driver `none`.
+SP-02 must configure explicit limits and verify their enforcement.
+
 External bounds: 600-second exec and 1800-second trial deadlines; serial trials;
 two-second host-storage/workspace sampling; removal below 1 GiB host free or above
 3 GiB observed workspace. The qualified timeout control printed a start marker,
@@ -146,7 +160,7 @@ container was removed; no #94 volumes remained. These are **not** cgroup limits.
 | D — finding equivalence | PASS | 3 default-variant comparisons and 1 fixed-variant comparison matched |
 | E — read-only root | PASS with cache placement | compile and scan succeeded with workspace cache; HOME cache failed under noexec |
 | F — controls | PASS | missing cache/build-info failed; root write denied; timeout removed container |
-| Container CPU/memory/PID enforcement | NOT VERIFIED | cgroup driver none; no equivalence claimed for external bounds |
+| Container CPU/memory/PID enforcement | NOT VERIFIED | Neither harness configured these limits; SP-02 must test explicit limits; external bounds are not equivalent |
 
 Host monotonic timings include Docker exec overhead. Three comparable repetitions
 per main group; diagnostic Node tracing is excluded. All projects were fresh,
@@ -232,7 +246,8 @@ Authoritative PyPI metadata confirms Slither 0.11.6 requires crytic-compile
 `>=0.4.2,<0.5.0`, and crytic-compile 0.4.2 requires `solc-select>=1.0.4`.
 The full closure was installed normally, pinned/hash-verified; no dependency
 metadata was patched or resolution bypassed. `solc-select==1.2.0` was the scoped
-experimental exception to ADR-015 rule 2.3.
+experimental exception to ADR-015 rule 2.3, subsequently ratified for this spike
+by the lead (D5). The authorized production clarification is recorded in §11.
 
 Python profiling observed solc-select module imports only, no compiler-management
 API calls. Neither the `solc` nor `solc-select` executable wrapper was invoked.
@@ -245,32 +260,74 @@ This spike verifies neither VPS network policy nor production cgroup enforcement
 No-recompile mode still loads the repository's Hardhat configuration through
 `console --no-compile`; it does not remove the need for the run sandbox.
 Tools and pristine caches remained protected, copies were per-run, and no image
-was published. No production sandbox spec or formal security decision changed.
+was published. No production sandbox implementation changed; the subsequent
+formal owner decision is recorded separately in §11.
 
-## 11. Proposed ADR-015 rule 5.4 disposition
+The preceding experiments did not implement the subsequently accepted production
+requirements. The spike's audit wrappers and virtualenv executables were on PATH
+for observation; their non-invocation does not demonstrate executable exclusion.
+The lead's documentation amendment now records the formal decision, while
+production implementation remains #96. Existing experimental data is unchanged.
 
-**PROPOSED for Trishan0/M1 and M4 review:** retain `ReadonlyRootfs=true`; keep
-HOME/tmp noexec tmpfs and place the writable compiler-cache copy on the existing
-per-run workspace with a fixed `XDG_CACHE_HOME`. No writable-root fallback is
-needed for these fixtures. Native Hardhat 2 works here; no solcjs fallback was
-needed. Slither `--hardhat-ignore-compile` is viable; production recompilation is
-not indicated by this evidence.
+## 11. DECIDED — owner disposition and pending ADR amendment merge
 
-Clarify rule 2.3's dependency wording through owner review: prohibit solc-select
-compiler management/download/selection while explicitly deciding whether its
-hash-pinned transitive Python package is allowed. This note does not authorize
-that production clarification. The formal rule 5.4 decision and acceptance of
-the stated platform/compiler limitations remain **OPEN**.
+**DECIDED on 2026-12-07 by Trishan0 (M1 owner and platform lead), with M4
+concurrence from Kaveesha Nethmal**, in the [formal disposition D1–D5](https://github.com/intelli-collective/ChainOps/pull/381#issuecomment-7490208017).
+The decision is accepted and recorded; it is not awaiting a further owner decision.
+Trishan's amendment, commit `8647dc0cf4a50937f13a19cd35c131b906ad89b8`, updates
+ADR-015 r2.3/r5.4 and adds r2.5 on this PR. **Its merge is still pending**:
+main's rule 5.4 stops being OPEN when the amendment merges. Neither the decision
+nor this correction authorizes merging PR #381.
+
+- **D1 / r5.4:** retain `ReadonlyRootfs=true`; keep `/tmp` and HOME tmpfs
+  `noexec,nosuid,nodev`; put the writable cache copy on the per-run `/workspace`
+  volume with fixed `XDG_CACHE_HOME`. No writable-root or amd64 solcjs fallback;
+  Slither retains `--hardhat-ignore-compile`. D4's integrity requirement applies.
+- **D2 / r2.3:** allow the hash-pinned solc-select Python package only as the
+  transitive Slither/crytic-compile dependency. Compiler download, installation
+  or selection through it remains forbidden. Its executable must be excluded
+  from runner PATH in **every stage**. HOME must remain writable tmpfs for import
+  initialization; #96 must demonstrate `~/.solc-select/artifacts` remains empty
+  after a scan. These are binding production requirements, not claims about the
+  original experimental PATH.
+- **D3 / accepted scope:** #94 may close on native cloud-Linux amd64 evidence.
+  Direct amd64 laptop Docker Desktop verification is tracked by existing
+  [#387](https://github.com/intelli-collective/ChainOps/issues/387), does not block
+  #96, and is not assigned to #123; #123 remains native arm64 only.
+- **D4 / r2.5:** #96 must ship a root-owned pristine cache, not writable by runner,
+  with an image-built SHA-256 manifest. Each stage gets a **fresh** workspace
+  copy with fixed `XDG_CACHE_HOME`, or the disposition's read-only-bind alternative
+  with only lock/list files writable. Verify the stage copy against the manifest
+  with `sha256sum -c` **before that stage**; mismatch ends the run as Execution
+  error. A tampered-copy test is mandatory in the [binding #96 requirements](https://github.com/intelli-collective/ChainOps/issues/96#issuecomment-7490209072).
+  Hostile-repository/Hardhat-config finding integrity remains SP-09. The original
+  spike refreshed caches per trial and verified the pristine cache in provenance
+  trials; it did not verify this new per-stage/tamper requirement.
+- **D5 / ratification:** the solc-select install exception and cgroup-none host
+  exception are ratified **for the spike only**, not as production exceptions.
+  D2 replaces the dependency exception for production. CPU/memory/PID enforcement
+  remains NOT VERIFIED and belongs to SP-02.
+
+**Mount boundary for lead clarification:** ADR-015 r5.2 still prohibits host bind
+mounts. The newly recorded read-only-bind alternative grants no permission to
+violate that prohibition. The fresh-copy-on-workspace route is available without
+host binds. Any proposed interpretation requiring a host bind must be resolved
+by the lead before #96 adopts it; this correction neither changes Trishan's ADR
+text nor specifies such an implementation.
 
 ## 12. Follow-ups and limitations
 
-- #96 production runner: implement owner-approved cache placement/initialization,
+- #96 production runner: implement the binding D2/D4 and amended r2.3/r2.5/r5.4
+  requirements above, including executable exclusion, empty artifacts directory,
+  fresh per-stage integrity checks and tampered-copy failure test; then complete
+  cache placement/initialization,
   immutable toolchain, full curated compiler-set validation and reproducible
   dependency/image update policy. Preserve real Hardhat downloader behavior.
 - #183 M4 stage: consume build-info, distinguish successful findings from scanner
   failure/empty scans, record tool versions and preserve output limits.
-- SP-05b/#123: native arm64; SP-02: production sandbox limits. Direct amd64 laptop
-  Docker Desktop verification remains outstanding; no OS-portability claim here.
+- SP-05b/#123: native arm64; SP-02: explicit production sandbox-limit configuration
+  and enforcement. Direct amd64 laptop Docker Desktop verification remains
+  outstanding in #387 under the accepted D3 scope; no OS-portability claim here.
 - Only trusted 0.8.31 fixtures were tested. HH2 warns this compiler is not fully
   supported for some features such as stack traces. WASM files were warmed and
   verified, but WASM compilation/performance and arbitrary repositories are untested.
@@ -304,9 +361,10 @@ in `docs/reviews/94/validation.md`; independent-review instructions are in
 
 | Issue acceptance criterion | Assessment |
 |---|---|
-| Offline compilation works; same findings | **Met in measured native Linux amd64/0.8.31 scope**; HH2/HH3 compile and default/fixed Slither comparisons passed |
-| ADR-015 rule 5.4 decision recorded | **Partially met**: evidence and proposed disposition recorded; formal owner decision pending |
+| Offline compilation works; same findings | **Met in the owner-accepted native cloud-Linux amd64/0.8.31 scope (D3)**; HH2/HH3 compile and default/fixed Slither comparisons passed; laptop verification is #387 |
+| ADR-015 rule 5.4 decision recorded | **Met**: Trishan0's 2026-12-07 decision with M4 concurrence is recorded in §11 and the linked disposition; the lead's ADR amendment awaits merge |
 
-The investigation is complete within its experimental scope. The draft PR must
-remain awaiting genuine independent review and Trishan0's formal disposition;
-this result is not production rollout or merge authorization.
+Both issue acceptance criteria are met in the owner-accepted native Linux amd64
+scope. The original Claude **FAIL** review remains unchanged. These corrections
+await genuine independent Claude **delta review** and normal human PR approval;
+the accepted owner disposition is not production rollout or merge authorization.
