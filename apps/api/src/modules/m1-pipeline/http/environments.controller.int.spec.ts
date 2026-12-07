@@ -10,6 +10,7 @@ import {
   AuditStandIn,
   CallContextFactoryStandIn,
   PermissionStandIn,
+  NotificationStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -56,6 +57,7 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
     // RunsController (T-M1-022) is in the same HTTP module.
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     { provide: CHAIN_ID_PROBE, useValue: probe },
     { provide: DNS_LOOKUP, useValue: dnsLookup },
     {
@@ -67,6 +69,7 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
+    m5.NOTIFICATION_SERVICE,
     CHAIN_ID_PROBE,
     DNS_LOOKUP,
     INSTALL_SESSION_RESOLVER,

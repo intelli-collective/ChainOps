@@ -6,11 +6,14 @@ import { PipelineConfigService } from "./application/pipeline-config.service.js"
 import { RunReadServiceImpl } from "./application/run-read.service.js";
 import { tempStandInProviders, tempStandInTokens } from "./application/temp-stand-in.providers.js";
 import { DataEncryptionService } from "./infra/crypto/envelope-encryption.js";
+import { EnvironmentsRepository } from "./infra/environments.repository.js";
 import { GithubAppCredentialsRepository } from "./infra/github-app-credentials.repository.js";
 import { GithubRepositoriesRepository } from "./infra/github-repositories.repository.js";
 import { PipelineConfigRepository } from "./infra/pipeline-config.repository.js";
 import { RunsRepository } from "./infra/runs.repository.js";
+import { EnvironmentReadFacade } from "./public/environment-read.facade.js";
 import { GitHubStatusFacade } from "./public/github-status.facade.js";
+import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
 
 @Module({
   providers: [
@@ -26,6 +29,11 @@ import { GitHubStatusFacade } from "./public/github-status.facade.js";
     RunsRepository,
     RunReadServiceImpl,
     { provide: m1.RUN_READ_SERVICE, useExisting: RunReadServiceImpl },
+    EnvironmentsRepository,
+    RpcClientFactoryImpl,
+    { provide: m1.RPC_CLIENT_FACTORY, useExisting: RpcClientFactoryImpl },
+    EnvironmentReadFacade,
+    { provide: m1.ENVIRONMENT_READ_SERVICE, useExisting: EnvironmentReadFacade },
     ...tempStandInProviders,
   ],
   exports: [
@@ -36,6 +44,9 @@ import { GitHubStatusFacade } from "./public/github-status.facade.js";
     m1.GITHUB_STATUS_SERVICE,
     RunsRepository,
     m1.RUN_READ_SERVICE,
+    EnvironmentsRepository,
+    m1.RPC_CLIENT_FACTORY,
+    m1.ENVIRONMENT_READ_SERVICE,
     ...tempStandInTokens,
   ],
 })

@@ -4,6 +4,7 @@
 // They are NOT the test stand-ins (test/support/stand-ins/m1/): src must not import test code.
 // Fail-closed (R1): every call rejects, so nothing reads, deploys or deletes through a fake.
 // RUN_READ_SERVICE is real since T-M1-022 (#157).
+// ENVIRONMENT_READ_SERVICE and RPC_CLIENT_FACTORY are real since T-M1-027 (#158).
 // Not bound here: SIGNER (worker only, exported only from signer-internal, ADR-017 rule 1 / R8)
 // and RunSandbox (C-008 is passed as an argument and has no token).
 import type { Provider } from "@nestjs/common";
@@ -30,18 +31,6 @@ export const tempStandInProviders: Provider[] = [
     ]),
   },
   {
-    provide: m1.ENVIRONMENT_READ_SERVICE,
-    useValue: notReady<m1.EnvironmentReadService>("EnvironmentReadService", [
-      "getDescriptor",
-      "listForProject",
-      "getBalance",
-    ]),
-  },
-  {
-    provide: m1.RPC_CLIENT_FACTORY,
-    useValue: notReady<m1.RpcClientFactory>("RpcClientFactory", ["clientFor"]),
-  },
-  {
     provide: m1.PROJECT_SETUP_SERVICE,
     useValue: notReady<m1.ProjectSetupService>("ProjectSetupService", [
       "listGrantedRepositories",
@@ -65,8 +54,6 @@ export const tempStandInProviders: Provider[] = [
 /** The tokens above, for `exports`. */
 export const tempStandInTokens = [
   m1.ARTIFACT_READ_SERVICE,
-  m1.ENVIRONMENT_READ_SERVICE,
-  m1.RPC_CLIENT_FACTORY,
   m1.PROJECT_SETUP_SERVICE,
   m1.PIPELINE_LIFECYCLE_HOOKS,
 ] as const;
