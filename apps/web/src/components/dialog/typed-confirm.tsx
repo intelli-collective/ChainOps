@@ -102,7 +102,9 @@ function ConfirmationSession({
           onChange={(event) => setValue(event.currentTarget.value)}
         />
       </form>
-      <span role="status">{pending ? "Confirmation in progress." : ""}</span>
+      <span role="status" className={styles.pendingStatus}>
+        {pending ? "Confirmation in progress." : ""}
+      </span>
       {failed && (
         <div role="alert">
           <FieldError messages={["Confirmation failed. Try again."]} />
