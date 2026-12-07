@@ -47,4 +47,15 @@ describe("platform.notifications (T-11)", () => {
       "notifications_type_check",
     ]);
   });
+
+  it("[M5.7.F02] has one inbox index: recipient, newest first, ties by id", () => {
+    expect(config.indexes).toHaveLength(1);
+    const [inbox] = config.indexes;
+    expect(inbox?.config.name).toBe("notifications_recipient_user_id_created_at_idx");
+    expect(inbox?.config.columns.map((c) => ("name" in c ? c.name : undefined))).toEqual([
+      "recipientUserId",
+      "createdAt",
+      "id",
+    ]);
+  });
 });
