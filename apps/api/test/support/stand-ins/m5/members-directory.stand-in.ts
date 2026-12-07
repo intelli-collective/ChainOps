@@ -1,7 +1,7 @@
 // Stand-in for M5's C-003 members directory (TST-10, TST-11; ADR-028 rule 5.3).
 // In memory only. Seeded from the shared fixtures (TST-06): the ChainOps Team users and the
 // ChainVault project members.
-import type { CallContext, m5, ProjectId, ProjectRole, UserId } from "@chainops/contracts";
+import type { CallContext, m5, ProjectId, ProjectRole, Tx, UserId } from "@chainops/contracts";
 import { fx, type FixtureUser } from "../../fixtures/index.js";
 
 type MembersDirectory = m5.MembersDirectory;
@@ -46,6 +46,15 @@ export class MembersDirectoryStandIn implements MembersDirectory {
       if (user && normalizeEmail(user.email) === wanted) return Promise.resolve(userId);
     }
     return Promise.resolve(null);
+  }
+
+  findProjectMemberByEmailInTx(
+    _tx: Tx,
+    ctx: CallContext,
+    projectId: ProjectId,
+    email: string,
+  ): Promise<UserId | null> {
+    return this.findProjectMemberByEmail(ctx, projectId, email);
   }
 
   filterCurrentProjectMembers(

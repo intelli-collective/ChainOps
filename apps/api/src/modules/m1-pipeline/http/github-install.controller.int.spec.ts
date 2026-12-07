@@ -9,8 +9,10 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import {
   AuditStandIn,
   CallContextFactoryStandIn,
+  MembersDirectoryStandIn,
   PermissionStandIn,
   NotificationStandIn,
+  ProjectLifecycleStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -37,6 +39,8 @@ const oauthClient: GitHubOAuthClient = {
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: new ProjectLifecycleStandIn() },
+    { provide: m5.MEMBERS_DIRECTORY, useValue: new MembersDirectoryStandIn() },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: audit },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
@@ -49,6 +53,8 @@ const oauthClient: GitHubOAuthClient = {
   exports: [
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
+    m5.PROJECT_LIFECYCLE_SERVICE,
+    m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
     GITHUB_OAUTH_CLIENT,

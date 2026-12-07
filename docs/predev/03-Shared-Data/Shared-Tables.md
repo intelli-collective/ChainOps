@@ -365,7 +365,7 @@ Keys: `project_id` is unique. `github_repo_id` is unique among rows with `status
 
 ### T-15 `pipeline.webhook_deliveries`
 Owner: M1 · DECIDED (ADR-018 rule 3; IMP-D-008) · Serves: FR-M1-023, FR-M1-027, NFR-009, ENT-013, DEC-M1-016
-Shared only through its FK to `pipeline_runs` (same module) and the "Project archived/deleted" results that depend on M5's `projects.getLifecycle`. Otherwise M1-private; field details beyond the dedup key are LATER (M1 backlog, IMP-D-008).
+Shared only through its FK to `pipeline_runs` (same module) and the "Project archived/deleted" results that depend on M5 C-002 `assertProjectActiveInTx`. Otherwise M1-private; field details beyond the dedup key are LATER (M1 backlog, IMP-D-008).
 
 | Field | Type | Notes |
 |---|---|---|

@@ -8,6 +8,7 @@ import {
 } from "./application/invalid-signature-limiter.js";
 import { RepositoriesService } from "./application/repositories.service.js";
 import { RunsQueryService } from "./application/runs-query.service.js";
+import { TriggerRunService } from "./application/trigger-run.service.js";
 import { WebhookService } from "./application/webhook.service.js";
 import { EnvironmentsController } from "./http/environments.controller.js";
 import { GithubInstallController } from "./http/github-install.controller.js";
@@ -36,6 +37,7 @@ import { PipelineModule } from "./pipeline.module.js";
     RunsQueryService,
     WebhookDeliveriesRepository,
     WebhookService,
+    TriggerRunService,
     InvalidSignatureLimiter,
     // M1-local storage, so the failure counter never shares buckets with other throttlers.
     { provide: INVALID_SIGNATURE_STORAGE, useClass: ThrottlerStorageService },
