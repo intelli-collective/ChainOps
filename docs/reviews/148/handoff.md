@@ -71,3 +71,20 @@ Run `git diff --name-status 4473198...05e1371`. 16 files: `apps/api/package.json
 - Documentation consistency check needed: yes, `JobEnvelope.orgId` for org-less e-mails (section 8) and the console-on-hosted behaviour vs ADR-019 r7.5.
 - Commands to re-run: unit suite; `send-email.service.int.spec.ts`.
 - Out of scope, don't review: token tables and producers (later tickets), `packages/contracts`, M1 webhook test flake.
+
+## Fix round 1
+- Previous reviewed SHA: 05e1371ff6f7fa2224f7d5dec99d1c7a2daff249 (base 447319804e709c33edb449e7891c53c189c0b230). New reviewed SHA: 0a468e4fe4a47afdd04c60cf18ba3e996ab963fe.
+- Rebased: fixups autosquashed onto the newer `main`; new base 803918031ec82dd07ffc50036c001f5de096235e. Delta: `git range-diff 4473198..05e1371 8039180..0a468e4`.
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R148-01 | NOT FIXED - needs the M5 owner and lead decision (token in query vs fragment) before T-M5-021/022 build the pages. | none | - |
+| R148-02 | NOT FIXED - belongs to the token-store tickets (T-M5-021, T-M5-022, #167). | none | - |
+| R148-03 | `smtpTransportOptions` sets `connectionTimeout` 10 s, `greetingTimeout` 10 s, `socketTimeout` 60 s. | `infra/email-smtp.transport.ts`, `infra/email-transports.spec.ts` | `[K4] a stalled SMTP server fails within a minute ...` passes |
+| R148-04 | Fixture-key test replaced: `QUEUE_PAYLOAD_SCHEMAS["m5.send-email"]` accepts the payload and refuses an extra `token` or `link`. | `application/send-email.service.spec.ts` | `[ADR-019 r7.2] the job payload schema accepts IDs only and refuses a token` passes |
+
+| Command (apps/api, after the rebase) | Result |
+|---|---|
+| `npx tsc -p tsconfig.json --noEmit`, `npx eslint src/modules/m5-platform` | PASS |
+| `npx vitest run --project unit` | PASS, 48 files / 374 tests |
+| `npx vitest run --project integration src/modules/m5-platform/application/send-email.service.int.spec.ts` | PASS, 2 tests |
