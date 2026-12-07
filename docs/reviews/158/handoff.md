@@ -113,3 +113,10 @@ Commits on `158-environment-wallet-reads-rpc-factory` (from `git log --oneline`)
 | `pnpm typecheck` | PASS (6/6) |
 | `pnpm --filter @chainops/api test` | PASS (53 files, 397 tests) |
 | `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/public/environment-read.int.spec.ts src/modules/m1-pipeline/public/rpc-client-factory.int.spec.ts src/app-wiring.int.spec.ts` | PASS (3 files: 19 passed, 1 skipped `hardhat-node`) |
+
+## Fix round 2
+- Done by Claude at the developer's request (Low findings from review round 2).
+- R158-08: `getLogs` now throws `M1_RPC_ERROR` for a pending log (null block number, block hash, transaction hash or log index) instead of returning `0n`/`"0x"`. Test: `[C-019] getLogs rejects a pending log instead of inventing its block position`.
+- R158-09: new test `[C-019] rejects a streamed >1 MiB response without content-length with M1_RPC_ERROR` (chunked body, no `content-length`). Mutation check: with the streamed byte-count check disabled, this test fails.
+- Fixup commit: `4d3ca9e` (squashed into `feat(m1): add viem rpc client factory with ssrf check` before push).
+- `pnpm --filter @chainops/api exec vitest run src/modules/m1-pipeline/public/rpc-client-factory.spec.ts`: 6 passed.
