@@ -8,7 +8,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
-import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import {
+  AuditStandIn,
+  CallContextFactoryStandIn,
+  PermissionStandIn,
+} from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -67,6 +71,8 @@ const reposClient: GitHubRepositoriesClient = {
 @Module({
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
+    // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: tokenClient },
     { provide: GITHUB_REPOSITORIES_CLIENT, useValue: reposClient },
@@ -77,6 +83,7 @@ const reposClient: GitHubRepositoriesClient = {
   ],
   exports: [
     m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
     GITHUB_APP_TOKEN_CLIENT,
     GITHUB_REPOSITORIES_CLIENT,

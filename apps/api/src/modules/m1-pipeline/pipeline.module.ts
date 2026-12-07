@@ -34,7 +34,7 @@ import { GitHubStatusFacade } from "./public/github-status.facade.js";
     InstallationTokenService,
     GithubRepositoriesRepository,
     m1.GITHUB_STATUS_SERVICE,
-    RunReadServiceImpl,
+    RunsRepository,
     m1.RUN_READ_SERVICE,
     ...tempStandInTokens,
   ],
