@@ -94,6 +94,5 @@
 }
 
 .checkbox[aria-invalid="true"] {
-  outline: 1px solid var(--co-status-error-fg);
-  outline-offset: 1px;
+  box-shadow: 0 0 0 1px var(--co-status-error-fg);
 }
