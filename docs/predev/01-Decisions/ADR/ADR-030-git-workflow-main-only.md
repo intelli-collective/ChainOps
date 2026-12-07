@@ -45,13 +45,14 @@ Refs #123
 ❌ `updated stuff` · `WIP` · `feat: webhook + runs + ui + tests` (one giant commit)
 
 ### 3. Authorship (no AI co-authors)
-3.1 Every commit is authored **and** committed by the developer's own identity (the GitHub account that opens the PR). (amended 2026-12-06, #343: a lead or reviewer may add commits, such as review documents, to a ticket branch under their own identity; never an AI tool, bot or `web-flow`.) `git config user.email` = that account's verified email or its `…@users.noreply.github.com` address.
+3.1 Every commit is authored **and** committed by the developer's own identity (the GitHub account that opens the PR). (amended 2026-12-06, #343: a lead or reviewer may add commits, such as review documents, to a ticket branch under their own identity; never an AI tool or bot. Rule 3.3 has one `web-flow` committer exception.) `git config user.email` = that account's verified email or its `…@users.noreply.github.com` address.
 3.2 No AI attribution anywhere: no `Co-Authored-By:` trailer naming an AI tool or an AI vendor address, no "Generated with …" lines, no session links, in commits or PR descriptions. Human pair-programming co-authors are allowed.
 3.3 Enforcement:
    - `.claude/settings.json` (committed) contains `"attribution": { "commit": "", "pr": "", "sessionUrl": false }`.
    - Root `AGENTS.md` (read by Codex) and `CLAUDE.md` state rule 3.2.
    - Agents commit from the developer's own clone (Claude Code CLI / IDE, Codex CLI / IDE). A cloud agent may be used only if its commits show the developer as author; otherwise the developer re-commits locally.
    - Required CI check `commit-hygiene` fails if any PR commit has an author or committer that is a bot, GitHub's `web-flow` or an email not linked to a GitHub account (amended 2026-12-06, #343: it no longer requires the PR author), or a trailer matching `(?i)co-authored-by:.*(claude|anthropic|codex|openai|chatgpt|copilot|cursor|gemini|bot)`, or a `Claude-Session:` trailer.
+   - **Branch update exception (#378).** GitHub's **Update branch** merge may use `web-flow` as the committer if GitHub verifies the signature and the author is a linked human account. The subject must match GitHub's merge of `main` into the PR's head branch, the first parent must be a PR commit, and the second parent must be the PR base commit or an ancestor of it on `main`. This exception applies only to two-parent merges. The trailer checks still apply.
 
 ### 4. Pull requests
 4.1 Every PR targets `main`. Title = `<type>(<scope>): <description>` (same format as commits). Body uses the PR template and contains `Closes #<n>` (auto-closes the ticket on merge because `main` is the default branch).
@@ -76,7 +77,7 @@ Refs #123
 ### 6. Merging
 6.1 Repository settings: **Rebase and merge only** (squash merge and merge commits disabled); "Automatically delete head branches" on.
 6.2 Ruleset on `main` (no bypass, admins included): require a PR; 1 approval; Code Owner review; dismiss stale approvals on new commits; require conversation resolution; required checks (rule 7); require branches to be up to date; **require linear history**; block force pushes and deletion.
-6.3 Who merges: the PR author, once approved and green. The author rebases on `main` (`git fetch && git rebase origin/main && git push --force-with-lease`) when GitHub reports the branch is out of date. Force-push is allowed on ticket branches only.
+6.3 Who merges: the PR author, once approved and green. When the ticket branch falls behind, the author can rebase locally (`git fetch && git rebase origin/main && git push --force-with-lease`) or use GitHub's **Update branch** merge under rule 3.3. Force-push is allowed on ticket branches only. The PR still lands on `main` using **Rebase and merge**.
 6.4 Migrations: "one migration PR merged at a time" (ADR-004 rule 5) now rebases on `main`.
 
 ### 7. CI on `main`
@@ -94,7 +95,7 @@ Refs #123
 
 ## Consequences
 - Positive: `main` history reads as a list of small, typed, revertable commits; module owners see every change to their module; no attribution noise.
-- Negative: authors must rebase when `main` moves ("require up to date"). With 5 parallel lanes this is frequent; keep tickets small. If it becomes painful, enable GitHub merge queue (rebase method) later.
+- Negative: ticket branches must sync when `main` moves ("require up to date"). With 5 parallel lanes this is frequent; keep tickets small. If it becomes painful, enable GitHub merge queue (rebase method) later.
 - Negative: without a `dev` buffer, `main` must stay green. Mitigation: required checks, small tickets, feature flags for unfinished screens (hide routes until their ticket set is done).
 - Follow-ups (ticket IDs from `07-Development-Plan/tickets.json`): **T-P-000** (branch cleanup + ruleset), **T-P-001** (workspace, hooks, commitlint, root files), **T-P-003** (CI incl. `commitlint`, `commit-hygiene`), **T-P-013** (`module-owner-approved`, CODEOWNERS, templates).
 

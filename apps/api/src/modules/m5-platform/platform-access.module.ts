@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
 import { CallContextService } from "./application/call-context.service.js";
+import { EMAIL_TOKEN_STORES } from "./application/email-token-store.js";
 import { MembersDirectoryService } from "./application/members-directory.service.js";
 import { NotificationService } from "./application/notification.service.js";
 import { PermissionService } from "./application/permission.service.js";
@@ -49,6 +50,9 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     CallContextService,
     // C-003 (#134): the real call context factory.
     { provide: m5.CALL_CONTEXT_FACTORY, useClass: CallContextFactoryFacade },
+    // `m5.send-email` token stores (#148). Each token-table ticket adds its store here:
+    // email_verification (T-M5-021), password_reset (T-M5-022), invitation (invitations ticket).
+    { provide: EMAIL_TOKEN_STORES, useValue: [] },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
@@ -62,6 +66,8 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // Not a facade: only M5's own PlatformAccessJobsModule injects it, to register the
     // `m5.deliver-notification` handler in the worker. Other modules use the token above.
     NotificationService,
+    // Not a facade either: read only by the `m5.send-email` job in PlatformAccessJobsModule.
+    EMAIL_TOKEN_STORES,
   ],
 })
 export class PlatformAccessModule {}
