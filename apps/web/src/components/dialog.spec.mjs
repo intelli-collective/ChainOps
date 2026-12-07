@@ -23,6 +23,7 @@ test("[#105] modal markup has an accessible name, description and explicit close
     /<dialog[^>]+aria-labelledby="([^"]+)" aria-describedby="([^"]+)"/.exec(html);
   assert.ok(html.includes(`id="${name}"`));
   assert.ok(html.includes(`id="${description}"`));
+  assert.ok(html.includes('closedby="closerequest"'));
   assert.ok(html.includes('aria-label="Close dialog"'));
   assert.match(html, /<footer[^>]*><button>Save/);
 });
@@ -43,4 +44,13 @@ test("[#105] typed confirmation begins empty and submit is associated with the g
   assert.ok(submit?.includes(`form="${form}"`));
   assert.ok(submit?.includes('disabled=""'));
   assert.equal(renderToStaticMarkup(h(TypedConfirmDialog, { ...props, open: false })), "");
+});
+
+test("[#105] a locked dialog disables native close requests and its explicit close button", () => {
+  const html = renderToStaticMarkup(
+    h(Dialog, { open: true, title: "Locked", dismissible: false, onOpenChange() {} }),
+  );
+  assert.match(html, /<dialog[^>]+closedby="none"/);
+  const close = html.match(/<button[^>]+aria-label="Close dialog"[^>]*>/)?.[0];
+  assert.ok(close?.includes('disabled=""'));
 });

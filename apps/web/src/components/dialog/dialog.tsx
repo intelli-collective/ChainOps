@@ -60,6 +60,18 @@ function containTab(event: KeyboardEvent<HTMLDialogElement>, fallback: HTMLEleme
   }
 }
 
+function showDialog(
+  node: HTMLDialogElement,
+  target: HTMLElement | null | undefined,
+  fallback: HTMLElement | null,
+) {
+  node.showModal();
+  const preferred = target ?? node.querySelector<HTMLElement>("[data-dialog-close]:enabled");
+  if (preferred && node.contains(preferred)) preferred.focus({ preventScroll: true });
+  const active = node.ownerDocument.activeElement;
+  if (!node.contains(active) || active === node) fallback?.focus({ preventScroll: true });
+}
+
 export function Dialog({
   open,
   onOpenChange,
@@ -78,14 +90,7 @@ export function Dialog({
     const node = dialog.current;
     if (!open || !node) return;
     const opener = node.ownerDocument.activeElement;
-    node.showModal();
-    const target = initialFocus?.current;
-    if (target && node.contains(target)) target.focus({ preventScroll: true });
-    if (
-      !node.contains(node.ownerDocument.activeElement) ||
-      node === node.ownerDocument.activeElement
-    )
-      heading.current?.focus({ preventScroll: true });
+    showDialog(node, initialFocus?.current, heading.current);
 
     return () => {
       if (node.open) node.close();
@@ -96,7 +101,8 @@ export function Dialog({
 
   useLayoutEffect(() => {
     const node = dialog.current;
-    if (node?.open && !node.contains(node.ownerDocument.activeElement))
+    const active = node?.ownerDocument.activeElement;
+    if (node?.open && (!node.contains(active ?? null) || active?.matches(":disabled")))
       heading.current?.focus({ preventScroll: true });
   });
 
@@ -106,13 +112,23 @@ export function Dialog({
       className={styles.dialog}
       aria-labelledby={id}
       aria-describedby={description ? `${id}-description` : undefined}
-      onKeyDown={(event) => containTab(event, heading.current)}
+      closedby={dismissible ? "closerequest" : "none"}
+      onKeyDown={(event) => {
+        if (!dismissible && event.key === "Escape") event.preventDefault();
+        containTab(event, heading.current);
+      }}
       onCancel={(event) => {
         event.preventDefault();
         if (dismissible) onOpenChange(false);
       }}
       onClose={(event) => {
-        if (open && !event.currentTarget.open) onOpenChange(false);
+        const node = event.currentTarget;
+        if (!open || node.open) return;
+
+        // A native close can bypass cancel. Restore the current controlled state before
+        // requesting a close, since the parent may defer or refuse the request.
+        showDialog(node, initialFocus?.current, heading.current);
+        if (dismissible) onOpenChange(false);
       }}
     >
       <div className={styles.content}>
@@ -123,6 +139,7 @@ export function Dialog({
           <Button
             variant="secondary"
             aria-label="Close dialog"
+            data-dialog-close=""
             className={styles.close}
             disabled={!dismissible}
             onClick={() => onOpenChange(false)}
