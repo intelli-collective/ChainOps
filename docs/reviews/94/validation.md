@@ -1,5 +1,8 @@
 # #94 validation and evidence index
 
+The original validation record below is retained. The current correction-stage
+validation and owner decisions are recorded in **Post-review correction round 1**.
+
 ## Revisions and isolation
 
 - Experiment baseline: `1f101c40ce8d77ab3da2281d7fe964b9cd205892`.
@@ -101,3 +104,56 @@ noreply identity as author and committer, verified from actual commit objects;
 Refs #94 footers and hooks are preserved. Scratch has no PR and is excluded from
 the result diff. Lead-review is applied and Trishan0 requested.
 Independent review and formal ADR-015 disposition are **PENDING**; keep draft.
+
+## Post-review correction round 1
+
+Owner disposition: [Trishan0, M1 owner/lead, with M4 concurrence, 2026-12-07](https://github.com/intelli-collective/ChainOps/pull/381#issuecomment-7490208017).
+D1 records acceptance of r5.4; D2 clarifies the dependency/PATH/HOME requirements;
+D3 accepts native cloud-Linux amd64 scope with laptop work in existing #387;
+D4 adds binding r2.5 and [#96 requirements](https://github.com/intelli-collective/ChainOps/issues/96#issuecomment-7490209072);
+D5 ratifies the exceptions for the spike only. The accepted decision is recorded;
+the lead's ADR amendment is **not yet merged**. The original review remains FAIL
+until a genuine independent delta review supplies its own disposition.
+
+Preserved history: lead commit `8647dc0cf4a50937f13a19cd35c131b906ad89b8`, original
+review at `cbcdf85`, and frozen scratch `647e34d211b97342042c031abd022ad3a4506d2c`.
+GitHub's verified Update branch merge `17acdcb77c23f0f6d8a352d843516b3019025789`
+incorporates main `ecbbc5d77ede486395055c6a57fd305fa38c22e0` without rewriting the
+lead's commit. The correction is new post-lead history: autosquashing into the
+original result would rewrite the lead's descendant commit, contrary to the
+developer's preservation instruction. No unsquashed fixup commits are published.
+Corrected result revision: `8cd8e1b2aa48c42c94b64677b08cccdc2564623d`.
+
+Local gates ran on the synchronized `17acdcb…` worktree, whose application tree
+equals main `ecbbc5d…`; only documentation corrections were in progress.
+The same Node 24.23.0 / pnpm 12.25.1 launcher was used; no tests or limits changed.
+
+| Command | Result | Actual output |
+|---|---|---|
+| `pnpm install --frozen-lockfile` | PASS, exit 0 | Frozen lock/supply-chain checks; 8.4 s |
+| `pnpm lint` | PASS, exit 0 | 8 tasks; 40.928 s |
+| `pnpm typecheck` | PASS, exit 0 | 7 tasks; 9.139 s |
+| `pnpm test` | PASS, exit 0 | API 392, contracts 611, api-client 2, config 24, web 18 + 60 tests/subtests |
+| `pnpm build` | PASS, exit 0 | 4 tasks; 15.369 s |
+| `pnpm test:int` | PASS, exit 0 | 59 files; 444 passed, 1 skipped; 174.82 s; no retry needed this round |
+| `node --test '.github/scripts/test/*.test.mjs'` | PASS, exit 0 | 52 passed, 0 failed |
+| `pnpm openapi:generate` and scoped drift check | PASS, exit 0 | No change in generated OpenAPI/schema files |
+| `git diff --check` / preservation checks | PASS | Lead ADR/review blobs identical; timing, findings, negative-control and qualification-failure sections unchanged |
+
+No experimental matrix was repeated. Neither experimental harness configured
+CPU, memory or PID limits; original inspections show Memory 0, NanoCpus 0,
+PidsLimit null. Enforcement remains NOT VERIFIED and must be exercised explicitly
+in SP-02. New per-stage cache integrity, tampered-copy failure and PATH-exclusion
+requirements belong to #96; they are not retroactively claimed as tested here.
+Hostile-repository/Hardhat-config finding integrity remains SP-09.
+
+ADR-015 r5.2 continues to prohibit host binds. The r2.5 read-only-bind alternative
+is flagged to the lead for any implementation that would conflict with r5.2;
+no host-bind interpretation, production implementation or ADR rewrite was made.
+The fresh-copy-on-workspace path is available under the recorded decision.
+Coverage, peak resource metrics and the other original limitations remain as
+recorded. No #161 working resources were modified.
+
+Current CI is available at [PR #381 checks](https://github.com/intelli-collective/ChainOps/pull/381/checks).
+Completed final-head results are reported after publication; this commit does
+not pre-claim future CI or an independent delta-review verdict. Keep draft.
