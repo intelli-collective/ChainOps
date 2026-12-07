@@ -45,6 +45,26 @@ jobs:
         with: { node-version-file: package.json, cache: pnpm }
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
+      - run: pnpm exec eslint scripts .github/scripts/test/ticket-contract-checks.test.mjs
+
+  # T-P-032: advisory until S3; never make new name heuristics a merge gate.
+  contract-names:
+    needs: install
+    continue-on-error: true
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false, fetch-depth: 0 }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: package.json, cache: pnpm }
+      - run: pnpm install --frozen-lockfile
+      - name: Warn about Rule-0 names and shared schema changes
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+        run: node scripts/check-contract-names.mjs
 
   typecheck:
     needs: install
