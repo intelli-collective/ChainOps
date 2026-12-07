@@ -64,3 +64,39 @@ Not counted as requirements (proposals or open questions): LATER-M4-001, LATER-M
 - The owner Checkpoint 1 approval and the "single PR" size approval (handoff §5) are recorded only in the handoff and in `Deferred-Decisions/M4.md`. Neither PR #385 nor issue #161 has a comment recording them. The author is also the M4 owner, so ADR-030 r10 requires the backup reviewer. `docs/predev/**` and `apps/api/db/migrations/**` also need the lead (DB-36, CODEOWNERS). These human approvals are still outstanding, as the handoff says.
 - Commit hygiene: both commits use Conventional format with `Refs #161`. `git log --format=%B 29d1bfd..643828d` has no `Co-Authored-By` or AI attribution lines. CI `commit-hygiene` passed.
 - Not re-run: Playwright E2E (CI `e2e` passed on dfa15f0). The optional Hardhat RPC integration test is skipped without `CHAINOPS_LOCAL_RPC_URL`.
+
+---
+
+## Review round 2 - 2026-12-08
+- Previous reviewed SHA: `643828de4eb76dc3da92f9a0cc3a29df9b5a4294` on base `29d1bfd`. New reviewed SHA: `37a9f6e28c27ab88990e3d0a047ef7d9960180be` on base `7aa3ec0c41a35518006a1adb0396e045e90e61eb` (`git merge-base origin/main 37a9f6e` = `7aa3ec0`). Published head `d845af6` adds only `handoff.md` Fix round 1 and `validation.md` (`git diff --stat 37a9f6e d845af6`).
+- Delta reviewed: `git range-diff 29d1bfd..2c284fb 7aa3ec0..37a9f6e`. The only code changes are `nonblank-text.ts`, the new CHECKs in both table files and both migrations, the two `[R161-02]` tests, the `[SM-5]` metadata update, fixture run numbers 9001-9003, and the `M4.md` decision text. `0020_m4_security_scan_finding_integrity.sql` is byte-identical to the round 1 `0019_…` (`diff` empty). No change under `packages/` or shared catalogues.
+- Round 1 provenance: replayed commit `f42d7af` has the same `review.md` bytes, message, author, committer and timestamps (1796668306) as the original `2c284fb`. Round 1 above is unchanged.
+- Owner authorization: [PR #385 comment 7492376665](https://github.com/intelli-collective/ChainOps/pull/385#issuecomment-7492376665) by `kaveesha-neth` (MEMBER), 2026-12-07T18:41:33Z. It confirms Checkpoint 1, the single-PR size and the four dispositions. This closes the round 1 unverified item for owner approval. The author is still the M4 owner, so the backup reviewer (Trishan0), the lead's migration/`docs/predev` approval (DB-36) and Fazreen11's M5 review remain outstanding.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R161-01 | Open (Medium) | Fixed and verified against `7aa3ec0` | M4 regenerated as `0019`/`0020` after main's `0018_m5_notifications_inbox_index`, with increasing `when`. `BASE_SHA=7aa3ec0` journal check: ok. `drizzle-kit check`: fine. `generate`: no schema changes, clean tree. `migrations-apply.sh` with `BASE_SHA=7aa3ec0` on PG 18.7: fresh 21/21, upgrade 21/21. Superseded by R161-05 because main moved again. |
+| R161-02 | Open (Low) | Fixed and verified | `nonblankText()` = `btrim(col, <25 code points>) <> ''` on scan `branch`, non-null `tool_version`, and finding `identity_hash`, `detector`, `title`, `file`, `contract`. The list is exactly the Unicode White_Space property (U+0009-000D, 0020, 0085, 00A0, 1680, 2000-200A, 2028, 2029, 202F, 205F, 3000). Probed as `chainops_app` on a UTF8 database: all 25 rejected when used alone. NULL `tool_version` accepted. Padded `' feature x '` and `' …\t'` stored unchanged. The stored constraint holds literal characters, not `U&` escapes, so later `standard_conforming_strings` settings do not affect it. Repository-relative path validation is deferred to LATER-M4-001 by owner decision. |
+| R161-03 | Open (Low) | Accepted by Kaveesha Nethmal (M4 owner), 2026-12-07 | `M4.md` "Stable identity" makes `identity_hash` authoritative and keeps detector, contract and location as mutable reconciled metadata. `[SM-5]` now updates detector, contract, file and line while asserting the unchanged fingerprint and first-seen run. The guard is unchanged. The fingerprint algorithm remains OPEN. |
+| R161-04 | Open (Low) | Fixed and verified | `governance-runs.ts:80-82` uses runs 9001-9003. `git grep` on current `origin/main` finds no other use of those run numbers. Rollback isolation unchanged. |
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R161-05 | Medium | apps/api/db/migrations/meta/_journal.json, apps/api/db/migrations/0019_m4_add_security_scans_findings.sql | `main` moved again after the fix round. `44b1d20 feat(m1): add deployer_wallets table` (committed 2026-12-08 01:46 +0530, after `37a9f6e` at 00:13 +0530) added `0019_m1_add_deployer_wallets` (`when` 1796667106463), which takes the same index 19. `BASE_SHA=d92337f` journal check fails ("entry 0019_m1_add_deployer_wallets from main was changed, moved or removed"). `migrations-apply.sh` from current main fails: "upgrade: 22 of 21 migrations applied". `git merge-tree origin/main d845af6` conflicts in `_journal.json` and `meta/0019_snapshot.json`. The branch is not at fault. DB-31 still applies before merge. | Repeat the DB-31 regeneration on current `main` (M4 becomes `0020`/`0021`). Keep the custom SQL byte-identical, re-run the journal check, check, generate and fresh/upgrade apply, and record a Fix round 2 for a round 3 delta check limited to the migration files. | CONFIRMED | Open |
+
+Observation, not a finding: invisible characters outside Unicode White_Space are accepted, for example U+200B, U+200C, U+200D, U+2060, U+FEFF, U+180E, U+115F, U+3164 and U+2800 (probed). A value made only of them passes the nonblank checks. This matches the decided "Unicode White_Space set" and the deferral of semantic validation to LATER-M4-001. Raise it there if normalization should reject such values.
+
+| Command | Handoff / validation result | Re-run by reviewer |
+|---|---|---|
+| `pnpm install --frozen-lockfile`, `pnpm build` (Node 24.23.0, pnpm 12.25.1) | PASS | PASS |
+| `pnpm --filter @chainops/api test:int src/modules/m4-governance/infra/tables` | PASS, 12 | PASS, 2 files / 12 tests |
+| `pnpm test:int` (default parallelism) | PASS, 61 files / 456 + 1 skip | PASS, 61 files, 456 passed, 1 skipped |
+| `node .github/scripts/migration-journal.mjs` | PASS (`BASE_SHA` = 7aa3ec0) | PASS vs `7aa3ec0`; FAIL vs current `d92337f` (R161-05) |
+| `drizzle-kit check` / `generate` | PASS | PASS / no schema changes, clean tree |
+| `bash .github/scripts/migrations-apply.sh` (PG 18.7) | PASS 21/21 + 21/21 | PASS vs `7aa3ec0` (21/21, 21/21); FAIL vs `d92337f` (upgrade 22 of 21) |
+| lint, typecheck, unit, OpenAPI, contract-names, CI-script tests, commitlint | PASS | Not re-run. CI on `37a9f6e` and `d845af6` succeeded for all 14 jobs including `e2e`, `migrations-check`, `test-integration`, `contract-names`, `commit-hygiene` (cancelled duplicates superseded). CI ran against the PR merge base of that time. |
+
+- Commit hygiene: all six commits in `7aa3ec0..d845af6` are Conventional with `Refs #161`. None has `Co-Authored-By` or "Generated with" lines.
+- Decision: **PASS WITH WARNINGS** - R161-01, R161-02 and R161-04 are fixed and verified, R161-03 is accepted by the M4 owner, and no Critical or High findings are open. R161-05 (Medium) must be cleared by DB-31 regeneration on current `main` before merge. After that, a delta check of the migration files is required. The backup, lead and M5 human approvals remain outstanding.
