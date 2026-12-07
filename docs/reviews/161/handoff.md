@@ -99,3 +99,21 @@ Persist normalized security findings and exact scan evidence in the M4-owned sch
 - Documentation consistency check needed: yes, scoped LATER-M4-015, future application responsibilities and unchanged contracts.
 - Commands to re-run: focused governance integration, journal/check/generate, and fresh plus upgrade migration apply.
 - Out of scope: #94, Slither execution, normalization and policy services, lifecycle reconciliation, acknowledgement authorization, UI and per-scan observation history. The human migration and code-owner approvals remain required.
+
+## Fix round 1
+
+- Previous reviewed revision `643828de4eb76dc3da92f9a0cc3a29df9b5a4294` on `29d1bfd1138ba4a1e424895f78fba075f4f9a1a6`.
+- New revision for review `37a9f6e28c27ab88990e3d0a047ef7d9960180be` on `7aa3ec0c41a35518006a1adb0396e045e90e61eb`. Corrected implementation code is in `9b7a4abf4af55f5a8ba0064e2f3391347d3c3150`.
+- Original independent review `2c284fbdcd816735da0e25281cc774caa7e6db7b` replayed as `f42d7afee63d1b0ded691be2ebcb757684a7ff8f`. The review file, authorship, committer provenance and dates were verified against the original.
+- Owner approval for the schema, larger PR and all correction dispositions is [recorded on PR #385](https://github.com/intelli-collective/ChainOps/pull/385#issuecomment-7492376665).
+
+| Finding | Correction | Evidence |
+| --- | --- | --- |
+| R161-01 | Rebased onto main's inbox-index migration and regenerated M4 as 0019 and 0020. Reapplied the custom SQL byte for byte. | Journal, Drizzle and fresh and upgrade migration checks passed. |
+| R161-02 | Added Unicode-aware nonblank checks while retaining null tool versions and exact stored text. | New scan and finding PostgreSQL tests cover empty, ASCII and Unicode whitespace plus accepted values. |
+| R161-03 | Documented the fingerprint as authoritative while preserving the existing guard and mutable reconciled metadata. | Lifecycle test updates detector, contract and source location while retaining stable identity. See scoped LATER-M4-015. |
+| R161-04 | Moved the additional M4 fixture runs to 9001–9003. | Confirmed the range is separate from existing main fixtures. Focused and full integration passed. |
+
+Full commands, results, CI links, original timeout evidence and remaining approvals are in [validation.md](./validation.md). Both ticket acceptance criteria passed against the regenerated migrations.
+
+Review the delta with `git range-diff 29d1bfd1138ba4a1e424895f78fba075f4f9a1a6..2c284fbdcd816735da0e25281cc774caa7e6db7b 7aa3ec0c41a35518006a1adb0396e045e90e61eb..37a9f6e28c27ab88990e3d0a047ef7d9960180be`. Re-run the two focused PostgreSQL files, the migration checks against current main, and the fresh and upgrade apply. The original verdict applies to the first revision. Claude delta review and the required human approvals remain pending.
