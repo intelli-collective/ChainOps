@@ -170,6 +170,7 @@ Stop, write the question in the PR or ticket, and wait for the developer when:
 - Codex: reads this file; module files when started in the module folder. Keep files short (Codex stops reading project docs at 32 KiB combined; checked 4 Dec 2026).
 - Team playbook: `docs/predev/06-AI-Dev-Kit/Agent-Workflow.md`.
 - Antigravity: workspace rule `.agents/rules/chainops.md` points here (ASSUMPTION: Antigravity may not read `AGENTS.md` by itself; the rule makes sure).
+- Kilo Code: workspace rule `.kilocode/rules/chainops.md` points here (ASSUMPTION: Kilo Code loads `.kilocode/rules/*.md`; if not, ask it to read `AGENTS.md` at the start of each session).
 - Shared skills (`.agents/skills/`, inventory in `SKILL-INVENTORY.md`): `chainops-implementation`, `chainops-testing`, `chainops-git-pr-workflow`, `chainops-code-review` (Claude's review entry point; loads `chainops-security-deployment-review` and `chainops-documentation-consistency` only when needed). Identical copies in `.claude/skills/`; CI fails on drift. One skill per task.
 - Review handoff (M/L, lead-path and security tickets): `docs/reviews/<issue>/handoff.md` → Claude writes `docs/reviews/<issue>/review.md`; both committed on the ticket branch (ADR-031 d4).
 

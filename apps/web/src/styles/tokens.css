@@ -32,6 +32,7 @@
   --co-disabled-fg: var(--co-supplemental-source-neutral-text-disabled);
   --co-focus-width: 2px;
   --co-font-family: "Inter Variable", sans-serif;
+  --co-form-control-border: #58726b;
   --co-integration-link: var(--co-palette-57c7bd);
   --co-palette-080e0d: #080e0d;
   --co-palette-0b0a09: #0b0a09;

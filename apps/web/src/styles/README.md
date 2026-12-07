@@ -176,3 +176,47 @@ CSS-layout-dependent summary accessibility mapping. Focus remains independent.
 These are established Figma treatments, not accessibility modifications. Reassessment
 and any remaining contrast limitation are recorded in validation.md; no claim of full
 WCAG compliance or approval to alter the main selection is implied.
+
+## Forms, dialogs and feedback (#105)
+
+The #105 components and showcase use native React forms with the existing shared Zod schemas.
+[LATER-M1-028](../../../../docs/predev/07-Development-Plan/Deferred-Decisions/M1.md#later-m1-028--form-library-platform--open)
+records the proposed platform default and reconsideration criteria. It remains open pending lead authorization.
+
+- Import `TextInput`, `Textarea`, `Select` and `Checkbox` from `#ui/fields`.
+  Pass the visible label, native props and any description or errors. Use
+  `defaultValue`/`defaultChecked` for uncontrolled fields or React state and change
+  handlers for controlled fields. Refs target the native element. Use `FieldError`
+  for visible form-level feedback.
+- Convert `FormData` explicitly at the screen boundary. Use `has` for an absent
+  checkbox, `getAll` for repeated names, and check that scalar values are strings
+  before applying schema-specific null or empty-value rules. Disabled controls
+  are omitted by HTML. Text-like read-only controls still submit. Parse using the
+  shared schema and let the API remain authoritative.
+- Pass the decoded API-11 payload to `mapProblemFields` with exact registered
+  paths. Display its message arrays with the affected fields and retain the
+  summary for form-level, stale layout and malformed entries. Clear an edited
+  field's stale server feedback and use a submission generation or a cancellation
+  mechanism to prevent older responses from overwriting new state. Keep local
+  schema errors separately. Callers own API transport and non-validation errors.
+- Import `Dialog` from `#ui/dialog` and own its `open` state. Provide a title,
+  optional description, and body/footer content. Use an initial-focus ref when
+  the close control is unsuitable. Escape and close actions request a controlled
+  close. For blocking async confirmation, `#ui/typed-confirm` handles a phrase,
+  retry, and duplicate submission within that interaction.
+- Place `ToastProvider` around a feature or layout that needs transient feedback,
+  then call `useToast().notify` with a severity, message and optional title.
+  The provider displays three at once and promotes waiting notifications in order.
+  Success and info spend six seconds visible outside hover and focus. Warning
+  and error stay until dismissed. Use durable in-form feedback for errors that
+  block progress, including while a native modal is open.
+
+The finalized field sizes, 560px dialog maximum and 339px toast maximum are
+desktop references. Controls shrink with their parent and text feedback can wrap
+within narrow grids. Native single-line inputs retain their own horizontal editing
+behavior. Dialogs scroll within short viewports and actions wrap. The toast stack
+respects safe-area edges and scrolls vertically in short viewports. Checkbox,
+read-only, focus, pending and additional severity variants use the existing design
+roles. The scoped form stroke comes from `I6290:44564;5078:636` (`#58726b`).
+Toast contrast uses the Atlas severity pairs. Lucide equivalents were authorized
+for the unavailable Figma exports. See the #105 validation for measured results.

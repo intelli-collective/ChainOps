@@ -1,0 +1,75 @@
+.viewport {
+  position: fixed;
+  z-index: 10;
+  inset-block-start: max(var(--co-space-sm), env(safe-area-inset-top));
+  inset-inline-end: max(var(--co-space-sm), env(safe-area-inset-right));
+  inline-size: min(
+    339px,
+    calc(
+      100% - max(var(--co-space-sm), env(safe-area-inset-left)) -
+        max(var(--co-space-sm), env(safe-area-inset-right))
+    )
+  );
+  max-block-size: calc(
+    100dvh - max(var(--co-space-sm), env(safe-area-inset-top)) -
+      max(var(--co-space-sm), env(safe-area-inset-bottom))
+  );
+  display: grid;
+  gap: var(--co-space-sm);
+  margin: 0;
+  padding: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  list-style: none;
+}
+
+.toast {
+  --tone-bg: var(--co-status-info-bg);
+  --tone-fg: var(--co-status-info-fg);
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 13px;
+  align-items: start;
+  padding: 15px var(--co-space-md);
+  border-radius: 0 0 14px 14px;
+  background: var(--tone-bg);
+  color: var(--co-text-primary);
+  overflow-wrap: anywhere;
+  font-size: var(--co-type-description-size);
+}
+
+.toast[data-severity="success"] {
+  --tone-bg: var(--co-status-success-bg);
+  --tone-fg: var(--co-status-success-fg);
+}
+.toast[data-severity="warning"] {
+  --tone-bg: var(--co-status-warning-bg);
+  --tone-fg: var(--co-status-warning-fg);
+}
+.toast[data-severity="error"] {
+  --tone-bg: var(--co-status-error-bg);
+  --tone-fg: var(--co-status-error-fg);
+}
+
+.toast > svg {
+  color: var(--tone-fg);
+}
+.toast strong {
+  font-size: 15px;
+  font-weight: 600;
+}
+.toast p {
+  margin: 7px 0 0;
+}
+.toast .dismiss {
+  padding-inline: var(--co-space-sm);
+}
+
+.announcements {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
