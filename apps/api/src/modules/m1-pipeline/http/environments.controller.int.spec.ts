@@ -145,4 +145,37 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
     const extraField = await postEnv({ name: "Bad", network: "local_hardhat", extra: 1 });
     expect(extraField.status).toBe(400);
   });
+
+  it("[AC-T-M1-025] refuses an http: explorer URL for Sepolia (T-20) but accepts it for Local", async () => {
+    const httpSepolia = await postEnv({
+      name: "SepoliaHttpExplorer",
+      network: "sepolia",
+      rpcUrl: SEPOLIA_RPC_URL,
+      explorerUrl: "http://sepolia.etherscan.io",
+    });
+    expect(httpSepolia.status).toBe(400);
+    expect(((await httpSepolia.json()) as { code: string }).code).toBe(
+      "PLATFORM_VALIDATION_FAILED",
+    );
+    const saved = await app
+      .get(DatabaseService)
+      .withTransaction((tx) => tx.select().from(environments));
+    expect(saved).toHaveLength(0);
+
+    const httpsSepolia = await postEnv({
+      name: "SepoliaHttpsExplorer",
+      network: "sepolia",
+      rpcUrl: SEPOLIA_RPC_URL,
+      explorerUrl: "https://sepolia.etherscan.io",
+    });
+    expect(httpsSepolia.status).toBe(201);
+
+    mockedChainId = 31337n;
+    const httpLocal = await postEnv({
+      name: "LocalHttpExplorer",
+      network: "local_hardhat",
+      explorerUrl: "http://localhost:8545",
+    });
+    expect(httpLocal.status).toBe(201);
+  });
 });
