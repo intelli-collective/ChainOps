@@ -1,0 +1,1 @@
+CREATE INDEX "notifications_recipient_user_id_created_at_idx" ON "platform"."notifications" USING btree ("recipient_user_id","created_at" DESC NULLS LAST,"id" DESC NULLS LAST);
