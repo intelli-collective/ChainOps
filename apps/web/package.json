@@ -30,6 +30,7 @@
     "@types/react-dom": "19.3.0"
   },
   "imports": {
+    "#ui/dialog": "./src/components/dialog/dialog.tsx",
     "#ui/fields": "./src/components/forms/fields.tsx",
     "#ui/data-table": "./src/components/data-table.tsx",
     "#ui/pagination": "./src/components/pagination.tsx",
