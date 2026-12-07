@@ -30,6 +30,7 @@
     "@types/react-dom": "19.3.0"
   },
   "imports": {
+    "#ui/toast": "./src/components/toast/toast.tsx",
     "#ui/typed-confirm": "./src/components/dialog/typed-confirm.tsx",
     "#ui/dialog": "./src/components/dialog/dialog.tsx",
     "#ui/fields": "./src/components/forms/fields.tsx",
