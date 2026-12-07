@@ -9,6 +9,7 @@ import {
   AuditStandIn,
   CallContextFactoryStandIn,
   PermissionStandIn,
+  NotificationStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -48,6 +49,7 @@ const mockManifestClient: GitHubManifestClient = {
     // RunsController (T-M1-022) is in the same HTTP module.
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     {
       provide: INSTALL_SESSION_RESOLVER,
       useValue: () => {
@@ -60,6 +62,7 @@ const mockManifestClient: GitHubManifestClient = {
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
+    m5.NOTIFICATION_SERVICE,
     INSTALL_SESSION_RESOLVER,
   ],
 })

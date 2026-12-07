@@ -14,6 +14,7 @@ import {
   CallContextFactoryStandIn,
   developerCtx,
   PermissionStandIn,
+  NotificationStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -63,6 +64,7 @@ const unusedReposClient: GitHubRepositoriesClient = {
     { provide: m5.PERMISSION_SERVICE, useValue: permissionService },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: contexts },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: unusedTokenClient },
     { provide: GITHUB_REPOSITORIES_CLIENT, useValue: unusedReposClient },
     {
@@ -74,6 +76,7 @@ const unusedReposClient: GitHubRepositoriesClient = {
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
+    m5.NOTIFICATION_SERVICE,
     GITHUB_APP_TOKEN_CLIENT,
     GITHUB_REPOSITORIES_CLIENT,
     INSTALL_SESSION_RESOLVER,

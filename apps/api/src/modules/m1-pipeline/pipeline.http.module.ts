@@ -15,7 +15,6 @@ import { GithubRepositoriesController } from "./http/github-repositories.control
 import { GithubSetupController } from "./http/github-setup.controller.js";
 import { RunsController } from "./http/runs.controller.js";
 import { WebhookController } from "./http/webhook.controller.js";
-import { EnvironmentsRepository } from "./infra/environments.repository.js";
 import { GithubInstallationsRepository } from "./infra/github-installations.repository.js";
 import { WebhookDeliveriesRepository } from "./infra/webhook-deliveries.repository.js";
 import { PipelineModule } from "./pipeline.module.js";
@@ -40,7 +39,6 @@ import { PipelineModule } from "./pipeline.module.js";
     InvalidSignatureLimiter,
     // M1-local storage, so the failure counter never shares buckets with other throttlers.
     { provide: INVALID_SIGNATURE_STORAGE, useClass: ThrottlerStorageService },
-    EnvironmentsRepository,
     EnvironmentsService,
   ],
 })
