@@ -29,6 +29,7 @@ CLAUDE.md                    @Trishan0
 /.agents/                    @Trishan0
 /.claude/                    @Trishan0
 /.kilocode/                  @Trishan0
+/.kilocodeignore             @Trishan0
 
 # Shared platform code (AGENTS.md section 2): lint rules that enforce module boundaries
 # and the signer import ban, app and worker wiring, image and DB bootstrap.
