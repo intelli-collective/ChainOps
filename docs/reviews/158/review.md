@@ -90,3 +90,18 @@ Not counted as requirements: handoff's self-named `[AC-M1.T027-02]` (not an AC i
 - Re-run: `pnpm --filter @chainops/api test` PASS (53 files, 397 tests); integration command from the handoff PASS (19 passed, 1 skipped hardhat-node).
 - Unverified: lint/typecheck of each intermediate commit after the squash (final tree passes via the pre-commit hook).
 - Decision: **PASS WITH WARNINGS** - both High findings fixed and verified; R158-04 (owner question), R158-08 and R158-09 (Low) stay open with owners; R158-10 is handled at squash time.
+
+---
+
+## Review round 3 - 2026-12-07
+- Delta reviewed: fixup 4d3ca9e (handoff Fix round 2).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R158-08 | Open | Fixed and verified | rpc-client-factory.ts getLogs throws `M1_RPC_ERROR` on a null position field; new unit test passes |
+| R158-09 | Open | Fixed and verified | chunked >1 MiB test passes; fails when the streamed byte check is disabled (mutation run) |
+| R158-10 | Open | Fixed and verified | fixup 06af7fd moved after the balance commit; autosquash clean, final tree identical |
+| R158-04 | Open - owner question | Open - owner question | raised in the PR for lead + M5 |
+
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - only R158-04 (OPEN owner question, not a code defect) remains.
