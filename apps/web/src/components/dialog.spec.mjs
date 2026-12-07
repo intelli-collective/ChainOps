@@ -3,6 +3,7 @@ import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
 import { Dialog } from "#ui/dialog";
+import { TypedConfirmDialog } from "#ui/typed-confirm";
 
 test("[#105] modal markup has an accessible name, description and explicit close", () => {
   const html = renderToStaticMarkup(
@@ -24,4 +25,22 @@ test("[#105] modal markup has an accessible name, description and explicit close
   assert.ok(html.includes(`id="${description}"`));
   assert.ok(html.includes('aria-label="Close dialog"'));
   assert.match(html, /<footer[^>]*><button>Save/);
+});
+
+test("[#105] typed confirmation begins empty and submit is associated with the guarded form", () => {
+  const props = {
+    title: "Confirm the fixture",
+    open: true,
+    phrase: "EXAMPLE",
+    confirmLabel: "Confirm",
+    onOpenChange() {},
+    onConfirm() {},
+  };
+  const html = renderToStaticMarkup(h(TypedConfirmDialog, props));
+  const [, form] = /<form id="([^"]+)"/.exec(html);
+  assert.match(html, /Type EXAMPLE to confirm/);
+  const submit = html.match(/<button[^>]+type="submit"[^>]*>/)?.[0];
+  assert.ok(submit?.includes(`form="${form}"`));
+  assert.ok(submit?.includes('disabled=""'));
+  assert.equal(renderToStaticMarkup(h(TypedConfirmDialog, { ...props, open: false })), "");
 });
