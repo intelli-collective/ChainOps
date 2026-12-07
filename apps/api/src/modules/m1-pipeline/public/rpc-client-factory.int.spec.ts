@@ -13,7 +13,7 @@ import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 
 type RpcClientFactory = m1.RpcClientFactory;
 
-const ctx = userCtx(fx.user.developer.id);
+const ctx = { ...userCtx(fx.user.developer.id), projectId: fx.project.chainVault.id };
 
 const rpcContract = defineContractSuite<RpcClientFactory>("RpcClientFactory", (rpc) => {
   it("[C-019] gives a deploy client bound to the environment and its chain", async () => {
