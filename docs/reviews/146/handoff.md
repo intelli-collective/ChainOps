@@ -81,9 +81,9 @@ M packages/api-client/src/schema.ts                        (generated)
 - Base commit SHA: 3136a93293321d060c205b961509c20352ec2b4c
 - Implementation branch: 146-notification-bell-inbox-screen
 - Reviewed implementation commit SHA: a384830c8116f63ed67930401f2efcf9ad0ee2be
-- Pushed to origin: no
+- Pushed to origin: no at handoff; yes after the review
 - Working tree at handoff: clean (only this handoff, committed separately)
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/380 (draft; opened after the review)
 
 ## 10. Instructions for Claude's review
 - Review range: `3136a93...a384830`
@@ -92,3 +92,18 @@ M packages/api-client/src/schema.ts                        (generated)
 - Documentation consistency check needed: yes - nil-org `CallContext` for account-scope actions vs contracts.d.ts `CallContext`
 - Commands to re-run: `npx vitest run --project integration src/modules/m5-platform/http/notifications.int.spec.ts`, `npx vitest run --project unit src/modules/m5-platform`
 - Out of scope, don't review: `apps/api/db/migrations/meta/*`, `apps/api/openapi.json`, `packages/api-client/src/schema.ts` (generated)
+
+## Fix round 1
+- Previous reviewed SHA: a384830c8116f63ed67930401f2efcf9ad0ee2be; new reviewed SHA: 273b785840b8bc82bfe48759017d0f173055c637
+- Base unchanged (3136a93); no rebase. The fix is a `fixup!` of 7624d29, to be autosquashed before the PR is marked ready (that rebase will change the SHAs).
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R146-02 | Added a notification on an archived project (user `carol`); list shows it and mark-read returns 204 and clears the unread count | apps/api/src/modules/m5-platform/http/notifications.int.spec.ts | "[TST-09] a notification on an archived project can still be listed and marked read" |
+
+| Command | Result |
+|---|---|
+| `npx vitest run --project integration src/modules/m5-platform/http/notifications.int.spec.ts` (apps/api) | PASS (11 tests) |
+| pre-commit hook (prettier, eslint, turbo typecheck) | PASS |
+
+- Not fixed: R146-01, R146-04 (M5 owner decision), R146-03 (lead to confirm) - open questions, no code change in this round.
