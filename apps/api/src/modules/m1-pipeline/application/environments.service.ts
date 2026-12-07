@@ -225,7 +225,7 @@ export function isBlockedIp(rawIp: string): boolean {
   return false;
 }
 
-async function isAllowedSepoliaRpcUrl(
+export async function isAllowedSepoliaRpcUrl(
   rawUrl: string,
   allowPrivateRpc: boolean,
   dnsLookup: DnsLookup,
