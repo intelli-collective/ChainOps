@@ -1,0 +1,53 @@
+import { m5 } from "@chainops/contracts";
+import { NestFactory } from "@nestjs/core";
+import { randomBytes } from "node:crypto";
+import { afterEach, describe, expect, inject, it } from "vitest";
+import { AppModule } from "./app.module.js";
+import { WalletKeyEncryptionService } from "./modules/m1-pipeline/infra/wallet-key-encryption.service.js";
+import { GenerateWalletHandler } from "./modules/m1-pipeline/jobs/generate-wallet.handler.js";
+import { PermissionFacade } from "./modules/m5-platform/public/permission.facade.js";
+import { WorkerModule } from "./worker.module.js";
+
+describe("Worker wallet wiring (T-M1-026)", () => {
+  afterEach(() => {
+    delete process.env.CHAINOPS_WALLET_KEY;
+  });
+
+  it("[AC-T-M1-026] worker resolves GenerateWalletHandler with the real M5 permission service", async () => {
+    process.env.DATABASE_URL = inject("databaseUrl");
+    process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
+    process.env.CHAINOPS_WALLET_KEY = randomBytes(32).toString("base64");
+
+    const app = await NestFactory.createApplicationContext(WorkerModule, {
+      logger: false,
+      abortOnError: false,
+    });
+    try {
+      const handler = app.get(GenerateWalletHandler, { strict: false });
+      const permissions = app.get<m5.PermissionService>(m5.PERMISSION_SERVICE, { strict: false });
+      expect(permissions).toBeInstanceOf(PermissionFacade);
+      expect((handler as unknown as { permissions: unknown }).permissions).toBe(permissions);
+      expect(app.get(WalletKeyEncryptionService, { strict: false })).toBeInstanceOf(
+        WalletKeyEncryptionService,
+      );
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("[AC-T-M1-026] private key never leaves the worker: the api app cannot resolve the wallet key service", async () => {
+    process.env.DATABASE_URL = inject("databaseUrl");
+    process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
+
+    const app = await NestFactory.createApplicationContext(AppModule, {
+      logger: false,
+      abortOnError: false,
+    });
+    try {
+      expect(() => app.get(WalletKeyEncryptionService, { strict: false })).toThrow();
+      expect(() => app.get(GenerateWalletHandler, { strict: false })).toThrow();
+    } finally {
+      await app.close();
+    }
+  });
+});
