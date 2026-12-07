@@ -69,3 +69,30 @@ Not counted as requirements (proposals or open questions): the LATER-M1-028 "DEC
 - Physical mobile keyboards, browser toolbar zoom, Android back gesture on a pending dialog (likely the same close-watcher path as R105-01).
 - Exact Figma SVG asset parity (handoff: download HTTP 403) and the per-node token provenance in validation.md. Not re-measured against Figma.
 - Lead (Trishan0) decision on LATER-M1-028 and on the single-PR size exception.
+
+---
+
+## Review round 2 - 2026-12-07
+
+- Previous reviewed SHA: `4c9db6091395d496d40572774afbe438465c78ff`; new reviewed SHA: `8294f9dea9385b3189dd329f5d5b371e4d14ec4a`. Delta reviewed: `git diff 4c9db60 8294f9d` (6 files, +114/-30), plus `git range-diff 447319804e..4c9db60 447319804e..8294f9d`. The branch was rebased with autosquash. The base is unchanged (`git merge-base origin/main 8294f9d` = `447319804e709c33edb449e7891c53c189c0b230`). Commits 1-8 and 11-12 are unchanged; the fixes are folded into the native-form docs, toast, focus, usage-docs and browser-check commits. Every commit keeps `Refs #105`, with no co-author or AI trailers. `8294f9d..65369ec` (branch head) adds only `docs/reviews/105/` handoff, validation, evidence, and this review file, which is byte-identical to round 1 (sha256 `adfd1a20…`).
+- Fix round 1 in the handoff matches the delta.
+
+| ID | Previous status | Outcome (Fixed and verified / Partially fixed / Not fixed / Accepted by <owner, date>) | Evidence |
+|---|---|---|---|
+| R105-01 | High, Open | Fixed and verified | `dialog.tsx` now sets `closedby="none"` when locked (`"closerequest"` otherwise), and prevents the default action of `Escape` on keydown while locked. `onClose` re-shows the modal and refocuses inside it before asking for a close, and only asks when dismissible. Reproduced the original defect on `4c9db60` (Chromium 158.0.8127.88, Playwright 1.63.0) with the round-1 probe: two back-to-back Escape presses closed the pending-success, pending-rejection (alert not rendered, trigger dead) and locked dialogs. Same probe on `8294f9d`: no `cancel` or `close` fires, all three stay open with focus inside, and the rejection alert renders. Escape on a dismissible dialog still closes it and restores focus to the opener; a locked dialog survives 4 presses. No React attribute warnings for `closedby`. The new `browser-check.cjs` run against `4c9db60` fails with `consecutive Escape presses closed a locked dialog`, so the regression catches the defect. It passes on `8294f9d`, including forced `node.close()` recovery. |
+| R105-02 | Medium, Open | Partially fixed | Added browser regressions for consecutive Escape (locked, pending success, pending rejection), native-close recovery, reopen and toast-dismissal focus, plus a CI-run spec for `closedby` and the disabled close button (`dialog.spec.mjs`). The lifecycle paths still run only in the manual browser script, not in `pnpm test` or CI. A standing browser CI job is deferred to #102. It stays open as a warning until #102 lands or Trishan0 accepts the risk. |
+| R105-03 | Medium, Open | Fixed and verified | `M1.md` LATER-M1-028 is now `OPEN` with "Proposed decision" and says it waits for Trishan0. The styles README links the `--open` anchor. `git grep` finds no remaining `--decided` link or DECIDED label for LATER-M1-028 outside this report. |
+| R105-04 | Low, Open | Fixed and verified | The dev URL defaults to `http://localhost:3000`. `CHAINOPS_CHROMIUM_EXECUTABLE` is optional, with Playwright's own Chromium as the fallback. Evidence goes to a fresh temp directory unless `CHAINOPS_EVIDENCE` is set. The settings are documented in validation.md "Browser harness". Ran the committed script unmodified with these overrides. |
+| R105-05 | Low, Open | Fixed and verified | `toast.tsx` `dismiss()` moves focus to the next or previous toast's dismiss button, or to the element focused before the list (from `relatedTarget`), before removing the toast. Browser check passes its new assertions: Enter, then Space, then Enter dismissal moves focus warning→warning→the "Show all notifications" trigger; auto-expiry returns to the "Show info" trigger. |
+
+- New findings: none. The change keeps the controlled `open` contract and the prop API. It adds no dependency, contract, enum, token or visual change. The forced-close recovery calls `showModal()` only while `open` is true and the node is closed. The unmount and remove paths (`Remove modal example`, typed success) produce no page errors.
+- Re-run by reviewer at `8294f9d` (Node 24.23.0, pnpm 12.25.1):
+  - `pnpm install --frozen-lockfile`: PASS.
+  - `pnpm build`: PASS.
+  - `pnpm --filter @chainops/web test`: PASS, 18 + 49 = 67/67.
+  - `pnpm typecheck`: PASS.
+  - `pnpm lint`: PASS.
+  - `browser-check.cjs` with `CHAINOPS_DEV_URL=http://localhost:3011`, `CHAINOPS_PROD_URL=http://127.0.0.1:3013` and `CHAINOPS_CHROMIUM_EXECUTABLE=/opt/pw-browsers/chromium`: PASS. Forms, dialogs, confirmation, notifications and `reviewRegressions` all PASS; production `/dev/ui` is 404. The only console error is the production 404 resource the script expects.
+  - Not re-run: `pnpm test` (workspace) and `pnpm test:int`. CI on branch head `65369ec` passed all 11 jobs.
+- Still unverified (from §9): screen-reader speech, Firefox and Safari (including `closedby` support; the keydown guard and `onClose` recovery are the fallback there), physical mobile keyboards and the Android back gesture, Figma SVG parity, and Trishan0's decision on LATER-M1-028 and the PR size exception.
+- Decision: **PASS WITH WARNINGS** - R105-01 is fixed and verified against a reproduction of the original defect, with no Critical or High open and both acceptance criteria Met. Open warning: R105-02 (Medium; owner Trishan0, tracked in #102). Human approval stays with Trishan0.
