@@ -84,3 +84,10 @@ Run `git diff --name-status 9ca13bd...356c2d2`. 12 files, all under `apps/api/` 
 
 - Commands re-run: both contract specs (32 tests pass), the two new unit specs (7 pass), `pnpm lint`, `pnpm typecheck`. The full M5 integration and unit suites were not re-run after the fixes.
 - Not fixed: R134-01 (owner decision, above). R134-02 and R134-04 are pinned, not decided.
+
+## Fix round 2
+
+- Rebased PR #363 onto `55c1023ec73f4df9b097f15b7cd40ca3d520d5a2`. Previous PR head was `b695b8b6da9dd6d484b3251cb8eb6b93e07ceace` and the new code SHA is `967b77bcfbd251737f368477a424f6668f12e233`.
+- The previous PR head incorporated the same `main` revision through a merge commit. Compare the replayed commits with `git range-diff 55c1023..b695b8b 55c1023..967b77b`.
+- Kept the real bindings from #134 and #143 and removed the temporary members directory, call context factory, and project lifecycle service bindings.
+- The focused M5 unit run passed all 9 tests across the stand-in providers, members directory, and call context suites.
