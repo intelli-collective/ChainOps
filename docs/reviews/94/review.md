@@ -97,3 +97,41 @@ Fresh timings (seconds, host monotonic, including `docker exec` overhead; all in
 - Hostile repositories: sandbox escape, network policy, and integrity of build-info and the compiler copy (SP-01, SP-09; R94-05).
 - The author's recorded host facts (Docker 29.9.2 rootless/VFS, 661,059,865-byte image, 108.740 s build, storage minimums). Taken from the evidence files, not reproduced.
 - Local `pnpm` gate results in validation.md. Not re-run; covered by the green CI at head.
+
+---
+
+## Review round 2 - 2026-12-07
+- Handoff: docs/reviews/94/handoff.md "Fix round 1" (at `559634c449fd8027e12ff507b0303e46284514b2`)
+- Previous reviewed SHA: `16ee8ee56d35e522dca8b2a381a444d6dff9c7c9` (base `29d1bfd`). New reviewed SHA: `8cd8e1b2aa48c42c94b64677b08cccdc2564623d` (base `ecbbc5d77ede486395055c6a57fd305fa38c22e0` = `merge-base(origin/main, 8cd8e1b)`).
+- Delta reviewed: `cbcdf85..8cd8e1b` without main's content. That is the lead amendment `8647dc0` (ADR-015 only) plus the author correction `17acdcb..8cd8e1b` (SP-05a.md only). Merges `17acdcb` and `988a90c` are GitHub "Update branch" merges: author `kaveesha-neth`, committer `web-flow`, parents `ecbbc5d` and `7aa3ec0` from main. `commit-hygiene.mjs:64-73` explicitly allows this pattern, and it passed.
+- Revision check: handoff matches the code. `git diff --name-status 7aa3ec0...559634c` = ADR-015 (M), SP-05a.md, reviews/94/{handoff,review,validation}.md. After `8cd8e1b`, only `docs/reviews/94/{handoff,validation}.md` and main's #107 tooling (`ecbbc5d..7aa3ec0`: `.github`, `scripts/`, Agent-Workflow, reviews/107) changed. ADR-015 and SP-05a.md are unchanged after `8cd8e1b`. The ADR text at `8cd8e1b` is byte-identical to `8647dc0`. The round-1 review is unchanged (`git diff cbcdf85 559634c -- docs/reviews/94/review.md` is empty). The scratch branch is still at `647e34d`.
+- Decision provenance (checked on GitHub, not taken from the handoff):
+  - [PR comment 7490208017](https://github.com/intelli-collective/ChainOps/pull/381#issuecomment-7490208017) (D1–D5) and [#96 comment 7490209072](https://github.com/intelli-collective/ChainOps/issues/96#issuecomment-7490209072) are both authored by `Trishan0`, 2026-12-07T17:21Z, not edited afterwards.
+  - Commit `8647dc0`: GitHub author and committer login `Trishan0`; unsigned.
+  - [#387](https://github.com/intelli-collective/ChainOps/issues/387) is open and was created by `Trishan0`.
+- Experiments not re-run: the delta changes no experimental code or evidence, and no delta claim depends on new measurements. The SP-05a additions in §6/§7 (no CPU, memory or PID limits configured; `Memory 0 / NanoCpus 0 / PidsLimit null`) match `run.py` and my round-1 inspection.
+- CI at head `559634c`: all green in [run 47884169914](https://github.com/intelli-collective/ChainOps/actions/runs/47884169914) (install, lint, typecheck, test-unit, test-integration, build, migrations-check, openapi-drift, contract-names, commitlint, commit-hygiene, pr-title, pr-body) and [e2e 47884016132](https://github.com/intelli-collective/ChainOps/actions/runs/47884016132). Local pnpm gates in validation.md were not re-run (docs-only delta).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R94-01 | High, Open | **Fixed and verified** | D1 (Trishan0, lead and M1 owner) accepts the §11 proposal. ADR-015 r5.4 is rewritten as "**Decided 2026-12-07**" (ADR line 60), and the Status line names the amendment. SP-05a §11/§14 record the decision with links. On `main`, rule 5.4 stays OPEN until this PR merges, as D1 and SP-05a §1/§11 state. AC-2 is now **Met**. |
+| R94-02 | Medium, Open | **Fixed and verified** (decision and docs). The production proof is a #96 acceptance criterion | ADR r2.3 (line 38) allows solc-select only as the hash-pinned transitive dependency: no compiler management, executable not on `PATH` in any stage, `$HOME` writable, `~/.solc-select/artifacts` empty after a scan. It matches D2 and #96's binding list. SP-05a §10 says honestly that the spike's PATH did contain the executables. A stale copy remains in Security-Decisions.md (R94-07). |
+| R94-03 | Medium, Open | **Accepted by Trishan0, 2026-12-07** (D3) | #94 may close on native cloud-Linux amd64 evidence. Laptop Docker Desktop is tracked in #387 (open) and does not block #96. #123 stays arm64 only. SP-05a §1/§12/§14 changed to match. Not verified on a laptop. |
+| R94-04 | Low, Open | **Fixed and verified** | SP-05a §6 (new paragraph) and the §7 matrix row now say neither harness set `--cpus`, `--memory` or `--pids-limit`, and that SP-02 must configure and verify them. |
+| R94-05 | Low, Open | **Fixed and verified** (requirement recorded). Implementation is in #96 | New ADR r2.5 (line 40): root-owned pristine cache plus image-built SHA-256 manifest; a fresh per-stage copy on `/workspace`, checked with `sha256sum -c` before each stage; a mismatch ends the run as an Execution error; hostile config left to SP-09. #96 has a binding criterion that includes a tampered-copy test. Residual wording issue: R94-08. |
+| R94-06 | Low, Open | **Fixed and verified** | D5: Trishan0 ratifies both Checkpoint 1 exceptions for the spike only, not for production. SP-05a §2/§10 cite it. |
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R94-07 | Medium | docs/predev/05-Security/Security-Decisions.md:42, :62, :69 | The security summary of ADR-015 still says "no `solc-select` (rules 2.1–2.4)" and "OPEN: read-only root filesystem (rule 5.4) ... depend on spikes". It also describes the 5.4 writable-layer fallback and does not mention the new r2.5. After this PR merges, it contradicts the amended ADR-015 r2.3/r5.4. Definition-of-Done item 12 asks for the matching `docs/predev/` files to be updated in the same PR. (`discovery/P1-Security.md:69` is a dated discovery note, so it is not counted.) | The lead updates Security-Decisions.md lines 42/62/69 to match r2.3, r2.5 and r5.4 (lead path), on this PR before merge or in a tracked follow-up the lead names. | CONFIRMED | Open, owner Trishan0 |
+| R94-08 | Low | docs/predev/01-Decisions/ADR/ADR-015-run-sandbox.md:40 (r2.5) vs :58 (r5.2) | The alternative in r2.5, "a read-only bind of the pristine cache with only the lock and list files writable", is not defined against r5.2 "**No host bind mounts**". A read-only mount also cannot have writable files inside it without another layer. The handoff and SP-05a §11 already flag this. The fresh-copy route complies with both rules. | The lead either removes the bind alternative or defines it as a non-host mount (for example a named volume) and explains how lock and list files are written. Until then, #96 uses the fresh-copy route. | CONFIRMED (wording) | Open, owner Trishan0 |
+
+Observations (not findings):
+- M4 concurrence on D1–D5 comes from the PR author, who is the M4 owner. The deciding authority is Trishan0 as lead and M1 owner, and PR approval stays with the lead under CODEOWNERS.
+- For #96: the spike's `/opt/compiler-cache.sha256` lists absolute `/opt/compiler-cache/...` paths. Checking a `/workspace` copy under r2.5 needs a manifest with relative paths (or `cd` plus rewritten paths).
+- ADR r5.4's "same findings as a Slither-driven compile" refers to the `--skip-clean` reference. A default Slither-driven compile fails offline, as recorded in SP-05a §9.
+- This PR contains GitHub Update-branch merges. AGENTS.md §6.10 (ADR-030) says to use "Rebase and merge". Whether GitHub keeps that option for this branch at merge time is not verified here.
+
+- Decision: **PASS WITH WARNINGS**. R94-01 is fixed and verified, and both acceptance criteria are Met in the scope the owner accepted. There are no open Critical or High findings. Warnings to track until fixed or accepted: R94-07 (Medium) and R94-08 (Low), both owned by Trishan0. R94-03 is accepted by Trishan0 (2026-12-07; #387). The production requirements in D2/D4 are not verified here and belong to #96, SP-02 and SP-09. This review does not approve or merge PR #381, and does not accept any security policy beyond the owner's recorded decisions.
