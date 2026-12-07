@@ -5,7 +5,11 @@ import { NestFactory } from "@nestjs/core";
 import { m5 } from "@chainops/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
-import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import {
+  AuditStandIn,
+  CallContextFactoryStandIn,
+  PermissionStandIn,
+} from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
@@ -41,6 +45,8 @@ const mockManifestClient: GitHubManifestClient = {
   providers: [
     { provide: GITHUB_MANIFEST_CLIENT, useValue: mockManifestClient },
     { provide: m5.PERMISSION_SERVICE, useValue: new PermissionStandIn() },
+    // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     {
       provide: INSTALL_SESSION_RESOLVER,
@@ -52,6 +58,7 @@ const mockManifestClient: GitHubManifestClient = {
   exports: [
     GITHUB_MANIFEST_CLIENT,
     m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
     INSTALL_SESSION_RESOLVER,
   ],
