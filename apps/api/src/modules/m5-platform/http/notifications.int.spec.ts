@@ -28,7 +28,7 @@ const PASSWORD = "<TEST_PASSWORD>1";
 const run = randomUUID();
 const tag = run.slice(0, 8);
 const emailDomain = `inbox-${run}.example.test`;
-const PEOPLE = ["alice", "bob", "unverified"] as const;
+const PEOPLE = ["alice", "bob", "carol", "unverified"] as const;
 type Who = (typeof PEOPLE)[number];
 
 interface Item {
@@ -49,10 +49,11 @@ describe("notification inbox: list and mark read", () => {
   let base: string;
   let orgId: string;
   let projectId: string;
+  let archivedProjectId: string;
   const userId = {} as Record<Who, string>;
   const cookie = {} as Record<Who, string>;
-  /** Alice's rows, oldest first: a1 (read), a2, a3. Bob has b1. */
-  const id = {} as Record<"a1" | "a2" | "a3" | "b1", string>;
+  /** Alice's rows, oldest first: a1 (read), a2, a3. Bob has b1. Carol has c1 (archived project). */
+  const id = {} as Record<"a1" | "a2" | "a3" | "b1" | "c1", string>;
 
   const call = (method: "GET" | "POST", path: string, who?: Who): Promise<Response> =>
     fetch(`${base}/${path}`, {
@@ -103,6 +104,7 @@ describe("notification inbox: list and mark read", () => {
     await db.insert(organizationMembers).values([
       { organizationId: orgId, userId: userId.alice, role: "owner" },
       { organizationId: orgId, userId: userId.bob, role: "member" },
+      { organizationId: orgId, userId: userId.carol, role: "member" },
     ]);
     const [project] = await db
       .insert(projects)
@@ -114,17 +116,35 @@ describe("notification inbox: list and mark read", () => {
       })
       .returning({ id: projects.id });
     projectId = project?.id ?? "";
+    const [archived] = await db
+      .insert(projects)
+      .values({
+        organizationId: orgId,
+        name: "Old",
+        framework: "hardhat",
+        createdByUserId: userId.alice,
+        archivedAt: new Date(),
+        archivedByUserId: userId.alice,
+      })
+      .returning({ id: projects.id });
+    archivedProjectId = archived?.id ?? "";
 
-    const row = (recipient: Who, title: string, minutesAgo: number, read: boolean) => ({
+    const row = (
+      recipient: Who,
+      title: string,
+      minutesAgo: number,
+      read: boolean,
+      onProject = projectId,
+    ) => ({
       recipientUserId: userId[recipient],
       organizationId: orgId,
-      projectId,
+      projectId: onProject,
       type: "run.failed" as const,
       resourceType: "run" as const,
       resourceId: randomUUID(),
       title,
       body: `${title} body`,
-      link: links.run(`inbox-${tag}`, projectId as ProjectId, minutesAgo),
+      link: links.run(`inbox-${tag}`, onProject as ProjectId, minutesAgo),
       sourceEventId: randomUUID(),
       createdAt: new Date(Date.now() - minutesAgo * 60_000),
       readAt: read ? new Date() : null,
@@ -136,6 +156,7 @@ describe("notification inbox: list and mark read", () => {
         row("alice", "a2", 20, false),
         row("alice", "a3", 10, false),
         row("bob", "b1", 5, false),
+        row("carol", "c1", 5, false, archivedProjectId),
       ])
       .returning({ id: notifications.id, title: notifications.title });
     for (const m of made) id[m.title as keyof typeof id] = m.id;
@@ -165,8 +186,8 @@ describe("notification inbox: list and mark read", () => {
       .from(users)
       .where(like(users.email, `%@${emailDomain}`));
     await db.delete(notifications).where(inArray(notifications.recipientUserId, ours));
-    if (projectId) await db.delete(projects).where(eq(projects.id, projectId));
     if (orgId) {
+      await db.delete(projects).where(eq(projects.organizationId, orgId));
       await db.delete(organizationMembers).where(eq(organizationMembers.organizationId, orgId));
       await db.delete(organizations).where(eq(organizations.id, orgId));
     }
@@ -228,6 +249,17 @@ describe("notification inbox: list and mark read", () => {
       expect((await call("POST", `notifications/${id.a1}/read`, "alice")).status).toBe(204);
       const after = (await list("alice")).items.find((i) => i.id === id.a1)?.readAt;
       expect(after).toBe(before);
+    });
+
+    it("[TST-09] a notification on an archived project can still be listed and marked read", async () => {
+      // account.self does not mutate the project, so archiving does not lock the inbox.
+      const before = await list("carol");
+      expect(before.items).toMatchObject([
+        { id: id.c1, projectId: archivedProjectId, readAt: null },
+      ]);
+      expect(before.unreadCount).toBe(1);
+      expect((await call("POST", `notifications/${id.c1}/read`, "carol")).status).toBe(204);
+      expect((await list("carol")).unreadCount).toBe(0);
     });
 
     it("[API-06] another user's notification is 404 and stays unread", async () => {
