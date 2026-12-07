@@ -6,7 +6,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
-import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import {
+  AuditStandIn,
+  CallContextFactoryStandIn,
+  PermissionStandIn,
+} from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
@@ -31,6 +35,8 @@ const oauthClient: GitHubOAuthClient = {
 @Module({
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
+    // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: audit },
     { provide: GITHUB_OAUTH_CLIENT, useValue: oauthClient },
     {
@@ -38,7 +44,13 @@ const oauthClient: GitHubOAuthClient = {
       useValue: () => ({ userId: fx.user.owner.id, sessionId: "http-session-1" }),
     },
   ],
-  exports: [m5.PERMISSION_SERVICE, m5.AUDIT_SERVICE, GITHUB_OAUTH_CLIENT, INSTALL_SESSION_RESOLVER],
+  exports: [
+    m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
+    m5.AUDIT_SERVICE,
+    GITHUB_OAUTH_CLIENT,
+    INSTALL_SESSION_RESOLVER,
+  ],
 })
 class InstallTestDepsModule {}
 

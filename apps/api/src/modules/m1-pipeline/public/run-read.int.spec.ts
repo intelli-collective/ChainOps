@@ -8,7 +8,7 @@ import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedRun128 } from "../../../../test/support/m1/runs.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { m1Ids, RunReadServiceStandIn } from "../../../../test/support/stand-ins/m1/index.js";
-import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { RunsRepository } from "../infra/runs.repository.js";
@@ -63,7 +63,7 @@ describe("RunReadService (real, own database)", () => {
       await seedRun128(tx);
     });
     // The facade checks scope only; permissions are the calling module's job (C-007).
-    service = new RunReadServiceImpl(db, new RunsRepository(), new PermissionStandIn());
+    service = new RunReadServiceImpl(db, new RunsRepository());
   });
 
   afterAll(async () => {

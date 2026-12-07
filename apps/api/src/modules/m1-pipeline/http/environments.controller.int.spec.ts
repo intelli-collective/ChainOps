@@ -6,7 +6,11 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
-import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import {
+  AuditStandIn,
+  CallContextFactoryStandIn,
+  PermissionStandIn,
+} from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
@@ -47,6 +51,8 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
 @Module({
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
+    // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: CHAIN_ID_PROBE, useValue: probe },
     { provide: DNS_LOOKUP, useValue: dnsLookup },
@@ -57,6 +63,7 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
   ],
   exports: [
     m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
     CHAIN_ID_PROBE,
     DNS_LOOKUP,
