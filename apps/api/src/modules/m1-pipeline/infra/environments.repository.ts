@@ -29,6 +29,13 @@ export interface InsertEnvironmentInput {
   readonly createdByUserId: UserId;
 }
 
+function isPgConstraintError(err: unknown): boolean {
+  const code =
+    (err as { code?: unknown; cause?: { code?: unknown } })?.code ??
+    (err as { cause?: { code?: unknown } })?.cause?.code;
+  return typeof code === "string" && (code.startsWith("22") || code.startsWith("23"));
+}
+
 @Injectable()
 export class EnvironmentsRepository {
   async insertInTx(tx: Tx, input: InsertEnvironmentInput): Promise<EnvironmentRow | undefined> {
@@ -53,7 +60,8 @@ export class EnvironmentsRepository {
         .onConflictDoNothing({ target: [environments.projectId, environments.name] })
         .returning();
       return row;
-    } catch {
+    } catch (err) {
+      if (isPgConstraintError(err)) throw err;
       throw new UnavailableError("database");
     }
   }

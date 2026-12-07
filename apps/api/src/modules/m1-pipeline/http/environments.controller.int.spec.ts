@@ -9,7 +9,12 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
-import { CHAIN_ID_PROBE, type ChainIdProbe } from "../application/environments.service.js";
+import {
+  CHAIN_ID_PROBE,
+  type ChainIdProbe,
+  DNS_LOOKUP,
+  type DnsLookup,
+} from "../application/environments.service.js";
 import { environments } from "../infra/tables/environments.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
@@ -36,18 +41,27 @@ const probe: ChainIdProbe = {
   readChainId: () => Promise.resolve(mockedChainId),
 };
 
+const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }]);
+
 @Global()
 @Module({
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: CHAIN_ID_PROBE, useValue: probe },
+    { provide: DNS_LOOKUP, useValue: dnsLookup },
     {
       provide: INSTALL_SESSION_RESOLVER,
       useValue: () => ({ userId: fx.user.pm.id, sessionId: "http-session-env" }),
     },
   ],
-  exports: [m5.PERMISSION_SERVICE, m5.AUDIT_SERVICE, CHAIN_ID_PROBE, INSTALL_SESSION_RESOLVER],
+  exports: [
+    m5.PERMISSION_SERVICE,
+    m5.AUDIT_SERVICE,
+    CHAIN_ID_PROBE,
+    DNS_LOOKUP,
+    INSTALL_SESSION_RESOLVER,
+  ],
 })
 class EnvTestDepsModule {}
 
