@@ -1,0 +1,4 @@
+{"pid": 122, "module": "solc_select", "function": "<module>"}
+{"pid": 122, "module": "solc_select.solc_select", "function": "<module>"}
+{"pid": 122, "module": "solc_select.constants", "function": "<module>"}
+{"pid": 122, "module": "solc_select.utils", "function": "<module>"}

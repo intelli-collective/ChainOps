@@ -1,0 +1,1 @@
+{"method":"execFile","file":"/workspace/compiler-cache/hardhat-nodejs/compilers-v2/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265","args":["--standard-json","--no-import-callback"]}

@@ -1,0 +1,4 @@
+clean
+clean --global
+console --no-compile
+compile --force

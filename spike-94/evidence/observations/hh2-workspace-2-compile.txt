@@ -1,0 +1,5 @@
+Compiled 1 Solidity file successfully (evm target: paris).
+Solidity 0.8.31 is not fully supported yet. You can still use Hardhat, but some features, like stack traces, might not work correctly.
+
+Learn more at https://v2.hardhat.org/hardhat-runner/docs/reference/solidity-support
+

@@ -1,0 +1,50 @@
+[
+  {
+    "path": "fixtures/hh2/contracts/Escrow.sol",
+    "sha256": "b70b28def915f24a4a6c893c22454d03ef6a074aca6e5836359e062c8c9edd4f"
+  },
+  {
+    "path": "fixtures/hh2/hardhat.config.cjs",
+    "sha256": "d959a546ec01431843eff16daf05beeff69af36a1a2f242fb22e21a495df7d17"
+  },
+  {
+    "path": "fixtures/hh2/package-lock.json",
+    "sha256": "633d828ba473893a175a1fe3f2d8de84867903c7cefc54850ae34e8b7ff6a34a"
+  },
+  {
+    "path": "fixtures/hh2/package.json",
+    "sha256": "6906e6f62cd71c62ea6e0450fdcca093f157a83c9c781ac7e723d8a265ea4b7c"
+  },
+  {
+    "path": "fixtures/hh3/.gitignore",
+    "sha256": "2cf39c9784e372791c504f4e03d89d93038086436d3dfe899fe37eb00e8a207a"
+  },
+  {
+    "path": "fixtures/hh3/README.md",
+    "sha256": "2bba8bd753bb0a4705c1e4d35c95c7ecca092bc67723e3b9b7eab921d8bab209"
+  },
+  {
+    "path": "fixtures/hh3/contracts/Escrow.sol",
+    "sha256": "b70b28def915f24a4a6c893c22454d03ef6a074aca6e5836359e062c8c9edd4f"
+  },
+  {
+    "path": "fixtures/hh3/contracts/Escrow.t.sol",
+    "sha256": "8f28cab8eb0b1b8c22526d53c75f357ecbff7809283dfa56b24194355e7626eb"
+  },
+  {
+    "path": "fixtures/hh3/hardhat.config.js",
+    "sha256": "1bada92ac4570d2c3af1d0a4e4d9d725ad477d06a32db50e3e33a5a02f52e545"
+  },
+  {
+    "path": "fixtures/hh3/package-lock.json",
+    "sha256": "cc159b3eab432a71c1c162bf03921e30f37c086d778bf213067c694a8f3f51f1"
+  },
+  {
+    "path": "fixtures/hh3/package.json",
+    "sha256": "835255f0bb8a55a2c941c8f1b1c86a5050a38b96c82eb14612a9160950ac254e"
+  },
+  {
+    "path": "fixtures/hh3/variants/fixed/Escrow.sol",
+    "sha256": "3b212c57d8c1e29fc196f67b9190ff0225e09fc525fd56b82b637ae26bd0c754"
+  }
+]

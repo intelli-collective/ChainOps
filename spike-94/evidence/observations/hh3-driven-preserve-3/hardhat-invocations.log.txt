@@ -1,0 +1,2 @@
+console --no-compile
+compile --force

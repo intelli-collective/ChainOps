@@ -1,0 +1,1659 @@
+{
+  "success": true,
+  "error": null,
+  "results": {
+    "detectors": [
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "release",
+            "source_mapping": {
+              "start": 1526,
+              "length": 298,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "Escrow",
+                "source_mapping": {
+                  "start": 423,
+                  "length": 1723,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "release()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "(ok,None) = payee.call{value: amount}()",
+            "source_mapping": {
+              "start": 1670,
+              "length": 43,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                47
+              ],
+              "starting_column": 9,
+              "ending_column": 52
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "release",
+                "source_mapping": {
+                  "start": 1526,
+                  "length": 298,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "release()"
+                }
+              }
+            },
+            "additional_fields": {
+              "underlying_type": "external_calls"
+            }
+          },
+          {
+            "type": "node",
+            "name": "settled = true",
+            "source_mapping": {
+              "start": 1765,
+              "length": 14,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                49
+              ],
+              "starting_column": 9,
+              "ending_column": 23
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "release",
+                "source_mapping": {
+                  "start": 1526,
+                  "length": 298,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "release()"
+                }
+              }
+            },
+            "additional_fields": {
+              "underlying_type": "variables_written",
+              "variable_name": "settled"
+            }
+          }
+        ],
+        "description": "Reentrancy in Escrow.release() (contracts/Escrow.sol#44-51):\n\tExternal calls:\n\t- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)\n\tState variables written after the call(s):\n\t- settled = true (contracts/Escrow.sol#49)\n\tEscrow.settled (contracts/Escrow.sol#13) can be used in cross function reentrancies:\n\t- Escrow.deposit() (contracts/Escrow.sol#37-41)\n\t- Escrow.refund() (contracts/Escrow.sol#53-60)\n\t- Escrow.release() (contracts/Escrow.sol#44-51)\n\t- Escrow.settled (contracts/Escrow.sol#13)\n",
+        "markdown": "Reentrancy in [Escrow.release()](contracts/Escrow.sol#L44-L51):\n\tExternal calls:\n\t- [(ok,None) = payee.call{value: amount}()](contracts/Escrow.sol#L47)\n\tState variables written after the call(s):\n\t- [settled = true](contracts/Escrow.sol#L49)\n\t[Escrow.settled](contracts/Escrow.sol#L13) can be used in cross function reentrancies:\n\t- [Escrow.deposit()](contracts/Escrow.sol#L37-L41)\n\t- [Escrow.refund()](contracts/Escrow.sol#L53-L60)\n\t- [Escrow.release()](contracts/Escrow.sol#L44-L51)\n\t- [Escrow.settled](contracts/Escrow.sol#L13)\n",
+        "first_markdown_element": "contracts/Escrow.sol#L44-L51",
+        "id": "155fdc11dfa4484d5902d830522eea6f3958dea85f838efa39890fd32486b89f",
+        "check": "reentrancy-eth",
+        "impact": "High",
+        "confidence": "Medium",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "test_ArbiterReleasesToPayee",
+            "source_mapping": {
+              "start": 843,
+              "length": 285,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "EscrowTest",
+                "source_mapping": {
+                  "start": 404,
+                  "length": 871,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "test_ArbiterReleasesToPayee()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "require(bool,string)(PAYEE.balance == 1000000000000000000,payee not paid)",
+            "source_mapping": {
+              "start": 953,
+              "length": 51,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                32
+              ],
+              "starting_column": 9,
+              "ending_column": 60
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "test_ArbiterReleasesToPayee",
+                "source_mapping": {
+                  "start": 843,
+                  "length": 285,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "EscrowTest",
+                    "source_mapping": {
+                      "start": 404,
+                      "length": 871,
+                      "filename_relative": "contracts/Escrow.t.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                      "filename_short": "contracts/Escrow.t.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "test_ArbiterReleasesToPayee()"
+                }
+              }
+            }
+          }
+        ],
+        "description": "EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:\n\t- require(bool,string)(PAYEE.balance == 1000000000000000000,payee not paid) (contracts/Escrow.t.sol#32)\n",
+        "markdown": "[EscrowTest.test_ArbiterReleasesToPayee()](contracts/Escrow.t.sol#L28-L35) uses a dangerous strict equality:\n\t- [require(bool,string)(PAYEE.balance == 1000000000000000000,payee not paid)](contracts/Escrow.t.sol#L32)\n",
+        "first_markdown_element": "contracts/Escrow.t.sol#L28-L35",
+        "id": "f3b2816c9becc30c37b227cacbf2632c458d601dba8c948658ee80b54ae756a0",
+        "check": "incorrect-equality",
+        "impact": "Medium",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "test_ArbiterReleasesToPayee",
+            "source_mapping": {
+              "start": 843,
+              "length": 285,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "EscrowTest",
+                "source_mapping": {
+                  "start": 404,
+                  "length": 871,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "test_ArbiterReleasesToPayee()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "require(bool,string)(address(escrow).balance == 0,escrow not empty)",
+            "source_mapping": {
+              "start": 1014,
+              "length": 57,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                33
+              ],
+              "starting_column": 9,
+              "ending_column": 66
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "test_ArbiterReleasesToPayee",
+                "source_mapping": {
+                  "start": 843,
+                  "length": 285,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "EscrowTest",
+                    "source_mapping": {
+                      "start": 404,
+                      "length": 871,
+                      "filename_relative": "contracts/Escrow.t.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                      "filename_short": "contracts/Escrow.t.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "test_ArbiterReleasesToPayee()"
+                }
+              }
+            }
+          }
+        ],
+        "description": "EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:\n\t- require(bool,string)(address(escrow).balance == 0,escrow not empty) (contracts/Escrow.t.sol#33)\n",
+        "markdown": "[EscrowTest.test_ArbiterReleasesToPayee()](contracts/Escrow.t.sol#L28-L35) uses a dangerous strict equality:\n\t- [require(bool,string)(address(escrow).balance == 0,escrow not empty)](contracts/Escrow.t.sol#L33)\n",
+        "first_markdown_element": "contracts/Escrow.t.sol#L28-L35",
+        "id": "f62a17d438f60017e6ba2d4b69ed41b978c2322f0f4f50cf7d4137015e318a88",
+        "check": "incorrect-equality",
+        "impact": "Medium",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "release",
+            "source_mapping": {
+              "start": 1526,
+              "length": 298,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "Escrow",
+                "source_mapping": {
+                  "start": 423,
+                  "length": 1723,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "release()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "(ok,None) = payee.call{value: amount}()",
+            "source_mapping": {
+              "start": 1670,
+              "length": 43,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                47
+              ],
+              "starting_column": 9,
+              "ending_column": 52
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "release",
+                "source_mapping": {
+                  "start": 1526,
+                  "length": 298,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "release()"
+                }
+              }
+            },
+            "additional_fields": {
+              "underlying_type": "external_calls"
+            }
+          },
+          {
+            "type": "node",
+            "name": "Released(payee,amount)",
+            "source_mapping": {
+              "start": 1789,
+              "length": 28,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                50
+              ],
+              "starting_column": 9,
+              "ending_column": 37
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "release",
+                "source_mapping": {
+                  "start": 1526,
+                  "length": 298,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "release()"
+                }
+              }
+            },
+            "additional_fields": {
+              "underlying_type": "event"
+            }
+          }
+        ],
+        "description": "Reentrancy in Escrow.release() (contracts/Escrow.sol#44-51):\n\tExternal calls:\n\t- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)\n\tEvent emitted after the call(s):\n\t- Released(payee,amount) (contracts/Escrow.sol#50)\n",
+        "markdown": "Reentrancy in [Escrow.release()](contracts/Escrow.sol#L44-L51):\n\tExternal calls:\n\t- [(ok,None) = payee.call{value: amount}()](contracts/Escrow.sol#L47)\n\tEvent emitted after the call(s):\n\t- [Released(payee,amount)](contracts/Escrow.sol#L50)\n",
+        "first_markdown_element": "contracts/Escrow.sol#L44-L51",
+        "id": "cf0e26e09a040463c202f128f24d9cbff9fc346bac66545bbeed97e3f4359211",
+        "check": "reentrancy-events",
+        "impact": "Low",
+        "confidence": "Medium",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "release",
+            "source_mapping": {
+              "start": 1526,
+              "length": 298,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                44,
+                45,
+                46,
+                47,
+                48,
+                49,
+                50,
+                51
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "Escrow",
+                "source_mapping": {
+                  "start": 423,
+                  "length": 1723,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "release()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "(ok,None) = payee.call{value: amount}()",
+            "source_mapping": {
+              "start": 1670,
+              "length": 43,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                47
+              ],
+              "starting_column": 9,
+              "ending_column": 52
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "release",
+                "source_mapping": {
+                  "start": 1526,
+                  "length": 298,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "release()"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Low level call in Escrow.release() (contracts/Escrow.sol#44-51):\n\t- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)\n",
+        "markdown": "Low level call in [Escrow.release()](contracts/Escrow.sol#L44-L51):\n\t- [(ok,None) = payee.call{value: amount}()](contracts/Escrow.sol#L47)\n",
+        "first_markdown_element": "contracts/Escrow.sol#L44-L51",
+        "id": "45055d9acf9fc4e357c5fd88647a6da3c08966903850f072d476b244b1425d79",
+        "check": "low-level-calls",
+        "impact": "Informational",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "refund",
+            "source_mapping": {
+              "start": 1830,
+              "length": 314,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                53,
+                54,
+                55,
+                56,
+                57,
+                58,
+                59,
+                60
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "Escrow",
+                "source_mapping": {
+                  "start": 423,
+                  "length": 1723,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    9,
+                    10,
+                    11,
+                    12,
+                    13,
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41,
+                    42,
+                    43,
+                    44,
+                    45,
+                    46,
+                    47,
+                    48,
+                    49,
+                    50,
+                    51,
+                    52,
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60,
+                    61
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "refund()"
+            }
+          },
+          {
+            "type": "node",
+            "name": "(ok,None) = address(depositor).call{value: amount}()",
+            "source_mapping": {
+              "start": 2039,
+              "length": 56,
+              "filename_relative": "contracts/Escrow.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+              "filename_short": "contracts/Escrow.sol",
+              "is_dependency": false,
+              "lines": [
+                58
+              ],
+              "starting_column": 9,
+              "ending_column": 65
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "function",
+                "name": "refund",
+                "source_mapping": {
+                  "start": 1830,
+                  "length": 314,
+                  "filename_relative": "contracts/Escrow.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                  "filename_short": "contracts/Escrow.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    53,
+                    54,
+                    55,
+                    56,
+                    57,
+                    58,
+                    59,
+                    60
+                  ],
+                  "starting_column": 5,
+                  "ending_column": 6
+                },
+                "type_specific_fields": {
+                  "parent": {
+                    "type": "contract",
+                    "name": "Escrow",
+                    "source_mapping": {
+                      "start": 423,
+                      "length": 1723,
+                      "filename_relative": "contracts/Escrow.sol",
+                      "filename_absolute": "/workspace/project/contracts/Escrow.sol",
+                      "filename_short": "contracts/Escrow.sol",
+                      "is_dependency": false,
+                      "lines": [
+                        9,
+                        10,
+                        11,
+                        12,
+                        13,
+                        14,
+                        15,
+                        16,
+                        17,
+                        18,
+                        19,
+                        20,
+                        21,
+                        22,
+                        23,
+                        24,
+                        25,
+                        26,
+                        27,
+                        28,
+                        29,
+                        30,
+                        31,
+                        32,
+                        33,
+                        34,
+                        35,
+                        36,
+                        37,
+                        38,
+                        39,
+                        40,
+                        41,
+                        42,
+                        43,
+                        44,
+                        45,
+                        46,
+                        47,
+                        48,
+                        49,
+                        50,
+                        51,
+                        52,
+                        53,
+                        54,
+                        55,
+                        56,
+                        57,
+                        58,
+                        59,
+                        60,
+                        61
+                      ],
+                      "starting_column": 1,
+                      "ending_column": 2
+                    }
+                  },
+                  "signature": "refund()"
+                }
+              }
+            }
+          }
+        ],
+        "description": "Low level call in Escrow.refund() (contracts/Escrow.sol#53-60):\n\t- (ok,None) = address(depositor).call{value: amount}() (contracts/Escrow.sol#58)\n",
+        "markdown": "Low level call in [Escrow.refund()](contracts/Escrow.sol#L53-L60):\n\t- [(ok,None) = address(depositor).call{value: amount}()](contracts/Escrow.sol#L58)\n",
+        "first_markdown_element": "contracts/Escrow.sol#L53-L60",
+        "id": "566639f4e7281f5cd90bd90e6292fb3eb9ce271b0625cf82911af4fa17888ef9",
+        "check": "low-level-calls",
+        "impact": "Informational",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "test_ArbiterReleasesToPayee",
+            "source_mapping": {
+              "start": 843,
+              "length": 285,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                28,
+                29,
+                30,
+                31,
+                32,
+                33,
+                34,
+                35
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "EscrowTest",
+                "source_mapping": {
+                  "start": 404,
+                  "length": 871,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "test_ArbiterReleasesToPayee()"
+            },
+            "additional_fields": {
+              "target": "function",
+              "convention": "mixedCase"
+            }
+          }
+        ],
+        "description": "Function EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) is not in mixedCase\n",
+        "markdown": "Function [EscrowTest.test_ArbiterReleasesToPayee()](contracts/Escrow.t.sol#L28-L35) is not in mixedCase\n",
+        "first_markdown_element": "contracts/Escrow.t.sol#L28-L35",
+        "id": "a8c0fc811883e42edf2a8f4d7f729c9727ff2d2c64bb2766456a593fae02cacb",
+        "check": "naming-convention",
+        "impact": "Informational",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions"
+      },
+      {
+        "elements": [
+          {
+            "type": "function",
+            "name": "test_RevertWhen_NotArbiterReleases",
+            "source_mapping": {
+              "start": 1134,
+              "length": 139,
+              "filename_relative": "contracts/Escrow.t.sol",
+              "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+              "filename_short": "contracts/Escrow.t.sol",
+              "is_dependency": false,
+              "lines": [
+                37,
+                38,
+                39,
+                40
+              ],
+              "starting_column": 5,
+              "ending_column": 6
+            },
+            "type_specific_fields": {
+              "parent": {
+                "type": "contract",
+                "name": "EscrowTest",
+                "source_mapping": {
+                  "start": 404,
+                  "length": 871,
+                  "filename_relative": "contracts/Escrow.t.sol",
+                  "filename_absolute": "/workspace/project/contracts/Escrow.t.sol",
+                  "filename_short": "contracts/Escrow.t.sol",
+                  "is_dependency": false,
+                  "lines": [
+                    14,
+                    15,
+                    16,
+                    17,
+                    18,
+                    19,
+                    20,
+                    21,
+                    22,
+                    23,
+                    24,
+                    25,
+                    26,
+                    27,
+                    28,
+                    29,
+                    30,
+                    31,
+                    32,
+                    33,
+                    34,
+                    35,
+                    36,
+                    37,
+                    38,
+                    39,
+                    40,
+                    41
+                  ],
+                  "starting_column": 1,
+                  "ending_column": 2
+                }
+              },
+              "signature": "test_RevertWhen_NotArbiterReleases()"
+            },
+            "additional_fields": {
+              "target": "function",
+              "convention": "mixedCase"
+            }
+          }
+        ],
+        "description": "Function EscrowTest.test_RevertWhen_NotArbiterReleases() (contracts/Escrow.t.sol#37-40) is not in mixedCase\n",
+        "markdown": "Function [EscrowTest.test_RevertWhen_NotArbiterReleases()](contracts/Escrow.t.sol#L37-L40) is not in mixedCase\n",
+        "first_markdown_element": "contracts/Escrow.t.sol#L37-L40",
+        "id": "bdd94d5b783c4a2750ce95e02c588a848d2fc47dfbd93285b78316601b1c9c4c",
+        "check": "naming-convention",
+        "impact": "Informational",
+        "confidence": "High",
+        "reference": "https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions"
+      }
+    ]
+  }
+}

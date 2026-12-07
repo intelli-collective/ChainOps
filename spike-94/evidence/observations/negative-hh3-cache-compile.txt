@@ -1,0 +1,32 @@
+Error HHE905: Couldn't download compiler version list. Please check your internet connection and try again.
+
+HardhatError: HHE905: Couldn't download compiler version list. Please check your internet connection and try again.
+    at <anonymous> (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:210:19)
+    at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at async MultiProcessMutex.use (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/synchronization.ts:171:14)
+    ... 4 lines matching cause stack trace ...
+    at async Promise.all (index 0)
+    at async HookManagerImplementation.runParallelHandlers (/workspace/project/node_modules/hardhat/src/internal/core/hook-manager.ts:281:12)
+    at async SolidityBuildSystemImplementation.#downloadConfiguredCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/build-system.ts:1405:5) {
+  [cause]: DownloadError: Failed to download file from https://binaries.soliditylang.org
+      at CompilerDownloaderImplementation.download (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:287:11)
+      at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+      at async CompilerDownloaderImplementation.#downloadCompilerList (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:388:5)
+      ... 5 lines matching cause stack trace ...
+      at async downloadCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/hook-handlers/solidity.ts:7:5)
+      at async Promise.all (index 0) {
+    [cause]: RequestError: Failed to make GET request to https://binaries.soliditylang.org
+        at getRequest (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:120:11)
+        at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+        at async CompilerDownloaderImplementation.download (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:245:23)
+        at async CompilerDownloaderImplementation.#downloadCompilerList (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:388:5)
+        at async <anonymous> (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:204:11)
+        at async MultiProcessMutex.use (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/synchronization.ts:171:14)
+        at async CompilerDownloaderImplementation.updateCompilerListIfNeeded (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:195:5)
+        at async downloadSolcCompilers (/workspace/project/node_modules/hardhat/dist/src/internal/builtin-plugins/solidity/build-system/compiler/index.js:41:13)
+        at async downloadSolcCompilersHandler (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/solidity-hooks.ts:29:5)
+        at async downloadCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/hook-handlers/solidity.ts:7:5) {
+      [cause]: [Error]
+    }
+  }
+}

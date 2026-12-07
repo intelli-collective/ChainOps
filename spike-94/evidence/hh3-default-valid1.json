@@ -1,0 +1,106 @@
+{
+  "name": "hh3-default-valid1",
+  "hh": "hh3",
+  "variant": "default",
+  "cache": true,
+  "commands": [
+    {
+      "label": "setup",
+      "command": "set -eu; mkdir -p /workspace/out; cp -r /opt/fixtures/hh3 /workspace/project; chmod -R u+w /workspace/project; mkdir -p $XDG_CACHE_HOME; cp -r /opt/compiler-cache $XDG_CACHE_HOME/hardhat-nodejs; chmod -R u+w $XDG_CACHE_HOME/hardhat-nodejs",
+      "exit": 0,
+      "seconds": 1.07
+    },
+    {
+      "label": "isolation",
+      "command": "set -eu; id; cat /proc/self/status | sed -n '/CapEff:/p;/NoNewPrivs:/p;/Seccomp:/p'; node -e 'console.log(require(\"os\").networkInterfaces())'; cat /proc/net/route; if echo denied > /rootfs-write-probe; then exit 10; fi; touch /workspace/out/write-ok /tmp/write-ok $HOME/write-ok; if touch /opt/venv/runner-write; then exit 11; fi; true",
+      "exit": 0,
+      "seconds": 0.186
+    },
+    {
+      "label": "offline-request",
+      "command": "set -eu; node -e 'const r=require(\"https\").get(\"https://registry.npmjs.org/hardhat\",()=>process.exit(10));r.setTimeout(3000,()=>{r.destroy();process.exit(0)});r.on(\"error\",()=>process.exit(0));setTimeout(()=>process.exit(0),4000)'",
+      "exit": 0,
+      "seconds": 0.109
+    },
+    {
+      "label": "compile",
+      "command": "set -eu; cd /workspace/project; ./node_modules/.bin/hardhat compile",
+      "exit": 1,
+      "seconds": 0.482
+    },
+    {
+      "label": "artifacts",
+      "command": "set -eu; cd /workspace/project; find artifacts -type f; find artifacts -type f -exec sha256sum {} \\; | sort; find $XDG_CACHE_HOME/hardhat-nodejs -type f -printf '%P %m %s\\n'",
+      "exit": 1,
+      "seconds": 0.164
+    }
+  ],
+  "inspection": {
+    "user": "10001:10001",
+    "host_config": {
+      "ReadonlyRootfs": true,
+      "NetworkMode": "none",
+      "CapDrop": ["ALL"],
+      "SecurityOpt": ["no-new-privileges:true"],
+      "Privileged": false,
+      "PidMode": "",
+      "IpcMode": "private",
+      "Devices": [],
+      "Memory": 0,
+      "NanoCpus": 0,
+      "PidsLimit": null,
+      "Tmpfs": {
+        "/home/runner": "rw,nosuid,nodev,size=536870912,uid=10001,gid=10001,mode=700",
+        "/tmp": "rw,nosuid,nodev,size=268435456,mode=1777"
+      },
+      "Ulimits": [
+        {
+          "Name": "nofile",
+          "Hard": 4096,
+          "Soft": 4096
+        }
+      ]
+    },
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "chainops-94-hh3-default-valid1-workspace",
+        "Source": "/home/dockerd/.local/share/docker/volumes/chainops-94-hh3-default-valid1-workspace/_data",
+        "Destination": "/workspace",
+        "Driver": "local",
+        "Mode": "z",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "networks": {
+      "none": {
+        "IPAMConfig": null,
+        "Links": null,
+        "Aliases": null,
+        "DriverOpts": null,
+        "GwPriority": 0,
+        "NetworkID": "",
+        "EndpointID": "",
+        "Gateway": "",
+        "IPAddress": "",
+        "MacAddress": "",
+        "IPPrefixLen": 0,
+        "IPv6Gateway": "",
+        "GlobalIPv6Address": "",
+        "GlobalIPv6PrefixLen": 0,
+        "DNSNames": null
+      }
+    }
+  },
+  "container_removed": true,
+  "seconds": 21.011,
+  "storage_samples": [
+    {
+      "seconds": 20.08,
+      "host_free_bytes": 2094239744,
+      "workspace_bytes": 104532505,
+      "du_exit": 0
+    }
+  ]
+}

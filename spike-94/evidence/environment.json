@@ -1,0 +1,15 @@
+{
+  "ServerVersion": "29.9.2",
+  "Driver": "vfs",
+  "CgroupDriver": "none",
+  "CgroupVersion": "2",
+  "NCPU": 3,
+  "MemTotal": 10452434944,
+  "SecurityOptions": ["name=seccomp,profile=builtin", "name=rootless", "name=cgroupns"],
+  "host_arch": "x86_64",
+  "os_release": {
+    "PRETTY_NAME": "\"Debian GNU/Linux 13 (trixie)\"",
+    "VERSION_ID": "\"13\"",
+    "ID": "debian"
+  }
+}

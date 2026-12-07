@@ -1,0 +1,50 @@
+/opt/compiler-cache/compilers-v3/linux-amd64/list.json: OK
+/opt/compiler-cache/compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265: OK
+/opt/compiler-cache/compilers-v3/wasm/list.json: OK
+/opt/compiler-cache/compilers-v3/wasm/soljson-v0.8.31+commit.fd3a2265.js: OK
+/opt/compiler-cache/compilers-v2/linux-amd64/list.json: OK
+/opt/compiler-cache/compilers-v2/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265: OK
+/opt/compiler-cache/compilers-v2/wasm/list.json: OK
+/opt/compiler-cache/compilers-v2/wasm/soljson-v0.8.31+commit.fd3a2265.js: OK
+{
+  "hardhat_versions": {
+    "hh2": "2.30.0",
+    "hh3": "3.24.0"
+  },
+  "build_info": [
+    {
+      "file": "solc-0_8_31-cbab7c03227bc2685021ba146515b77f316c024c.json",
+      "format": "hh3-sol-build-info-1",
+      "solcVersion": "0.8.31",
+      "solcLongVersion": "0.8.31+commit.fd3a2265",
+      "settings": {
+        "evmVersion": "osaka",
+        "outputSelection": {
+          "*": {
+            "": [
+              "ast"
+            ],
+            "*": [
+              "abi",
+              "evm.bytecode.linkReferences",
+              "evm.bytecode.object",
+              "evm.bytecode.opcodes",
+              "evm.bytecode.sourceMap",
+              "evm.deployedBytecode.immutableReferences",
+              "evm.deployedBytecode.linkReferences",
+              "evm.deployedBytecode.object",
+              "evm.deployedBytecode.opcodes",
+              "evm.deployedBytecode.sourceMap",
+              "evm.methodIdentifiers"
+            ]
+          }
+        },
+        "remappings": []
+      },
+      "sources": [
+        "project/contracts/Escrow.sol",
+        "project/contracts/Escrow.t.sol"
+      ]
+    }
+  ]
+}

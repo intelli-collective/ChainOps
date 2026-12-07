@@ -1,0 +1,25 @@
+Unexpected output from Hardhat, trying to parse it anyway: Error: Could not open history file.
+REPL session history will not be persisted.
+[1G[0J> [3G{"root":"/workspace/project","config":"/workspace/project/hardhat.config.js","cache":"/workspace/project/cache","artifacts":"/workspace/project/artifacts","tests":{"solidity":"/workspace/project/test"},"sources":{"solidity":["/workspace/project/contracts"]}}
+
+'hardhat compile --force' running (wd: /workspace/project)
+
+Detector: incorrect-equality
+EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:
+	- require(bool,string)(PAYEE.balance == 1000000000000000000,payee not paid) (contracts/Escrow.t.sol#32)
+EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:
+	- require(bool,string)(address(escrow).balance == 0,escrow not empty) (contracts/Escrow.t.sol#33)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+
+Detector: low-level-calls
+Low level call in Escrow.release() (contracts/Escrow.sol#43-50):
+	- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#48)
+Low level call in Escrow.refund() (contracts/Escrow.sol#52-59):
+	- (ok,None) = address(depositor).call{value: amount}() (contracts/Escrow.sol#57)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+
+Detector: naming-convention
+Function EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) is not in mixedCase
+Function EscrowTest.test_RevertWhen_NotArbiterReleases() (contracts/Escrow.t.sol#37-40) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+. analyzed (3 contracts with 102 detectors), 6 result(s) found

@@ -1,0 +1,13 @@
+
+Uncaught exception:
+
+Error: spawn /home/runner/.cache/hardhat-nodejs/compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265 EACCES
+    at ChildProcess._handle.onexit (node:internal/child_process:316:19)
+    at onErrorNT (node:internal/child_process:554:16)
+    at process.processTicksAndRejections (node:internal/process/task_queues:90:21) {
+  errno: -13,
+  code: 'EACCES',
+  syscall: 'spawn /home/runner/.cache/hardhat-nodejs/compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265',
+  path: '/home/runner/.cache/hardhat-nodejs/compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265',
+  spawnargs: [ '--standard-json', '--no-import-callback' ]
+}

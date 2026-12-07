@@ -1,0 +1,24 @@
+Downloading compiler 0.8.31
+
+Solidity 0.8.31 is not fully supported yet. You can still use Hardhat, but some features, like stack traces, might not work correctly.
+
+Learn more at https://v2.hardhat.org/hardhat-runner/docs/reference/solidity-support
+
+Error HH502: Couldn't download compiler version list. Please check your internet connection and try again.
+HardhatError: HH502: Couldn't download compiler version list. Please check your internet connection and try again.
+    at /workspace/project/node_modules/hardhat/src/internal/solidity/compiler/downloader.ts:178:17
+    at processTicksAndRejections (node:internal/process/task_queues:104:5)
+    at MultiProcessMutex._executeFunctionAndReleaseMutex (/workspace/project/node_modules/hardhat/src/internal/util/multi-process-mutex.ts:77:19)
+    at CompilerDownloader.downloadCompiler (/workspace/project/node_modules/hardhat/src/internal/solidity/compiler/downloader.ts:163:5)
+    at SimpleTaskDefinition.action (/workspace/project/node_modules/hardhat/src/builtin-tasks/compile.ts:588:7)
+    at Environment._runTaskDefinition (/workspace/project/node_modules/hardhat/src/internal/core/runtime-environment.ts:351:14)
+    at Environment.run (/workspace/project/node_modules/hardhat/src/internal/core/runtime-environment.ts:184:14)
+    at SimpleTaskDefinition.action (/workspace/project/node_modules/hardhat/src/builtin-tasks/compile.ts:740:36)
+    at Environment._runTaskDefinition (/workspace/project/node_modules/hardhat/src/internal/core/runtime-environment.ts:351:14)
+    at Environment.run (/workspace/project/node_modules/hardhat/src/internal/core/runtime-environment.ts:184:14)
+
+    Caused by: Error: connect ENETUNREACH 172.31.16.237:8080 - Local (0.0.0.0:0)
+        at internalConnect (node:net:1468:16)
+        at defaultTriggerAsyncIdScope (node:internal/async_hooks:473:18)
+        at node:net:1791:9
+        at processTicksAndRejections (node:internal/process/task_queues:85:11)

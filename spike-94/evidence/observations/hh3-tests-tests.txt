@@ -1,0 +1,10 @@
+No contracts to compile
+
+Running Solidity tests
+
+  contracts/Escrow.t.sol:EscrowTest
+    ✔ test_RevertWhen_NotArbiterReleases()
+    ✔ test_ArbiterReleasesToPayee()
+
+2 passing (2 solidity)
+

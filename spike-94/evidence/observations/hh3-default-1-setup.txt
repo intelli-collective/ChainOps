@@ -1,0 +1,2 @@
+cp: cannot stat '/opt/fixtures/hh3': Permission denied
+chmod: cannot access '/workspace/project': No such file or directory

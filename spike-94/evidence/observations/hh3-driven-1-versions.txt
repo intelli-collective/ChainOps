@@ -1,0 +1,9 @@
+v24.23.0
+Python 3.11.2
+{'slither-analyzer': '0.11.6', 'crytic-compile': '0.4.2', 'solc-select': '1.2.0'}
+/home/runner/.solc-select
+/home/runner/.solc-select/artifacts
+cache_preparation_seconds=3
+53150828	/opt/compiler-cache
+0 0 555 /opt/venv/bin/slither
+0 0 555 /opt/compiler-cache

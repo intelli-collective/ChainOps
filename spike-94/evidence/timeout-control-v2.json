@@ -1,0 +1,83 @@
+{
+  "name": "timeout-control-v2",
+  "hh": "hh3",
+  "variant": "default",
+  "cache": true,
+  "commands": [
+    {
+      "label": "timeout",
+      "command": "set -eu; echo TIMEOUT-CONTROL-STARTED; sleep 20",
+      "exit": 124,
+      "seconds": 2.918
+    }
+  ],
+  "inspection": {
+    "user": "10001:10001",
+    "host_config": {
+      "ReadonlyRootfs": true,
+      "NetworkMode": "none",
+      "CapDrop": ["ALL"],
+      "SecurityOpt": ["no-new-privileges:true"],
+      "Privileged": false,
+      "PidMode": "",
+      "IpcMode": "private",
+      "Devices": [],
+      "Memory": 0,
+      "NanoCpus": 0,
+      "PidsLimit": null,
+      "Tmpfs": {
+        "/home/runner": "rw,nosuid,nodev,size=536870912,uid=10001,gid=10001,mode=700",
+        "/tmp": "rw,nosuid,nodev,size=268435456,mode=1777"
+      },
+      "Ulimits": [
+        {
+          "Name": "nofile",
+          "Hard": 4096,
+          "Soft": 4096
+        }
+      ]
+    },
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "chainops-94-timeout-control-v2-workspace",
+        "Source": "/home/dockerd/.local/share/docker/volumes/chainops-94-timeout-control-v2-workspace/_data",
+        "Destination": "/workspace",
+        "Driver": "local",
+        "Mode": "z",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "networks": {
+      "none": {
+        "IPAMConfig": null,
+        "Links": null,
+        "Aliases": null,
+        "DriverOpts": null,
+        "GwPriority": 0,
+        "NetworkID": "",
+        "EndpointID": "",
+        "Gateway": "",
+        "IPAddress": "",
+        "MacAddress": "",
+        "IPPrefixLen": 0,
+        "IPv6Gateway": "",
+        "GlobalIPv6Address": "",
+        "GlobalIPv6PrefixLen": 0,
+        "DNSNames": null
+      }
+    }
+  },
+  "timeout_removed": true,
+  "container_removed": true,
+  "seconds": 14.92,
+  "storage_samples": [
+    {
+      "seconds": 13.93,
+      "host_free_bytes": 2214424576,
+      "workspace_bytes": null,
+      "du_exit": 137
+    }
+  ]
+}

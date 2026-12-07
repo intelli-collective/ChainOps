@@ -1,0 +1,32 @@
+uid=10001(runner) gid=10001(runner) groups=10001(runner)
+CapEff:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+/ overlay ro,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/upper/work,index=off,metacopy=off
+/tmp tmpfs rw,nosuid,nodev,noexec,relatime,size=262144k,uid=2000,gid=2000
+/workspace overlay rw,relatime,lowerdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/lower-0,upperdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/upper/upper,workdir=/run/kata-containers/erofs-multi-layer/d1e57fd4564b4567bd6038e8228c4b23/upper/work,index=off,metacopy=off
+/home/runner tmpfs rw,nosuid,nodev,noexec,relatime,size=524288k,mode=700,uid=109999,gid=109999
+{
+  lo: [
+    {
+      address: '127.0.0.1',
+      netmask: '255.0.0.0',
+      family: 'IPv4',
+      mac: '00:00:00:00:00:00',
+      internal: true,
+      cidr: '127.0.0.1/8'
+    },
+    {
+      address: '::1',
+      netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
+      family: 'IPv6',
+      mac: '00:00:00:00:00:00',
+      internal: true,
+      cidr: '::1/128',
+      scopeid: 0
+    }
+  ]
+}
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+sh: 1: cannot create /rootfs-write-probe: Read-only file system
+touch: cannot touch '/opt/venv/runner-write': Read-only file system

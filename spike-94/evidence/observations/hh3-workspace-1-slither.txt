@@ -1,0 +1,47 @@
+
+Detector: reentrancy-eth
+Reentrancy in Escrow.release() (contracts/Escrow.sol#44-51):
+	External calls:
+	- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)
+	State variables written after the call(s):
+	- settled = true (contracts/Escrow.sol#49)
+	Escrow.settled (contracts/Escrow.sol#13) can be used in cross function reentrancies:
+	- Escrow.deposit() (contracts/Escrow.sol#37-41)
+	- Escrow.refund() (contracts/Escrow.sol#53-60)
+	- Escrow.release() (contracts/Escrow.sol#44-51)
+	- Escrow.settled (contracts/Escrow.sol#13)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-1
+
+Detector: incorrect-equality
+EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:
+	- require(bool,string)(PAYEE.balance == 1000000000000000000,payee not paid) (contracts/Escrow.t.sol#32)
+EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) uses a dangerous strict equality:
+	- require(bool,string)(address(escrow).balance == 0,escrow not empty) (contracts/Escrow.t.sol#33)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#dangerous-strict-equalities
+
+Detector: reentrancy-events
+Reentrancy in Escrow.release() (contracts/Escrow.sol#44-51):
+	External calls:
+	- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)
+	Event emitted after the call(s):
+	- Released(payee,amount) (contracts/Escrow.sol#50)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#reentrancy-vulnerabilities-4
+
+Detector: low-level-calls
+Low level call in Escrow.release() (contracts/Escrow.sol#44-51):
+	- (ok,None) = payee.call{value: amount}() (contracts/Escrow.sol#47)
+Low level call in Escrow.refund() (contracts/Escrow.sol#53-60):
+	- (ok,None) = address(depositor).call{value: amount}() (contracts/Escrow.sol#58)
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#low-level-calls
+
+Detector: naming-convention
+Function EscrowTest.test_ArbiterReleasesToPayee() (contracts/Escrow.t.sol#28-35) is not in mixedCase
+Function EscrowTest.test_RevertWhen_NotArbiterReleases() (contracts/Escrow.t.sol#37-40) is not in mixedCase
+Reference: https://github.com/crytic/slither/wiki/Detector-Documentation#conformance-to-solidity-naming-conventions
+. analyzed (3 contracts with 102 detectors), 8 result(s) found
+Exception ignored in: <function _removeHandlerRef at 0x7f515fc6e5c0>
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/logging/__init__.py", line 845, in _removeHandlerRef
+  File "/usr/lib/python3.11/logging/__init__.py", line 845, in _removeHandlerRef
+  File "/opt/audit/sitecustomize.py", line 8, in profile
+AttributeError: 'NoneType' object has no attribute 'startswith'

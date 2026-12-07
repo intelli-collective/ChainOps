@@ -1,0 +1,11 @@
+v24.23.0
+Python 3.11.2
+{'slither-analyzer': '0.11.6', 'crytic-compile': '0.4.2', 'solc-select': '1.2.0'}
+cache_preparation_seconds=3
+53150828	/opt/compiler-cache
+0 0 555 /opt/venv/bin/slither
+0 0 555 /opt/compiler-cache
+solc, the solidity compiler commandline interface
+Version: 0.8.31+commit.fd3a2265.Linux.g++
+solc, the solidity compiler commandline interface
+Version: 0.8.31+commit.fd3a2265.Linux.g++

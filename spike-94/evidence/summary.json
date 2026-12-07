@@ -1,0 +1,175 @@
+{
+  "timings_seconds": {
+    "hh2_compile": {
+      "n": 3,
+      "values": [0.405, 0.411, 0.34],
+      "median": 0.405,
+      "min": 0.34,
+      "max": 0.411
+    },
+    "hh3_compile": {
+      "n": 3,
+      "values": [0.58, 0.582, 0.611],
+      "median": 0.582,
+      "min": 0.58,
+      "max": 0.611
+    },
+    "slither_precompiled": {
+      "n": 3,
+      "values": [0.841, 0.883, 0.968],
+      "median": 0.883,
+      "min": 0.841,
+      "max": 0.968
+    },
+    "slither_driven_skip_clean": {
+      "n": 3,
+      "values": [1.688, 1.648, 1.62],
+      "median": 1.648,
+      "min": 1.62,
+      "max": 1.688
+    }
+  },
+  "comparisons": {
+    "default-1": {
+      "equivalent": true,
+      "count": 8,
+      "detectors": {
+        "reentrancy-eth": 1,
+        "incorrect-equality": 2,
+        "reentrancy-events": 1,
+        "low-level-calls": 2,
+        "naming-convention": 2
+      }
+    },
+    "default-2": {
+      "equivalent": true,
+      "count": 8,
+      "detectors": {
+        "reentrancy-eth": 1,
+        "incorrect-equality": 2,
+        "reentrancy-events": 1,
+        "low-level-calls": 2,
+        "naming-convention": 2
+      }
+    },
+    "default-3": {
+      "equivalent": true,
+      "count": 8,
+      "detectors": {
+        "reentrancy-eth": 1,
+        "incorrect-equality": 2,
+        "reentrancy-events": 1,
+        "low-level-calls": 2,
+        "naming-convention": 2
+      }
+    },
+    "fixed": {
+      "equivalent": true,
+      "count": 6,
+      "detectors": {
+        "incorrect-equality": 2,
+        "low-level-calls": 2,
+        "naming-convention": 2
+      }
+    },
+    "trace_control": {
+      "equivalent": true,
+      "count": 8,
+      "detectors": {
+        "reentrancy-eth": 1,
+        "incorrect-equality": 2,
+        "reentrancy-events": 1,
+        "low-level-calls": 2,
+        "naming-convention": 2
+      }
+    }
+  },
+  "no_recompile": {
+    "hh3-workspace-1": {
+      "artifact_hashes_unchanged": true,
+      "hardhat_commands": ["console --no-compile"],
+      "solc_select_calls": ["<module>"],
+      "compiler_wrapper_calls": 0
+    },
+    "hh3-workspace-2": {
+      "artifact_hashes_unchanged": true,
+      "hardhat_commands": ["console --no-compile"],
+      "solc_select_calls": ["<module>"],
+      "compiler_wrapper_calls": 0
+    },
+    "hh3-workspace-3": {
+      "artifact_hashes_unchanged": true,
+      "hardhat_commands": ["console --no-compile"],
+      "solc_select_calls": ["<module>"],
+      "compiler_wrapper_calls": 0
+    },
+    "hh3-fixed-precompiled": {
+      "artifact_hashes_unchanged": true,
+      "hardhat_commands": ["console --no-compile"],
+      "solc_select_calls": ["<module>"],
+      "compiler_wrapper_calls": 0
+    },
+    "trace-hh3-native": {
+      "artifact_hashes_unchanged": true,
+      "hardhat_commands": ["console --no-compile"],
+      "solc_select_calls": ["<module>"],
+      "compiler_wrapper_calls": 0
+    }
+  },
+  "negative_controls": {
+    "negative-hh2-cache": {
+      "exit": 1,
+      "seconds": 0.515
+    },
+    "negative-hh3-cache": {
+      "exit": 1,
+      "seconds": 6.744
+    },
+    "negative-build-info": {
+      "exit": 1,
+      "seconds": 0.884
+    },
+    "negative-home-exec": {
+      "exit": 1,
+      "seconds": 0.598
+    },
+    "hh3-driven-1": {
+      "exit": 1,
+      "seconds": 7.773
+    }
+  },
+  "native_traces": {
+    "trace-hh2-native": [
+      {
+        "method": "execFile",
+        "file": "/workspace/compiler-cache/hardhat-nodejs/compilers-v2/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265",
+        "args": ["--standard-json", "--no-import-callback"]
+      }
+    ],
+    "trace-hh3-native": [
+      {
+        "method": "spawn",
+        "file": "/workspace/compiler-cache/hardhat-nodejs/compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265",
+        "args": ["--standard-json", "--no-import-callback"]
+      }
+    ]
+  },
+  "timeout": {
+    "commands": [
+      {
+        "label": "timeout",
+        "command": "set -eu; echo TIMEOUT-CONTROL-STARTED; sleep 20",
+        "exit": 124,
+        "seconds": 2.918
+      }
+    ],
+    "timeout_removed": true,
+    "container_removed": true
+  },
+  "storage": {
+    "minimum_sampled_host_free_bytes": 1611804672,
+    "maximum_sampled_workspace_bytes": 158015005,
+    "limits_enforced_by_cgroup": "NOT VERIFIED"
+  },
+  "recorded_trials": 25
+}

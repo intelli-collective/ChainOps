@@ -1,0 +1,38 @@
+{
+  "hardhat_versions": {
+    "hh2": "2.30.0",
+    "hh3": "3.24.0"
+  },
+  "build_info": [
+    {
+      "file": "3e85794f7b68c39201a4ff3b979ffaee.json",
+      "format": "hh-sol-build-info-1",
+      "solcVersion": "0.8.31",
+      "solcLongVersion": "0.8.31+commit.fd3a2265",
+      "settings": {
+        "evmVersion": "paris",
+        "optimizer": {
+          "enabled": false,
+          "runs": 200
+        },
+        "outputSelection": {
+          "*": {
+            "*": [
+              "abi",
+              "evm.bytecode",
+              "evm.deployedBytecode",
+              "evm.methodIdentifiers",
+              "metadata"
+            ],
+            "": [
+              "ast"
+            ]
+          }
+        }
+      },
+      "sources": [
+        "contracts/Escrow.sol"
+      ]
+    }
+  ]
+}

@@ -1,0 +1,29 @@
+Unexpected output from Hardhat, trying to parse it anyway: Error: Could not open history file.
+REPL session history will not be persisted.
+[1G[0J> [3G{"root":"/workspace/project","config":"/workspace/project/hardhat.config.js","cache":"/workspace/project/cache","artifacts":"/workspace/project/artifacts","tests":{"solidity":"/workspace/project/test"},"sources":{"solidity":["/workspace/project/contracts"]}}
+
+Traceback (most recent call last):
+  File "/opt/venv/bin/slither", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 815, in main
+    main_impl(all_detector_classes=detectors, all_printer_classes=printers)
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 936, in main_impl
+    ) = process_all(filename, args, detector_classes, printer_classes)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 100, in process_all
+    compilations = compile_all(target, **vars(args))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 870, in compile_all
+    compilations.append(CryticCompile(target, **kwargs))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 279, in __init__
+    self._compile(**kwargs)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 725, in _compile
+    self._platform.compile(self, **kwargs)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/platform/hardhat.py", line 227, in compile
+    hardhat_like_parsing(crytic_compile, self._target, build_directory, hardhat_working_dir)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/platform/hardhat.py", line 53, in hardhat_like_parsing
+    raise InvalidCompilation(txt)
+crytic_compile.platform.exceptions.InvalidCompilation: Compilation failed. Can you run build command?
+/workspace/project/artifacts/build-info is not a directory.

@@ -1,0 +1,67 @@
+'hardhat clean' running (wd: /workspace/project)
+'hardhat clean --global' running (wd: /workspace/project)
+'hardhat compile --force' running (wd: /workspace/project)
+'hardhat' returned non-zero exit code 1
+Error HHE905: Couldn't download compiler version list. Please check your internet connection and try again.
+stderr: 
+stderr: HardhatError: HHE905: Couldn't download compiler version list. Please check your internet connection and try again.
+stderr:     at <anonymous> (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:210:19)
+stderr:     at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+stderr:     at async MultiProcessMutex.use (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/synchronization.ts:171:14)
+stderr:     ... 4 lines matching cause stack trace ...
+stderr:     at async Promise.all (index 0)
+stderr:     at async HookManagerImplementation.runParallelHandlers (/workspace/project/node_modules/hardhat/src/internal/core/hook-manager.ts:281:12)
+stderr:     at async SolidityBuildSystemImplementation.#downloadConfiguredCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/build-system.ts:1405:5) {
+stderr:   [cause]: DownloadError: Failed to download file from https://binaries.soliditylang.org
+stderr:       at CompilerDownloaderImplementation.download (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:287:11)
+stderr:       at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+stderr:       at async CompilerDownloaderImplementation.#downloadCompilerList (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:388:5)
+stderr:       ... 5 lines matching cause stack trace ...
+stderr:       at async downloadCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/hook-handlers/solidity.ts:7:5)
+stderr:       at async Promise.all (index 0) {
+stderr:     [cause]: RequestError: Failed to make GET request to https://binaries.soliditylang.org
+stderr:         at getRequest (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:120:11)
+stderr:         at process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+stderr:         at async CompilerDownloaderImplementation.download (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/request.ts:245:23)
+stderr:         at async CompilerDownloaderImplementation.#downloadCompilerList (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:388:5)
+stderr:         at async <anonymous> (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:204:11)
+stderr:         at async MultiProcessMutex.use (/workspace/project/node_modules/@nomicfoundation/hardhat-utils/src/synchronization.ts:171:14)
+stderr:         at async CompilerDownloaderImplementation.updateCompilerListIfNeeded (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/build-system/compiler/downloader.ts:195:5)
+stderr:         at async downloadSolcCompilers (/workspace/project/node_modules/hardhat/dist/src/internal/builtin-plugins/solidity/build-system/compiler/index.js:41:13)
+stderr:         at async downloadSolcCompilersHandler (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/solidity-hooks.ts:29:5)
+stderr:         at async downloadCompilers (/workspace/project/node_modules/hardhat/src/internal/builtin-plugins/solidity/hook-handlers/solidity.ts:7:5) {
+stderr:       [cause]: [Error]
+stderr:     }
+stderr:   }
+stderr: }
+Traceback (most recent call last):
+  File "/opt/venv/bin/slither", line 8, in <module>
+    sys.exit(main())
+             ^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 815, in main
+    main_impl(all_detector_classes=detectors, all_printer_classes=printers)
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 936, in main_impl
+    ) = process_all(filename, args, detector_classes, printer_classes)
+        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/slither/__main__.py", line 100, in process_all
+    compilations = compile_all(target, **vars(args))
+                   ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 870, in compile_all
+    compilations.append(CryticCompile(target, **kwargs))
+                        ^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 279, in __init__
+    self._compile(**kwargs)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/crytic_compile.py", line 725, in _compile
+    self._platform.compile(self, **kwargs)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/platform/hardhat.py", line 227, in compile
+    hardhat_like_parsing(crytic_compile, self._target, build_directory, hardhat_working_dir)
+  File "/opt/venv/lib/python3.11/site-packages/crytic_compile/platform/hardhat.py", line 53, in hardhat_like_parsing
+    raise InvalidCompilation(txt)
+crytic_compile.platform.exceptions.InvalidCompilation: Compilation failed. Can you run build command?
+/workspace/project/artifacts/build-info is not a directory.
+Exception ignored in: <function _removeHandlerRef at 0x7fc0195525c0>
+Traceback (most recent call last):
+  File "/usr/lib/python3.11/logging/__init__.py", line 845, in _removeHandlerRef
+  File "/usr/lib/python3.11/logging/__init__.py", line 845, in _removeHandlerRef
+  File "/opt/audit/sitecustomize.py", line 8, in profile
+AttributeError: 'NoneType' object has no attribute 'startswith'

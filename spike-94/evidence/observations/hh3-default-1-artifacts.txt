@@ -1,0 +1,11 @@
+compilers-v2/linux-amd64/list.json 644 49222
+compilers-v2/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265 755 16865544
+compilers-v2/wasm/list.json 644 53421
+compilers-v2/wasm/soljson-v0.8.31+commit.fd3a2265.js 644 9592891
+compilers-v3/linux-amd64/list.json 644 49222
+compilers-v3/linux-amd64/solc-linux-amd64-v0.8.31+commit.fd3a2265 755 16865544
+compilers-v3/wasm/list.json 644 53421
+compilers-v3/wasm/soljson-v0.8.31+commit.fd3a2265.js 644 9592891
+sh: 1: cd: can't cd to /workspace/project
+find: 'artifacts': No such file or directory
+find: 'artifacts': No such file or directory

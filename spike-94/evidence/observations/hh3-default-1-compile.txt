@@ -1,0 +1,2 @@
+sh: 1: cd: can't cd to /workspace/project
+sh: 1: ./node_modules/.bin/hardhat: not found

@@ -1,0 +1,28 @@
+uid=10001(runner) gid=10001(runner) groups=10001(runner)
+CapEff:	0000000000000000
+NoNewPrivs:	1
+Seccomp:	2
+{
+  lo: [
+    {
+      address: '127.0.0.1',
+      netmask: '255.0.0.0',
+      family: 'IPv4',
+      mac: '00:00:00:00:00:00',
+      internal: true,
+      cidr: '127.0.0.1/8'
+    },
+    {
+      address: '::1',
+      netmask: 'ffff:ffff:ffff:ffff:ffff:ffff:ffff:ffff',
+      family: 'IPv6',
+      mac: '00:00:00:00:00:00',
+      internal: true,
+      cidr: '::1/128',
+      scopeid: 0
+    }
+  ]
+}
+Iface	Destination	Gateway 	Flags	RefCnt	Use	Metric	Mask		MTU	Window	IRTT                                                       
+sh: 1: cannot create /rootfs-write-probe: Read-only file system
+touch: cannot touch '/opt/venv/runner-write': Read-only file system
