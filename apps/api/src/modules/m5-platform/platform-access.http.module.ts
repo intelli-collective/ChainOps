@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
 import { IdempotencyService } from "./application/idempotency.service.js";
 import { SessionService } from "./application/session.service.js";
@@ -9,10 +10,12 @@ import { SignUpService } from "./application/sign-up.service.js";
 import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
+import { NotificationsController } from "./http/notifications.controller.js";
 import { OrgsController } from "./http/orgs.controller.js";
 import { SessionGuard } from "./http/session.guard.js";
 import { SignInController } from "./http/sign-in.controller.js";
 import { SignUpController } from "./http/sign-up.controller.js";
+import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
@@ -34,7 +37,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     PlatformAccessModule,
     ThrottlerModule.forRoot({ throttlers: [{ name: AUTH_THROTTLER, ...SIGN_IN_LIMIT.auth }] }),
   ],
-  controllers: [SignUpController, SignInController, OrgsController],
+  controllers: [SignUpController, SignInController, OrgsController, NotificationsController],
   providers: [
     SessionsRepository,
     SessionService,
@@ -49,6 +52,8 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     OrganizationsRepository,
     ProjectsRepository,
     OrgsService,
+    NotificationsRepository,
+    NotificationInboxService,
     AuthThrottlerGuard,
   ],
 })
