@@ -75,31 +75,37 @@ function Field({
 type ControlProps<T extends "input" | "select" | "textarea"> = FieldContent &
   ComponentPropsWithRef<T>;
 
-export function TextInput({
+function splitFieldProps<T extends FieldContent & Relationships>({
   label,
   description,
   errors,
   id,
   required,
-  className,
-  type = "text",
   "aria-describedby": describedBy,
   "aria-invalid": invalid,
-  ...props
-}: ControlProps<"input">) {
+  ...native
+}: T) {
+  return {
+    field: {
+      label,
+      description,
+      errors,
+      id,
+      required,
+      "aria-describedby": describedBy,
+      "aria-invalid": invalid,
+    },
+    native,
+  };
+}
+
+export function TextInput({ type = "text", className, ...props }: ControlProps<"input">) {
+  const { field, native } = splitFieldProps(props);
   return (
-    <Field
-      label={label}
-      description={description}
-      errors={errors}
-      id={id}
-      required={required}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-    >
+    <Field {...field}>
       {(relationships) => (
         <input
-          {...props}
+          {...native}
           {...relationships}
           type={type}
           className={[styles.control, styles.input, className].filter(Boolean).join(" ")}
@@ -109,30 +115,13 @@ export function TextInput({
   );
 }
 
-export function Textarea({
-  label,
-  description,
-  errors,
-  id,
-  required,
-  className,
-  "aria-describedby": describedBy,
-  "aria-invalid": invalid,
-  ...props
-}: ControlProps<"textarea">) {
+export function Textarea({ className, ...props }: ControlProps<"textarea">) {
+  const { field, native } = splitFieldProps(props);
   return (
-    <Field
-      label={label}
-      description={description}
-      errors={errors}
-      id={id}
-      required={required}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-    >
+    <Field {...field}>
       {(relationships) => (
         <textarea
-          {...props}
+          {...native}
           {...relationships}
           className={[styles.control, styles.textarea, className].filter(Boolean).join(" ")}
         />
@@ -141,30 +130,13 @@ export function Textarea({
   );
 }
 
-export function Select({
-  label,
-  description,
-  errors,
-  id,
-  required,
-  className,
-  "aria-describedby": describedBy,
-  "aria-invalid": invalid,
-  ...props
-}: ControlProps<"select">) {
+export function Select({ className, ...props }: ControlProps<"select">) {
+  const { field, native } = splitFieldProps(props);
   return (
-    <Field
-      label={label}
-      description={description}
-      errors={errors}
-      id={id}
-      required={required}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-    >
+    <Field {...field}>
       {(relationships) => (
         <select
-          {...props}
+          {...native}
           {...relationships}
           className={[styles.control, styles.select, className].filter(Boolean).join(" ")}
         />
@@ -174,30 +146,15 @@ export function Select({
 }
 
 export function Checkbox({
-  label,
-  description,
-  errors,
-  id,
-  required,
   className,
-  "aria-describedby": describedBy,
-  "aria-invalid": invalid,
   ...props
 }: Omit<ControlProps<"input">, "type" | "readOnly">) {
+  const { field, native } = splitFieldProps(props);
   return (
-    <Field
-      check
-      label={label}
-      description={description}
-      errors={errors}
-      id={id}
-      required={required}
-      aria-describedby={describedBy}
-      aria-invalid={invalid}
-    >
+    <Field {...field} check>
       {(relationships) => (
         <input
-          {...props}
+          {...native}
           {...relationships}
           type="checkbox"
           className={[styles.checkbox, className].filter(Boolean).join(" ")}
