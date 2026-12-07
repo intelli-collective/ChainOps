@@ -9,12 +9,14 @@ import { PlatformAccessJobsModule } from "./modules/m5-platform/platform-access.
 import { WorkerHealthHttpModule } from "./platform/health/worker-health.http.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
 import { QueueNudgeHttpModule } from "./platform/queue/http/queue-nudge.http.module.js";
+import { WorkerCrossModuleWiringModule } from "./worker-cross-module-wiring.module.js";
 
 @Module({
   imports: [
     PlatformModule.forRuntime("worker"),
     QueueNudgeHttpModule,
     WorkerHealthHttpModule,
+    WorkerCrossModuleWiringModule,
     PipelineJobsModule.withDependencies([GovernanceModule, PlatformAccessModule]),
     DeploymentJobsModule,
     MonitoringJobsModule,

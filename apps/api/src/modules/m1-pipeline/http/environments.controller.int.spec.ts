@@ -13,12 +13,14 @@ import {
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
 import {
   CHAIN_ID_PROBE,
   type ChainIdProbe,
   DNS_LOOKUP,
   type DnsLookup,
 } from "../application/environments.service.js";
+import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 import { environments } from "../infra/tables/environments.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
@@ -95,6 +97,8 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
     process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
 
     app = await NestFactory.create(EnvHttpTestModule, { logger: false, abortOnError: false });
+    // Sepolia create enqueues m1.generate-wallet (T-M1-026); main.ts starts the queue the same way.
+    await app.get(QueueService).start();
     await app.get(DatabaseService).withTransaction(seedTenancy);
     app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
@@ -105,6 +109,7 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
     allowEdit = true;
     mockedChainId = 11155111n;
     await app.get(DatabaseService).withTransaction(async (tx) => {
+      await tx.delete(deployerWallets);
       await tx.delete(environments);
     });
   });
