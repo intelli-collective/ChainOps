@@ -4,6 +4,7 @@ import { useId, useLayoutEffect, useRef, useState, type FormEvent, type ReactNod
 import { Button } from "#ui/button";
 import { Dialog } from "#ui/dialog";
 import { FieldError, TextInput } from "#ui/fields";
+import styles from "./dialog.module.css";
 
 type ConfirmationProps = {
   readonly open: boolean;
@@ -92,6 +93,7 @@ function ConfirmationSession({
       <form id={formId} onSubmit={(event) => void submit(event)}>
         <TextInput
           ref={field}
+          className={styles.phraseInput}
           label={`Type ${phrase} to confirm`}
           value={value}
           required

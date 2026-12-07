@@ -131,7 +131,7 @@ function ToastItem({ toast, dismiss }: { toast: Toast; dismiss: ToastActions["di
       onFocus={() => setFocused(true)}
       onBlur={() => setFocused(false)}
     >
-      <Icon size={24} aria-label={toast.severity} />
+      <Icon size={32} role="img" aria-label={toast.severity} />
       <div>
         {toast.title && <strong>{toast.title}</strong>}
         <p>{toast.message}</p>
