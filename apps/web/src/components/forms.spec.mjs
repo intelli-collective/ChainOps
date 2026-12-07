@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createElement as h } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
-import { Textarea, TextInput } from "#ui/fields";
+import { Checkbox, Select, Textarea, TextInput } from "#ui/fields";
 
 test("[#105] labels, descriptions and errors reference the right native input", () => {
   const html = renderToStaticMarkup(
@@ -41,4 +41,30 @@ test("[#105] text controls keep explicit native state and generate unique ids", 
   const labels = [...text.matchAll(/for="([^"]+)"/g)].map((match) => match[1]);
   assert.equal(new Set(labels).size, 2);
   for (const id of labels) assert.ok(text.includes(`id="${id}"`));
+});
+
+test("[#105] select and checkbox retain native options, names and checked state", () => {
+  const html = renderToStaticMarkup(
+    h(
+      "form",
+      null,
+      h(
+        Select,
+        { label: "Severity", name: "severity", defaultValue: "warning", required: true },
+        h("option", { value: "" }, "Choose"),
+        h("option", { value: "warning" }, "Warning"),
+      ),
+      h(Checkbox, {
+        label: "Send updates",
+        name: "updates",
+        value: "yes",
+        defaultChecked: true,
+        disabled: true,
+      }),
+    ),
+  );
+  assert.match(html, /<select[^>]+name="severity"[^>]+required=""/);
+  assert.match(html, /<option[^>]+value="warning"[^>]+selected="">Warning/);
+  assert.match(html, /<input[^>]+type="checkbox"[^>]+name="updates"[^>]+checked=""/);
+  assert.match(html, /<input[^>]+disabled=""/);
 });
