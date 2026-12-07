@@ -140,3 +140,69 @@ export function Textarea({
     </Field>
   );
 }
+
+export function Select({
+  label,
+  description,
+  errors,
+  id,
+  required,
+  className,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  ...props
+}: ControlProps<"select">) {
+  return (
+    <Field
+      label={label}
+      description={description}
+      errors={errors}
+      id={id}
+      required={required}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
+    >
+      {(relationships) => (
+        <select
+          {...props}
+          {...relationships}
+          className={[styles.control, styles.select, className].filter(Boolean).join(" ")}
+        />
+      )}
+    </Field>
+  );
+}
+
+export function Checkbox({
+  label,
+  description,
+  errors,
+  id,
+  required,
+  className,
+  "aria-describedby": describedBy,
+  "aria-invalid": invalid,
+  ...props
+}: Omit<ControlProps<"input">, "type" | "readOnly">) {
+  return (
+    <Field
+      check
+      label={label}
+      description={description}
+      errors={errors}
+      id={id}
+      required={required}
+      aria-describedby={describedBy}
+      aria-invalid={invalid}
+    >
+      {(relationships) => (
+        <input
+          {...props}
+          {...relationships}
+          type="checkbox"
+          className={[styles.checkbox, className].filter(Boolean).join(" ")}
+        />
+      )}
+    </Field>
+  );
+}
