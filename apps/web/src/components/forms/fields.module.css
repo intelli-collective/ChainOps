@@ -1,0 +1,76 @@
+.field,
+.controlGroup {
+  display: grid;
+  gap: var(--co-space-sm);
+  min-inline-size: 0;
+}
+
+.field {
+  overflow-wrap: anywhere;
+}
+
+.label {
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+  line-height: var(--co-type-label-line-height);
+}
+
+.description,
+.errors {
+  font-size: var(--co-type-small-size);
+  line-height: var(--co-type-small-line-height);
+}
+
+.description {
+  color: var(--co-text-secondary);
+}
+.errors {
+  color: var(--co-status-error-fg);
+}
+.errors p {
+  margin: 0;
+}
+
+.control {
+  box-sizing: border-box;
+  inline-size: 100%;
+  min-inline-size: 0;
+  padding: var(--co-space-sm) 12px;
+  font: inherit;
+  font-size: var(--co-type-body-size);
+  color: var(--co-text-primary);
+  background: var(--co-bg-section);
+  border: 1px solid var(--co-form-control-border);
+  border-radius: 6px;
+}
+
+.input {
+  min-block-size: 48px;
+  padding-inline: var(--co-space-md);
+  border-radius: var(--co-radius-md);
+}
+
+.textarea {
+  min-block-size: 64px;
+  resize: vertical;
+}
+
+.control::placeholder {
+  color: var(--co-text-secondary);
+}
+.control[aria-invalid="true"] {
+  border-color: var(--co-status-error-fg);
+}
+.control:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: 2px;
+}
+
+.control:read-only:is(input, textarea) {
+  background: var(--co-bg-input);
+}
+.control:disabled {
+  color: var(--co-disabled-fg);
+  background: var(--co-disabled-bg);
+}
