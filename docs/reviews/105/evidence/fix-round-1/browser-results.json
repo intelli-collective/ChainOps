@@ -1,0 +1,260 @@
+{
+  "chromium": "156.0.8078.79",
+  "playwright": "1.62.1",
+  "layouts": [
+    {
+      "viewport": 1440,
+      "height": 900,
+      "content": 1440,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 1280,
+      "height": 900,
+      "content": 1280,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 1024,
+      "height": 900,
+      "content": 1024,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 900,
+      "height": 900,
+      "content": 900,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 768,
+      "height": 900,
+      "content": 768,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 600,
+      "height": 900,
+      "content": 600,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 360,
+      "height": 900,
+      "content": 360,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "viewport": 320,
+      "height": 900,
+      "content": 320,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "parent": 148,
+      "viewport": 1440,
+      "height": 900,
+      "content": 1440,
+      "panel": 148,
+      "field": 116
+    },
+    {
+      "parent": 188,
+      "viewport": 1440,
+      "height": 900,
+      "content": 1440,
+      "panel": 188,
+      "field": 156
+    },
+    {
+      "parent": 232,
+      "viewport": 1440,
+      "height": 900,
+      "content": 1440,
+      "panel": 232,
+      "field": 200
+    },
+    {
+      "width": 1440,
+      "height": 900,
+      "dialog": {
+        "x": 440,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 1280,
+      "height": 900,
+      "dialog": {
+        "x": 360,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 1024,
+      "height": 900,
+      "dialog": {
+        "x": 232,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 900,
+      "height": 900,
+      "dialog": {
+        "x": 170,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 768,
+      "height": 900,
+      "dialog": {
+        "x": 104,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 600,
+      "height": 900,
+      "dialog": {
+        "x": 20,
+        "y": 248,
+        "width": 560,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 360,
+      "height": 900,
+      "dialog": {
+        "x": 19,
+        "y": 248,
+        "width": 322,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 320,
+      "height": 900,
+      "dialog": {
+        "x": 19,
+        "y": 232,
+        "width": 282,
+        "height": 435.984375,
+        "scroll": 434
+      }
+    },
+    {
+      "width": 360,
+      "height": 740,
+      "dialog": {
+        "x": 19,
+        "y": 168,
+        "width": 322,
+        "height": 403.984375,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 740,
+      "height": 360,
+      "dialog": {
+        "x": 90,
+        "y": 16,
+        "width": 560,
+        "height": 328,
+        "scroll": 402
+      }
+    },
+    {
+      "width": 320,
+      "height": 240,
+      "dialog": {
+        "x": 19,
+        "y": 16,
+        "width": 282,
+        "height": 208,
+        "scroll": 434
+      }
+    },
+    {
+      "width": 360,
+      "height": 170,
+      "dialog": {
+        "x": 19,
+        "y": 16,
+        "width": 322,
+        "height": 138,
+        "scroll": 402
+      }
+    }
+  ],
+  "zoom": "CDP visual viewport 2x plus reduced layout viewport",
+  "contrast": {
+    "base": {
+      "fill": 3.44,
+      "surrounding": 3.13,
+      "text": 15.96,
+      "focus": 11.1
+    },
+    "invalid": {
+      "fill": 6.01,
+      "surrounding": 5.46,
+      "text": 15.96,
+      "focus": 11.1
+    }
+  },
+  "toastContrast": {
+    "success": {
+      "text": 15,
+      "icon": 9.42
+    },
+    "warning": {
+      "text": 14.56,
+      "icon": 8.78
+    },
+    "error": {
+      "text": 15.5,
+      "icon": 5.84
+    }
+  },
+  "forms": "PASS",
+  "dialogs": "PASS",
+  "confirmation": "PASS",
+  "notifications": "PASS",
+  "consoleErrors": [
+    "Failed to load resource: the server responded with a status of 404 (Not Found)"
+  ],
+  "production": 404,
+  "reviewRegressions": {
+    "consecutiveEscape": "PASS",
+    "nativeCloseRecovery": "PASS",
+    "toastDismissalFocus": "PASS"
+  }
+}

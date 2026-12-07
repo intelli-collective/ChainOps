@@ -1,0 +1,70 @@
+# Playwright E2E on the Compose stack (ADR-030 rule 7.3, ADR-010, TST-13): every PR to main and
+# nightly on main. Not a required check until Sprint 3 (ADR-030 rules 7.3, 7.5).
+# Third-party actions are pinned by commit SHA (ADR-011). No pull_request_target.
+name: e2e
+
+on:
+  pull_request:
+    branches: [main]
+  schedule:
+    # ASSUMPTION: 02:00 UTC (07:30 Sri Lanka), outside working hours.
+    - cron: "0 2 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  NEXT_TELEMETRY_DISABLED: "1"
+  TURBO_TELEMETRY_DISABLED: "1"
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      COMPOSE: >-
+        docker compose --env-file .env -f infra/compose/compose.yaml
+        -f infra/compose/compose.dev.yaml
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version-file: package.json, cache: pnpm }
+      # Host install for the Playwright runner only; the stack installs its own in volumes.
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @chainops/web exec playwright install --with-deps chromium
+      # Throwaway per-run secrets, generated the same way as on a laptop (Local-Setup §2).
+      - run: pnpm chainops:init
+      # The dev containers run as uid 1000 and write dist/ and .next/ into the checkout,
+      # which belongs to the runner user.
+      - run: chmod -R a+rwX .
+      - name: Start the stack
+        # Build only the dev image (deps) and hardhat-node. `up --build` also builds
+        # apps/api/Dockerfile for api, migrate and worker under the same chainops-dev:local tag,
+        # replacing the dev image (the `build: !reset null` in the x-dev anchor is not applied).
+        run: |
+          $COMPOSE build deps hardhat-node
+          $COMPOSE up -d --no-build
+          for _ in $(seq 1 120); do
+            if curl -fsS http://127.0.0.1:3001/api/v1/health/ready > /dev/null \
+              && curl -fsS -o /dev/null http://127.0.0.1:3000/; then
+              echo "stack is ready"; exit 0
+            fi
+            sleep 5
+          done
+          echo "::error title=e2e::the stack did not become ready in 10 minutes"
+          exit 1
+      - run: pnpm test:e2e
+      - name: Stack logs
+        if: failure()
+        # hardhat-node is left out: it prints the public test accounts.
+        run: $COMPOSE logs --no-color --tail 200 deps migrate api worker web postgres
+      - name: Stop the stack
+        if: always()
+        run: $COMPOSE down --volumes --remove-orphans

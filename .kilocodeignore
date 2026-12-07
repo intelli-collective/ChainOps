@@ -1,0 +1,12 @@
+# Files Kilo Code must never read (R7, LOG-05, SET-02).
+# Same list as the Read denies in .claude/settings.json; keep them in step.
+# .env.example stays readable: it holds placeholders only.
+.env
+.env.local
+.env.*.local
+.env.production
+.env.hosted
+secrets/
+.secrets/
+*.pem
+*.key

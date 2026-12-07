@@ -1,0 +1,384 @@
+// Environment creation with ADR-016 RPC URL encryption, ADR-026 r11 chain-ID check, and audit.
+import { Inject, Injectable, Optional } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
+import {
+  type CallContext,
+  type ChainId,
+  type EnvironmentId,
+  m5,
+  type Network,
+  type OrganizationId,
+  type ProjectId,
+  type Result,
+} from "@chainops/contracts";
+import { randomUUID } from "node:crypto";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { DatabaseService } from "../../../platform/db/database.service.js";
+import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
+import { fail, ok } from "../../../platform/errors/result.js";
+import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
+import { type EnvironmentRow, EnvironmentsRepository } from "../infra/environments.repository.js";
+
+const TABLE_NAME = "pipeline.environments";
+const RPC_TIMEOUT_MS = 10_000;
+const MAX_RPC_RESPONSE_BYTES = 1024 * 1024; // 1 MiB (ADR-021 r6.3)
+
+const NETWORK_DEFAULTS: Readonly<
+  Record<
+    Network,
+    { readonly chainId: bigint; readonly confirmations: number; readonly rule: string }
+  >
+> = {
+  local_hardhat: {
+    chainId: 31337n,
+    confirmations: 1,
+    rule: "System or human approval on the run",
+  },
+  sepolia: {
+    chainId: 11155111n,
+    confirmations: 2,
+    rule: "Human approval required on the run",
+  },
+};
+
+export interface ChainIdProbe {
+  readChainId(rpcUrl: string): Promise<bigint>;
+}
+
+export const CHAIN_ID_PROBE: unique symbol = Symbol.for("chainops.m1.CHAIN_ID_PROBE");
+
+export type DnsLookup = (hostname: string) => Promise<ReadonlyArray<{ readonly address: string }>>;
+
+export const DNS_LOOKUP: unique symbol = Symbol.for("chainops.m1.DNS_LOOKUP");
+
+async function readLimitedText(response: Response, maxBytes: number): Promise<string> {
+  const contentLength = response.headers.get("content-length");
+  if (contentLength !== null && Number(contentLength) > maxBytes) {
+    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+  }
+  if (!response.body) {
+    const text = await response.text();
+    if (Buffer.byteLength(text, "utf8") > maxBytes) {
+      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+    }
+    return text;
+  }
+  const reader = response.body.getReader() as {
+    read: () => Promise<{ done: boolean; value?: Uint8Array }>;
+    cancel: () => Promise<void>;
+  };
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done || !value) break;
+    total += value.byteLength;
+    if (total > maxBytes) {
+      await reader.cancel();
+      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+    }
+    chunks.push(value);
+  }
+  return Buffer.concat(chunks).toString("utf8");
+}
+
+@Injectable()
+export class FetchChainIdProbe implements ChainIdProbe {
+  async readChainId(rpcUrl: string): Promise<bigint> {
+    let response: Response;
+    try {
+      response = await fetch(rpcUrl, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
+        redirect: "error",
+        signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
+      });
+    } catch (error) {
+      if (error instanceof Error && error.name === "TimeoutError") {
+        throw new UnavailableError("rpc", { code: "M1_RPC_TIMEOUT" });
+      }
+      throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
+    }
+    if (response.status === 429) {
+      throw new UnavailableError("rpc", { code: "M1_RPC_RATE_LIMITED" });
+    }
+    if (!response.ok) {
+      throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
+    }
+    let body: { result?: unknown; error?: unknown };
+    try {
+      const raw = await readLimitedText(response, MAX_RPC_RESPONSE_BYTES);
+      body = JSON.parse(raw) as typeof body;
+    } catch (error) {
+      if (error instanceof UnavailableError) throw error;
+      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+    }
+    if (body.error || typeof body.result !== "string") {
+      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+    }
+    try {
+      return BigInt(body.result);
+    } catch {
+      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+    }
+  }
+}
+
+export interface CreateEnvironmentInput {
+  readonly name: string;
+  readonly network: Network;
+  readonly rpcUrl?: string;
+  readonly explorerUrl?: string | null;
+  readonly watcherAutoStart?: boolean;
+}
+
+export interface SafeEnvironmentView {
+  readonly id: EnvironmentId;
+  readonly projectId: ProjectId;
+  readonly name: string;
+  readonly network: Network;
+  readonly chainId: string;
+  readonly confirmations: number;
+  readonly explorerUrl: string | null;
+  readonly watcherAutoStart: boolean;
+  readonly connectionStatus: EnvironmentRow["connectionStatus"];
+  readonly deploymentRulesSummary: string;
+  readonly createdAt: string;
+}
+
+function isBlockedIpv4Octets(a: number, b: number): boolean {
+  if (a === 0 || a === 10 || a === 127) return true;
+  if (a === 100 && b >= 64 && b <= 127) return true; // CGNAT 100.64.0.0/10
+  if (a === 169 && b === 254) return true; // link-local & cloud metadata
+  if (a === 172 && b >= 16 && b <= 31) return true;
+  if (a === 192 && b === 168) return true;
+  if (a >= 224) return true; // multicast & reserved
+  return false;
+}
+
+function parseIpv6Groups(raw: string): number[] | undefined {
+  const addr = raw.split("%")[0]?.toLowerCase() ?? "";
+  let head = addr;
+  let embeddedV4: [number, number, number, number] | undefined;
+  const lastColon = addr.lastIndexOf(":");
+  const tail = lastColon >= 0 ? addr.slice(lastColon + 1) : "";
+  if (tail.includes(".")) {
+    const octets = tail.split(".").map(Number);
+    if (octets.length !== 4 || octets.some((n) => !Number.isInteger(n) || n < 0 || n > 255)) {
+      return undefined;
+    }
+    embeddedV4 = [octets[0]!, octets[1]!, octets[2]!, octets[3]!];
+    head = addr.slice(0, lastColon + 1) + "0:0";
+  }
+  const halves = head.split("::");
+  if (halves.length > 2) return undefined;
+  const left = halves[0] ? halves[0].split(":") : [];
+  const right = halves[1] ? halves[1].split(":") : [];
+  const missing = 8 - (left.length + right.length);
+  if (halves.length === 1 && missing !== 0) return undefined;
+  if (halves.length === 2 && missing < 1) return undefined;
+  const parts = [...left, ...Array<string>(missing).fill("0"), ...right];
+  const groups = parts.map((p) => Number.parseInt(p, 16));
+  if (groups.some((g) => Number.isNaN(g) || g < 0 || g > 0xffff)) return undefined;
+  if (embeddedV4) {
+    groups[6] = (embeddedV4[0] << 8) | embeddedV4[1];
+    groups[7] = (embeddedV4[2] << 8) | embeddedV4[3];
+  }
+  return groups;
+}
+
+export function isBlockedIp(rawIp: string): boolean {
+  const host =
+    rawIp
+      .replace(/^\[|\]$/g, "")
+      .split("%")[0]
+      ?.toLowerCase() ?? "";
+  const version = isIP(host);
+  if (version === 4) {
+    const [a, b] = host.split(".").map(Number);
+    return a !== undefined && b !== undefined && isBlockedIpv4Octets(a, b);
+  }
+  if (version === 6) {
+    const g = parseIpv6Groups(host);
+    if (!g) return true;
+    const isAllZeroPrefix = g[0] === 0 && g[1] === 0 && g[2] === 0 && g[3] === 0 && g[4] === 0;
+    // ::/128 and ::1/128
+    if (isAllZeroPrefix && g[5] === 0 && g[6] === 0 && (g[7] === 0 || g[7] === 1)) return true;
+    // IPv4-mapped (::ffff:0:0/96), IPv4-compatible (::/96), NAT64 (64:ff9b::/96)
+    const isV4Embedded =
+      (isAllZeroPrefix && (g[5] === 0xffff || g[5] === 0)) ||
+      (g[0] === 0x0064 && g[1] === 0xff9b && g[2] === 0 && g[3] === 0 && g[4] === 0 && g[5] === 0);
+    if (isV4Embedded) {
+      return isBlockedIpv4Octets((g[6]! >> 8) & 0xff, g[6]! & 0xff);
+    }
+    if ((g[0]! & 0xfe00) === 0xfc00) return true; // ULA fc00::/7
+    if ((g[0]! & 0xffc0) === 0xfe80) return true; // link-local fe80::/10
+    if ((g[0]! & 0xff00) === 0xff00) return true; // multicast ff00::/8
+    return false;
+  }
+  return false;
+}
+
+async function isAllowedSepoliaRpcUrl(
+  rawUrl: string,
+  allowPrivateRpc: boolean,
+  dnsLookup: DnsLookup,
+): Promise<boolean> {
+  let parsed: URL;
+  try {
+    parsed = new URL(rawUrl);
+  } catch {
+    return false;
+  }
+  if (parsed.protocol !== "https:") return false;
+  if (allowPrivateRpc) return true;
+
+  const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
+  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
+    return false;
+  }
+  if (isIP(host) !== 0) {
+    return !isBlockedIp(host);
+  }
+  let records: ReadonlyArray<{ readonly address: string }>;
+  try {
+    records = await dnsLookup(host);
+  } catch {
+    throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
+  }
+  if (records.length === 0) return false;
+  return records.every((record) => !isBlockedIp(record.address));
+}
+
+function toSafeView(row: EnvironmentRow): SafeEnvironmentView {
+  return {
+    id: row.id,
+    projectId: row.projectId,
+    name: row.name,
+    network: row.network,
+    chainId: String(row.chainId),
+    confirmations: row.confirmations,
+    explorerUrl: row.explorerUrl,
+    watcherAutoStart: row.isWatcherAutoStart,
+    connectionStatus: row.connectionStatus,
+    deploymentRulesSummary: row.deployRuleSummary,
+    createdAt: row.createdAt.toISOString(),
+  };
+}
+
+@Injectable()
+export class EnvironmentsService {
+  constructor(
+    private readonly db: DatabaseService,
+    private readonly repo: EnvironmentsRepository,
+    private readonly crypto: DataEncryptionService,
+    private readonly config: ConfigService,
+    @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
+    @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
+    @Optional()
+    @Inject(CHAIN_ID_PROBE)
+    private readonly chainIdProbe: ChainIdProbe = new FetchChainIdProbe(),
+    @Optional()
+    @Inject(DNS_LOOKUP)
+    private readonly dnsLookup: DnsLookup = (hostname) => lookup(hostname, { all: true }),
+  ) {}
+
+  async createEnvironment(
+    ctx: CallContext,
+    organizationId: OrganizationId,
+    projectId: ProjectId,
+    input: CreateEnvironmentInput,
+  ): Promise<Result<SafeEnvironmentView>> {
+    if (ctx.actor.kind !== "user") {
+      throw new ForbiddenError("ROLE_INSUFFICIENT");
+    }
+    const actorUserId = ctx.actor.userId;
+    await this.permissions.assertCan(ctx, "environment.edit", {
+      type: "environment",
+      id: projectId,
+      organizationId,
+      projectId,
+    });
+
+    const spec = NETWORK_DEFAULTS[input.network];
+    let targetRpcUrl: string;
+    if (input.network === "local_hardhat") {
+      targetRpcUrl = this.config.getOrThrow<string>("CHAINOPS_LOCAL_RPC_URL");
+    } else {
+      const allowPrivate = this.config.get<boolean>("CHAINOPS_ALLOW_PRIVATE_RPC") ?? false;
+      if (
+        !input.rpcUrl ||
+        !(await isAllowedSepoliaRpcUrl(input.rpcUrl, allowPrivate, this.dnsLookup))
+      ) {
+        return fail(
+          "invalidInput",
+          "M1_ENVIRONMENT_RPC_URL_REJECTED",
+          "This RPC address is not allowed.",
+        );
+      }
+      targetRpcUrl = input.rpcUrl;
+    }
+
+    // Network call runs outside any DB transaction (BE-12).
+    const actualChainId = await this.chainIdProbe.readChainId(targetRpcUrl);
+    if (actualChainId !== spec.chainId) {
+      return fail(
+        "ineligible",
+        "M1_ENVIRONMENT_WRONG_CHAIN",
+        "This RPC endpoint is on a different chain.",
+      );
+    }
+
+    const rowId = randomUUID() as EnvironmentId;
+    const rpcUrlCiphertext =
+      input.network === "sepolia"
+        ? this.crypto.encrypt(
+            "rpc-url",
+            { table: TABLE_NAME, column: "rpc_url_ciphertext", rowId },
+            targetRpcUrl,
+          )
+        : null;
+
+    const inserted = await this.db.withTransaction(async (tx) => {
+      const row = await this.repo.insertInTx(tx, {
+        id: rowId,
+        projectId,
+        name: input.name,
+        network: input.network,
+        chainId: spec.chainId,
+        rpcUrlCiphertext,
+        explorerUrl: input.explorerUrl ?? null,
+        confirmations: spec.confirmations,
+        deployRuleSummary: spec.rule,
+        isWatcherAutoStart: input.watcherAutoStart ?? true,
+        connectionStatus: "reachable",
+        connectionCheckedAt: new Date(),
+        createdByUserId: actorUserId,
+      });
+      if (!row) return undefined;
+
+      await this.audit.recordInTx(tx, ctx, {
+        action: "m1.environment.created",
+        resource: { type: "environment", id: row.id },
+        organizationId,
+        projectId,
+        details: {
+          environmentId: row.id,
+          name: row.name,
+          network: row.network,
+          chainId: Number(row.chainId) as ChainId,
+        },
+        detailsSchemaVersion: 1,
+      });
+      return row;
+    });
+
+    if (!inserted) {
+      return fail("conflict", "M1_ENVIRONMENT_NAME_TAKEN", "An environment with this name exists.");
+    }
+
+    return ok(toSafeView(inserted));
+  }
+}

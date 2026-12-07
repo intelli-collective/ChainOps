@@ -15,7 +15,8 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/lib/format/*.spec.mjs"
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/lib/format/*.spec.mjs",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@chainops/contracts": "workspace:*",
@@ -26,10 +27,15 @@
     "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@playwright/test": "1.65.2",
     "@types/react": "19.3.3",
     "@types/react-dom": "19.3.0"
   },
   "imports": {
+    "#ui/toast": "./src/components/toast/toast.tsx",
+    "#ui/typed-confirm": "./src/components/dialog/typed-confirm.tsx",
+    "#ui/dialog": "./src/components/dialog/dialog.tsx",
+    "#ui/fields": "./src/components/forms/fields.tsx",
     "#ui/data-table": "./src/components/data-table.tsx",
     "#ui/pagination": "./src/components/pagination.tsx",
     "#ui/status-badge": "./src/components/status-badge.tsx",
