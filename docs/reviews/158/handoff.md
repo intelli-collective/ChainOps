@@ -72,24 +72,44 @@ Commits on `158-environment-wallet-reads-rpc-factory` (from `git log --oneline`)
 
 ## 8. Known limitations and unfinished items
 - `ASSUMPTION:` DNS/IP pinning against DNS rebinding in `RpcClientFactoryImpl` is out of scope for #158 (deferred to ticket #375).
-- `ASSUMPTION:` `EnvironmentReadFacade.listForProject` returns `[]` when `ctx.projectId !== undefined && ctx.projectId !== projectId` (matching `RunReadServiceImpl`).
-- `ASSUMPTION:` `EnvironmentReadFacade.getBalance` requires `ctx.organizationId` to call `NotificationService.publishInTx`; if omitted on a bare `CallContext`, `balance_low_flagged_at` is still updated without publishing.
-- `ASSUMPTION:` `links.environment(ctx.organizationId, env.projectId, environmentId)` uses `ctx.organizationId` because `CallContext` does not carry `orgSlug`.
-- Open questions for owners: confirm `viem` placement in `apps/api/package.json` (`devDependencies` vs `dependencies`) and confirm whether `EnvironmentReadService` should enforce `project.view` permissions or stay scope-only like `RunReadServiceImpl`.
+- `OPEN: links.environment needs orgSlug; CallContext has only organizationId` (`links.environment(ctx.organizationId, env.projectId, environmentId)` passes `ctx.organizationId` because no M5 public facade returns `orgSlug`).
+- Open questions for owners: confirm whether `EnvironmentReadService` should enforce `project.view` permissions or stay scope-only like `RunReadServiceImpl`.
 
 ## 9. Git
 - Base branch: `141-deployer-wallets-encrypted-keys` (prerequisite #141; `main` merge-base `29d1bfd1138ba4a1e424895f78fba075f4f9a1a6`)
 - Base commit SHA: `36e0fe09644b17b3e450a601f570b57648c086ab`
 - Implementation branch: `158-environment-wallet-reads-rpc-factory`
-- Reviewed implementation commit SHA: `cc2a31081722ddad5396b85af0d3bfbc2ed29f2f`
+- Reviewed implementation commit SHA: `69be506e980cfc619a52c8970bb8ff816e22da5b`
 - Pushed to origin: no (per task instructions)
 - Working tree at handoff: clean once this handoff is committed
 - PR: none (not opened per task instructions)
 
 ## 10. Instructions for Claude's review
-- Review range: `36e0fe09644b17b3e450a601f570b57648c086ab...cc2a31081722ddad5396b85af0d3bfbc2ed29f2f`
+- Review range: `36e0fe09644b17b3e450a601f570b57648c086ab...69be506e980cfc619a52c8970bb8ff816e22da5b`
 - Focus first on: `apps/api/src/modules/m1-pipeline/public/environment-read.facade.ts`, `apps/api/src/modules/m1-pipeline/public/rpc-client-factory.ts`, `apps/api/src/modules/m1-pipeline/pipeline.module.ts`, and `apps/api/src/modules/m1-pipeline/application/temp-stand-in.providers.ts`
-- Security surfaces touched: ADR-016 `DataEncryptionService` in-memory RPC URL decryption (never exposed/logged), ADR-021 r6 SSRF validation (`isAllowedSepoliaRpcUrl` + `redirect: "error"`), BE-12 RPC call outside DB tx, `DeployRpcClient` vs `MonitorRpcClient` method separation
+- Security surfaces touched: ADR-016 `DataEncryptionService` in-memory RPC URL decryption (never exposed/logged), ADR-021 r6 SSRF validation (`isAllowedSepoliaRpcUrl` + `redirect: "error"` + 1 MiB response cap), BE-12 RPC call outside DB tx, `DeployRpcClient` vs `MonitorRpcClient` method separation, fail-closed `ctx.projectId` scope
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/public/environment-read.int.spec.ts src/modules/m1-pipeline/public/rpc-client-factory.int.spec.ts src/app-wiring.int.spec.ts`
 - Out of scope, don't review: `packages/contracts/**` (untouched), `#141` commits (`29d1bfd...36e0fe0`)
+
+## Fix round 1
+- Previous reviewed SHA: `cc2a31081722ddad5396b85af0d3bfbc2ed29f2f`
+- New reviewed SHA: `69be506e980cfc619a52c8970bb8ff816e22da5b`
+- Base unchanged: `36e0fe09644b17b3e450a601f570b57648c086ab`
+
+| Finding | Fixup SHA | What changed | Test name / evidence |
+|---|---|---|---|
+| R158-01 | `8a7e5fe` | Moved `"viem": "2.58.8"` from `devDependencies` to `dependencies` in `apps/api/package.json` and ran `pnpm install` | `pnpm --filter @chainops/api test` (53 files, 395 tests) |
+| R158-02 | `06af7fd`, `69be506` | Failed closed when `ctx.projectId === undefined` in `EnvironmentReadFacade` (`getDescriptor`, `getBalance`, `listForProject`) and `RpcClientFactoryImpl.clientFor` | `[AC-M1.T027-02] fails closed with PLATFORM_NOT_FOUND and [] when ctx.projectId is undefined`, `[C-019] returns PLATFORM_NOT_FOUND when environment is missing, out of scope, or ctx.projectId is undefined` |
+| R158-03 | `69be506` | Forwarded `filter.topics` in `MonitorRpcClient.getLogs` via `client.request({ method: "eth_getLogs", ... })` | `[C-019] MonitorRpcClient.getLogs forwards filter.topics and rejects >1 MiB responses with M1_RPC_ERROR` |
+| R158-04 | (this doc) | Verified no M5 public facade returns `orgSlug`; recorded `OPEN: links.environment needs orgSlug; CallContext has only organizationId` in §8 | N/A (open question) |
+| R158-05 | `69be506` | Added 1 MiB response cap (`boundedFetch` `fetchFn`) to `viem` `http` transport throwing `M1_RPC_ERROR`, unwrapped in `mapRpcError` | `[C-019] MonitorRpcClient.getLogs forwards filter.topics and rejects >1 MiB responses with M1_RPC_ERROR` |
+| R158-06 | `06af7fd` | Removed always-true `ctx.organizationId !== undefined` check and its `ASSUMPTION` in `EnvironmentReadFacade.getBalance` | `[AC-M1.T027-01] Sepolia emits one wallet.balance_low event until balance recovers, then emits again` |
+| R158-07 | `69be506` | Replaced `{} as m1.RpcTransaction` with `throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" })` in `MonitorRpcClient.getBlock` | `pnpm typecheck` & `pnpm lint` |
+
+| Command | Result |
+|---|---|
+| `pnpm lint` | PASS (7/7) |
+| `pnpm typecheck` | PASS (6/6) |
+| `pnpm --filter @chainops/api test` | PASS (53 files, 397 tests) |
+| `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/public/environment-read.int.spec.ts src/modules/m1-pipeline/public/rpc-client-factory.int.spec.ts src/app-wiring.int.spec.ts` | PASS (3 files: 19 passed, 1 skipped `hardhat-node`) |
