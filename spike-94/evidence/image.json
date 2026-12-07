@@ -1,0 +1,20 @@
+{
+  "Id": "sha256:edea9631d8d8af8ef46bba3e6b307bae19b3837e123011cd0d57a30b397c085d",
+  "Architecture": "amd64",
+  "Os": "linux",
+  "Size": 661054885,
+  "Created": "2026-12-07T10:00:03.993677515Z",
+  "RootFS": {
+    "Type": "layers",
+    "Layers": [
+      "sha256:606229031e76a82c486df00d2565c45a89bb848a4df0fb315d9c4c47b3682530",
+      "sha256:fdf977c0faa6f1600e36f15411854464ddc8a70e17164d1ed1f2e5b509c793b2",
+      "sha256:50af334b6a006a290068bbfd914c1e17eabc313fe668d0c801e7a9e1c2b175be",
+      "sha256:dae813845cdbba4930fd252c0b7515a48c75827583772f4f81be5938149ef9cd",
+      "sha256:6fcfae9dec955c9253adb42f6b733b9eb7c64a8194dcff5b36eb2d772ed7cbe8",
+      "sha256:a4d74b69fb5fc2cbca2e3dfec4e899aaa9b7e6f77a0a687eb39e879aea1ebd77",
+      "sha256:936c5cf751161b4dd9430bbc1fb447f56dc034fc303ecdf3eeff77848e831c9d",
+      "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"
+    ]
+  }
+}

@@ -1,0 +1,7 @@
+wheels/
+fixtures/**/node_modules/
+fixtures/**/artifacts/
+fixtures/**/cache/
+evidence/raw/
+__pycache__/
+audit/__pycache__/

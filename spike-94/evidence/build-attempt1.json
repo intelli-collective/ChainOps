@@ -1,0 +1,15 @@
+{
+  "command": [
+    "docker",
+    "build",
+    "--platform",
+    "linux/amd64",
+    "--secret",
+    "id=proxy_ca,src=<session CA>",
+    "-t",
+    "chainops-sp05a-94:experiment",
+    "spike-94"
+  ],
+  "exit": 102,
+  "seconds": 91.5
+}

@@ -1,0 +1,4 @@
+evidence
+fixtures/**/node_modules
+fixtures/**/artifacts
+fixtures/**/cache

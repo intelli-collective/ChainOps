@@ -1,0 +1,82 @@
+{
+  "name": "timeout-control",
+  "hh": "hh3",
+  "variant": "default",
+  "cache": true,
+  "commands": [
+    {
+      "label": "timeout",
+      "command": "sleep 20",
+      "exit": 124,
+      "seconds": 3.124
+    }
+  ],
+  "inspection": {
+    "user": "10001:10001",
+    "host_config": {
+      "ReadonlyRootfs": true,
+      "NetworkMode": "none",
+      "CapDrop": ["ALL"],
+      "SecurityOpt": ["no-new-privileges:true"],
+      "Privileged": false,
+      "PidMode": "",
+      "IpcMode": "private",
+      "Devices": [],
+      "Memory": 0,
+      "NanoCpus": 0,
+      "PidsLimit": null,
+      "Tmpfs": {
+        "/home/runner": "rw,nosuid,nodev,size=536870912,uid=10001,gid=10001,mode=700",
+        "/tmp": "rw,nosuid,nodev,size=268435456,mode=1777"
+      },
+      "Ulimits": [
+        {
+          "Name": "nofile",
+          "Hard": 4096,
+          "Soft": 4096
+        }
+      ]
+    },
+    "mounts": [
+      {
+        "Type": "volume",
+        "Name": "chainops-94-timeout-control-workspace",
+        "Source": "/home/dockerd/.local/share/docker/volumes/chainops-94-timeout-control-workspace/_data",
+        "Destination": "/workspace",
+        "Driver": "local",
+        "Mode": "z",
+        "RW": true,
+        "Propagation": ""
+      }
+    ],
+    "networks": {
+      "none": {
+        "IPAMConfig": null,
+        "Links": null,
+        "Aliases": null,
+        "DriverOpts": null,
+        "GwPriority": 0,
+        "NetworkID": "",
+        "EndpointID": "",
+        "Gateway": "",
+        "IPAddress": "",
+        "MacAddress": "",
+        "IPPrefixLen": 0,
+        "IPv6Gateway": "",
+        "GlobalIPv6Address": "",
+        "GlobalIPv6PrefixLen": 0,
+        "DNSNames": null
+      }
+    }
+  },
+  "timeout_removed": true,
+  "container_removed": true,
+  "seconds": 18.303,
+  "storage_samples": [
+    {
+      "seconds": 17.12,
+      "host_free_bytes": 1611804672,
+      "workspace": "cannot exec in a stopped state"
+    }
+  ]
+}

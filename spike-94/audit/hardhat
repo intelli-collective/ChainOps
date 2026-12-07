@@ -1,0 +1,3 @@
+#!/bin/sh
+printf '%s\n' "$*" >> /workspace/out/hardhat-invocations.log
+exec /workspace/project/node_modules/.bin/hardhat "$@"

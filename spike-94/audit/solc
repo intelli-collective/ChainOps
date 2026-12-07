@@ -1,0 +1,3 @@
+#!/bin/sh
+printf 'solc %s\n' "$*" >> /workspace/out/compiler-wrapper-invocations.log
+exec /opt/venv/bin/solc "$@"
