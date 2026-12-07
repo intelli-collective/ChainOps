@@ -6,12 +6,19 @@ import type {
   ProjectId,
   UserId,
 } from "@chainops/contracts";
-import { and, asc, eq } from "drizzle-orm";
+import { and, asc, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { deployerWallets } from "./tables/deployer-wallets.table.js";
 import { environments } from "./tables/environments.table.js";
 
 export type EnvironmentRow = typeof environments.$inferSelect;
+export type DeployerWalletRow = typeof deployerWallets.$inferSelect;
+
+export interface EnvironmentWithWallet {
+  readonly env: EnvironmentRow;
+  readonly wallet: DeployerWalletRow | undefined;
+}
 
 export interface InsertEnvironmentInput {
   readonly id: EnvironmentId;
@@ -90,6 +97,83 @@ export class EnvironmentsRepository {
         .from(environments)
         .where(eq(environments.projectId, projectId))
         .orderBy(asc(environments.createdAt));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async findWithActiveWalletInTx(
+    tx: Tx,
+    environmentId: EnvironmentId,
+  ): Promise<EnvironmentWithWallet | undefined> {
+    try {
+      const [row] = await tx
+        .select({ env: environments, wallet: deployerWallets })
+        .from(environments)
+        .leftJoin(
+          deployerWallets,
+          and(
+            eq(deployerWallets.environmentId, environments.id),
+            eq(deployerWallets.status, "active"),
+          ),
+        )
+        .where(eq(environments.id, environmentId))
+        .limit(1);
+      if (!row) return undefined;
+      return { env: row.env, wallet: row.wallet ?? undefined };
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async listWithActiveWalletByProjectInTx(
+    tx: Tx,
+    projectId: ProjectId,
+  ): Promise<ReadonlyArray<EnvironmentWithWallet>> {
+    try {
+      const rows = await tx
+        .select({ env: environments, wallet: deployerWallets })
+        .from(environments)
+        .leftJoin(
+          deployerWallets,
+          and(
+            eq(deployerWallets.environmentId, environments.id),
+            eq(deployerWallets.status, "active"),
+          ),
+        )
+        .where(eq(environments.projectId, projectId))
+        .orderBy(asc(environments.createdAt));
+      return rows.map((row) => ({ env: row.env, wallet: row.wallet ?? undefined }));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async setBalanceLowFlagInTx(
+    tx: Tx,
+    walletId: DeployerWalletRow["id"],
+    flaggedAt: Date,
+  ): Promise<DeployerWalletRow | undefined> {
+    try {
+      const [updated] = await tx
+        .update(deployerWallets)
+        .set({ balanceLowFlaggedAt: flaggedAt, updatedAt: flaggedAt })
+        .where(and(eq(deployerWallets.id, walletId), isNull(deployerWallets.balanceLowFlaggedAt)))
+        .returning();
+      return updated;
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async clearBalanceLowFlagInTx(tx: Tx, walletId: DeployerWalletRow["id"]): Promise<void> {
+    try {
+      await tx
+        .update(deployerWallets)
+        .set({ balanceLowFlaggedAt: null, updatedAt: new Date() })
+        .where(
+          and(eq(deployerWallets.id, walletId), isNotNull(deployerWallets.balanceLowFlaggedAt)),
+        );
     } catch {
       throw new UnavailableError("database");
     }
