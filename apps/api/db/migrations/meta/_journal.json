@@ -176,6 +176,20 @@
       "when": 1796757099233,
       "tag": "0024_m4_policy_evidence_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1796813939304,
+      "tag": "0025_m3_add_watchers_subscriptions_events",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796813941287,
+      "tag": "0026_m3_watcher_foreign_keys",
+      "breakpoints": true
     }
   ]
 }
