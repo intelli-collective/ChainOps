@@ -89,3 +89,15 @@ M  packages/api-client/src/schema.ts                (generated)
 - Documentation consistency check needed: yes. Check C-031's `invitations[]` against the ticket's "members only" scope, and the C-031 `ReasonCode` typing against M1's `Result<…, string>` from `validatePipelineConfig`.
 - Commands to re-run: `npx vitest run src/modules/m5-platform/application/create-project.service.spec.ts`; `npx vitest run --project integration src/modules/m5-platform/http/projects.int.spec.ts src/app-wiring.int.spec.ts` (from apps/api).
 - Out of scope, don't review: `apps/api/openapi.json` and `packages/api-client/src/schema.ts` (generated).
+
+## Fix round 1
+- Previous reviewed SHA: ca17b96c19698b1036a5762bd66359e95dcebada; new reviewed SHA: f81da67 (`git rev-parse f81da67`)
+- Base unchanged: bf4a0b313b9c3020d1805b4fd8dd4e31cc41bcef. History rewritten by fixup + autosquash: `git range-diff bf4a0b3..ca17b96 bf4a0b3..f81da67` (commit 1 unchanged, commits 2 and 3 amended).
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R163-03 | `@ApiHeader` declares `Idempotency-Key` as a required uuid header; OpenAPI and api-client regenerated (`header: { "Idempotency-Key": string }`) | apps/api/src/modules/m5-platform/http/projects.controller.ts, apps/api/openapi.json, packages/api-client/src/schema.ts | `pnpm openapi:generate` (output committed); `npx vitest run src/platform/openapi` PASS 4/4 |
+| R163-05 | The test double fails `M1_REPOSITORY_NOT_GRANTED` with category `notFound` (catalogue value) | apps/api/src/modules/m5-platform/http/projects.int.spec.ts | `npx vitest run --project integration src/modules/m5-platform/http/projects.int.spec.ts src/app-wiring.int.spec.ts` PASS 14/14 |
+
+- Re-run: `npx tsc --noEmit` and eslint on m5-platform/http PASS; pre-commit hook (lint + typecheck) PASS on both fixup commits.
+- Not fixed here: R163-01 (follow-up ticket, M5 owner), R163-02 (Deferred-Decisions update, lead) and R163-04 (contract typing, lead + M1). These are owner actions, not code in this ticket.
