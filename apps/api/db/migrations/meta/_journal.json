@@ -134,6 +134,34 @@
       "when": 1796636257588,
       "tag": "0018_m5_notifications_inbox_index",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796667106463,
+      "tag": "0019_m1_add_deployer_wallets",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796676349301,
+      "tag": "0020_m2_add_deployments_registry",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796695664792,
+      "tag": "0021_m4_add_security_scans_findings",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796695666411,
+      "tag": "0022_m4_security_scan_finding_integrity",
+      "breakpoints": true
     }
   ]
 }

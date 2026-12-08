@@ -22,17 +22,36 @@ export class MembersDirectoryService {
    * ASSUMPTION: scoped to `ctx.organizationId`; a project of another organization has no match.
    * Archived projects still match: the ingress decides what to do with an archived project.
    */
-  async findProjectMemberByEmail(
+  findProjectMemberByEmail(
     ctx: CallContext,
     projectId: ProjectId,
     email: string,
+  ): Promise<UserId | null> {
+    return this.matchProjectMember(ctx, projectId, email);
+  }
+
+  findProjectMemberByEmailInTx(
+    tx: Tx,
+    ctx: CallContext,
+    projectId: ProjectId,
+    email: string,
+  ): Promise<UserId | null> {
+    return this.matchProjectMember(ctx, projectId, email, tx);
+  }
+
+  private async matchProjectMember(
+    ctx: CallContext,
+    projectId: ProjectId,
+    email: string,
+    tx?: Tx,
   ): Promise<UserId | null> {
     const normalized = normalizeEmail(email);
     // A blank pusher e-mail can never be a member's e-mail (T-01 forbids it): skip the query.
     if (normalized === "") return null;
     const scope = { organizationId: ctx.organizationId, projectId };
-    const userId = await this.read((tx) =>
-      this.members.findMemberByEmailInTx(tx, scope, normalized),
+    const userId = await this.read(
+      (transaction) => this.members.findMemberByEmailInTx(transaction, scope, normalized),
+      tx,
     );
     return userId ?? null;
   }
@@ -69,9 +88,10 @@ export class MembersDirectoryService {
     );
   }
 
-  /** One read-only transaction; a failure to read is "unavailable", never an empty answer. */
-  private async read<T>(operation: (tx: Tx) => Promise<T>): Promise<T> {
+  /** A caller may reuse its transaction. Read failures surface as unavailable in both cases. */
+  private async read<T>(operation: (tx: Tx) => Promise<T>, tx?: Tx): Promise<T> {
     try {
+      if (tx) return await operation(tx);
       return await this.database.db.transaction(async (transaction) =>
         operation(transaction as Tx),
       );

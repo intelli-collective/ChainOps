@@ -5,6 +5,7 @@ import {
   type CallContext,
   type ChainId,
   type EnvironmentId,
+  m1,
   m5,
   type Network,
   type OrganizationId,
@@ -19,9 +20,12 @@ import { ForbiddenError, UnavailableError } from "../../../platform/errors/platf
 import { fail, ok } from "../../../platform/errors/result.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { type EnvironmentRow, EnvironmentsRepository } from "../infra/environments.repository.js";
+import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 
 const TABLE_NAME = "pipeline.environments";
 const RPC_TIMEOUT_MS = 10_000;
+/** Hardhat's well-known dev account #0 (public, not a secret). Local uses it with no stored key (ADR-016 r1.4). */
+const HARDHAT_ACCOUNT_0 = "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266";
 const MAX_RPC_RESPONSE_BYTES = 1024 * 1024; // 1 MiB (ADR-021 r6.3)
 
 const NETWORK_DEFAULTS: Readonly<
@@ -221,7 +225,7 @@ export function isBlockedIp(rawIp: string): boolean {
   return false;
 }
 
-async function isAllowedSepoliaRpcUrl(
+export async function isAllowedSepoliaRpcUrl(
   rawUrl: string,
   allowPrivateRpc: boolean,
   dnsLookup: DnsLookup,
@@ -277,6 +281,7 @@ export class EnvironmentsService {
     private readonly config: ConfigService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
+    @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
     @Optional()
     @Inject(CHAIN_ID_PROBE)
     private readonly chainIdProbe: ChainIdProbe = new FetchChainIdProbe(),
@@ -372,6 +377,33 @@ export class EnvironmentsService {
         },
         detailsSchemaVersion: 1,
       });
+      if (input.network === "sepolia") {
+        // ADR-016 r1.4: the worker generates the key; same transaction as the environment row (R11).
+        // ASSUMPTION: the actor is the system component `m1.wallet-generator`, the one component
+        // Permission-Catalogue allows for `system.wallet.generate`. Jobs-and-Events lists the actor
+        // as "user (PM)"; if the M1 owner picks that, only this envelope changes.
+        await this.queue.sendInTx(tx, "m1.generate-wallet", {
+          v: 1,
+          correlationId: ctx.correlationId,
+          actor: { kind: "system", component: "m1.wallet-generator" },
+          orgId: organizationId,
+          projectId,
+          environmentId: row.id,
+          walletGeneration: 1,
+          cause: "environment_created",
+        });
+      } else {
+        // Local Hardhat uses account #0 with no stored key, so no job (ADR-016 r1.4; T-21 `builtin`).
+        await tx.insert(deployerWallets).values({
+          environmentId: row.id,
+          projectId,
+          address: HARDHAT_ACCOUNT_0,
+          generation: 1,
+          keySource: "builtin",
+          privateKeyCiphertext: null,
+          status: "active",
+        });
+      }
       return row;
     });
 

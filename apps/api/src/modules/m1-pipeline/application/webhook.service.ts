@@ -1,13 +1,9 @@
 import { Inject, Injectable, Logger } from "@nestjs/common";
-import { m1, type CorrelationId, type GitHubInstallationId } from "@chainops/contracts";
+import { m1, m5, type CorrelationId, type GitHubInstallationId } from "@chainops/contracts";
 import { and, eq } from "drizzle-orm";
 import { z } from "zod";
 import { DatabaseService } from "../../../platform/db/database.service.js";
-import {
-  PlatformError,
-  UnavailableError,
-  ValidationFailedError,
-} from "../../../platform/errors/platform.error.js";
+import { PlatformError, ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { GithubInstallationsRepository } from "../infra/github-installations.repository.js";
 import { repositories } from "../infra/tables/repositories.table.js";
 import { WebhookDeliveriesRepository } from "../infra/webhook-deliveries.repository.js";
@@ -16,6 +12,7 @@ import {
   InvalidSignatureLimiter,
   InvalidSignatureRateLimitedError,
 } from "./invalid-signature-limiter.js";
+import { TriggerRunService } from "./trigger-run.service.js";
 import { matchesWebhookSignature } from "./webhook-signature.js";
 
 const deliveryPattern = /^[0-9a-f-]{1,64}$/;
@@ -27,6 +24,12 @@ const pushEvent = installationEvent.extend({
   ref: z.string().min(1).max(1024),
   after: z.string().regex(/^[0-9a-f]{40}$/),
   deleted: z.boolean().optional(),
+  pusher: z
+    .object({
+      name: z.string().min(1).max(255).optional(),
+      email: z.string().max(320).nullish(),
+    })
+    .nullish(),
 });
 
 interface WebhookInput {
@@ -60,6 +63,8 @@ export class WebhookService {
     private readonly installs: GithubInstallationsRepository,
     private readonly deliveries: WebhookDeliveriesRepository,
     private readonly limiter: InvalidSignatureLimiter,
+    private readonly triggerRun: TriggerRunService,
+    @Inject(m5.CALL_CONTEXT_FACTORY) private readonly contexts: m5.CallContextFactory,
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
   ) {}
 
@@ -124,7 +129,7 @@ export class WebhookService {
         );
         const [repo] = installation
           ? await tx
-              .select({ id: repositories.id })
+              .select({ id: repositories.id, projectId: repositories.projectId })
               .from(repositories)
               .where(
                 and(
@@ -137,10 +142,28 @@ export class WebhookService {
           : [];
         const isBranch = push.data.ref.startsWith("refs/heads/");
         const branch = isBranch ? push.data.ref.slice("refs/heads/".length) : undefined;
-        // #154 must claim the delivery and admit its run in this same transaction.
-        // Until then, preserve retryability for eligible pushes by leaving the replay key unclaimed.
-        if (repo && branch === "main" && !push.data.deleted && push.data.after !== "0".repeat(40)) {
-          throw new UnavailableError("github");
+        if (
+          installation &&
+          repo &&
+          branch === "main" &&
+          !push.data.deleted &&
+          push.data.after !== "0".repeat(40)
+        ) {
+          const scope = { organizationId: installation.organizationId, projectId: repo.projectId };
+          const ctx = this.contexts.forSystem("m1.github-webhook", scope, input.correlationId);
+          const claimed = await this.triggerRun.admitPushInTx(
+            tx,
+            { ...ctx, projectId: scope.projectId },
+            {
+              deliveryId,
+              repositoryId: repo.id,
+              branch,
+              commitSha: push.data.after,
+              pusherLogin: push.data.pusher?.name,
+              pusherEmail: push.data.pusher?.email ?? undefined,
+            },
+          );
+          return !claimed;
         }
         return (
           (await this.deliveries.tryInsertVerifiedInTx(tx, {

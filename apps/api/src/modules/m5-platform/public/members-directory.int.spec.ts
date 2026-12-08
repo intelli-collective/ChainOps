@@ -89,6 +89,24 @@ describe("real side: pusher matching and lifecycle", () => {
     await fixture.rollback();
   });
 
+  it("[C-033] matches on the caller's transaction with the same rules as the stand-in", async () => {
+    const email = `  ${developer.email.toUpperCase()}  `;
+    const dir = realMembersDirectory(fixture.tx);
+    for (const directory of [dir, new MembersDirectoryStandIn()]) {
+      expect(await directory.findProjectMemberByEmailInTx(fixture.tx, ctx, projectId, email)).toBe(
+        developer.id,
+      );
+      expect(
+        await directory.findProjectMemberByEmailInTx(fixture.tx, ctx, projectId, owner.email),
+      ).toBeNull();
+    }
+    expect(
+      await dir.findProjectMemberByEmailInTx(fixture.tx, otherOrgCtx, projectId, email),
+    ).toBeNull();
+    await fixture.tx.delete(projectMembers).where(eq(projectMembers.userId, developer.id));
+    expect(await dir.findProjectMemberByEmailInTx(fixture.tx, ctx, projectId, email)).toBeNull();
+  });
+
   it("[AC-T-M5-011.2] an unmatched pusher gives no user, so the run author stays null", async () => {
     const dir = realMembersDirectory(fixture.tx);
     expect(await dir.findProjectMemberByEmail(ctx, projectId, "stranger@elsewhere.example")).toBe(

@@ -116,7 +116,7 @@ Requirements and decisions:
 
 ### 12. Run notifications and pusher matching (DECIDED [Gate1 OQ-28])
 12.1. "Run failed" is sent for outcomes **Compile failed, Test failed, Execution error, Policy blocked**. Not for Cancelled or Passed.
-12.2. Push-triggered runs: M1 matches the push payload's pusher e-mail (case-insensitive, normalized) to a **current member of that project** at run creation, using `m5.members.findProjectMemberByEmail(projectId, email)`. Match → `triggered_by_user_id` is set. No match → no personal notification (the run still shows the GitHub author). Never notify outside the project.
+12.2. Push-triggered runs: M1 matches the push payload's pusher e-mail (case-insensitive, normalized) to a **current member of that project** at run creation, using `m5.members.findProjectMemberByEmailInTx(tx, ctx, projectId, email)` within the ingress transaction. Match → `triggered_by_user_id` is set. No match → no personal notification (the run still shows the GitHub author). Never notify outside the project.
 12.3. Manual runs and re-runs: `triggered_by_user_id` = the starter.
 12.4. The run records `triggered_by_user_id` (nullable) and `github_pusher_login`. "The run's author" for approval notifications = `triggered_by_user_id`.
 12.5. Recipients are resolved again by M5 at delivery time (ADR-028).

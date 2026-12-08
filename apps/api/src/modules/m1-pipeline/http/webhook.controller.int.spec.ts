@@ -1,7 +1,8 @@
 import type { GitHubInstallationId } from "@chainops/contracts";
 import type { INestApplication } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
@@ -11,22 +12,41 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
 import { INVALID_SIGNATURE_LIMIT } from "../application/invalid-signature-limiter.js";
 import { githubInstallations } from "../infra/tables/github-installations.table.js";
+import { pipelineConfigs } from "../infra/tables/pipeline-configs.table.js";
+import { pipelineRuns } from "../infra/tables/pipeline-runs.table.js";
 import { repositories } from "../infra/tables/repositories.table.js";
 import { webhookDeliveries } from "../infra/tables/webhook-deliveries.table.js";
 
 describe("GitHub webhook ingress on the configured API", () => {
   let app: INestApplication | undefined;
+  let config: ConfigService;
   let db: DatabaseService;
   let queue: QueueService;
   let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
   let origin: string;
   const secret = randomBytes(32).toString("hex");
-  const push = JSON.stringify({
+  const pushPayload = {
     installation: { id: 10001 },
     repository: { id: 20001 },
     ref: "refs/heads/example",
     after: "b".repeat(40),
-  });
+  };
+  const push = JSON.stringify(pushPayload);
+
+  function releasePush(email: string) {
+    return JSON.stringify({
+      ...pushPayload,
+      ref: "refs/heads/main",
+      pusher: { name: "fixture-pusher", email },
+    });
+  }
+
+  async function executeJobs() {
+    const { rows } = await db.db.execute(
+      sql`select data from pgboss.job where name = ${"m1.execute-run"}`,
+    );
+    return rows.map((row) => row.data);
+  }
 
   function sign(body: string): string {
     return `sha256=${createHmac("sha256", secret).update(body).digest("hex")}`;
@@ -48,13 +68,27 @@ describe("GitHub webhook ingress on the configured API", () => {
   beforeAll(async () => {
     database = await startTestDatabase();
     vi.stubEnv("DATABASE_URL", database.databaseUrl);
+    vi.stubEnv("CHAINOPS_RUNS_PER_ORG_PER_DAY", "1");
+    vi.stubEnv("CHAINOPS_RUNS_ENABLED", "true");
     vi.stubEnv("CHAINOPS_GITHUB_APP_WEBHOOK_SECRET", secret);
     app = await createApi();
+    config = app.get(ConfigService);
     db = app.get(DatabaseService);
     queue = app.get(QueueService);
     await queue.start();
     await db.withTransaction(async (tx) => {
       await seedTenancy(tx);
+      await tx.insert(pipelineConfigs).values(
+        [1, 2].map((version) => ({
+          projectId: fx.project.chainVault.id,
+          version,
+          rootDirectory: ".",
+          installCommand: "npm ci",
+          buildCommand: "npm run build",
+          testCommand: "npm test",
+          createdByUserId: fx.user.pm.id,
+        })),
+      );
       const [installation] = await tx
         .insert(githubInstallations)
         .values({
@@ -81,6 +115,8 @@ describe("GitHub webhook ingress on the configured API", () => {
 
   beforeEach(async () => {
     await db.db.delete(webhookDeliveries);
+    await db.db.delete(pipelineRuns);
+    await db.db.execute(sql`delete from pgboss.job where name = ${"m1.execute-run"}`);
   });
 
   afterAll(async () => {
@@ -185,10 +221,178 @@ describe("GitHub webhook ingress on the configured API", () => {
     }
   });
 
-  it("[#154] leaves an eligible push retryable until transactional run admission is wired", async () => {
-    const body = push.replace("heads/example", "heads/main");
-    expect((await send(body, sign(body), randomUUID())).status).toBe(503);
-    expect(await db.db.select().from(webhookDeliveries)).toHaveLength(0);
+  it("[AC-M1.3.F02] queues the exact commit once for concurrent copies of a release push", async () => {
+    const body = releasePush(fx.user.pm.email.toUpperCase());
+    const id = randomUUID();
+    const results = await Promise.all([send(body, sign(body), id), send(body, sign(body), id)]);
+    expect(results.map((response) => response.status)).toEqual([200, 200]);
+    expect(await db.db.select().from(webhookDeliveries)).toMatchObject([
+      { deliveryId: id, result: "accepted", duplicateCount: 1 },
+    ]);
+    const [latest] = await db.db
+      .select()
+      .from(pipelineConfigs)
+      .where(eq(pipelineConfigs.version, 2));
+    const runs = await db.db.select().from(pipelineRuns);
+    expect(runs).toMatchObject([
+      {
+        projectId: fx.project.chainVault.id,
+        branch: "main",
+        commitSha: pushPayload.after,
+        configVersionId: latest?.id,
+        runNumber: 1,
+        status: "queued",
+        trigger: "push",
+        triggeredByUserId: fx.user.pm.id,
+        githubPusherLogin: "fixture-pusher",
+      },
+    ]);
+    expect(await executeJobs()).toMatchObject([
+      {
+        v: 1,
+        runId: runs[0]?.id,
+        projectId: fx.project.chainVault.id,
+        orgId: fx.org.chainOpsTeam.id,
+        correlationId: runs[0]?.correlationId,
+        actor: { kind: "system", component: "m1.run-executor" },
+      },
+    ]);
+  });
+
+  it("[AC-M1.3.F02] stores a null run author when the pusher does not match a member", async () => {
+    const body = releasePush("external@example.test");
+    expect((await send(body, sign(body), randomUUID())).status).toBe(200);
+    expect(await db.db.select().from(pipelineRuns)).toMatchObject([
+      { triggeredByUserId: null, githubPusherLogin: "fixture-pusher" },
+    ]);
+  });
+
+  it("[AC-M1.3.F02] rolls back the delivery, run and real queue insert together", async () => {
+    const body = releasePush(fx.user.pm.email);
+    const id = randomUUID();
+    const sendInTx = queue.sendInTx.bind(queue);
+    const enqueue = vi.spyOn(queue, "sendInTx").mockImplementationOnce(async (...args) => {
+      await sendInTx(...args);
+      throw new Error("Rollback after job insert");
+    });
+    try {
+      expect((await send(body, sign(body), id)).status).toBe(500);
+      expect(await db.db.select().from(webhookDeliveries)).toHaveLength(0);
+      expect(await db.db.select().from(pipelineRuns)).toHaveLength(0);
+      expect(await executeJobs()).toHaveLength(0);
+      expect((await send(body, sign(body), id)).status).toBe(200);
+      expect(await db.db.select().from(pipelineRuns)).toHaveLength(1);
+      expect(await executeJobs()).toHaveLength(1);
+    } finally {
+      enqueue.mockRestore();
+    }
+  });
+
+  it.each([
+    { state: "archived", deleted: false, result: "project_archived" },
+    { state: "deleted", deleted: true, result: "project_deleted" },
+  ])(
+    "[ADR-018 r3.5, C-033] records a $state project delivery without creating work",
+    async ({ deleted, result }) => {
+      const projectId = fx.project.chainVault.id;
+      await db.db.execute(sql`
+      update platform.projects
+      set archived_at = now(), deleted_at = case when ${deleted} then now() else null end
+      where id = ${projectId}
+    `);
+      try {
+        const body = releasePush(fx.user.pm.email);
+        const id = randomUUID();
+        expect((await send(body, sign(body), id)).status).toBe(200);
+        expect(await db.db.select().from(webhookDeliveries)).toMatchObject([
+          { deliveryId: id, result },
+        ]);
+        expect(await db.db.select().from(pipelineRuns)).toHaveLength(0);
+        expect(await executeJobs()).toHaveLength(0);
+      } finally {
+        await db.db.execute(sql`
+        update platform.projects set archived_at = null, deleted_at = null where id = ${projectId}
+      `);
+      }
+    },
+  );
+
+  it("[ADR-019 r8.2] records a disabled-runs delivery without creating work", async () => {
+    config.set("CHAINOPS_RUNS_ENABLED", false);
+    try {
+      const body = releasePush(fx.user.pm.email);
+      const id = randomUUID();
+      expect((await send(body, sign(body), id)).status).toBe(200);
+      expect(await db.db.select().from(webhookDeliveries)).toMatchObject([
+        { deliveryId: id, result: "runs_disabled" },
+      ]);
+      expect(await db.db.select().from(pipelineRuns)).toHaveLength(0);
+      expect(await executeJobs()).toHaveLength(0);
+    } finally {
+      config.set("CHAINOPS_RUNS_ENABLED", true);
+    }
+  });
+
+  it("[ADR-019 r8.2] records quota refusal under concurrent release pushes", async () => {
+    const body = releasePush(fx.user.pm.email);
+    const results = await Promise.all(
+      Array.from({ length: 2 }, () => send(body, sign(body), randomUUID())),
+    );
+    expect(results.map((response) => response.status)).toEqual([200, 200]);
+    const deliveries = await db.db.select().from(webhookDeliveries);
+    expect(deliveries.map((delivery) => delivery.result).sort()).toEqual([
+      "accepted",
+      "quota_exceeded",
+    ]);
+    expect(await db.db.select().from(pipelineRuns)).toHaveLength(1);
+    expect(await executeJobs()).toHaveLength(1);
+  });
+
+  it.each([0, 1000])(
+    "[R154-01] admits all 25 concurrent release pushes with daily quota %i",
+    async (limit) => {
+      config.set("CHAINOPS_RUNS_PER_ORG_PER_DAY", limit);
+      try {
+        const body = releasePush(fx.user.pm.email);
+        const signature = sign(body);
+        const results = await Promise.all(
+          Array.from({ length: 25 }, () => send(body, signature, randomUUID())),
+        );
+        expect(results.map((response) => response.status)).toEqual(Array(25).fill(200));
+
+        const deliveries = await db.db.select().from(webhookDeliveries);
+        expect(deliveries.map((delivery) => delivery.result)).toEqual(Array(25).fill("accepted"));
+        const runs = await db.db.select().from(pipelineRuns).orderBy(pipelineRuns.runNumber);
+        expect(runs.map((run) => run.runNumber)).toEqual(
+          Array.from({ length: 25 }, (_, i) => i + 1),
+        );
+        expect(runs.map((run) => run.triggeredByUserId)).toEqual(Array(25).fill(fx.user.pm.id));
+        expect(await executeJobs()).toHaveLength(25);
+      } finally {
+        config.set("CHAINOPS_RUNS_PER_ORG_PER_DAY", 1);
+      }
+    },
+    30_000,
+  );
+
+  it("[R154-03] keeps a release delivery retryable when its project has no config", async () => {
+    const projectId = fx.project.chainVault.id;
+    const configs = await db.db
+      .delete(pipelineConfigs)
+      .where(eq(pipelineConfigs.projectId, projectId))
+      .returning();
+    const body = releasePush(fx.user.pm.email);
+    const id = randomUUID();
+    try {
+      expect((await send(body, sign(body), id)).status).toBe(503);
+      expect(await db.db.select().from(webhookDeliveries)).toHaveLength(0);
+      expect(await db.db.select().from(pipelineRuns)).toHaveLength(0);
+      expect(await executeJobs()).toHaveLength(0);
+    } finally {
+      await db.db.insert(pipelineConfigs).values(configs);
+    }
+    expect((await send(body, sign(body), id)).status).toBe(200);
+    expect(await executeJobs()).toHaveLength(1);
   });
 
   // Kept last: it fills this IP's in-memory failure counter for the rest of the file.

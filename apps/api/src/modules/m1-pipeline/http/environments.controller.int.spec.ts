@@ -9,16 +9,21 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import {
   AuditStandIn,
   CallContextFactoryStandIn,
+  MembersDirectoryStandIn,
   PermissionStandIn,
+  NotificationStandIn,
+  ProjectLifecycleStandIn,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
 import {
   CHAIN_ID_PROBE,
   type ChainIdProbe,
   DNS_LOOKUP,
   type DnsLookup,
 } from "../application/environments.service.js";
+import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 import { environments } from "../infra/tables/environments.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
@@ -52,8 +57,11 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     // RunsController (T-M1-022) is in the same HTTP module.
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: new ProjectLifecycleStandIn() },
+    { provide: m5.MEMBERS_DIRECTORY, useValue: new MembersDirectoryStandIn() },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
+    { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     { provide: CHAIN_ID_PROBE, useValue: probe },
     { provide: DNS_LOOKUP, useValue: dnsLookup },
     {
@@ -64,7 +72,10 @@ const dnsLookup: DnsLookup = () => Promise.resolve([{ address: "93.184.216.34" }
   exports: [
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
+    m5.PROJECT_LIFECYCLE_SERVICE,
+    m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
+    m5.NOTIFICATION_SERVICE,
     CHAIN_ID_PROBE,
     DNS_LOOKUP,
     INSTALL_SESSION_RESOLVER,
@@ -95,6 +106,8 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
     process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
 
     app = await NestFactory.create(EnvHttpTestModule, { logger: false, abortOnError: false });
+    // Sepolia create enqueues m1.generate-wallet (T-M1-026); main.ts starts the queue the same way.
+    await app.get(QueueService).start();
     await app.get(DatabaseService).withTransaction(seedTenancy);
     app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
@@ -105,6 +118,7 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
     allowEdit = true;
     mockedChainId = 11155111n;
     await app.get(DatabaseService).withTransaction(async (tx) => {
+      await tx.delete(deployerWallets);
       await tx.delete(environments);
     });
   });
