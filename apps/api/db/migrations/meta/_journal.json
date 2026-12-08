@@ -162,6 +162,20 @@
       "when": 1796695666411,
       "tag": "0022_m4_security_scan_finding_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1796757097665,
+      "tag": "0023_m4_add_policy_versions_evaluations",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1796757099233,
+      "tag": "0024_m4_policy_evidence_integrity",
+      "breakpoints": true
     }
   ]
 }
