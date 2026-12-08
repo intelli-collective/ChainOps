@@ -4,6 +4,8 @@ import { PipelineHttpModule } from "./modules/m1-pipeline/pipeline.http.module.j
 import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.module.js";
 import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
 import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.module.js";
+import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
+import { PipelineModule } from "./modules/m1-pipeline/pipeline.module.js";
 import { PlatformAccessHttpModule } from "./modules/m5-platform/platform-access.http.module.js";
 import { HealthHttpModule } from "./platform/health/health.http.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
@@ -17,7 +19,7 @@ import { PlatformModule } from "./platform/platform.module.js";
     DeploymentHttpModule,
     MonitoringHttpModule,
     GovernanceHttpModule,
-    PlatformAccessHttpModule,
+    PlatformAccessHttpModule.withDependencies([PipelineModule, GovernanceModule]),
   ],
 })
 export class AppModule {}
