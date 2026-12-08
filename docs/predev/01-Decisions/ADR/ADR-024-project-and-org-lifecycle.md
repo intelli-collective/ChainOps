@@ -48,7 +48,7 @@ Requirements and decisions:
 | Refuse organization delete while any attempt in the org is Pending or Unknown | M5 (asks M2) | Same check per project, rule 4.2 |
 | Queued runs cancelled | M1 | In-transaction hook, rule 2.1 step 5 |
 | Running runs cancelled | M1 | `m1.cancel-runs-for-archive` handler: same kill path as a user cancel; Cleanup always runs; outcome Cancelled (ADR-026) |
-| Pushes start no runs | M1 | Webhook ingress calls `m5.projects.getLifecycle(projectId)`; delivery logged "Project archived" (or "Project deleted", L5); no run created |
+| Pushes start no runs | M1 | Webhook ingress calls `assertProjectActiveInTx(tx, ctx, projectId)` through M5 C-002; delivery logged "Project archived" (or "Project deleted", L5); no run created |
 | Manual runs and re-runs refused | M5 permission guard | `can()` refuses mutating actions with `PROJECT_ARCHIVED` (ADR-020) |
 | Watchers pause with reason "Project archived" | M3 | `m3.pause-watchers-for-archive` handler; loops also skip archived projects (ADR-023) |
 | Alert rules stop evaluating | M3 | Evaluator skips archived projects; `enabled` flags untouched; existing alerts keep their state |

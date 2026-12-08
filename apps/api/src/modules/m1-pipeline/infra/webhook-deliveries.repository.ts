@@ -27,6 +27,14 @@ export class WebhookDeliveriesRepository {
     return inserted?.id ?? null;
   }
 
+  async recordAdmissionRefusalInTx(
+    tx: Tx,
+    id: WebhookDeliveryId,
+    result: "project_archived" | "project_deleted" | "runs_disabled" | "quota_exceeded",
+  ): Promise<void> {
+    await tx.update(webhookDeliveries).set({ result }).where(eq(webhookDeliveries.id, id));
+  }
+
   async recordInvalidSignature(event: string, claimedDeliveryId: string | null): Promise<boolean> {
     return this.database.withTransaction(async (tx) => {
       // One GitHub App per install. Serialize the cap across API processes sharing this DB.
