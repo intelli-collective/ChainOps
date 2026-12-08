@@ -101,3 +101,16 @@ Store immutable policy versions and evaluations. Create the ADR-022 default poli
 - Documentation consistency: yes, in the #162 sections of LATER-M4-006 and LATER-M4-015.
 - Commands to re-run: `pnpm --filter @chainops/api test:int --maxWorkers=1 src/modules/m4-governance`, migration journal and Drizzle checks, and PostgreSQL 18 fresh and upgrade apply.
 - Review boundary: #161 unchanged protections, M5 wizard implementation, policy-save and evaluator execution, and T-26/T-27 belong to their own tickets.
+
+## Fix round 1
+
+- Independent review: `d8ed6bd538479cb77233b12f4da7ce805b7f9df3`. Previously reviewed implementation: `1060abe6c8ad41ad2eb0fc2a205f356fe07c766e`. Fix implementation: `655ef48d802666c538fc7b3e0723b97c6faaa910`.
+- Base remains `6acbbb9d20d71d45300d0f2b8f7eaaf554b9c96f`. The original review commit is an ancestor of the fix, and its review document is unchanged.
+
+| Finding | Disposition and evidence |
+| --- | --- |
+| R162-02 | An incompatible C-015 retry throws the existing non-field `PLATFORM_INTERNAL_ERROR`. This is a trusted creation-hook invariant failure. The catalogue scopes `M4_POLICY_VERSION_CONFLICT` to stale policy saves. In `default-policy.int.spec.ts`, the equivalent retry returns v1 after v2 is inserted, then the incompatible retry rejects and rolls back the caller's v2 write while preserving v1. |
+| R162-01 | #392 remains open and main has no new migrations. Regenerate this pair under DB-31 if #392 or another migration lands first. All #162 migration files match the reviewed revision byte for byte. |
+
+- Local validation passed: `pnpm lint`, `pnpm typecheck`, `pnpm test`, the migration journal check and `pnpm test:int --maxWorkers=1` (496 passed, 1 skipped). The focused run of `default-policy.int.spec.ts` passed all 8 tests. The unchanged migrations run through the [draft PR checks](https://github.com/intelli-collective/ChainOps/pull/394/checks).
+- Claude delta review: `d8ed6bd538479cb77233b12f4da7ce805b7f9df3...655ef48d802666c538fc7b3e0723b97c6faaa910`. Review the error classification and caller rollback regression. Recheck migration order if #392 lands before approval.
