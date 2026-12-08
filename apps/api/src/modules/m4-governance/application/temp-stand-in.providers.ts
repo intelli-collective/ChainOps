@@ -1,4 +1,4 @@
-// TEMP-STAND-IN (T-M4-001, #113): fail-closed placeholders for the six M4 facade tokens in this
+// TEMP-STAND-IN (T-M4-001, #113): fail-closed placeholders for the pending M4 facade tokens in this
 // ticket, so modules that inject them can boot before the real M4 services merge. Each real-service
 // ticket removes its own binding; T-INT-009 checks that no TEMP-STAND-IN remains.
 // They are NOT the test stand-ins (test/support/stand-ins/m4/): src must not import test code.
@@ -39,10 +39,6 @@ export const tempStandInProviders: Provider[] = [
     useValue: notReady<m4.DeploymentGate>("DeploymentGate", ["checkRunForTarget"]),
   },
   {
-    provide: m4.POLICY_SERVICE,
-    useValue: notReady<m4.PolicyService>("PolicyService", ["createDefaultInTx", "save"]),
-  },
-  {
     provide: m4.SCAN_READ_SERVICE,
     useValue: notReady<m4.ScanReadService>("ScanReadService", ["getForRun"]),
   },
@@ -54,6 +50,5 @@ export const tempStandInTokens = [
   m4.GOVERNANCE_SERVICE,
   m4.APPROVAL_SERVICE,
   m4.DEPLOYMENT_GATE,
-  m4.POLICY_SERVICE,
   m4.SCAN_READ_SERVICE,
 ] as const;
