@@ -79,3 +79,20 @@ Commits on `181-attempt-port-deployments-reads`:
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api test`, `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/public/attempt-port.int.spec.ts src/modules/m2-deployment/http/deployments.controller.int.spec.ts src/app-wiring.int.spec.ts`
 - Out of scope, don't review: `packages/contracts/**` (untouched), `#160` commits (`734a3cd...1c75aaa`)
+
+## Fix round 1
+- Previous reviewed SHA: `73e69cd`
+- New reviewed SHA: `3eb5fc6`
+- Base unchanged: `1c75aaa`
+
+| Finding | Fixup SHA | What changed | Test name / evidence |
+|---|---|---|---|
+| R181-01 | — | Integration re-run still pending Docker daemon startup (or CI on PR) | Prior run `task-1317` passed 8/8 before 2-line test-mock type fix |
+| R181-02 | `3eb5fc6` | Added `deployments-query.service.spec.ts` covering cursor pagination, `decodeDeploymentCursor`, `transaction: null`, and missing deployment 404 | `[AC-T-M2-003] paginates with cursor, returns null transaction when none exists, and 404 on missing id` |
+| R181-03 | `3eb5fc6` | Removed unused `export { deploymentNotFound }` from `deployments.controller.ts` | `pnpm --filter @chainops/api lint` & `pnpm typecheck` PASS |
+
+| Command | Result |
+|---|---|
+| `pnpm --filter @chainops/api lint` | PASS |
+| `pnpm typecheck` | PASS (7/7) |
+| `pnpm --filter @chainops/api test` | PASS (57 files, 410 tests) |
