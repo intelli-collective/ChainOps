@@ -100,3 +100,18 @@ Observation, not a finding: invisible characters outside Unicode White_Space are
 
 - Commit hygiene: all six commits in `7aa3ec0..d845af6` are Conventional with `Refs #161`. None has `Co-Authored-By` or "Generated with" lines.
 - Decision: **PASS WITH WARNINGS** - R161-01, R161-02 and R161-04 are fixed and verified, R161-03 is accepted by the M4 owner, and no Critical or High findings are open. R161-05 (Medium) must be cleared by DB-31 regeneration on current `main` before merge. After that, a delta check of the migration files is required. The backup, lead and M5 human approvals remain outstanding.
+
+---
+
+## Review round 3 - 2026-12-08
+- Scope: R161-05 only (migration regeneration). Previous reviewed SHA `37a9f6e` on `7aa3ec0`. New reviewed SHA `bf29b72d664b3376518585edf5fa1a9c42adc981` on current `main` `cb883de9fa15b9ef5e05732dfe17c44c18b78444` (`git merge-base origin/main bf29b72` = `cb883de`). Published head `65457f4`. `bf29b72..65457f4` touches only `M4.md`, `handoff.md`, `review.md` and `validation.md`.
+- Unchanged code reuses round 1/2 evidence. The `apps/api/src` and `apps/api/test` deltas (`7aa3ec0...37a9f6e` vs `cb883de...bf29b72`) and the `M4.md` delta are identical.
+- Provenance: `baee494` and `9aa122d` match `2c284fb` and `1984865` exactly: `review.md` bytes, message, author, committer and timestamps. Rounds 1 and 2 above are unchanged.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R161-05 | Open (Medium) | Fixed and verified | **SQL:** `0021_m4_add_security_scans_findings.sql` and `0022_m4_security_scan_finding_integrity.sql` are byte-identical (`cmp`) to the round 2 `0019`/`0020`. **Journal:** main's 21 entries are an unchanged prefix, M4 is at idx 21/22, and `when` strictly increases (1796676349301 → 1796695664792 → 1796695666411). **Snapshots:** `0021.prevId` = main `0020.id`, and `0022.prevId` = `0021.id`. The non-governance tables in `0021` equal main's `0020` exactly, and in `0022` they are equal ignoring JSON key order, the same `--custom` key-order pattern accepted in round 2. The only added tables are `governance.findings` and `governance.security_scans`, which equal the round 2 snapshots. Enums, schemas, roles, policies and views are unchanged. Upstream migration files are untouched. **Commands:** `BASE_SHA=cb883de` journal check: ok. `drizzle-kit check`: fine. `generate`: no schema changes, clean tree. `migrations-apply.sh` on PG 18.7: fresh 23/23, upgrade from current main 23/23. After the upgrade, both guard triggers and all 7 FKs exist, and `chainops_app` has `INSERT,SELECT,UPDATE` only. Focused M4 integration: 2 files / 12 tests passed. Full suites were not re-run, by request; the round 2 full-suite evidence covers the unchanged code. |
+
+- New findings: none.
+- CI: all 14 jobs succeeded on head `65457f4`, including `migrations-check`, `test-integration` and `e2e`; cancelled runs were superseded. GitHub reports PR #385 `mergeable: true`, `mergeable_state: blocked` (pending approvals). Commits `cb883de..65457f4` carry `Refs #161` and no AI trailers.
+- Decision: **PASS WITH WARNINGS** - all findings are fixed and verified or, for R161-03, accepted by the M4 owner, and there are no open Critical, High or Medium findings. Warnings: R161-03 (owner-accepted) and the invisible non-White_Space characters observation (LATER-M4-001). The human approvals are still required: the M4 backup (Trishan0), the lead for migrations and `docs/predev` (DB-36), and the M5 reference review (Fazreen11). DB-31 applies again if `main` gains a migration before merge.
