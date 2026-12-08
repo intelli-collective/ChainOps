@@ -10,6 +10,7 @@ import {
 import type { INestApplicationContext } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { GovernanceModule } from "../governance.module.js";
+import { PolicyService } from "./policy.service.js";
 import { tempStandInTokens } from "./temp-stand-in.providers.js";
 
 const ctx: CallContext = {
@@ -29,6 +30,7 @@ describe("M4 TEMP-STAND-IN bindings", () => {
 
   it("resolves every M4 facade token from GovernanceModule", () => {
     for (const token of tempStandInTokens) expect(app.get(token)).toBeDefined();
+    expect(app.get(m4.POLICY_SERVICE)).toBeInstanceOf(PolicyService);
   });
 
   it("rejects the deployment gate, so nothing deploys without M4 (R1)", async () => {
