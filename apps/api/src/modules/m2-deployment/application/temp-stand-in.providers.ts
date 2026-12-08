@@ -14,15 +14,8 @@ function notReady<T extends object>(facade: string, methods: ReadonlyArray<keyof
   return stub as T;
 }
 
-/** TEMP-STAND-IN bindings, one per M2 facade token in T-M2-001 (contracts.d.ts §13, §18). */
+/** TEMP-STAND-IN bindings, remaining M2 facade tokens (DEPLOYMENT_ATTEMPT_PORT is real since #181). */
 export const tempStandInProviders: Provider[] = [
-  {
-    provide: m2.DEPLOYMENT_ATTEMPT_PORT,
-    useValue: notReady<m2.DeploymentAttemptPort>("DeploymentAttemptPort", [
-      "isAwaitingSignature",
-      "hasUnresolvedForWallet",
-    ]),
-  },
   {
     provide: m2.DEPLOYMENT_LIFECYCLE_HOOKS,
     useValue: notReady<m2.DeploymentLifecycleHooks>("DeploymentLifecycleHooks", [
