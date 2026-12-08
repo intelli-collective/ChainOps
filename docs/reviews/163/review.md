@@ -59,3 +59,19 @@ Not counted as requirements (proposals or open questions): `M5_PROJECT_NAME_TAKE
 ## 9. Unverified items
 - The two full-suite integration failures (`webhook.controller.int.spec.ts` timeout, `database.int.spec.ts` `spawn pnpm ENOENT`) were not re-run by the reviewer. CI on the PR verifies them.
 - That the real M1 `…InTx` steps make no network calls: depends on T-M1-012.
+
+---
+
+## Review round 2 - 2026-12-08
+- Previous reviewed SHA: ca17b96; new reviewed SHA: f81da67. Delta reviewed: `git diff ca17b96 f81da67` (4 files, +22/-2) and `git range-diff bf4a0b3..ca17b96 bf4a0b3..f81da67` (same base; only commits 2 and 3 changed).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R163-01 | Open (Medium) | Not fixed - owner action | Needs a follow-up ticket from the M5 owner; listed in the PR body |
+| R163-02 | Open (Low) | Not fixed - owner action | Lead to update Deferred-Decisions/M5.md; listed in the PR body |
+| R163-03 | Open (Low) | Fixed and verified | `@ApiHeader` on projects.controller.ts; `packages/api-client/src/schema.ts` now has the required `"Idempotency-Key": string`; openapi unit tests PASS |
+| R163-04 | Open (Low) | Not fixed - owner action | Contract change (R4), lead + M1 |
+| R163-05 | Open (Low) | Fixed and verified | projects.int.spec.ts uses `notFound`; int re-run PASS 14/14 |
+
+- New findings: none. The delta adds only an OpenAPI decorator, generated files and one test-fixture category.
+- Decision: **PASS WITH WARNINGS** - no blocking items; R163-01, R163-02 and R163-04 stay open with the owners named above.
