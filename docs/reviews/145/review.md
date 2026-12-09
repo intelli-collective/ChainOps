@@ -60,3 +60,18 @@ No server-side security surface changed. Client side: no secrets stored or logge
 - Visual match to Figma and responsive layout: needs a browser run (R145-01).
 - `pnpm test` tokens failure on Windows: not shown to be pre-existing; verify on `main` or in CI.
 - Behaviour against the real API (cookie set by sign-in, `GET /api/v1/orgs` shape `{ items: [{ slug }] }`): read from the controller only; needs an e2e or Compose run.
+
+---
+
+## Review round 2 - 2026-12-09
+- Previous reviewed SHA: 6c0ec39; new reviewed SHA: e24efa9; delta reviewed: `git diff 6c0ec39 e24efa9` (5 files, base unchanged c602dfc, so no range-diff needed). Only docs commits follow e24efa9.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R145-01 | Open | Not fixed | Handoff says so; no browser comparison, artwork or top bar. Needs the owner (build, or accept in writing with name and date). |
+| R145-02 | Open | Fixed and verified | `runSignUp` returns `sign-in-needed` and the form routes to `/sign-in` (sign-up-form.tsx); test `account created but sign-in fails` |
+| R145-03 | Open | Fixed and verified | `passwordMeetsPolicy` now equals `meetsPasswordPolicy` in the API (`\p{Nd}`, code points); test with U+0663 and emoji at 128/129 code points |
+| R145-04 | Open | Fixed and verified | `destination()` falls back to `/orgs/new`; test `signed in but organizations fail to load` |
+| R145-05 | Open | Fixed and verified | `maxLength={200}` |
+- Re-run by reviewer: `auth.spec.mjs` 11/11 PASS, `auth-screens.spec.mjs` 7/7 PASS, typecheck PASS, eslint and prettier PASS.
+- New findings: none. Delta checked for error leaks and unhandled rejections: `runSignIn`/`runSignUp` catch every awaited call; `destination` swallows only the organization lookup, after a successful sign-in.
+- Decision: **FAIL** - R145-01 (High) is still open: the Figma-match AC is neither met nor verified.
