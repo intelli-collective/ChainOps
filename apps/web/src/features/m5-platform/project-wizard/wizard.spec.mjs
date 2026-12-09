@@ -4,6 +4,8 @@ import assert from "node:assert/strict";
 import {
   EMPTY_DRAFT,
   createAttemptGuard,
+  createWithEnvironment,
+  startSubmit,
   firstInvalidStep,
   parseCreatedProject,
   parseRepositories,
@@ -135,4 +137,100 @@ test("[AC-M5.4.F01] a retry of an unchanged draft reuses the key; an edit renews
   guard.end();
   guard.renew();
   assert.equal(guard.begin(), "key-2");
+});
+
+test("[AC-M5.4.F01] startSubmit sends once for a double click and reuses the key on retry", () => {
+  let issued = 0;
+  const guard = createAttemptGuard(() => `key-${++issued}`);
+  const sent = [];
+  let settle;
+  const send = (key, settled) => {
+    sent.push(key);
+    settle = settled;
+  };
+  assert.equal(startSubmit(guard, send), true);
+  assert.equal(startSubmit(guard, send), false);
+  assert.deepEqual(sent, ["key-1"]);
+  settle();
+  assert.equal(startSubmit(guard, send), true);
+  assert.deepEqual(sent, ["key-1", "key-1"]);
+  settle();
+  guard.renew();
+  assert.equal(startSubmit(guard, send), true);
+  assert.deepEqual(sent, ["key-1", "key-1", "key-2"]);
+});
+
+function fakeCalls({ environmentFails = false, projectFails = false } = {}) {
+  const sent = { projects: [], environments: [] };
+  return {
+    sent,
+    calls: {
+      createProject: async (body, key) => {
+        sent.projects.push({ body, key });
+        if (projectFails) throw new Error("create refused");
+        return { projectId: "p1", name: body.name, firstRunId: null };
+      },
+      createEnvironment: async (projectId, rpcUrl) => {
+        sent.environments.push({ projectId, rpcUrl });
+        if (environmentFails) throw new Error("environment refused");
+      },
+    },
+  };
+}
+
+test("[AC-M5.4.F01] two submit clicks while the create call is open send one POST with one key", async () => {
+  let issued = 0;
+  const guard = createAttemptGuard(() => `key-${++issued}`);
+  const { calls, sent } = fakeCalls();
+  const pending = [];
+  const click = () =>
+    startSubmit(guard, (key, settled) => {
+      pending.push(createWithEnvironment(calls, draft(), key).finally(settled));
+    });
+  assert.equal(click(), true);
+  assert.equal(click(), false);
+  await Promise.all(pending);
+  assert.equal(sent.projects.length, 1);
+  assert.equal(sent.projects[0].key, "key-1");
+});
+
+test("[AC-M5.4.F01] a draft without an RPC URL creates the project only", async () => {
+  const { calls, sent } = fakeCalls();
+  const outcome = await createWithEnvironment(calls, draft(), "k");
+  assert.equal(outcome.environment, "none");
+  assert.equal(sent.environments.length, 0);
+});
+
+test("[AC-M1.6.F01] the RPC URL goes to the environment call after the project, never in the create body", async () => {
+  const { calls, sent } = fakeCalls();
+  const url = "https://rpc.example.test/<RPC_KEY>";
+  const outcome = await createWithEnvironment(calls, draft({ sepoliaRpcUrl: ` ${url} ` }), "k");
+  assert.equal(outcome.environment, "created");
+  assert.deepEqual(sent.environments, [{ projectId: "p1", rpcUrl: url }]);
+  assert.equal(JSON.stringify(sent.projects[0].body).includes("rpc.example.test"), false);
+});
+
+test("[AC-M1.6.F01] a failed environment call keeps the project and reports the failure", async () => {
+  const { calls } = fakeCalls({ environmentFails: true });
+  const outcome = await createWithEnvironment(
+    calls,
+    draft({ sepoliaRpcUrl: "https://rpc.example.test/<RPC_KEY>" }),
+    "k",
+  );
+  assert.equal(outcome.environment, "failed");
+  assert.equal(outcome.project.projectId, "p1");
+  assert.match(outcome.environmentError.message, /environment refused/);
+});
+
+test("[AC-M5.4.F01] a failed project call throws and sends no environment call", async () => {
+  const { calls, sent } = fakeCalls({ projectFails: true });
+  await assert.rejects(
+    createWithEnvironment(
+      calls,
+      draft({ sepoliaRpcUrl: "https://rpc.example.test/<RPC_KEY>" }),
+      "k",
+    ),
+    /create refused/,
+  );
+  assert.equal(sent.environments.length, 0);
 });
