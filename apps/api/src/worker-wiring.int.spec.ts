@@ -1,8 +1,10 @@
-import { m5 } from "@chainops/contracts";
+import { m4, m5 } from "@chainops/contracts";
 import { NestFactory } from "@nestjs/core";
 import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, inject, it } from "vitest";
 import { AppModule } from "./app.module.js";
+import { StageRunnerService } from "./modules/m1-pipeline/application/stage-runner.service.js";
+import { SlitherStageService } from "./modules/m4-governance/application/slither-stage.service.js";
 import { WalletKeyEncryptionService } from "./modules/m1-pipeline/infra/wallet-key-encryption.service.js";
 import { GenerateWalletHandler } from "./modules/m1-pipeline/jobs/generate-wallet.handler.js";
 import { PermissionFacade } from "./modules/m5-platform/public/permission.facade.js";
@@ -26,6 +28,13 @@ describe("Worker wallet wiring (T-M1-026)", () => {
       const handler = app.get(GenerateWalletHandler, { strict: false });
       const permissions = app.get<m5.PermissionService>(m5.PERMISSION_SERVICE, { strict: false });
       expect(permissions).toBeInstanceOf(PermissionFacade);
+      const runner = app.get(StageRunnerService);
+      const stages = app.get<m4.StageService>(m4.STAGE_SERVICE);
+      expect(stages).toBeInstanceOf(SlitherStageService);
+      expect((runner as unknown as { stages: unknown }).stages).toBe(stages);
+      await expect((stages as SlitherStageService).evaluatePolicy()).rejects.toMatchObject({
+        code: "PLATFORM_UNAVAILABLE",
+      });
       expect((handler as unknown as { permissions: unknown }).permissions).toBe(permissions);
       expect(app.get(WalletKeyEncryptionService, { strict: false })).toBeInstanceOf(
         WalletKeyEncryptionService,
