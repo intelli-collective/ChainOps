@@ -55,6 +55,7 @@
     "#ui/button": "./src/lib/ui/button.tsx",
     "#format/relative-time": "./src/lib/format/relative-time.ts",
     "#format/eth-wei": "./src/lib/format/eth-wei.ts",
+    "#m5/auth": "./src/features/m5-platform/auth/index.ts",
     "#m5/orgs": "./src/features/m5-platform/orgs/index.ts",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",
