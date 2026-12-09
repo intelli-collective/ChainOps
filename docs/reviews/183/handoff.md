@@ -94,3 +94,28 @@ Run the Slither stage through C-008, bind scan evidence to the exact M1 run, and
 - Documentation consistency check needed for ADR-015, ADR-021, ADR-026, C-008/C-009 and the #226 guarantees.
 - Re-run `pnpm --filter @chainops/api test:int stage-service.int.spec.ts worker-wiring.int.spec.ts run-sandbox.int.spec.ts security-scans.int.spec.ts default-policy.int.spec.ts`.
 - Review boundary — production M1 sandbox and Cleanup, #207 detector normalization, Policy evaluation and unrelated providers remain separate tickets.
+
+## Fix round 1
+
+- Base `main` at `c602dfce760721c67d02ec706a1b1167ab05e688`. Previous implementation `3553b41de9d10910ad79a09183e2085bb65f8676`. Corrected implementation `cae7c78de862553488be009487328f4e4964cd03`.
+- ADR-030 fixup autosquashed into the original feature commit. The original review at `0c07ab0` was replayed as `b8a6ef7` with the same file blob, author and author timestamp. [Original independent review](https://github.com/intelli-collective/ChainOps/blob/0c07ab0d11c39246422ba0c5e08e061b55453905/docs/reviews/183/review.md) · [M4 owner dispositions](https://github.com/intelli-collective/ChainOps/issues/183#issuecomment-7543825572)
+
+| Finding | Disposition and evidence |
+| --- | --- |
+| R183-01 | A matching running claim now throws the existing `NonRetryableJobError` with `PLATFORM_INTERNAL_ERROR`. The condition is an unexpected stage state in M1's single-claim path. M1 only claims queued runs, maps stage exceptions to Execution error and attempts Cleanup dispatch, and treats an escaping post-claim exception as non-retryable. The tests prove a concurrent duplicate and a replay after failed finalization cannot access the sandbox again. Genuine database and sandbox outages still throw `UnavailableError`. |
+| R183-02 | Accepted as a #226 production dependency. The provider must reject oversize during bounded retrieval before buffering or allocating based on an unbounded file size. [#226 follow-up](https://github.com/intelli-collective/ChainOps/issues/226#issuecomment-7543826056) |
+| R183-03 | #207 must commit normalized findings and successful scan finalization in one transaction. A failed or lost finalization rolls back findings from that attempt. [#207 follow-up](https://github.com/intelli-collective/ChainOps/issues/207#issuecomment-7543826564) |
+| R183-04 | Verified draft PR #397 uses `feat(m4): run slither through the sandbox capability`. [Passing title check after rename](https://github.com/intelli-collective/ChainOps/actions/runs/48253013006/job/148128056252) |
+
+The two new boundary tests accept depth exactly 64 and exactly 250,000 structural delimiters. The invalid cases now exceed those bounds by one. The existing exit-255 `success: false` and invalid UTF-8 tests remain in the matrix.
+
+The owner accepted partial verification of AC-M4.1.F01-02 and unverified production Cleanup for AC-M4.1.F01-03. Production sandbox, interruption recovery and Cleanup remain with #226. The owner authorized the original 985-line exception subject to lead confirmation. The corrected implementation totals 1,009 changed lines, including the focused regression coverage.
+
+Validation on rebased head `b8a6ef7`:
+
+- Frozen install, `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, CI-script lint and all 64 CI-script tests passed. OpenAPI and Drizzle drift checks passed. PostgreSQL 18 fresh and upgrade checks each applied 25/25 migrations.
+- `pnpm --filter @chainops/api test:int stage-service.int.spec.ts execute-run.handler.int.spec.ts worker-wiring.int.spec.ts run-sandbox.int.spec.ts security-scans.int.spec.ts default-policy.int.spec.ts` passed all 75 focused tests.
+- Local `pnpm test:int` first failed to start PostgreSQL for `webhook.controller.int.spec.ts` because RootlessKit could not bind port 32816. The same command passed on retry across all 67 files, with 531 tests passed and one optional Local Hardhat RPC test skipped.
+- Rebased CI passed every check, including title and full integration, and the separate E2E workflow passed. [CI](https://github.com/intelli-collective/ChainOps/actions/runs/48253013006) · [E2E](https://github.com/intelli-collective/ChainOps/actions/runs/48253013591)
+
+For targeted Claude review, compare `git diff 3553b41de9d10910ad79a09183e2085bb65f8676 cae7c78de862553488be009487328f4e4964cd03`. The delta is confined to `slither-stage.service.ts` and `stage-service.int.spec.ts`. Prioritize the thrown error classification at the M1 boundary, preservation of interrupted claims and genuine infrastructure errors, and the exact parser limits. Re-run the focused command above.
