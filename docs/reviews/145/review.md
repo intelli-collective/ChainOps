@@ -75,3 +75,18 @@ No server-side security surface changed. Client side: no secrets stored or logge
 - Re-run by reviewer: `auth.spec.mjs` 11/11 PASS, `auth-screens.spec.mjs` 7/7 PASS, typecheck PASS, eslint and prettier PASS.
 - New findings: none. Delta checked for error leaks and unhandled rejections: `runSignIn`/`runSignUp` catch every awaited call; `destination` swallows only the organization lookup, after a successful sign-in.
 - Decision: **FAIL** - R145-01 (High) is still open: the Figma-match AC is neither met nor verified.
+
+---
+
+## Review round 3 - 2026-12-09
+- Previous reviewed SHA: e24efa9; new reviewed SHA: d3af569; delta reviewed: `git diff e24efa9 d3af569` (auth-shell.tsx, auth.module.css, auth-screens.spec.mjs, test-image-stub.mjs, public/auth-brand-artwork.webp). Base unchanged c602dfc. Only docs commits follow d3af569.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R145-01 | Open | Fixed and verified (with warnings) | Top bar and artwork present; layout positions match the frame metadata (card x 829-1299); screenshots of the running app at 1440x900 and 390x800 inspected; render test added |
+- Re-run by reviewer: `auth.spec.mjs` 11/11, `auth-screens.spec.mjs` + components 52/52, typecheck, eslint PASS.
+- New findings (Low, warnings): 
+  - R145-06 Low: `Product` pill highlight is static and not `aria-current`; nav targets are placeholder pages. Owner: M5. Fix when the public pages exist.
+  - R145-07 Low: new binary asset `apps/web/public/auth-brand-artwork.webp` (27 KB, from Figma) added; owner to confirm it is the approved artwork and licence-clean. Owner: M5 / lead (public assets).
+- Independence note: this round was run by the same agent session that wrote the code. A human owner should look at the screens once before marking the PR ready.
+- Unverified: pixel-level match, behaviour against the real API, `pnpm test` tokens failure on `main` (unchanged from round 1).
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding, every acceptance criterion Met (org-list redirect rests on a documented ASSUMPTION); R145-06 and R145-07 are Low warnings owned by M5.

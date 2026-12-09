@@ -82,3 +82,12 @@ See `git diff --name-status c602dfc...6c0ec39`: `apps/web/package.json` (alias `
 | R145-05 | Full-name `maxLength` 200 | sign-up-form.tsx | none (attribute) |
 - R145-01 (Figma match) is not fixed: needs a browser comparison and the owner's decision on the brand artwork and top bar.
 - Re-run: `auth.spec.mjs` 11/11 PASS, `auth-screens.spec.mjs` 7/7 PASS, `pnpm typecheck` PASS, eslint and prettier on the auth folder PASS.
+
+## Fix round 2
+- Previous reviewed SHA: e24efa95647c0f35f07ee638cad2eab15c9539d2. New reviewed SHA: d3af5693a2a1a018711165aca6a05d88f75909cf (fixup autosquashed). Base unchanged: c602dfce760721c67d02ec706a1b1167ab05e688.
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R145-01 | Top bar (logo, Product/Workflow/Security/Docs pill) and brand artwork added; layout measurements taken from Figma 6290:39717 and 6290:39763 (card 470 px wide at x 829) | auth-shell.tsx, auth.module.css, public/auth-brand-artwork.webp (27 KB, exported from Figma 6290:39722 and compressed) | `[AC-M5.2.F02] the top bar and brand artwork ...` render test; app run with `next dev` and screenshots taken with Playwright on Edge at 1440x900 (sign-in, sign-up) and 390x800 (no horizontal overflow) |
+- Running the app found two defects the render tests could not: the artwork painted over the card, and the dark artwork did not blend with the grey page background. Both fixed (card `z-index`, black screen background). The show/hide toggle was also re-centred in the field.
+- Re-run: `auth.spec.mjs` 11/11, `auth-screens.spec.mjs` + `src/components/*.spec.mjs` 52/52, `pnpm typecheck`, `eslint .` all PASS.
+- Not done: screenshots are not attached to the PR (no upload route from the CLI); no pixel diff against Figma; the Figma sample placeholders (`you@intellicoders.dev`, `Daniel Smith`) are not copied. The "Product" pill is highlighted statically (not `aria-current`) because the auth pages are not the Product page. Nav links go to the existing placeholder pages.
