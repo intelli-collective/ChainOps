@@ -2,8 +2,9 @@
 // only the idempotency interceptor reaches these rows, through IdempotencyService.
 import { Injectable } from "@nestjs/common";
 import type { UserId } from "@chainops/contracts";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, lte, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
+import type { Tx } from "../../../platform/db/database.service.js";
 import { idempotencyKeys } from "./tables/idempotency-keys.table.js";
 
 export type IdempotencyKeyRow = typeof idempotencyKeys.$inferSelect;
@@ -85,5 +86,18 @@ export class IdempotencyKeysRepository {
           eq(idempotencyKeys.state, "in_progress"),
         ),
       );
+  }
+
+  /**
+   * Deletes every row whose 24-hour window has ended at `now` (ADR-007 rule 12; T-12). `claim`
+   * already treats such a row as free, so removing it changes no request's outcome.
+   * Returns the number of rows removed.
+   */
+  async deleteExpired(db: NodePgDatabase | Tx, now: Date): Promise<number> {
+    const removed = await db
+      .delete(idempotencyKeys)
+      .where(lte(idempotencyKeys.expiresAt, now))
+      .returning({ key: idempotencyKeys.key });
+    return removed.length;
   }
 }
