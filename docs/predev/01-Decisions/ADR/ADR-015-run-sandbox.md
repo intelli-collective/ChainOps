@@ -1,6 +1,6 @@
 # ADR-015 — Run sandbox: runner images, rootless Docker, hardening, limits, network, checkout, artifact extraction, cleanup
 
-Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; read-only root filesystem (rule 5.4) and per-run disk cap mechanism (rule 6.3) depend on spike results.
+Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). Amended 2026-12-07 (Trishan0, M1 owner and lead, with M4 concurrence; SP-05a disposition on PR #381): rules 2.3 and 5.4 decided, rule 2.5 added. OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; per-run disk cap mechanism (rule 6.3) depends on spike results.
 
 Terms used here:
 - **Run container**: the fresh Docker container in which one pipeline run executes repository code (FR-M1-032). The code inside it is **untrusted**.
@@ -35,8 +35,9 @@ Terms used here:
 ### 2. Compilers (IMP-S-002)
 2.1 Pre-warm the Hardhat global compiler caches in the image (`compilers-v3` for Hardhat 3, `compilers-v2` for Hardhat 2, under the `hardhat-nodejs` cache) for a curated list: the latest patch of each 0.8.x minor from 0.8.20, plus the latest release.
 2.2 Any other solc version is downloaded by Hardhat **during Build only** (the only stage with network).
-2.3 Slither runs with `--hardhat-ignore-compile` and reads `artifacts/build-info`. It does not compile again. `solc-select` is **not** installed.
+2.3 Slither runs with `--hardhat-ignore-compile` and reads `artifacts/build-info`. It does not compile again. The `solc-select` Python package is allowed **only** as the hash-pinned transitive dependency of Slither/crytic-compile (they import it at module level). Using it to download, install or select a compiler is forbidden, and its executable is not on the runner's `PATH` in any stage. `$HOME` stays writable (tmpfs, rule 5.4), because the import creates `~/.solc-select/`. After a scan, `~/.solc-select/artifacts` is empty. (Amended 2026-12-07, SP-05a.)
 2.4 arm64: official Linux ARM solc binaries exist from 0.8.31. Hardhat 3 uses them, and a community mirror for 0.5.0–0.8.30. Hardhat 2 on arm64 is ASSUMED to fall back to solcjs (slower). Confirmed by the **solc-on-arm64 spike**.
+2.5 Compiler-cache integrity: the image ships the pristine cache of rule 2.1, owned by root and not writable by `runner` (rule 1.5), together with a SHA-256 manifest of it. Each stage gets a **fresh** copy on `/workspace` with a fixed `XDG_CACHE_HOME`. No other cache mount is allowed (rule 5.2). Before the stage runs, the copy is checked with `sha256sum -c` against the manifest. If the check fails, the run ends as an Execution error. Integrity against a hostile repository's Hardhat config (still loaded by `console --no-compile`) is verified by SP-09. (Added 2026-12-07, SP-05a. The read-only bind alternative was removed 2026-12-07 (R94-08) because it conflicts with rule 5.2. Bringing a mount option back needs a non-host mount design and an ADR amendment.)
 
 ### 3. Docker control (IMP-S-004, IMP-S-005)
 3.1 **Hosted VPS:** run containers live on a **separate rootless Docker daemon** owned by an unprivileged user `chainops-runner`. The platform stack (web, api, worker, postgres, hardhat-node) stays on the normal daemon [Gate1 OQ-11].
@@ -56,7 +57,7 @@ Terms used here:
 5.1 `User=runner`, `CapDrop=["ALL"]`, `SecurityOpt=["no-new-privileges:true"]`, default seccomp profile (never `unconfined`).
 5.2 `Privileged=false`. No `Devices`. **No host bind mounts. No Docker socket.** No host PID, IPC or network namespace. No restart policy.
 5.3 Container `Env` carries no secrets (rule 9.1).
-5.4 `ReadonlyRootfs=true` with tmpfs `/tmp` and `$HOME` and a per-run workspace volume at `/workspace` — **if** the spike shows Hardhat works with a writable copy of its compiler cache. Otherwise the writable layer is accepted (the container is discarded after the run). OPEN until the spike.
+5.4 `ReadonlyRootfs=true` with tmpfs `/tmp` and `$HOME` (`noexec,nosuid,nodev`) and a per-run workspace volume at `/workspace`. The writable compiler-cache copy lives on `/workspace`, with a fixed `XDG_CACHE_HOME` (rule 2.5). No writable-root fallback. **Decided 2026-12-07** on SP-05a evidence: Hardhat 2 and 3 compiled offline with native solc on amd64, and Slither `--hardhat-ignore-compile` gave the same findings as a Slither-driven compile. arm64 is confirmed by SP-05b.
 5.5 Labels: `chainops.managed=true`, `chainops.install_id=<id>`, `chainops.run_id=<id>`, `chainops.deadline=<unix seconds>`.
 
 ### 6. Limits (IMP-S-007) — starting values [Gate1 OQ-13], set per install in `.env`, recheck after F-2
