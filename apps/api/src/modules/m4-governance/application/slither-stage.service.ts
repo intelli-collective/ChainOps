@@ -52,7 +52,7 @@ function terminalResult(scan: Scan, binding: Binding): m4.SlitherStageResult {
 }
 
 function nonblank(version: string | undefined): string | null {
-  return version && version.trim().length > 0 ? version : null;
+  return version && /[^\p{White_Space}]/u.test(version) ? version : null;
 }
 
 function rethrowInfrastructure(error: unknown): void {

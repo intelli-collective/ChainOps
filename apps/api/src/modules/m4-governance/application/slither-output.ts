@@ -12,7 +12,7 @@ const severity = {
   Optimization: "optimization",
 } as const;
 const detector = z.looseObject({
-  check: z.string().refine((value) => value.trim().length > 0),
+  check: z.string().refine((value) => /[^\p{White_Space}]/u.test(value)),
   impact: z.enum(["High", "Medium", "Low", "Informational", "Optimization"]),
 });
 const envelope = z.object({ success: z.boolean(), error: z.unknown(), results: z.unknown() });
