@@ -20,6 +20,7 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
+import { RequestDeploymentService } from "../application/request-deployment.service.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
 import { deployments } from "../infra/tables/deployments.table.js";
 import { transactions } from "../infra/tables/transactions.table.js";
@@ -54,8 +55,9 @@ const callContextFactory: m5.CallContextFactory = {
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: callContextFactory },
+    { provide: RequestDeploymentService, useValue: {} },
   ],
-  exports: [m5.PERMISSION_SERVICE, m5.CALL_CONTEXT_FACTORY],
+  exports: [m5.PERMISSION_SERVICE, m5.CALL_CONTEXT_FACTORY, RequestDeploymentService],
 })
 class DeploymentTestDepsModule {}
 

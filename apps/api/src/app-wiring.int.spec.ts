@@ -3,6 +3,7 @@ import { NestFactory } from "@nestjs/core";
 import { describe, expect, inject, it } from "vitest";
 import { AppModule } from "./app.module.js";
 import { InstallationService } from "./modules/m1-pipeline/application/installation.service.js";
+import { RequestDeploymentService } from "./modules/m2-deployment/application/request-deployment.service.js";
 import {
   GithubInstallController,
   INSTALL_SESSION_RESOLVER,
@@ -33,6 +34,9 @@ describe("AppModule cross-module wiring (T-M1-004)", () => {
       const wired = service as unknown as { permissions: unknown; audit: unknown };
       expect(wired.permissions).toBe(permissions);
       expect(wired.audit).toBe(audit);
+
+      const requestDeployment = app.get(RequestDeploymentService);
+      expect(requestDeployment).toBeInstanceOf(RequestDeploymentService);
     } finally {
       await app.close();
     }
