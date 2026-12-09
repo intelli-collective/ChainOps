@@ -59,3 +59,18 @@ Not counted as requirements (proposals or open questions): policy save and edito
 ## 9. Unverified items
 - Local Testcontainers and PostgreSQL apply runs were not reproduced. They are verified through the CI logs for the reviewed SHA.
 - The consumer behaviour of #393 (M5 wizard) was not reviewed. It is outside this ticket's boundary.
+
+---
+
+## Review round 2 - 2026-12-09
+- Previous reviewed SHA: `1060abe` (review commit `d8ed6bd`); new reviewed SHA: `655ef48`; delta reviewed: `d8ed6bd..655ef48` (2 files, +32/-19). `820cc3b` adds only the handoff fix round. The base is still `6acbbb9` = `origin/main`.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R162-01 | Open (Low) | Not fixed: still a merge precondition | `git diff 1060abe 655ef48 -- apps/api/db` is empty, `main` has no new migration, and #392 is still open. Regenerate under DB-31 if #392 or another migration lands first, then do a delta check. |
+| R162-02 | Open (Low) | Fixed and verified | `policy.service.ts:16-23,82-83` now throws the non-field `PLATFORM_INTERNAL_ERROR` (Error-Codes, "Unexpected error / bug", 500) for an incompatible retry. That classification fits a broken trusted-hook invariant, and `M4_POLICY_VERSION_CONFLICT` is correctly left to C-014 saves. The scope and actor checks keep `PLATFORM_VALIDATION_FAILED`. The regression test (`default-policy.int.spec.ts`, "refuses an incompatible retry") runs v2, the equivalent retry and the mismatched retry in a savepoint. It asserts the code and the message, and that only v1 remains for the project afterwards, which proves the caller's v2 write rolls back. |
+
+- New findings:
+  - R162-03 | Low | commit `655ef48` | The review fix is a standalone `fix(m4): …` commit, not a `git commit --fixup` commit (ADR-030 / AGENTS §6.5). Rebase and merge would put it on `main` as a separate commit. Fix: autosquash it into `1060abe` before merge. The tree must stay identical, and CI must re-run. Owner: Kaveesha Nethmal. CONFIRMED, Open.
+- Evidence reused: Round 1 checks and the unchanged migrations. CI on `820cc3b` (same code tree as `655ef48`) is green for all checks, including `migrations-check`, e2e and `test-integration`: 496 passed, 1 skipped, `default-policy.int.spec.ts` 8/8. I did not re-run anything locally (no Docker).
+- Decision: **PASS WITH WARNINGS** - R162-02 is fixed and verified, with no new Critical, High or Medium findings. R162-01 (DB-31 regeneration if needed) and R162-03 (autosquash) stay open as merge preconditions owned by Kaveesha Nethmal.
