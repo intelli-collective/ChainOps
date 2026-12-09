@@ -96,3 +96,8 @@ Let a user create an organization and see its projects, with the Figma empty sta
 
 - Not covered by a render test: the form's server-error mapping and the pending/disabled state (need interaction). Still read-in-code and developer-render only.
 - Commands re-run: web typecheck PASS; `eslint .` PASS; `node --test src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs` 15/15; the `register-test-modules` group (now with the new spec) 65/65.
+
+## Rebase note (autosquash before the PR)
+- The `fixup!` commit was squashed into the implementation commit. Base is unchanged (`c602dfc`, `origin/main` had not moved).
+- Reviewed implementation commit is now `a756781b5227e8d07194f567937204579dd87e63` (was `4b64f5a` + fixup `e5d5222`). Its tree is identical to `e5d5222`.
+- Range for the current code: `c602dfc...a756781`. Old to new: `git range-diff c602dfc..e5d5222 c602dfc..a756781`.
