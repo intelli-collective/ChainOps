@@ -70,9 +70,9 @@ Let a user create an organization and see its projects, with the Figma empty sta
 - Base commit SHA: c602dfce760721c67d02ec706a1b1167ab05e688
 - Implementation branch: 164-org-create-projects-list
 - Reviewed implementation commit SHA: 4b64f5abf3f67eec701f3114a199453964fdd4e0
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean except this handoff file
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/395 (draft)
 
 ## 10. Instructions for Claude's review
 - Review range: `c602dfc...4b64f5a`
@@ -101,3 +101,7 @@ Let a user create an organization and see its projects, with the Figma empty sta
 - The `fixup!` commit was squashed into the implementation commit. Base is unchanged (`c602dfc`, `origin/main` had not moved).
 - Reviewed implementation commit is now `a756781b5227e8d07194f567937204579dd87e63` (was `4b64f5a` + fixup `e5d5222`). Its tree is identical to `e5d5222`.
 - Range for the current code: `c602dfc...a756781`. Old to new: `git range-diff c602dfc..e5d5222 c602dfc..a756781`.
+
+## Rebase note 2 (CI lint fix squashed)
+- A Prettier fix for `orgs.spec.mjs` (CI `lint`) was squashed into the implementation commit. Base unchanged (`c602dfc`).
+- Reviewed implementation commit is now `c676bbb0def8f3556f8b955a65afdf54077b63ea`. Range: `c602dfc...c676bbb`. Same code as the earlier reviewed commit plus the formatting change only.
