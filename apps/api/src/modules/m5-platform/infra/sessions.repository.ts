@@ -3,7 +3,7 @@
 // Rows hold the token's hash, never the token.
 import { Injectable } from "@nestjs/common";
 import type { UserId } from "@chainops/contracts";
-import { and, eq, ne } from "drizzle-orm";
+import { and, eq, lte, ne, or } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { sessions } from "./tables/sessions.table.js";
@@ -50,5 +50,17 @@ export class SessionsRepository {
     await db
       .delete(sessions)
       .where(keepSessionId ? and(byUser, ne(sessions.id, keepSessionId)) : byUser);
+  }
+
+  /**
+   * Deletes every session past its idle or absolute expiry at `now` (ADR-019 rule 1; T-02).
+   * Returns the number of rows removed. Live sessions are never touched.
+   */
+  async deleteExpired(db: SessionsExecutor, now: Date): Promise<number> {
+    const removed = await db
+      .delete(sessions)
+      .where(or(lte(sessions.idleExpiresAt, now), lte(sessions.absoluteExpiresAt, now)))
+      .returning({ id: sessions.id });
+    return removed.length;
   }
 }
