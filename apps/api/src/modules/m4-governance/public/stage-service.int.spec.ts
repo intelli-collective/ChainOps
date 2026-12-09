@@ -255,7 +255,7 @@ it.each([
   "[C-009] accepts %s empty output at exit 0 and falls back to recorded tool metadata",
   async (_label, data) => {
     const evidence = await newEvidence();
-    const { sandbox } = sandboxFor(evidence, data, cleanSlitherRun, {});
+    const { sandbox } = sandboxFor(evidence, data, cleanSlitherRun, { slither: "\u0085" });
     expect(await service.runSlither(ctx, sandbox, evidence)).toMatchObject({
       status: "succeeded",
       findingCounts: zero,
