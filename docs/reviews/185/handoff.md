@@ -124,3 +124,16 @@ A  apps/web/src/features/m5-platform/project-wizard/wizard.ts
 
 - Commands re-run on the new tree: `node --test .../wizard.spec.mjs` PASS (18); second `pnpm test` group run directly PASS (78, includes wizard-dom 7 and wizard-screens 6); `pnpm typecheck` PASS; `npx eslint .` PASS (apps/web). `pnpm test` as one command still stops at the `[#91]` Windows path failure before the second group.
 - Pushed to origin: yes, after this section. Working tree: clean.
+
+## Fix round 3
+- New reviewed commit SHA: d29c595 (last code commit). Previous reviewed SHA: c56eb81 (squashed into the earlier commits since; base unchanged 17bed3d42dc3845b702beb09b533aab01ff9ffcd). The delta is one commit, d29c595.
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R185-06 (partial) | A 400 from the create route returns the user to the earliest step that owns a refused field, with the message under the field. Nested `pipelineConfig.*` paths are registered. The Node version select now shows its errors. The M1 validate call at the pipeline step is NOT added: M1 exposes no HTTP validate route (not in `openapi.json`) | wizard.ts, project-wizard.tsx, wizard-steps.tsx | `placeServerErrors` rules test PASS (19 in wizard.spec.mjs); DOM test "a refused pipeline field sends the user back to the pipeline step with the message" PASS |
+| R185-10 | PR #402 body now names the four dev dependencies, the approval and the lockfile note | PR body | - |
+| R185-07 | Not changed: moving the page into `(org)` changes the ticket's expected file path (`projects/new/**`); needs the lead's decision | - | - |
+| R185-01 | Not changed: needs the M1 owner or the lead (contract/route change) | - | - |
+
+- Commands re-run: `node --test .../wizard.spec.mjs` PASS (19); `wizard-dom.spec.mjs` + `wizard-screens.spec.mjs` PASS (14); `pnpm typecheck` PASS; `npx eslint .` PASS (apps/web).
+- Pushed to origin: after this section.
