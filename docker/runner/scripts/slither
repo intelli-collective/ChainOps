@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+# The venv's bin directory (and its transitive solc-select command) is never on PATH.
+exec /opt/venv/bin/slither "$@"

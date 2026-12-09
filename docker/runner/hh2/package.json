@@ -1,0 +1,7 @@
+{
+  "name": "chainops-runner-hh2",
+  "private": true,
+  "devDependencies": {
+    "hardhat": "2.30.0"
+  }
+}
