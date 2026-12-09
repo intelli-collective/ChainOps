@@ -6,6 +6,8 @@ import {
   type ArtifactId,
   type DeploymentAttemptId,
   type EnvironmentId,
+  m1,
+  m4,
   m5,
   type ProjectId,
   type RunId,
@@ -20,7 +22,6 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
-import { RequestDeploymentService } from "../application/request-deployment.service.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
 import { deployments } from "../infra/tables/deployments.table.js";
 import { transactions } from "../infra/tables/transactions.table.js";
@@ -55,9 +56,25 @@ const callContextFactory: m5.CallContextFactory = {
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: callContextFactory },
-    { provide: RequestDeploymentService, useValue: {} },
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
+    { provide: m5.AUDIT_SERVICE, useValue: {} },
+    { provide: m4.DEPLOYMENT_GATE, useValue: {} },
+    { provide: m1.RUN_READ_SERVICE, useValue: {} },
+    { provide: m1.ARTIFACT_READ_SERVICE, useValue: {} },
+    { provide: m1.ENVIRONMENT_READ_SERVICE, useValue: {} },
+    { provide: m1.RPC_CLIENT_FACTORY, useValue: {} },
   ],
-  exports: [m5.PERMISSION_SERVICE, m5.CALL_CONTEXT_FACTORY, RequestDeploymentService],
+  exports: [
+    m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
+    m5.PROJECT_LIFECYCLE_SERVICE,
+    m5.AUDIT_SERVICE,
+    m4.DEPLOYMENT_GATE,
+    m1.RUN_READ_SERVICE,
+    m1.ARTIFACT_READ_SERVICE,
+    m1.ENVIRONMENT_READ_SERVICE,
+    m1.RPC_CLIENT_FACTORY,
+  ],
 })
 class DeploymentTestDepsModule {}
 

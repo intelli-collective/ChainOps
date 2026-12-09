@@ -12,7 +12,7 @@ import {
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
@@ -137,7 +137,6 @@ const queue: m1.QueueService = {
     { provide: m1.ARTIFACT_READ_SERVICE, useValue: artifacts },
     { provide: m1.ENVIRONMENT_READ_SERVICE, useValue: environments },
     { provide: m1.RPC_CLIENT_FACTORY, useValue: rpcFactory },
-    { provide: m1.QUEUE_SERVICE, useValue: queue },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
@@ -149,7 +148,6 @@ const queue: m1.QueueService = {
     m1.ARTIFACT_READ_SERVICE,
     m1.ENVIRONMENT_READ_SERVICE,
     m1.RPC_CLIENT_FACTORY,
-    m1.QUEUE_SERVICE,
   ],
 })
 class DeploymentRequestTestDepsModule {}
@@ -177,6 +175,9 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
       logger: false,
       abortOnError: false,
     });
+    vi.spyOn(app.get<m1.QueueService>(m1.QUEUE_SERVICE), "sendInTx").mockImplementation((...args) =>
+      queue.sendInTx(...args),
+    );
 
     await app.get(DatabaseService).withTransaction(async (tx) => {
       await seedTenancy(tx);
@@ -203,7 +204,8 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
       `);
     });
 
-    await app.listen(0);
+    app.setGlobalPrefix("api/v1");
+    await app.listen(0, "127.0.0.1");
     baseUrl = await app.getUrl();
   });
 
@@ -281,9 +283,9 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
       body: JSON.stringify(validBody()),
     });
     expect(res.status).toBe(409);
-    const json = (await res.json()) as { code: string; reasons: Array<{ code: string }> };
+    const json = (await res.json()) as { code: string; denialReasons: Array<{ code: string }> };
     expect(json.code).toBe("M2_PREFLIGHT_FAILED");
-    expect(json.reasons.map((r) => r.code)).toEqual(["APPROVAL_PENDING", "POLICY_BLOCKED"]);
+    expect(json.denialReasons.map((r) => r.code)).toEqual(["APPROVAL_PENDING", "POLICY_BLOCKED"]);
   });
 
   it("[AC-T-M2-004] returns 403 when permission is denied and 409 when project is archived", async () => {
@@ -350,8 +352,8 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
       body: JSON.stringify(validBody()),
     });
     expect(second.status).toBe(409);
-    const json = (await second.json()) as { code: string; reasons: Array<{ code: string }> };
+    const json = (await second.json()) as { code: string; denialReasons: Array<{ code: string }> };
     expect(json.code).toBe("M2_PREFLIGHT_FAILED");
-    expect(json.reasons.map((r) => r.code)).toContain("WALLET_BUSY");
+    expect(json.denialReasons.map((r) => r.code)).toContain("WALLET_BUSY");
   });
 });
