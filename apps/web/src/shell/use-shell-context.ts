@@ -1,10 +1,14 @@
-import type { ProjectContext } from "#shell/navigation";
-import { resolveShellContext, type ShellOrganization } from "#shell/stand-in-context";
+"use client";
 
-/** Replace this display-only adapter when T-M5-013 is integrated. No access-control claims. */
-export function useShellContext(
-  context: ProjectContext,
-  organizations: readonly ShellOrganization[],
-) {
-  return { ...context, ...resolveShellContext(context, organizations) };
+import { useMyOrganizations, useOrgProjects } from "#m5/orgs";
+import { resolveShellContext, type ShellUrlContext } from "#shell/shell-context";
+
+/** Real data for the switcher and the shell header (T-M5-016); display only, no access decisions. */
+export function useShellContext(context: ShellUrlContext) {
+  const organizations = useMyOrganizations();
+  const projects = useOrgProjects(context.orgSlug);
+  return {
+    ...resolveShellContext(context, organizations.data, projects.data?.projects),
+    organizations,
+  };
 }

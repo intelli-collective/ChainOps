@@ -22,7 +22,6 @@ import {
 } from "lucide-react";
 import { links } from "@chainops/contracts";
 import { isCurrent, type NavigationItem, type ProjectContext } from "#shell/navigation";
-import type { ShellOrganization } from "#shell/stand-in-context";
 import { ContextSwitcher } from "#shell/context-switcher";
 import styles from "./shell.module.css";
 
@@ -106,7 +105,6 @@ function NavigationLink({
 
 export function Sidebar({
   context,
-  organizations,
   items,
   pathname,
   onNavigate,
@@ -114,7 +112,6 @@ export function Sidebar({
   onExpanded,
 }: {
   readonly context: ProjectContext;
-  readonly organizations: readonly ShellOrganization[];
   readonly items: readonly NavigationItem[];
   readonly pathname: string;
   readonly onNavigate: () => void;
@@ -140,7 +137,7 @@ export function Sidebar({
         <ArrowLeft size={16} aria-hidden="true" />
         All Projects
       </Link>
-      <ContextSwitcher context={context} organizations={organizations} onNavigate={onNavigate} />
+      <ContextSwitcher context={context} onNavigate={onNavigate} />
       <nav aria-label="Project navigation" className={styles.navigation}>
         {sections.map((section) => (
           <section key={section} aria-label={section || "Overview"} className={styles.navSection}>
