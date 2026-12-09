@@ -81,3 +81,18 @@ Let a user create an organization and see its projects, with the Figma empty sta
 - Documentation consistency check needed: no.
 - Commands to re-run: web typecheck, lint, the two `node --test` groups, `pnpm --filter @chainops/web build`.
 - Out of scope, don't review: the `tokens.spec.mjs` and `AC-T-P-006-01` failures (already on `main`), `apps/web/src/styles/README.md` (still mentions the old fixtures; a docs follow-up).
+
+## Fix round 1
+- Previous reviewed SHA: 4b64f5abf3f67eec701f3114a199453964fdd4e0. New reviewed SHA: e5d5222459e95f18dda293dbf342f9296cb3e458 (a `fixup!` commit; it will be autosquashed into 4b64f5a before the PR is marked ready, which changes the SHAs, so a `git range-diff` will be needed then). Delta: `git diff 4b64f5a..e5d5222`.
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R164-01 | Render tests for the empty state per role, hidden create actions for Member, card links, escaped text, and the form's fields. They fail when `canCreateProject` is mutated to `true` (2 of 5 fail). | `apps/web/src/features/m5-platform/orgs/orgs-screens.spec.mjs`, `test-stubs.mjs`, `apps/web/package.json` (test script) | `node --import ./src/components/register-test-modules.mjs --test src/features/m5-platform/orgs/orgs-screens.spec.mjs`: 5 pass |
+| R164-03 | `Retry-After` now passed to `ErrorDisplay` | `create-organization-form.tsx` | typecheck, lint |
+| R164-04 | Local name/slug errors clear when the field changes | `create-organization-form.tsx` | typecheck, lint |
+| R164-06 | README sentence about the switcher fixtures updated | `apps/web/src/styles/README.md` | read |
+| R164-05 | Not changed: the file count in section 4 should read 27, and the PR size stays as is. Owner to accept or split. | - | - |
+| R164-02 | Not a code change: needs the lead's approval on the PR. | - | - |
+
+- Not covered by a render test: the form's server-error mapping and the pending/disabled state (need interaction). Still read-in-code and developer-render only.
+- Commands re-run: web typecheck PASS; `eslint .` PASS; `node --test src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs` 15/15; the `register-test-modules` group (now with the new spec) 65/65.
