@@ -105,3 +105,22 @@ A  apps/web/src/features/m5-platform/project-wizard/wizard.ts
 
 - Commands re-run on the new tree: wizard.spec.mjs PASS (13); wizard-screens.spec.mjs PASS (6); `pnpm typecheck` PASS; `pnpm lint` PASS. `pnpm test` not re-run.
 - Pushed to origin: no. Working tree: clean after the docs commits.
+
+## Fix round 2
+- New reviewed commit SHA: c56eb81 (last code commit; docs commits follow it). Previous reviewed SHA: 5edd236456e0deccd24fb25d0f540711a7a1e6b3, which no longer exists after the autosquash rebases. Base unchanged: 17bed3d42dc3845b702beb09b533aab01ff9ffcd. Use `git range-diff 17bed3d..5edd236 17bed3d..c63cf8b` for the screens commit; the rest is new commits 0cfeaee (deps) and c56eb81 (tests).
+- New dependencies, approved by the developer on 2026-12-09 (AGENTS.md section 8.7), exact versions, `apps/web` devDependencies only: `jsdom` 31.0.1, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.14. `pnpm-lock.yaml` is a lead path (CODEOWNERS); it also re-keys the api's `vitest@5.1.2` snapshot with `jsdom` as an optional peer (the api does not use a jsdom environment).
+- New files: `src/components/dom-env.mjs` (test-only jsdom globals), `project-wizard/test-api-stub.mjs` (stub for `#api/client`), `project-wizard/wizard-dom.spec.mjs`; `orgs/test-stubs.mjs` now records `router.push` calls.
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R185-02 | Create flow extracted to `createWithEnvironment` (pure) and tested; click-level tests drive the real screen | wizard.ts, use-project-wizard.ts, wizard.spec.mjs, wizard-dom.spec.mjs | 7 DOM tests PASS; rules tests PASS (18). Mutation check: removing the `startSubmit` guard and the disabled button fails the double-click test |
+| R185-03 | Verified | - | DOM test 1 asserts Create stays disabled after success |
+| R185-04 | Now tested | wizard-dom.spec.mjs | "a successful create invalidates the repository list ..." fails when the invalidation is removed |
+| R185-05 | `autoComplete="new-password"`; outcome copied to local state, mutation reset after success | wizard-steps.tsx, project-wizard.tsx | wizard-screens.spec.mjs checks the RPC input itself |
+| R185-11 (new) | `gcTime: 0` on the create mutation so the draft (with the RPC URL) leaves React Query's cache | use-project-wizard.ts | Same DOM test asserts the mutation cache is empty; fails without `gcTime: 0` |
+| R185-09 (new) | Test names fixed; added "editing the draft after a failed create renews the Idempotency-Key"; the invalid-step test now asserts the error text "Choose a repository." | wizard-dom.spec.mjs | PASS |
+| R185-01, -06, -07 | Not fixed | - | - |
+| R185-08, R185-10 | This section and the dependency list above | handoff.md | - |
+
+- Commands re-run on the new tree: `node --test .../wizard.spec.mjs` PASS (18); second `pnpm test` group run directly PASS (78, includes wizard-dom 7 and wizard-screens 6); `pnpm typecheck` PASS; `npx eslint .` PASS (apps/web). `pnpm test` as one command still stops at the `[#91]` Windows path failure before the second group.
+- Pushed to origin: yes, after this section. Working tree: clean.
