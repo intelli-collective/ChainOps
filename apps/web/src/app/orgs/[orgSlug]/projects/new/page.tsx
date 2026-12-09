@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function NewProjectPage() {
-  return <h1>New project</h1>;
+import { ProjectWizard } from "#m5/project-wizard";
+
+export default async function NewProjectPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string }>;
+}) {
+  const { orgSlug } = await params;
+  return <ProjectWizard orgSlug={orgSlug} />;
 }

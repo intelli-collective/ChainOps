@@ -246,3 +246,53 @@ export function createAttemptGuard(newKey: () => string = () => crypto.randomUUI
     },
   };
 }
+
+/**
+ * The submit wiring the screen uses: take the guard, send once, release it when the request
+ * settles. Returns false (nothing sent) while a request is already in flight, so a double click
+ * sends one request with one key.
+ */
+export function startSubmit(
+  guard: ReturnType<typeof createAttemptGuard>,
+  send: (idempotencyKey: string, settled: () => void) => void,
+): boolean {
+  const key = guard.begin();
+  if (!key) return false;
+  send(key, () => guard.end());
+  return true;
+}
+
+export type CreateOutcome = {
+  readonly project: CreatedProject;
+  /** `failed`: the project exists, only the Sepolia environment was not saved. */
+  readonly environment: "none" | "created" | "failed";
+  readonly environmentError?: unknown;
+};
+
+export type CreateCalls = {
+  readonly createProject: (
+    body: CreateProjectBody,
+    idempotencyKey: string,
+  ) => Promise<CreatedProject>;
+  readonly createEnvironment: (projectId: string, rpcUrl: string) => Promise<void>;
+};
+
+/**
+ * Create the project, then (only if an RPC URL was typed) its Sepolia environment. A failed
+ * project call throws; a failed environment call does not, because the project already exists.
+ */
+export async function createWithEnvironment(
+  calls: CreateCalls,
+  draft: WizardDraft,
+  idempotencyKey: string,
+): Promise<CreateOutcome> {
+  const project = await calls.createProject(toCreateProjectBody(draft), idempotencyKey);
+  const rpcUrl = draft.sepoliaRpcUrl.trim();
+  if (!rpcUrl) return { project, environment: "none" };
+  try {
+    await calls.createEnvironment(project.projectId, rpcUrl);
+    return { project, environment: "created" };
+  } catch (environmentError) {
+    return { project, environment: "failed", environmentError };
+  }
+}
