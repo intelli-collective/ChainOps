@@ -1,0 +1,39 @@
+# #96 / ADR-015: amd64 build and offline verification. No registry credentials or image push.
+name: runner-image
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - docker/runner/**
+      - .github/workflows/runner-image.yml
+      - apps/api/test/fixtures/chainvault/**
+  workflow_dispatch:
+  schedule:
+    # Monthly rebuild/verification; publishing remains an explicit operator release.
+    - cron: "17 3 1 * *"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: runner-image-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  runner-amd64:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with: { persist-credentials: false }
+      - name: Cache boundary unit tests
+        run: python3 -m unittest discover -s docker/runner/test -p '*_test.py' -v
+      - name: Build pinned runner (amd64, no push)
+        run: >-
+          docker buildx build --platform linux/amd64 --load
+          --file docker/runner/node24/Dockerfile --tag chainops-runner:ci-node24 docker/runner
+      - name: Offline fixture, curated compilers, scanner and tampered-cache checks
+        run: python3 docker/runner/test/smoke.py chainops-runner:ci-node24
+      - name: Record tested image identity
+        run: docker image inspect chainops-runner:ci-node24 --format '{{.Id}}' >> "$GITHUB_STEP_SUMMARY"
