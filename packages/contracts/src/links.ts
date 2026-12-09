@@ -24,7 +24,9 @@ const project = (orgSlug: string, projectId: ProjectId): string =>
 // the attempt ID (ADR-003 r6 `[deploymentId]`).
 export const links = {
   // Organization and user
+  newOrganization: () => "/orgs/new",
   orgProjects: (orgSlug: string) => org(orgSlug),
+  newProject: (orgSlug: string) => `${org(orgSlug)}/projects/new`,
   orgPeople: (orgSlug: string) => `${org(orgSlug)}/people`,
   orgSettings: (orgSlug: string) => `${org(orgSlug)}/settings`,
   orgIntegrations: (orgSlug: string) => `${org(orgSlug)}/integrations`,
