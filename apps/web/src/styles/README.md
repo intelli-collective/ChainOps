@@ -152,13 +152,13 @@ drawer; 16px narrow content padding. Native dialogs provide containment/Escape a
 return focus to their trigger. No spring motion, hover-only menus or forced route focus.
 Page headings/breadcrumbs/actions belong to screens. The reusable placeholder is server-rendered.
 
-Production serializes no stand-in organizations and cannot enable the development
-navigation preview. Fixtures are display-only, explicitly labelled, and never claim
-sessions, memberships or permissions. Until T-M5-013 integration, production shows
-URL context, unavailable switching, and no unfinished navigation. Development preview
-uses the same components with only availability changed. Unknown context is never
-silently replaced. Fixture names/IDs trace to #101 and finalized overlays 6290:44561–62;
-extra `demo-*` IDs are visibly non-production examples, not contract fixtures.
+The organization/project switcher reads the caller's own organizations and projects from
+`GET /api/v1/orgs` and `GET /api/v1/orgs/{slug}/projects` (T-M5-016, #164); the former
+fixtures are removed. It shows display names only and grants no membership or permission.
+An unknown slug or project ID is never replaced with a guessed name; if the organization list
+cannot be loaded the shell shows the URL context and "Switching unavailable". The development
+navigation preview is still available only in development.
+
 The shell content surface also retains the literal #100f0d fill from 6437:20532
 through `--co-shell-content-bg`; the pre-existing Atlas `--co-bg-shell` (#111111)
 is unchanged. This is a component-derived fill, not an invented palette colour.

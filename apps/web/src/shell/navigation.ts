@@ -107,3 +107,37 @@ export function navigationExpansion(
   visit(items);
   return { pathname, expanded };
 }
+
+/** Organization-level navigation (Figma 6290:39941 sidebar): Projects, People / Roles, Integrations, Settings. */
+export function orgNavigation(orgSlug: string): NavigationItem[] {
+  return [
+    {
+      id: "projects",
+      label: "Projects",
+      section: "",
+      icon: "projects",
+      href: links.orgProjects(orgSlug),
+    },
+    {
+      id: "people",
+      label: "People / Roles",
+      section: "",
+      icon: "people",
+      href: links.orgPeople(orgSlug),
+    },
+    {
+      id: "integrations",
+      label: "Integrations",
+      section: "",
+      icon: "integrations",
+      href: links.orgIntegrations(orgSlug),
+    },
+    {
+      id: "settings",
+      label: "Settings",
+      section: "",
+      icon: "settings",
+      href: links.orgSettings(orgSlug),
+    },
+  ];
+}

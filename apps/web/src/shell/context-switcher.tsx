@@ -4,34 +4,39 @@ import { useId, useRef, useState } from "react";
 import Link from "next/link";
 import { ChevronDown } from "lucide-react";
 import { links, type ProjectId } from "@chainops/contracts";
-import type { ProjectContext } from "#shell/navigation";
-import type { ShellOrganization } from "#shell/stand-in-context";
+import { canCreateProject, useOrgProjects } from "#m5/orgs";
+import type { ShellUrlContext } from "#shell/shell-context";
 import { useShellContext } from "#shell/use-shell-context";
 import { Button } from "#ui/button";
 import styles from "./shell.module.css";
 
 export function ContextSwitcher({
   context,
-  organizations,
   onNavigate,
 }: {
-  readonly context: ProjectContext;
-  readonly organizations: readonly ShellOrganization[];
+  readonly context: ShellUrlContext;
   readonly onNavigate: () => void;
 }) {
   const titleId = useId();
   const dialog = useRef<HTMLDialogElement>(null);
   const trigger = useRef<HTMLButtonElement>(null);
-  const resolved = useShellContext(context, organizations);
+  const resolved = useShellContext(context);
+  const organizations = resolved.organizations.data;
   const [orgSlug, setOrgSlug] = useState(context.orgSlug);
   const [query, setQuery] = useState("");
-  const selected = organizations.find((org) => org.slug === orgSlug);
+  const selected = organizations?.find((org) => org.slug === orgSlug);
+  const selectedProjects = useOrgProjects(orgSlug);
+  const needle = query.toLowerCase();
   const close = () => dialog.current?.close();
-  if (!organizations.length)
+  const navigate = () => {
+    close();
+    onNavigate();
+  };
+  if (resolved.organizations.isError)
     return (
       <div className={styles.context}>
         <span>{context.orgSlug}</span>
-        <strong>{context.projectId}</strong>
+        {context.projectId && <strong>{context.projectId}</strong>}
         <small>Switching unavailable</small>
       </div>
     );
@@ -47,10 +52,10 @@ export function ContextSwitcher({
           dialog.current?.showModal();
         }}
       >
-        <span>{resolved.organization?.name ?? context.orgSlug}</span>
-        <strong>{resolved.project?.name ?? context.projectId}</strong>
+        <span>Select your Organization</span>
+        <strong>{resolved.organization?.name ?? context.orgSlug}</strong>
+        {context.projectId && <span>{resolved.project?.name ?? context.projectId}</span>}
         <ChevronDown size={16} aria-hidden="true" />
-        <small>Development fixtures</small>
       </button>
       <dialog
         ref={dialog}
@@ -63,7 +68,6 @@ export function ContextSwitcher({
       >
         <div className={styles.switcherBody}>
           <h2 id={titleId}>Switch organization / project</h2>
-          <p>Non-production display fixtures. No membership or permissions are granted.</p>
           <label>
             Find organization or project
             <input
@@ -74,15 +78,10 @@ export function ContextSwitcher({
             />
           </label>
           <h3>Organizations</h3>
+          {resolved.organizations.isPending && <p role="status">Loading organizations…</p>}
           <ul>
             {organizations
-              .filter(
-                (org) =>
-                  org.name.toLowerCase().includes(query.toLowerCase()) ||
-                  org.projects.some((project) =>
-                    project.name.toLowerCase().includes(query.toLowerCase()),
-                  ),
-              )
+              ?.filter((org) => org.name.toLowerCase().includes(needle))
               .map((org) => (
                 <li key={org.slug}>
                   <button
@@ -96,35 +95,51 @@ export function ContextSwitcher({
                 </li>
               ))}
           </ul>
+          <div>
+            <Link className={styles.choice} href={links.newOrganization()} onClick={navigate}>
+              Create organization
+            </Link>
+          </div>
           <h3>Projects in {selected?.name ?? "selected organization"}</h3>
+          {selectedProjects.isPending && <p role="status">Loading projects…</p>}
+          {selectedProjects.isError && <p role="alert">Projects could not be loaded.</p>}
           <ul>
-            {selected?.projects
+            {selectedProjects.data?.projects
               .filter(
                 (project) =>
-                  project.name.toLowerCase().includes(query.toLowerCase()) ||
-                  selected.name.toLowerCase().includes(query.toLowerCase()),
+                  project.name.toLowerCase().includes(needle) ||
+                  selectedProjects.data.organization.name.toLowerCase().includes(needle),
               )
               .map((project) => (
                 <li key={project.id}>
                   <Link
                     className={styles.choice}
-                    href={links.projectOverview(selected.slug, project.id as ProjectId)}
+                    href={links.projectOverview(orgSlug, project.id as ProjectId)}
                     aria-current={
-                      selected.slug === context.orgSlug && project.id === context.projectId
+                      orgSlug === context.orgSlug && project.id === context.projectId
                         ? "page"
                         : undefined
                     }
-                    onClick={() => {
-                      close();
-                      onNavigate();
-                    }}
+                    onClick={navigate}
                   >
                     {project.name}
                   </Link>
                 </li>
               ))}
           </ul>
-          {!selected && <p>Select an organization to see its fixture projects.</p>}
+          {selectedProjects.data?.projects.length === 0 && <p>No projects in this organization.</p>}
+          {selected && (
+            <div>
+              <Link className={styles.choice} href={links.orgProjects(orgSlug)} onClick={navigate}>
+                All projects
+              </Link>
+              {canCreateProject(selected.role) && (
+                <Link className={styles.choice} href={links.newProject(orgSlug)} onClick={navigate}>
+                  Create project
+                </Link>
+              )}
+            </div>
+          )}
           <Button variant="secondary" onClick={close}>
             Close switcher
           </Button>
