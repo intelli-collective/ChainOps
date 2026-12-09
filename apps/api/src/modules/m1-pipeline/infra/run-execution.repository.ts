@@ -82,7 +82,8 @@ export class RunExecutionRepository {
     run: RunKey,
     stage: { name: StageName; status: "passed" | "failed"; startedAt: Date; summary?: string },
     expected: RunOutcome | null,
-    outcome?: RunOutcome,
+    outcome: RunOutcome | undefined,
+    onOutcome: (run: typeof pipelineRuns.$inferSelect) => Promise<void>,
   ): Promise<boolean> {
     if (!(await this.isCurrentInTx(tx, run, expected))) return false;
     const now = new Date();
@@ -105,12 +106,13 @@ export class RunExecutionRepository {
       .returning({ id: pipelineStages.id });
     if (!updated) return false;
     if (outcome !== undefined) {
-      // The locked row was checked for a null outcome. #174 adds the approval handoff
-      // and failure notification to this transaction.
-      await tx
+      const [finalized] = await tx
         .update(pipelineRuns)
         .set({ outcome, outcomeAt: now, outcomeReason: stage.summary, updatedAt: now })
-        .where(runScope(run));
+        .where(and(runScope(run), isNull(pipelineRuns.outcome)))
+        .returning();
+      if (!finalized) return false;
+      await onOutcome(finalized);
       if (outcome !== "passed") await this.skipPendingInTx(tx, run, now);
     }
     if (stage.name === "cleanup") {

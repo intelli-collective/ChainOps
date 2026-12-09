@@ -10,6 +10,7 @@ import { WorkerHealthHttpModule } from "./platform/health/worker-health.http.mod
 import { PlatformModule } from "./platform/platform.module.js";
 import { QueueNudgeHttpModule } from "./platform/queue/http/queue-nudge.http.module.js";
 import { WorkerCrossModuleWiringModule } from "./worker-cross-module-wiring.module.js";
+import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { WorkerCrossModuleWiringModule } from "./worker-cross-module-wiring.modu
     WorkerCrossModuleWiringModule,
     PipelineJobsModule.withDependencies([
       GovernanceJobsModule.withDependencies([PipelineModule]),
+      GovernanceModule,
       PlatformAccessModule,
     ]),
     DeploymentJobsModule,

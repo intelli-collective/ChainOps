@@ -6,6 +6,7 @@ import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.servic
 import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
+import { FinalizeRunService } from "./application/finalize-run.service.js";
 
 @Module({})
 export class PipelineJobsModule {
@@ -16,6 +17,7 @@ export class PipelineJobsModule {
       providers: [
         RunExecutionRepository,
         StageRunnerService,
+        FinalizeRunService,
         ExecuteRunHandler,
         GenerateWalletHandler,
         WalletKeyEncryptionService,

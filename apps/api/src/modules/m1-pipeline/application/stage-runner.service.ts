@@ -6,6 +6,8 @@ import {
   type RunId,
   type RunOutcome,
   type StageName,
+  type PolicyDecision,
+  type PolicyEvaluationId,
 } from "@chainops/contracts";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 
@@ -13,6 +15,8 @@ export interface StageResult {
   readonly status: "passed" | "failed";
   readonly summary?: string;
   readonly outcome?: RunOutcome;
+  readonly policyDecision?: PolicyDecision;
+  readonly policyEvaluationId?: PolicyEvaluationId;
 }
 
 export interface RunStages {
@@ -52,7 +56,8 @@ export class StageRunnerService {
         if (!policy.ok) return this.failed("Policy evaluation failed");
         return {
           status: "passed",
-          outcome: policy.value.decision === "blocked" ? "policy_blocked" : "passed",
+          policyDecision: policy.value.decision,
+          policyEvaluationId: policy.value.policyEvaluationId,
         };
       },
     };
