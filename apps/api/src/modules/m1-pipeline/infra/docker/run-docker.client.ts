@@ -1,0 +1,175 @@
+// Worker-only adapter. There is no generic Docker request API and no raw socket support.
+import { z } from "zod";
+import {
+  NonRetryableJobError,
+  UnavailableError,
+} from "../../../../platform/errors/platform.error.js";
+import { containerSpec, type RunnerRun, type RunnerSettings } from "./container-spec.js";
+
+const labelsSchema = z.record(z.string(), z.string());
+const inspectSchema = z.object({ Config: z.object({ Labels: labelsSchema }) });
+const volumeSchema = z.object({ Name: z.string(), Labels: labelsSchema });
+const createdSchema = z.object({ Id: z.string().regex(/^[0-9a-f]{64}$/) });
+type Fetch = typeof globalThis.fetch;
+
+export class RunDockerClient {
+  private readonly endpoint: URL;
+
+  constructor(
+    endpoint: string,
+    private readonly settings: RunnerSettings,
+    private readonly request: Fetch = globalThis.fetch,
+  ) {
+    let url: URL;
+    try {
+      url = new URL(endpoint.replace(/^tcp:/, "http:"));
+    } catch {
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid socket-proxy endpoint");
+    }
+    if (
+      !["http:", "https:"].includes(url.protocol) ||
+      url.username ||
+      url.password ||
+      url.pathname !== "/" ||
+      url.search ||
+      url.hash
+    ) {
+      throw new NonRetryableJobError(
+        "PLATFORM_VALIDATION_FAILED",
+        "A socket-proxy HTTP endpoint is required",
+      );
+    }
+    this.endpoint = url;
+  }
+
+  async create(input: RunnerRun): Promise<string> {
+    const spec = containerSpec(this.settings, input);
+    const volume = this.decode(
+      volumeSchema,
+      await this.call("POST", "/volumes/create", {
+        Name: spec.workspace,
+        Driver: "local",
+        Labels: spec.body.Labels,
+      }),
+    );
+    this.assertOwned(volume.Labels, input.runId);
+    if (volume.Name !== spec.workspace) throw new UnavailableError("docker");
+    const created = this.decode(
+      createdSchema,
+      await this.call("POST", `/containers/create?name=${spec.name}`, spec.body),
+    );
+    // Ambiguous transport failures leave labelled resources for cleanup/reconciliation;
+    // never create an unlabelled resource or delete another concurrent worker's container.
+    return created.Id;
+  }
+
+  async start(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    await this.call("POST", `/containers/${id}/start`, undefined, [204, 304]);
+  }
+
+  async remove(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    this.assertRunId(runId);
+    const inspected = await this.inspectOwned(id, runId, true);
+    if (inspected) {
+      await this.call("POST", `/containers/${id}/stop?t=5`, undefined, [204, 304, 404]);
+      await this.call("DELETE", `/containers/${id}?v=true`, undefined, [204, 404]);
+    }
+    const name = `chainops-${this.settings.installId}-${runId}-workspace`;
+    const volume = await this.call("GET", `/volumes/${name}`, undefined, [200, 404]);
+    if (volume !== undefined) {
+      const parsed = this.decode(volumeSchema, volume);
+      this.assertOwned(parsed.Labels, runId);
+      if (parsed.Name !== name) throw new UnavailableError("docker");
+      await this.call("DELETE", `/volumes/${name}`, undefined, [204, 404]);
+    }
+  }
+
+  private async inspectOwned(id: string, runId: string, missingOk = false) {
+    this.assertRunId(runId);
+    const response = await this.call(
+      "GET",
+      `/containers/${id}/json`,
+      undefined,
+      missingOk ? [200, 404] : [200],
+    );
+    if (response === undefined) return false;
+    this.assertOwned(this.decode(inspectSchema, response).Config.Labels, runId);
+    return true;
+  }
+
+  private assertOwned(labels: Record<string, string>, runId: string): void {
+    if (
+      labels["chainops.managed"] !== "true" ||
+      labels["chainops.install_id"] !== this.settings.installId ||
+      labels["chainops.run_id"] !== runId
+    ) {
+      throw new NonRetryableJobError(
+        "PLATFORM_VALIDATION_FAILED",
+        "Runner resource ownership mismatch",
+      );
+    }
+  }
+
+  private decode<T>(schema: z.ZodType<T>, value: unknown): T {
+    const result = schema.safeParse(value);
+    if (!result.success) throw new UnavailableError("docker");
+    return result.data;
+  }
+
+  private assertRunId(id: string): void {
+    if (!z.uuid().safeParse(id).success)
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid run ID");
+  }
+
+  private assertId(id: string): void {
+    if (!/^[0-9a-f]{64}$/.test(id))
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid container ID");
+  }
+
+  private async call(
+    method: string,
+    path: string,
+    body?: unknown,
+    accepted = [200, 201, 204],
+  ): Promise<unknown> {
+    try {
+      const response = await this.request(new URL(`/v1.47${path}`, this.endpoint), {
+        method,
+        headers: { "content-type": "application/json" },
+        ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+        signal: AbortSignal.timeout(10_000),
+        redirect: "error",
+      });
+      if (!accepted.includes(response.status)) throw new UnavailableError("docker");
+      if (response.status === 404 || response.status === 204 || response.status === 304)
+        return undefined;
+      // Docker diagnostics can contain command/env values. Never expose response bodies in errors.
+      const reader = response.body?.getReader() as
+        | {
+            read: () => Promise<{ done: boolean; value?: Uint8Array }>;
+            cancel: () => Promise<void>;
+          }
+        | undefined;
+      if (!reader) throw new UnavailableError("docker");
+      const chunks: Uint8Array[] = [];
+      let size = 0;
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) throw new UnavailableError("docker");
+        size += value.byteLength;
+        if (size > 1048576) {
+          await reader.cancel();
+          throw new UnavailableError("docker");
+        }
+        chunks.push(value);
+      }
+      return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
+    } catch {
+      throw new UnavailableError("docker");
+    }
+  }
+}

@@ -166,6 +166,8 @@ services:
       CHAINOPS_STORAGE_WARN_PERCENT:
     volumes:
       - storage:/var/lib/chainops/storage
+    # Only the worker can reach the socket proxy. Runners never join this network.
+    networks: [default, runner-control]
     healthcheck:
       # Internal liveness on port 3002, never published (ADR-009 rule 14, HLT-03).
       test:
@@ -180,6 +182,8 @@ services:
     depends_on:
       migrate:
         condition: service_completed_successfully
+      run-docker-proxy:
+        condition: service_started
 
   # ASSUMPTION: no web Dockerfile exists yet and no ticket owns one; the hosted overlay or a
   # later ticket supplies chainops-web (ADR-011 rule 10). compose.dev.yaml runs `next dev`.
@@ -211,6 +215,48 @@ services:
       timeout: 3s
       retries: 30
       start_period: 10s
+
+  # ADR-015 r3: the sole raw socket holder. No published port and no platform secrets.
+  # Hosted/rootless daemon wiring belongs to the hosted-stack tickets, not this local service.
+  run-docker-proxy:
+    image: tecnativa/docker-socket-proxy@sha256:2f1c79c16e1fb537eefaa200fb0a849a2c0356b73222f94cde252fa9de8dcfc4
+    networks: [runner-control]
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    environment:
+      CONTAINERS: "1"
+      POST: "1"
+      EXEC: "1"
+      NETWORKS: "1"
+      VOLUMES: "1"
+      ALLOW_START: "1"
+      ALLOW_STOP: "1"
+      ALLOW_RESTARTS: "1"
+      AUTH: "0"
+      BUILD: "0"
+      COMMIT: "0"
+      CONFIGS: "0"
+      DISTRIBUTION: "0"
+      EVENTS: "0"
+      GRPC: "0"
+      IMAGES: "0"
+      INFO: "0"
+      NODES: "0"
+      PING: "0"
+      PLUGINS: "0"
+      SECRETS: "0"
+      SERVICES: "0"
+      SESSION: "0"
+      SWARM: "0"
+      SYSTEM: "0"
+      TASKS: "0"
+      VERSION: "0"
+      ALLOW_PAUSE: "0"
+      ALLOW_UNPAUSE: "0"
+
+networks:
+  runner-control:
+    internal: true
 
 volumes:
   postgres-data:
