@@ -3,6 +3,7 @@ import type { CommitSha, PipelineConfigVersionId, ProjectId, RunId } from "@chai
 import { eq } from "drizzle-orm";
 import { pipelineConfigs } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-configs.table.js";
 import { pipelineRuns } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
+import { pipelineStages } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-stages.table.js";
 import { projects } from "../../../src/modules/m5-platform/infra/tables/projects.table.js";
 import type { Tx } from "../../../src/platform/db/database.service.js";
 import { fx } from "../fixtures/index.js";
@@ -86,4 +87,38 @@ export async function seedGovernanceRuns(
 
 export async function deleteGovernanceFixtureRun(tx: Tx, id: RunId) {
   await tx.delete(pipelineRuns).where(eq(pipelineRuns.id, id));
+}
+
+/** The caller seeds tenancy and config once, then commits each stage fixture. */
+export async function seedSlitherRun(tx: Tx, runNumber: number, ready: boolean): Promise<RunId> {
+  const projectId = fx.project.chainVault.id;
+  const [run] = await tx
+    .insert(pipelineRuns)
+    .values({
+      projectId,
+      configVersionId: m1Ids.configV1,
+      runNumber,
+      trigger: "manual",
+      status: "running",
+      branch: "feature/slither",
+      commitSha: "a3f9c2e".padEnd(40, "0"),
+      correlationId: STAND_IN_CORRELATION_ID,
+      toolVersions: { slither: "recorded-version" },
+    })
+    .returning({ runId: pipelineRuns.id });
+  if (!run) throw new Error("Expected a run");
+  await tx.insert(pipelineStages).values([
+    { projectId, ...run, name: "build", position: 2, status: "passed" },
+    { projectId, ...run, name: "test", position: 3, status: ready ? "passed" : "running" },
+    { projectId, ...run, name: "slither", position: 4, status: ready ? "running" : "pending" },
+  ]);
+  return run.runId;
+}
+
+export async function setGovernanceFixtureArchived(
+  tx: Tx,
+  projectId: ProjectId,
+  archivedAt: Date | null,
+) {
+  await tx.update(projects).set({ archivedAt }).where(eq(projects.id, projectId));
 }

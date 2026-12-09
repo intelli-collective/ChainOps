@@ -5,6 +5,8 @@
 // archived projects are returned, and the caller decides what archive blocks (ADR-024).
 import { Injectable } from "@nestjs/common";
 import type {
+  Framework,
+  OrganizationId,
   OrgRole,
   OrgScope,
   ProjectId,
@@ -51,6 +53,15 @@ export interface VisibleProjectRow {
 
 const withOrganization = eq(organizations.id, projects.organizationId);
 
+/** A project the creation wizard inserts (C-031). */
+export interface NewProject {
+  readonly organizationId: OrganizationId;
+  readonly name: string;
+  readonly description: string | null;
+  readonly framework: Framework;
+  readonly creatorUserId: UserId;
+}
+
 @Injectable()
 export class ProjectsRepository {
   /** The project in scope, or undefined when missing, in another org, or it or its org is deleted. */
@@ -83,6 +94,34 @@ export class ProjectsRepository {
     // Read after the lock, so the row cannot change before the caller's transaction ends. This
     // also applies the organization-deleted rule (ADR-029 R-01).
     return locked ? this.findInTx(tx, scope) : undefined;
+  }
+
+  /**
+   * The new project and its creator as its only PM (C-031, DEC-M5-002/007), or "name_taken" when
+   * a live project of the organization already has this name (T-07 partial unique index; also two
+   * creates racing for the same name). `ON CONFLICT DO NOTHING` keeps the transaction usable.
+   */
+  async insertWithCreatorPmInTx(tx: Tx, input: NewProject): Promise<ProjectId | "name_taken"> {
+    const [project] = await tx
+      .insert(projects)
+      .values({
+        organizationId: input.organizationId,
+        name: input.name,
+        description: input.description,
+        framework: input.framework,
+        createdByUserId: input.creatorUserId,
+      })
+      .onConflictDoNothing({
+        target: [projects.organizationId, projects.name],
+        where: isNull(projects.deletedAt),
+      })
+      .returning({ id: projects.id });
+    if (!project) return "name_taken";
+    // addedByUserId stays null: "the creator, added when the project was created" (T-08).
+    await tx
+      .insert(projectMembers)
+      .values({ projectId: project.id, userId: input.creatorUserId, role: "pm" });
+    return project.id as ProjectId;
   }
 
   /** The user's membership in the project in scope; undefined when none or out of scope. */

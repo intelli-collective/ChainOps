@@ -317,7 +317,7 @@ export interface paths {
     };
     get: operations["OrgsController_listProjects"];
     put?: never;
-    post?: never;
+    post: operations["ProjectsController_create"];
     delete?: never;
     options?: never;
     head?: never;
@@ -830,6 +830,47 @@ export interface operations {
     requestBody?: never;
     responses: {
       200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ProjectsController_create: {
+    parameters: {
+      query?: never;
+      header: {
+        /** @description One UUID per create attempt; a retry with the same key replays the answer. */
+        "Idempotency-Key": string;
+      };
+      path: {
+        slug: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+          description?: string;
+          /** Format: uuid */
+          repositoryId: string;
+          pipelineConfig: {
+            /** @enum {string} */
+            nodeVersion: "22" | "24" | "26";
+            installCommand?: string;
+            compileCommand?: string;
+            testCommand?: string;
+            settings: {
+              [key: string]: unknown;
+            };
+          };
+        };
+      };
+    };
+    responses: {
+      201: {
         headers: {
           [name: string]: unknown;
         };
