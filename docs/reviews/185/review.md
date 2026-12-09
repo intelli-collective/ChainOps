@@ -157,3 +157,15 @@ Not counted as requirements: the developer's scope calls (RPC after create, team
 - New findings in the delta: none.
 - Re-run: wizard.spec.mjs PASS (18); DOM and screen group PASS (78 in the second group); `pnpm typecheck` PASS; eslint PASS.
 - Decision: **FAIL** - R185-01 (High) is open and the Figma criterion is Not verified.
+
+---
+
+## Review round 5 - 2026-12-09
+- Previous reviewed SHA: c56eb81 (rebased); new reviewed SHA: d29c595. Delta: `git show d29c595` (wizard.ts +`placeServerErrors`, project-wizard.tsx `onError`, wizard-steps.tsx node version errors, two test files). Same session as the author; not independent.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R185-06 | Open | Partially fixed | A refused field returns the user to its step (rules test and DOM test PASS, run by me). Nested paths are mapped. The M1 validate call (ADR-024 rule 6.1) is still missing because M1 has no HTTP validate route; it stays open until M1 adds one |
+| R185-10 | Partially fixed | Fixed | PR body lists the packages, the approval and the lockfile note. Whether the lead accepts the lockfile is their call |
+| R185-01, R185-07 | Open | Not fixed | R185-01 needs the M1 owner or the lead; R185-07 changes the ticket's expected file path |
+- New findings in the delta: none.
+- Decision: **FAIL** - R185-01 (High) is open and the Figma criterion is Not verified.
