@@ -82,3 +82,62 @@ Not counted as requirements: the developer's scope calls (RPC after create, team
 - New findings: none in the delta.
 - Re-run: wizard.spec.mjs PASS (13), wizard-screens.spec.mjs PASS (6), `pnpm typecheck` PASS, `pnpm lint` PASS.
 - Decision: **FAIL** - R185-01 (core) is still open and the Figma criterion is still Not verified.
+
+---
+
+## Review round 3 - 2026-12-09
+- Previous reviewed SHA: 5edd236456e0deccd24fb25d0f540711a7a1e6b3 (no longer on the branch: rebased). New reviewed SHA: ca80a2d728608bfd0a75ea07a3343296a5775917 (local, not pushed). Pushed head on origin is dce187e; the two commits after it (90a0260 deps, ca80a2d tests) are local only.
+- Delta reviewed: `git range-diff 17bed3d..5edd236 17bed3d..6294265` (only the screens commit differs), `git diff 5edd236 HEAD -- . ':!docs'` (12 files, 729 insertions), `git diff 6294265 HEAD` for the deps and test commits. Base unchanged (17bed3d). Same session as the author; not independent.
+- Handoff check: the handoff's latest block is Fix round 1 (SHA 5edd236). It has no Fix round 2, so the R185-05 fix, the `createWithEnvironment` extraction, the new dependencies and the click tests are not described there (see R185-08). I reviewed the real diff instead.
+- Hygiene: Conventional commits with `Refs #185`; no AI trailers; no `.skip`/`.only`; no secrets (the RPC URL in tests is `https://rpc.example.test/<RPC_KEY>`). Working tree clean.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R185-01 | Open | Not fixed | Still needs the M1 owner or the lead (`repositoryId` missing in M1's list). Out of this delta |
+| R185-02 | Partially fixed | Fixed for the main path; two gaps left | `createWithEnvironment` is pure and tested (5 tests, wizard.spec.mjs). `wizard-dom.spec.mjs` (5 tests) clicks through the real screen: double click sends one POST with one key, a failed create retries with the same key, the RPC URL goes only to the environment route, a failed environment call shows the "Project created" view. Mutation check by me: with the `startSubmit` guard and the disabled button both removed, the double-click test fails; the other four pass. Gaps: R185-09 |
+| R185-03 | Fixed (not tested) | Fixed and verified | Test 1 asserts the Create button is disabled after success. Disabled now keys off local `created`, not `create.isSuccess` |
+| R185-04 | Fixed (not tested) | Fixed, still not tested | `wizardKeys.repositories` invalidation has no test: the stub returns the same list on refetch and nothing asserts the call |
+| R185-05 | Open | Partially fixed | `autoComplete="new-password"` is set and the screen test now checks that exact input. The wizard now copies the outcome into local state and calls `reset()` after success. But `reset()` only detaches the observer; the mutation, with its variables (the draft including the RPC URL), stays in the MutationCache until its `gcTime` (default 5 minutes). Confirmed by running a `MutationObserver` with a placeholder value: after `reset()` the cache still held `{"rpc":"SECRET-PLACEHOLDER"}`. See R185-11 |
+| R185-06, R185-07 | Open | Not fixed | Not in this delta |
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R185-08 | Medium | docs/reviews/185/handoff.md | The handoff has no Fix round 2. Its changed-file list, verification table and "new dependencies: none" picture are out of date; the SHAs in it (1b3906f, 5edd236) no longer exist on the branch after the autosquash rebases. | Add a Fix round 2 with the new reviewed SHA ca80a2d, the new files, the commands below and the dependency note. The review skill does not let me edit it. | CONFIRMED | Open |
+| R185-09 | Low | wizard-dom.spec.mjs:122, :180 | Two test names promise more than they check. "a failed create can be retried with the same key until the draft is edited" never edits the draft, so "an edit renews the key" is not tested at DOM level. "Create on an invalid draft sends nothing" actually clicks Next on step 2 (the `next()` path), not Create, and its last assertion only finds the Repository select that is already on screen; it does not check the error message. The `firstInvalidStep` path in `submit()` has no DOM test. | Rename, or add: edit the name after a failed create and assert a new key; assert the repository error text. | CONFIRMED | Open |
+| R185-10 | Low | apps/web/package.json, pnpm-lock.yaml | Four new dev dependencies (`jsdom` 31.0.1, `@testing-library/react` 16.3.3, `@testing-library/dom` 10.4.2, `@testing-library/user-event` 14.6.14), exact versions, no ADR names them. The developer approved them in the session (2026-12-09), which satisfies AGENTS.md section 8.7 only if the PR says so. `pnpm-lock.yaml` is a lead path (CODEOWNERS). The lockfile also re-keys the api's `vitest@5.1.2` snapshot with `jsdom@31.0.1` as an optional peer; the api does not use a jsdom environment, so no behaviour change is expected (POSSIBLE: confirm `pnpm test` in `@chainops/api` still passes). | Name the four packages and the approval in the PR body and the handoff; ask the lead to review the lockfile. | CONFIRMED | Open |
+| R185-11 | Low | use-project-wizard.ts:20-45 | The RPC URL stays in memory in the MutationCache for the mutation's `gcTime` (5 minutes by default) after success or failure, in addition to the input while typed. Memory only, same tab, nothing is logged or sent. | Set `gcTime: 0` on this `useMutation` so the mutation is removed as soon as no observer holds it, and add a test that `client.getMutationCache().getAll()` is empty after success. | CONFIRMED | Open |
+
+### Requirements compliance (changes in this round only)
+| AC | Round 2 | Round 3 | Evidence |
+|---|---|---|---|
+| Submit sends one Idempotency-Key; double click creates one project | Partially met | Met | wizard-dom.spec.mjs test 1 (clicks the real Create button twice: one POST, one UUID key, then navigation) and test 2; rules tests in wizard.spec.mjs |
+| Sepolia RPC URL, never echoed back | Met for echo | Met for echo; cache retention open (R185-11) | Test 3 (not in the create body, sent to the environment route), test 4 (not in the page after a failed environment call) |
+| Match the Figma frames | Not verified | Not verified | No browser comparison yet |
+| Repository picker from M1 | Not met against the real route | Not met against the real route | R185-01 |
+| Members step | Partially met | Partially met | Unchanged |
+
+### Testing (reviewer re-run, working tree at ca80a2d)
+| Command | Result |
+|---|---|
+| `node --test .../wizard.spec.mjs` | PASS (18) |
+| `node --import ./src/components/register-test-modules.mjs --test .../wizard-dom.spec.mjs .../wizard-screens.spec.mjs` | PASS (11: 5 + 6) |
+| The whole second `pnpm test` group (components, orgs screens, wizard, format, api, polling specs) | PASS (76), run directly |
+| `pnpm typecheck` (apps/web) | PASS |
+| `npx eslint .` (apps/web) | PASS |
+| `pnpm test` (apps/web) as one command | Stops at the known `[#91] drift check` failure, so the second group (including the new DOM spec) never runs through this script on this machine. Run the groups separately until #91 is fixed |
+| `pnpm lint` (repo root) | Fails locally only on the gitignored, Next-generated `apps/web/next-env.d.ts`; CI is not affected |
+- CI on the pushed head dce187e: all 14 checks pass, including lint, typecheck, test-unit, test-integration, e2e. CI has not run on 90a0260 and ca80a2d (not pushed).
+- Test quality: the new DOM tests drive the real screen and stub only `#api/client`; the mutation check above shows the double-click test can fail. They do not use fake timers or sleeps; the process exits cleanly (gcTime Infinity, `window.close()`).
+
+### Security observations (RPC URL only)
+- No change to routes, permissions, contracts, tables or the signer. The create body still has no RPC URL (test 3). The URL is in a password input, is cleared from the draft after send, and is not rendered. Remaining exposure: R185-11 (MutationCache, memory only).
+
+### Unverified items
+- Figma match (needs `pnpm dev` and a comparison with the five frames).
+- Whether the creator, as PM, passes `environment.edit` right after the project is created, and whether M1 already creates an environment named "Sepolia": needs a running stack.
+- `@chainops/api` tests after the lockfile change (R185-10).
+- Password managers: how real browsers treat `autoComplete="new-password"` was not tried.
+
+### Decision
+**FAIL** - R185-01 (High) is still open and the Figma criterion is still Not verified. Nothing in this delta adds a Critical or High finding. If R185-01 is resolved and the Figma check is done, the remaining open items (R185-04 test, R185-05/-11, R185-06 to -10) are Medium or Low and would give PASS WITH WARNINGS, each needing an owner.
