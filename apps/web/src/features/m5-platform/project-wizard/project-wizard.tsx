@@ -25,7 +25,9 @@ import {
   WIZARD_STEPS,
   createAttemptGuard,
   startSubmit,
+  SERVER_FIELD_PATHS,
   firstInvalidStep,
+  placeServerErrors,
   rpcUrlProblem,
   validateStep,
   type CreateOutcome,
@@ -64,7 +66,6 @@ const CONTINUE_LABEL: Readonly<Record<StepId, string>> = {
   team: "Continue to review →",
   review: "Create project →",
 };
-const FIELD_PATHS = ["name", "description", "repositoryId", "pipelineConfig"] as const;
 
 function problemOf(error: unknown): ProblemDetails | undefined {
   return error instanceof ApiResponseError
@@ -174,6 +175,15 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
               router.push(links.projectOverview(orgSlug, outcome.project.projectId as ProjectId));
             }
           },
+          onError: (error) => {
+            // A refused field sends the user back to the step that edits it.
+            const refused = mapProblemFields(problemOf(error), SERVER_FIELD_PATHS);
+            const placed =
+              refused.kind === "validation" ? placeServerErrors(refused.fields) : undefined;
+            if (!placed) return;
+            setErrors(placed.errors);
+            setStepIndex(WIZARD_STEPS.findIndex((item) => item.id === placed.step));
+          },
           onSettled: settled,
         },
       ),
@@ -207,7 +217,7 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
 
   const error = create.error;
   const problem = problemOf(error);
-  const feedback = problem ? mapProblemFields(problem, FIELD_PATHS) : undefined;
+  const feedback = problem ? mapProblemFields(problem, SERVER_FIELD_PATHS) : undefined;
   const repository = repositories.data?.find((entry) => entry.repositoryId === draft.repositoryId);
 
   return (

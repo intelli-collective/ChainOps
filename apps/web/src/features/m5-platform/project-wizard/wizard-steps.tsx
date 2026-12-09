@@ -238,6 +238,7 @@ export function PipelineStep({ draft, errors, onChange }: StepProps) {
         label="Node version"
         name="nodeVersion"
         value={draft.nodeVersion}
+        errors={messages(errors, "nodeVersion")}
         onChange={(event) => onChange({ nodeVersion: event.target.value as RunnerNodeVersion })}
       >
         {NODE_VERSIONS.map((version) => (

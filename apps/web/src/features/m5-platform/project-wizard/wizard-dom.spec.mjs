@@ -186,6 +186,29 @@ test("[AC-M5.4.F01] a successful create invalidates the repository list and keep
   await waitFor(() => assert.equal(client.getMutationCache().getAll().length, 0));
 });
 
+test("[AC-M5.4.F01] a refused pipeline field sends the user back to the pipeline step with the message", async () => {
+  handlers[`POST ${CREATE}`] = () =>
+    reply(400, {
+      code: "PLATFORM_VALIDATION_FAILED",
+      title: "Invalid",
+      status: 400,
+      errors: [
+        {
+          path: "pipelineConfig.installCommand",
+          code: "PLATFORM_VALIDATION_FAILED",
+          message: "Install command is not allowed.",
+        },
+      ],
+    });
+  mount();
+  const user = userEvent.setup();
+  await reachReview(user);
+  await user.click(screen.getByRole("button", { name: /Create project/ }));
+  await screen.findByText("Install command is not allowed.");
+  assert.ok(screen.getByLabelText(/Install command/));
+  assert.equal(pushes.length, 0);
+});
+
 test("[AC-M1.6.F01] the RPC URL goes to the environment route after the project and is never in the create body", async () => {
   handlers[`POST ${CREATE}`] = () => reply(201, { projectId: "p1", firstRunNumber: 1 });
   handlers[`POST ${ENVIRONMENT}`] = () => reply(201, {});
