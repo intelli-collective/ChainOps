@@ -296,3 +296,35 @@ export async function createWithEnvironment(
     return { project, environment: "failed", environmentError };
   }
 }
+
+/** Paths the create route reports (dot-joined, API schema-validation pipe) and where each is edited. */
+const SERVER_FIELDS = {
+  name: { step: "details", field: "name" },
+  description: { step: "details", field: "description" },
+  repositoryId: { step: "repository", field: "repositoryId" },
+  "pipelineConfig.nodeVersion": { step: "pipeline", field: "nodeVersion" },
+  "pipelineConfig.installCommand": { step: "pipeline", field: "installCommand" },
+  "pipelineConfig.compileCommand": { step: "pipeline", field: "compileCommand" },
+  "pipelineConfig.testCommand": { step: "pipeline", field: "testCommand" },
+} as const satisfies Record<string, { step: StepId; field: string }>;
+export const SERVER_FIELD_PATHS = Object.keys(SERVER_FIELDS) as (keyof typeof SERVER_FIELDS)[];
+
+/**
+ * Where to send the user after the server refused the create body: the earliest step that owns a
+ * refused field, with that step's messages keyed by the form field name.
+ */
+export function placeServerErrors(
+  fields: ReadonlyMap<string, readonly string[]>,
+): { readonly step: StepId; readonly errors: StepErrors } | undefined {
+  for (const step of WIZARD_STEPS) {
+    const errors: Record<string, string> = {};
+    for (const [path, messages] of fields) {
+      const target = (SERVER_FIELDS as Record<string, { step: StepId; field: string } | undefined>)[
+        path
+      ];
+      if (target?.step === step.id && messages[0]) errors[target.field] = messages.join(" ");
+    }
+    if (Object.keys(errors).length > 0) return { step: step.id, errors };
+  }
+  return undefined;
+}

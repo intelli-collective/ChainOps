@@ -5,6 +5,7 @@ import {
   EMPTY_DRAFT,
   createAttemptGuard,
   createWithEnvironment,
+  placeServerErrors,
   startSubmit,
   firstInvalidStep,
   parseCreatedProject,
@@ -233,4 +234,25 @@ test("[AC-M5.4.F01] a failed project call throws and sends no environment call",
     /create refused/,
   );
   assert.equal(sent.environments.length, 0);
+});
+
+test("[AC-M5.4.F01] server field errors go to the earliest step that owns the field", () => {
+  const fields = new Map([
+    ["pipelineConfig.installCommand", ["Too long."]],
+    ["repositoryId", ["Not a repository."]],
+    ["unknown.path", ["Ignored."]],
+  ]);
+  assert.deepEqual(placeServerErrors(fields), {
+    step: "repository",
+    errors: { repositoryId: "Not a repository." },
+  });
+  assert.deepEqual(
+    placeServerErrors(new Map([["pipelineConfig.nodeVersion", ["Bad.", "Worse."]]])),
+    {
+      step: "pipeline",
+      errors: { nodeVersion: "Bad. Worse." },
+    },
+  );
+  assert.equal(placeServerErrors(new Map([["unknown.path", ["x"]]])), undefined);
+  assert.equal(placeServerErrors(new Map()), undefined);
 });
