@@ -71,3 +71,14 @@ See `git diff --name-status c602dfc...6c0ec39`: `apps/web/package.json` (alias `
 - Documentation consistency check needed: no
 - Commands to re-run: the three node test commands in section 7, `pnpm typecheck`
 - Out of scope, don't review: other `(auth)` placeholder pages, `docs/predev`
+
+## Fix round 1
+- Previous reviewed SHA: 6c0ec39c5c8e322328a4d63ac1e1d54dfd564a9e (before autosquash). New reviewed SHA: e24efa95647c0f35f07ee638cad2eab15c9539d2. Base unchanged: c602dfce760721c67d02ec706a1b1167ab05e688 (main has not moved). Fix was a `--fixup` commit, autosquashed; branch force-pushed with lease.
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R145-02 | Sign-up flow moved to `runSignUp`; if the sign-in after a successful sign-up fails, the user is sent to `/sign-in` | auth.ts, sign-up-form.tsx | `[AC-M5.2.F01] account created but sign-in fails ...` |
+| R145-03 | Client policy mirrors the server: `\p{Nd}` and code-point length | auth.ts | `[AC-M5.2.F01] the client policy matches the server ...` |
+| R145-04 | `runSignIn`/`runSignUp` fall back to `/orgs/new` when the organization lookup fails | auth.ts, auth-api.ts, both forms | `[AC-M5.2.F02] signed in but organizations fail to load ...` |
+| R145-05 | Full-name `maxLength` 200 | sign-up-form.tsx | none (attribute) |
+- R145-01 (Figma match) is not fixed: needs a browser comparison and the owner's decision on the brand artwork and top bar.
+- Re-run: `auth.spec.mjs` 11/11 PASS, `auth-screens.spec.mjs` 7/7 PASS, `pnpm typecheck` PASS, eslint and prettier on the auth folder PASS.
