@@ -141,3 +141,19 @@ Not counted as requirements: the developer's scope calls (RPC after create, team
 
 ### Decision
 **FAIL** - R185-01 (High) is still open and the Figma criterion is still Not verified. Nothing in this delta adds a Critical or High finding. If R185-01 is resolved and the Figma check is done, the remaining open items (R185-04 test, R185-05/-11, R185-06 to -10) are Medium or Low and would give PASS WITH WARNINGS, each needing an owner.
+
+---
+
+## Review round 4 - 2026-12-09
+- Previous reviewed SHA: ca80a2d (rebased); new reviewed SHA: c56eb81. Delta: `git diff` of use-project-wizard.ts (+3 lines, `gcTime: 0`) and wizard-dom.spec.mjs (new and renamed tests). Same session as the author; not independent.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R185-04 | Fixed, not tested | Fixed and verified | New DOM test fails when the repository invalidation is removed (run by me) |
+| R185-05 / R185-11 | Partially fixed / Open | Fixed and verified | `gcTime: 0`; DOM test asserts the mutation cache is empty after success and fails without `gcTime: 0` (run by me) |
+| R185-08 | Open | Fixed | Handoff has Fix round 2 with the new SHA, files, commands and dependencies |
+| R185-09 | Open | Fixed and verified | Names match what they test; edit-renews-key test and the error-text assertion added; 7 DOM tests PASS |
+| R185-10 | Open | Partially fixed | Dependencies and approval are in the handoff; the PR body still needs them and the lead must review the lockfile. `@chainops/api` tests not re-run |
+| R185-01, R185-06, R185-07 | Open | Not fixed | Not in this delta |
+- New findings in the delta: none.
+- Re-run: wizard.spec.mjs PASS (18); DOM and screen group PASS (78 in the second group); `pnpm typecheck` PASS; eslint PASS.
+- Decision: **FAIL** - R185-01 (High) is open and the Figma criterion is Not verified.
