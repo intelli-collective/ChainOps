@@ -90,3 +90,18 @@ A  apps/web/src/features/m5-platform/project-wizard/wizard.ts
 - Documentation consistency check needed: yes - ticket scope (environments, members) vs Figma (five steps) vs `projects.schema.ts`
 - Commands to re-run: the two `node --test` commands above, `pnpm lint`, `pnpm typecheck`
 - Out of scope, don't review: the `[#91]` token spec failure; other features under `apps/web/src/features/m5-platform/orgs`
+
+## Fix round 1
+- New reviewed commit SHA: 5edd236456e0deccd24fb25d0f540711a7a1e6b3; previous reviewed SHA: 1b3906fd45f055f72ff9eccd6fe34e7d3d0bf8ae.
+- Rebased: the fixup was squashed with `git rebase -i --autosquash origin/main`. Base is unchanged (17bed3d42dc3845b702beb09b533aab01ff9ffcd). Old pair `17bed3d..617ffa3`, new pair `17bed3d..faf64ae`; use `git range-diff 17bed3d..617ffa3 17bed3d..faf64ae`. Not yet force-pushed (see section 9 of this round).
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R185-01 (partial) | Unreadable repository list now shows an accurate message and a Try again button. The M1 `repositoryId` gap is NOT fixed; it needs the M1 owner. | wizard-steps.tsx | none (needs a DOM test) |
+| R185-02 (partial) | Submit wiring moved into `startSubmit(guard, send)` in wizard.ts; the screen calls it. | wizard.ts, project-wizard.tsx, wizard.spec.mjs | `[AC-M5.4.F01] startSubmit sends once for a double click and reuses the key on retry` PASS. A click-level test needs a DOM test library (new dependency, AGENTS.md section 8.7), not added |
+| R185-03 | Back and Create stay disabled after a successful create. | project-wizard.tsx | none (needs a DOM test) |
+| R185-04 | A successful create also invalidates the repository list. | use-project-wizard.ts | none (needs a DOM test) |
+| R185-05, -06, -07 | Not fixed, not part of this round. | - | - |
+
+- Commands re-run on the new tree: wizard.spec.mjs PASS (13); wizard-screens.spec.mjs PASS (6); `pnpm typecheck` PASS; `pnpm lint` PASS. `pnpm test` not re-run.
+- Pushed to origin: no. Working tree: clean after the docs commits.
