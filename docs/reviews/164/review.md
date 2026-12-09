@@ -59,3 +59,41 @@ No security surface (A-K) touched: no auth, permission, session, signer, webhook
 - The create form's server-error path (slug taken) and the Back button were not exercised by the reviewer; read in code only.
 - Behaviour against the real API and a real session (sign-in UI does not exist yet).
 - Pre-existing failures (`tokens.spec.mjs` #91, 141 `AC-T-P-006-01`): the claim that they also fail on `main` was not re-checked by the reviewer.
+
+## Review round 2 (re-review after fix round 1)
+- Reviewer: Claude (Sonnet 5.5), 2026-12-09. Same tool as the author, so not independent; a human M5 reviewer is still required (ADR-030 r10).
+- Revision: new reviewed SHA `c676bbb0def8f3556f8b955a65afdf54077b63ea` (base `c602dfc`, unchanged; `git merge-base origin/main c676bbb` = `c602dfc`). The old SHAs `4b64f5a`, `e5d5222` and `a756781` still exist. `git range-diff c602dfc..a756781 c602dfc..c676bbb` shows only the Prettier reflow of `orgs.spec.mjs`, as the handoff's rebase note 2 says.
+- Branch head `1a6c08a` is a merge of `main`. `git diff c676bbb HEAD -- apps/web packages/contracts` is empty, so the merge adds nothing to #164's code (it brings #163 and #183 docs and the `packages/api-client` schema change, which are not part of this review).
+- Hygiene: `git log --format=%B c602dfc..c676bbb | grep -i co-authored` is empty; both commits are Conventional and carry `Refs #164`.
+- Changed files: `git diff --name-status c602dfc...c676bbb` lists 30 files (handoff section 4 still says 26).
+
+### Finding outcomes
+| ID | Outcome | Evidence |
+|---|---|---|
+| R164-01 | Partially fixed (Medium -> Low) | `orgs-screens.spec.mjs` (5 render tests) covers the empty state for Owner and Member, hidden "+ New project" for Member, project cards and links, escaped text, and the form's three fields. Not covered, as the handoff admits: the slug server-error shown on the slug field and the Create button disabled while pending (both need interaction). Re-run 5/5 pass. The "fails when `canCreateProject` is mutated to true" claim was not re-run (it would mean editing code); by reading, the Member tests assert the create action is absent, so they would fail. |
+| R164-02 | Not fixed, not a code change | No lead approval of the two `links.*` builders is recorded in the repo. Owner: lead (Trishan), on PR #395. Still blocks merge. |
+| R164-03 | Fixed and verified | `create-organization-form.tsx:120-127` passes `retryAfterSeconds(error.response.headers.get("Retry-After"))` to `ErrorDisplay` for `ApiResponseError`; typecheck confirms the import. |
+| R164-04 | Fixed and verified | `create-organization-form.tsx:70-76, 91-95`: `onChange` clears `local.name`; it clears `local.slug` only when the slug is still auto-suggested, and the slug field clears its own. |
+| R164-05 | Not fixed (owner decision) | The diff is now 30 files, 1265 insertions (handoff says 26). The PR size is still over the ~600-line aim. Owner to correct the count and accept or split. |
+| R164-06 | Fixed and verified | `apps/web/src/styles/README.md` now describes the real `GET /api/v1/orgs` and `GET /api/v1/orgs/{slug}/projects` switcher; the fixture paragraph is gone. |
+
+New findings: none. The delta is test files, one form file, a README paragraph and a test script entry.
+
+### Re-run by reviewer
+| Command | Result |
+|---|---|
+| `pnpm --filter @chainops/contracts build` (needed: `packages/contracts/dist`, which is git-ignored, was stale and lacked `links.newProject`/`newOrganization`) | PASS |
+| `pnpm typecheck` in apps/web | PASS (it failed with TS2339 on the stale dist before the rebuild) |
+| `npx eslint .` in apps/web | PASS |
+| `node --test src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs` | PASS 15/15 |
+| `node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs` | PASS 65/65 |
+| `pnpm build` in apps/web | PASS |
+Not re-run: `pnpm --filter @chainops/web test` (the `tokens.spec.mjs` #91 failure on `main`, out of scope) and `pnpm --filter @chainops/contracts test` (141 failures on `main`, out of scope). The claim that they fail on `main` is still unchecked.
+
+### Unverified items (round 2)
+- The slug server-error mapping and the pending/disabled state are read in code only.
+- The mutation check of `canCreateProject` was not re-run.
+- Figma match, behaviour against a real API and session: unchanged from round 1.
+
+### Decision (round 2)
+**PASS WITH WARNINGS** - no Critical or High finding; all acceptance criteria are as in round 1. Open: R164-02 (lead approval, before merge), R164-01 (Low, interaction tests), R164-05 (owner decision). Fixed and verified: R164-03, R164-04, R164-06.
