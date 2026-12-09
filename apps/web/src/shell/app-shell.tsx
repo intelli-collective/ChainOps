@@ -5,19 +5,16 @@ import { usePathname } from "next/navigation";
 import type { ProjectContext } from "#shell/navigation";
 import { availableNavigation, navigation, navigationExpansion } from "#shell/navigation";
 import { featureAvailability } from "#shell/feature-availability";
-import type { ShellOrganization } from "#shell/stand-in-context";
 import { Sidebar } from "#shell/sidebar";
 import { Header } from "#shell/header";
 import styles from "./shell.module.css";
 
 export function AppShell({
   context,
-  organizations,
   development,
   children,
 }: {
   readonly context: ProjectContext;
-  readonly organizations: readonly ShellOrganization[];
   readonly development: boolean;
   readonly children: ReactNode;
 }) {
@@ -50,7 +47,6 @@ export function AppShell({
       expanded={reconciled.expanded}
       onExpanded={onExpanded}
       context={context}
-      organizations={organizations}
       items={items}
       pathname={pathname}
       onNavigate={close}

@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { CreateOrganizationForm } from "#m5/orgs";
+
 export default function NewOrganizationPage() {
-  return <h1>New organization</h1>;
+  return <CreateOrganizationForm />;
 }
