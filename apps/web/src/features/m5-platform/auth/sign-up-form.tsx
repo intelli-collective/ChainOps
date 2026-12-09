@@ -1,0 +1,141 @@
+"use client";
+
+import { useState, type FormEvent } from "react";
+import Link from "next/link";
+import { useRouter } from "next/navigation";
+import { Checkbox, TextInput } from "#ui/fields";
+import { Button } from "#ui/button";
+import { authDeps as deps } from "./auth-api";
+import {
+  PASSWORD_HINT,
+  runSignUp,
+  validateSignUp,
+  type FieldErrors,
+  type SignUpDraft,
+} from "./auth";
+import { AuthShell, FailureNotice, readFailure } from "./auth-shell";
+import { PasswordField } from "./password-field";
+import styles from "./auth.module.css";
+
+const FIELDS = ["fullName", "email", "password", "termsAccepted"] as const;
+type Field = (typeof FIELDS)[number];
+
+/** M5.2.F01. Layout from finalized Figma 6290:39780. */
+export function SignUpForm() {
+  const router = useRouter();
+  const [fullName, setFullName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [termsAccepted, setTermsAccepted] = useState(false);
+  const [local, setLocal] = useState<FieldErrors<Field>>({});
+  const [error, setError] = useState<unknown>(undefined);
+  const [pending, setPending] = useState(false);
+
+  const failure = readFailure(error, FIELDS);
+  const errorsFor = (field: Field): string[] => [
+    ...(local[field] ? [local[field]] : []),
+    ...(failure.fields?.get(field) ?? []),
+  ];
+  const clear = (field: Field) => setLocal((previous) => ({ ...previous, [field]: undefined }));
+
+  async function submit(event: FormEvent) {
+    event.preventDefault();
+    if (pending) return;
+    const draft: SignUpDraft = {
+      fullName: fullName.trim(),
+      email: email.trim(),
+      password,
+      termsAccepted,
+    };
+    const problems = validateSignUp(draft);
+    setLocal(problems);
+    if (Object.keys(problems).length) return;
+    setPending(true);
+    setError(undefined);
+    const outcome = await runSignUp(deps, draft);
+    if (outcome.kind === "done") router.push(outcome.path);
+    else if (outcome.kind === "sign-in-needed") router.push("/sign-in");
+    else {
+      setError(outcome.error);
+      setPending(false);
+    }
+  }
+
+  return (
+    <AuthShell
+      headline="Bring your team’s releases together."
+      points={[
+        "Collaborate across teams",
+        "Automated testing and verification",
+        "Clear deployment audit trail",
+      ]}
+    >
+      <form onSubmit={(event) => void submit(event)} noValidate className={styles.form}>
+        <h1>Create your account</h1>
+        <p className={styles.lead}>Start building with ChainOps</p>
+        <TextInput
+          label="Full name"
+          name="fullName"
+          autoComplete="name"
+          maxLength={200}
+          required
+          value={fullName}
+          errors={errorsFor("fullName")}
+          onChange={(event) => {
+            clear("fullName");
+            setFullName(event.target.value);
+          }}
+        />
+        <TextInput
+          label="Email address"
+          name="email"
+          type="email"
+          autoComplete="email"
+          required
+          value={email}
+          errors={errorsFor("email")}
+          onChange={(event) => {
+            clear("email");
+            setEmail(event.target.value);
+          }}
+        />
+        <PasswordField
+          label="Password"
+          name="password"
+          autoComplete="new-password"
+          required
+          description={PASSWORD_HINT}
+          value={password}
+          errors={errorsFor("password")}
+          onChange={(event) => {
+            clear("password");
+            setPassword(event.target.value);
+          }}
+        />
+        <Checkbox
+          label="I agree to the Terms of Service and Privacy Policy."
+          description={<Link href="/docs">Read the terms and privacy policy</Link>}
+          name="termsAccepted"
+          checked={termsAccepted}
+          errors={errorsFor("termsAccepted")}
+          onChange={(event) => {
+            clear("termsAccepted");
+            setTermsAccepted(event.target.checked);
+          }}
+        />
+        <FailureNotice
+          error={error}
+          problem={failure.problem}
+          summary={failure.summary}
+          handledByFields={failure.fields !== undefined}
+        />
+        <Button type="submit" disabled={pending} aria-busy={pending} className={styles.submit}>
+          {pending ? "Creating account…" : "Create account →"}
+        </Button>
+        <p className={styles.switch}>
+          Already have an account? <Link href="/sign-in">Sign in</Link>
+        </p>
+      </form>
+    </AuthShell>
+  );
+}
