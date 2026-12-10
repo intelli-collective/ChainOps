@@ -1,4 +1,5 @@
 import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
 import { StageRunnerService } from "./application/stage-runner.service.js";
@@ -6,6 +7,7 @@ import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.servic
 import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
+import { RunDockerClient } from "./infra/docker/run-docker.client.js";
 
 @Module({})
 export class PipelineJobsModule {
@@ -14,6 +16,18 @@ export class PipelineJobsModule {
       module: PipelineJobsModule,
       imports: [PipelineModule, ...imports],
       providers: [
+        {
+          provide: RunDockerClient,
+          inject: [ConfigService],
+          useFactory: (config: ConfigService) =>
+            new RunDockerClient(config.getOrThrow<string>("CHAINOPS_RUN_DOCKER_HOST"), {
+              installId: config.getOrThrow<string>("CHAINOPS_INSTALL_ID"),
+              imageRepository: config.getOrThrow<string>("CHAINOPS_RUNNER_IMAGE"),
+              cpus: config.getOrThrow<number>("CHAINOPS_RUN_CPUS"),
+              memoryMb: config.getOrThrow<number>("CHAINOPS_RUN_MEMORY_MB"),
+              pidsLimit: config.getOrThrow<number>("CHAINOPS_RUN_PIDS_LIMIT"),
+            }),
+        },
         RunExecutionRepository,
         StageRunnerService,
         ExecuteRunHandler,

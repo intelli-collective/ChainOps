@@ -1,0 +1,195 @@
+// Real Docker + the exact proxy image/ACLs from Compose. Runs automatically in test-integration.
+// No untrusted repository is executed and no platform environment file is read.
+import { execFile } from "node:child_process";
+import { mkdtemp, writeFile, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { resolve } from "node:path";
+import { promisify } from "node:util";
+import { randomUUID } from "node:crypto";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
+import { containerSpec, type RunnerSettings } from "./container-spec.js";
+import { RunDockerClient } from "./run-docker.client.js";
+
+const exec = promisify(execFile);
+const docker = async (...args: string[]) =>
+  (await exec("docker", args, { maxBuffer: 4 * 1024 * 1024 })).stdout.trim();
+type ComposeService = {
+  image: string;
+  environment: Record<string, string>;
+  networks: Record<string, unknown>;
+  ports?: unknown[];
+};
+
+describe("Docker runner control plane", () => {
+  const suffix = randomUUID();
+  const proxyName = `chainops-proxy-test-${suffix}`;
+  const imageTag = `chainops-runner-control-test:${suffix}`;
+  let directory: string;
+  let endpoint: string;
+  let settings: RunnerSettings;
+  let client: RunDockerClient;
+  let id: string | undefined;
+  let foreignId: string | undefined;
+  let workspace: string | undefined;
+  let config: {
+    services: Record<string, ComposeService>;
+    networks: Record<string, { internal?: boolean }>;
+  };
+  const run = {
+    runId: m1Ids.run128,
+    imageDigest: "",
+    deadline: Math.floor(Date.now() / 1000) + 300,
+  };
+
+  beforeAll(async () => {
+    directory = await mkdtemp(resolve(tmpdir(), "chainops-runner-control-"));
+    const emptyEnv = resolve(directory, "empty-env");
+    await writeFile(emptyEnv, "");
+    config = JSON.parse(
+      await docker(
+        "compose",
+        "--env-file",
+        emptyEnv,
+        "-f",
+        resolve("../../infra/compose/compose.yaml"),
+        "config",
+        "--format",
+        "json",
+        "--no-env-resolution",
+        "--no-interpolate",
+      ),
+    ) as typeof config;
+    const proxy = config.services["run-docker-proxy"]!;
+    await docker("pull", proxy.image);
+    // Build/pull is done by the CI operator, never through the worker's proxy.
+    await docker("build", "-t", imageTag, resolve("test/fixtures/runner-control"));
+    const image = JSON.parse(await docker("image", "inspect", imageTag)) as Array<{ Id: string }>;
+    settings = {
+      installId: suffix,
+      imageRepository: "chainops-runner-control-test/fixture",
+      cpus: 0.5,
+      memoryMb: 128,
+      pidsLimit: 64,
+    };
+    run.imageDigest = image[0]!.Id;
+    // Docker accepts the local image ID as an immutable reference; the transport test substitutes
+    // only that Image value, retaining every production hardening/identity field.
+    const fixtureFetch: typeof fetch = (url, init) => {
+      const href = url instanceof URL ? url.href : typeof url === "string" ? url : url.url;
+      if (href.includes("/containers/create?") && typeof init?.body === "string") {
+        const body = JSON.parse(init.body) as { Image: string };
+        body.Image = image[0]!.Id;
+        return fetch(url, { ...init, body: JSON.stringify(body) });
+      }
+      return fetch(url, init);
+    };
+    const env = Object.entries(proxy.environment).flatMap(([key, value]) => [
+      "-e",
+      `${key}=${value}`,
+    ]);
+    await docker(
+      "run",
+      "-d",
+      "--name",
+      proxyName,
+      "-p",
+      "127.0.0.1::2375",
+      "-v",
+      "/var/run/docker.sock:/var/run/docker.sock:ro",
+      ...env,
+      proxy.image,
+    );
+    const published = await docker("port", proxyName, "2375/tcp");
+    endpoint = `http://${published}`;
+    client = new RunDockerClient(endpoint, settings, fixtureFetch);
+    // Wait for the allowed containers endpoint; PING is deliberately disabled.
+    for (let attempt = 0; attempt < 40; attempt++) {
+      try {
+        if ((await fetch(`${endpoint}/v1.47/containers/json`)).ok) return;
+      } catch {
+        /* startup */
+      }
+      await new Promise((resolveWait) => setTimeout(resolveWait, 250));
+    }
+    throw new Error("Test socket proxy did not become ready");
+  }, 180_000);
+
+  afterAll(async () => {
+    // Exact test-created resources only, even if the tested cleanup failed.
+    for (const resource of [id, foreignId, proxyName])
+      if (resource) await docker("rm", "-f", resource).catch(() => undefined);
+    if (workspace) await docker("volume", "rm", workspace).catch(() => undefined);
+    await docker("image", "rm", imageTag).catch(() => undefined);
+    if (directory) await rm(directory, { recursive: true, force: true });
+  });
+
+  it("[AC-T-M1-014] Compose isolates the proxy from every service except the worker", () => {
+    expect(config.services["run-docker-proxy"]!.ports ?? []).toEqual([]);
+    expect(config.networks["runner-control"]!.internal).toBe(true);
+    expect(
+      Object.entries(config.services)
+        .filter(([, service]) => "runner-control" in service.networks)
+        .map(([name]) => name)
+        .sort(),
+    ).toEqual(["run-docker-proxy", "worker"]);
+  });
+
+  it("[AC-T-M1-014] Engine enforces runner flags, read-only root, labels and cleanup through the proxy", async () => {
+    workspace = containerSpec(settings, run).workspace;
+    id = await client.create(run);
+    await client.start(id, run.runId);
+    const inspected = (await fetch(`${endpoint}/v1.47/containers/${id}/json`).then((response) =>
+      response.json(),
+    )) as {
+      Config: { User: string; Labels: Record<string, string> };
+      HostConfig: Record<string, unknown>;
+      State: { Running: boolean };
+      Mounts: Array<{ Type: string; Destination: string; Source: string }>;
+    };
+    expect(inspected.Config.User).toBe("runner");
+    expect(inspected.Config.Labels).toEqual(containerSpec(settings, run).body.Labels);
+    expect(inspected.HostConfig).toMatchObject({
+      Privileged: false,
+      ReadonlyRootfs: true,
+      CapDrop: ["ALL"],
+      SecurityOpt: ["no-new-privileges:true"],
+      NanoCpus: 500000000,
+      Memory: 134217728,
+      MemorySwap: 134217728,
+      PidsLimit: 64,
+      NetworkMode: "none",
+    });
+    expect(inspected.State.Running).toBe(true);
+    expect(inspected.Mounts.every((mount) => mount.Type !== "bind")).toBe(true);
+    const identity = await docker("exec", id, "id", "-u");
+    expect(identity).toBe("10001");
+    await expect(docker("exec", id, "touch", "/forbidden-root-write")).rejects.toThrow();
+    await docker(
+      "exec",
+      id,
+      "touch",
+      "/workspace/writable",
+      "/tmp/writable",
+      "/home/runner/writable",
+    );
+    await client.remove(id, run.runId);
+    await client.remove(id, run.runId);
+    expect((await fetch(`${endpoint}/v1.47/containers/${id}/json`)).status).toBe(404);
+    expect((await fetch(`${endpoint}/v1.47/volumes/${workspace}`)).status).toBe(404);
+  }, 30_000);
+
+  it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
+    for (const path of [
+      "/build",
+      "/images/create?fromImage=alpine",
+      "/system/prune",
+      "/secrets/create",
+    ]) {
+      expect((await fetch(`${endpoint}/v1.47${path}`, { method: "POST" })).status).toBe(403);
+    }
+    foreignId = await docker("create", imageTag, "sleep", "infinity");
+    await expect(client.remove(foreignId, run.runId)).rejects.toThrow();
+    expect((await fetch(`${endpoint}/v1.47/containers/${foreignId}/json`)).status).toBe(200);
+  });
+});

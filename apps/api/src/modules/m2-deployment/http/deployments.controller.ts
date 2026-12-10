@@ -1,12 +1,31 @@
 // GET /api/v1/projects/:projectId/deployments and GET /api/v1/projects/:projectId/deployments/:deploymentId
 // (M2.3.F01, T-M2-003). Read-only, so an archived project still answers (ADR-024).
-import { Controller, Get, Inject, Param, ParseUUIDPipe, Query, Req } from "@nestjs/common";
 import {
+  Body,
+  Controller,
+  Get,
+  Headers,
+  HttpCode,
+  Inject,
+  Param,
+  ParseUUIDPipe,
+  Post,
+  Query,
+  Req,
+} from "@nestjs/common";
+import {
+  type Address,
+  type ArtifactId,
   type CallContext,
   type DeploymentAttemptId,
+  type DeploymentStage,
+  type DeploymentStatus,
+  type EnvironmentId,
   m5,
+  type Network,
   type Page,
   type ProjectId,
+  type RunId,
 } from "@chainops/contracts";
 import { ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
@@ -18,15 +37,44 @@ import {
   DeploymentsQueryService,
   type DeploymentSummary,
 } from "../application/deployments-query.service.js";
-import { type ListDeploymentsQuery, listDeploymentsQuery } from "./deployments.schema.js";
+import { RequestDeploymentService } from "../application/request-deployment.service.js";
+import {
+  idempotencyKeyHeaderSchema,
+  type ListDeploymentsQuery,
+  listDeploymentsQuery,
+  type RequestDeploymentBody,
+  requestDeploymentBody,
+} from "./deployments.schema.js";
 
 const notFoundProblem = () =>
   toProblem({ category: "notFound", code: "PLATFORM_NOT_FOUND", message: "Deployment not found." });
+
+export interface DeploymentRequestResponse {
+  readonly id: DeploymentAttemptId;
+  readonly projectId: ProjectId;
+  readonly runId: RunId;
+  readonly artifactId: ArtifactId;
+  readonly environmentId: EnvironmentId;
+  readonly network: Network;
+  readonly chainId: string;
+  readonly walletAddress: Address;
+  readonly walletGeneration: number;
+  readonly contractName: string;
+  readonly valueWei: string;
+  readonly gasLimit: string;
+  readonly maxFeePerGasWei: string;
+  readonly maxPriorityFeePerGasWei: string;
+  readonly maxCostWei: string;
+  readonly status: DeploymentStatus;
+  readonly stage: DeploymentStage | null;
+  readonly createdAt: string;
+}
 
 @Controller("projects/:projectId/deployments")
 export class DeploymentsController {
   constructor(
     private readonly deployments: DeploymentsQueryService,
+    private readonly requestService: RequestDeploymentService,
     @Inject(m5.CALL_CONTEXT_FACTORY) private readonly contexts: m5.CallContextFactory,
   ) {}
 
@@ -67,6 +115,86 @@ export class DeploymentsController {
     const result = await this.deployments.getDeployment(ctx, projectId, deploymentId);
     if (!result.ok) throw toProblem(result.error);
     return result.value;
+  }
+
+  @Requires("deployment.request")
+  @Post("preflight")
+  @HttpCode(200)
+  async preflight(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Body({ schema: requestDeploymentBody }) body: RequestDeploymentBody,
+    @Req() request: unknown,
+  ) {
+    const ctx = await this.projectContext(request, projectId);
+    const result = await this.requestService.preflight(ctx, {
+      projectId,
+      runId: body.runId as RunId,
+      artifactId: body.artifactId as ArtifactId,
+      environmentId: body.environmentId as EnvironmentId,
+      constructorArgs: body.constructorArgs,
+      valueWei: BigInt(body.valueWei),
+    });
+    if (!result.ok) throw toProblem(result.error);
+    return {
+      gasLimit: result.value.gasLimit.toString(),
+      maxFeePerGasWei: result.value.maxFeePerGasWei.toString(),
+      maxCostWei: result.value.maxCostWei.toString(),
+      balanceWei: result.value.balanceWei.toString(),
+      balanceAfterWei: result.value.balanceAfterWei.toString(),
+    };
+  }
+
+  @Requires("deployment.request")
+  @Post()
+  @HttpCode(201)
+  async requestDeployment(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Body({ schema: requestDeploymentBody }) body: RequestDeploymentBody,
+    @Headers("idempotency-key") idempotencyKey: unknown,
+    @Req() request: unknown,
+  ): Promise<DeploymentRequestResponse> {
+    const parsedKey = idempotencyKeyHeaderSchema.safeParse(idempotencyKey);
+    if (!parsedKey.success) {
+      throw new ValidationFailedError([
+        {
+          path: "headers.Idempotency-Key",
+          code: "PLATFORM_VALIDATION_FAILED",
+          message: "Idempotency-Key header must be a valid UUID.",
+        },
+      ]);
+    }
+
+    const ctx = await this.projectContext(request, projectId);
+    const result = await this.requestService.requestDeployment(ctx, {
+      projectId,
+      runId: body.runId as RunId,
+      artifactId: body.artifactId as ArtifactId,
+      environmentId: body.environmentId as EnvironmentId,
+      constructorArgs: body.constructorArgs,
+      valueWei: BigInt(body.valueWei),
+    });
+    if (!result.ok) throw toProblem(result.error);
+    const row = result.value;
+    return {
+      id: row.id,
+      projectId: row.projectId,
+      runId: row.runId,
+      artifactId: row.artifactId,
+      environmentId: row.environmentId,
+      network: row.network,
+      chainId: row.chainId.toString(),
+      walletAddress: row.walletAddress,
+      walletGeneration: row.walletGeneration,
+      contractName: row.contractName,
+      valueWei: row.valueWei.toString(),
+      gasLimit: row.gasLimit.toString(),
+      maxFeePerGasWei: row.maxFeePerGasWei.toString(),
+      maxPriorityFeePerGasWei: row.maxPriorityFeePerGasWei.toString(),
+      maxCostWei: row.maxCostWei.toString(),
+      status: row.status,
+      stage: row.stage,
+      createdAt: row.createdAt.toISOString(),
+    };
   }
 
   private async projectContext(request: unknown, projectId: ProjectId): Promise<CallContext> {

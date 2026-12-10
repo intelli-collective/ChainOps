@@ -1,0 +1,69 @@
+// Vitest Snapshot v1, https://vitest.dev/guide/snapshot.html
+
+exports[`run container boundary > [AC-T-M1-014] fixes the complete create request, including all hardening flags 1`] = `
+{
+  "body": {
+    "Cmd": [
+      "sleep",
+      "infinity",
+    ],
+    "Entrypoint": [
+      "/usr/bin/tini",
+      "--",
+    ],
+    "Env": [
+      "HOME=/home/runner",
+      "XDG_CACHE_HOME=/workspace/.cache",
+    ],
+    "HostConfig": {
+      "CapDrop": [
+        "ALL",
+      ],
+      "IpcMode": "private",
+      "Memory": 4294967296,
+      "MemorySwap": 4294967296,
+      "Mounts": [
+        {
+          "ReadOnly": false,
+          "Source": "chainops-00000000-0000-4000-8000-000000000000-019ae000-0000-7000-8000-000000040128-workspace",
+          "Target": "/workspace",
+          "Type": "volume",
+        },
+      ],
+      "NanoCpus": 2000000000,
+      "NetworkMode": "none",
+      "PidsLimit": 512,
+      "Privileged": false,
+      "ReadonlyRootfs": true,
+      "RestartPolicy": {
+        "Name": "no",
+      },
+      "SecurityOpt": [
+        "no-new-privileges:true",
+      ],
+      "Tmpfs": {
+        "/home/runner": "rw,noexec,nosuid,nodev,size=268435456,uid=10001,gid=10001,mode=0700",
+        "/tmp": "rw,noexec,nosuid,nodev,size=268435456,mode=1777",
+      },
+      "Ulimits": [
+        {
+          "Hard": 4096,
+          "Name": "nofile",
+          "Soft": 4096,
+        },
+      ],
+    },
+    "Image": "ghcr.io/intelli-collective/chainops-runner@sha256:aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    "Labels": {
+      "chainops.deadline": "1800000000",
+      "chainops.install_id": "00000000-0000-4000-8000-000000000000",
+      "chainops.managed": "true",
+      "chainops.run_id": "019ae000-0000-7000-8000-000000040128",
+    },
+    "User": "runner",
+    "WorkingDir": "/workspace",
+  },
+  "name": "chainops-00000000-0000-4000-8000-000000000000-019ae000-0000-7000-8000-000000040128",
+  "workspace": "chainops-00000000-0000-4000-8000-000000000000-019ae000-0000-7000-8000-000000040128-workspace",
+}
+`;
