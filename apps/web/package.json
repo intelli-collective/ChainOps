@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -30,8 +30,12 @@
   },
   "devDependencies": {
     "@playwright/test": "1.65.2",
+    "@testing-library/dom": "10.4.2",
+    "@testing-library/react": "16.3.3",
+    "@testing-library/user-event": "14.6.14",
     "@types/react": "19.3.3",
-    "@types/react-dom": "19.3.0"
+    "@types/react-dom": "19.3.0",
+    "jsdom": "31.0.1"
   },
   "imports": {
     "#api/client": "./src/lib/api/client.ts",
@@ -55,7 +59,9 @@
     "#ui/button": "./src/lib/ui/button.tsx",
     "#format/relative-time": "./src/lib/format/relative-time.ts",
     "#format/eth-wei": "./src/lib/format/eth-wei.ts",
+    "#m5/auth": "./src/features/m5-platform/auth/index.ts",
     "#m5/orgs": "./src/features/m5-platform/orgs/index.ts",
+    "#m5/project-wizard": "./src/features/m5-platform/project-wizard/index.ts",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",
     "#shell/shell-context": "./src/shell/shell-context.ts",

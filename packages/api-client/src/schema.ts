@@ -205,7 +205,7 @@ export interface paths {
     };
     get: operations["DeploymentsController_list"];
     put?: never;
-    post?: never;
+    post: operations["DeploymentsController_requestDeployment"];
     delete?: never;
     options?: never;
     head?: never;
@@ -222,6 +222,22 @@ export interface paths {
     get: operations["DeploymentsController_get"];
     put?: never;
     post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/deployments/preflight": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["DeploymentsController_preflight"];
     delete?: never;
     options?: never;
     head?: never;
@@ -670,6 +686,40 @@ export interface operations {
       };
     };
   };
+  DeploymentsController_requestDeployment: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          runId: string;
+          /** Format: uuid */
+          artifactId: string;
+          /** Format: uuid */
+          environmentId: string;
+          /** @default [] */
+          constructorArgs?: unknown[];
+          /** @default 0 */
+          valueWei?: string;
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   DeploymentsController_get: {
     parameters: {
       query?: never;
@@ -681,6 +731,40 @@ export interface operations {
       cookie?: never;
     };
     requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  DeploymentsController_preflight: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          runId: string;
+          /** Format: uuid */
+          artifactId: string;
+          /** Format: uuid */
+          environmentId: string;
+          /** @default [] */
+          constructorArgs?: unknown[];
+          /** @default 0 */
+          valueWei?: string;
+        };
+      };
+    };
     responses: {
       200: {
         headers: {

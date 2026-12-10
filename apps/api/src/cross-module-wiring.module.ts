@@ -2,12 +2,14 @@
 import { Global, Module } from "@nestjs/common";
 import type { IncomingMessage } from "node:http";
 import { INSTALL_SESSION_RESOLVER } from "./modules/m1-pipeline/http/github-install.controller.js";
+import { PipelineModule } from "./modules/m1-pipeline/pipeline.module.js";
+import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
 import { NotAuthenticatedError, sessionOf } from "./modules/m5-platform/http/session.guard.js";
 import { PlatformAccessModule } from "./modules/m5-platform/platform-access.module.js";
 
 @Global()
 @Module({
-  imports: [PlatformAccessModule],
+  imports: [PlatformAccessModule, PipelineModule, GovernanceModule],
   providers: [
     {
       provide: INSTALL_SESSION_RESOLVER,
@@ -18,6 +20,6 @@ import { PlatformAccessModule } from "./modules/m5-platform/platform-access.modu
       },
     },
   ],
-  exports: [PlatformAccessModule, INSTALL_SESSION_RESOLVER],
+  exports: [PlatformAccessModule, PipelineModule, GovernanceModule, INSTALL_SESSION_RESOLVER],
 })
 export class CrossModuleWiringModule {}

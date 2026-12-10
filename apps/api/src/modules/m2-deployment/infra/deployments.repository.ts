@@ -8,10 +8,21 @@ import { deployments } from "./tables/deployments.table.js";
 import { transactions } from "./tables/transactions.table.js";
 
 export type DeploymentRow = typeof deployments.$inferSelect;
+export type NewDeploymentRow = typeof deployments.$inferInsert;
 export type TransactionRow = typeof transactions.$inferSelect;
 
 @Injectable()
 export class DeploymentsRepository {
+  async insertAttemptInTx(tx: Tx, input: NewDeploymentRow): Promise<DeploymentRow> {
+    try {
+      const [row] = await tx.insert(deployments).values(input).returning();
+      if (!row) throw new UnavailableError("database");
+      return row;
+    } catch (err) {
+      if (err instanceof UnavailableError) throw err;
+      throw new UnavailableError("database");
+    }
+  }
   async findByIdInTx(
     tx: Tx,
     deploymentId: DeploymentAttemptId,

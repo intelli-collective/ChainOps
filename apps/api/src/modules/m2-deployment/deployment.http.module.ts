@@ -1,11 +1,12 @@
 import { Module } from "@nestjs/common";
 import { DeploymentsQueryService } from "./application/deployments-query.service.js";
+import { RequestDeploymentService } from "./application/request-deployment.service.js";
 import { DeploymentModule } from "./deployment.module.js";
 import { DeploymentsController } from "./http/deployments.controller.js";
 
 @Module({
   imports: [DeploymentModule],
   controllers: [DeploymentsController],
-  providers: [DeploymentsQueryService],
+  providers: [DeploymentsQueryService, RequestDeploymentService],
 })
 export class DeploymentHttpModule {}

@@ -1,0 +1,261 @@
+/* Layout from Figma 5266:41447 (details), 5266:42006 (repository), 5266:42048 (pipeline),
+   5266:41488 (team), 6052:23580 (review). Colours come from the semantic tokens only. */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-link);
+}
+.breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.screen h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.lead {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 35px;
+}
+
+/* Stepper */
+.steps {
+  flex: 0 0 234px;
+  margin: 0;
+  padding: 24px 0 36px;
+  list-style: none;
+}
+.step {
+  position: relative;
+  display: flex;
+  gap: 12px;
+  min-block-size: 100px;
+}
+.step:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  inset-block: 36px 0;
+  inset-inline-start: 15px;
+  inline-size: 2px;
+  background: var(--co-border-divider);
+}
+.stepDone:not(:last-child)::before {
+  background: var(--co-status-success-fg);
+}
+.marker {
+  flex: none;
+  box-sizing: border-box;
+  display: grid;
+  place-items: center;
+  inline-size: 32px;
+  block-size: 32px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-pill);
+  background: var(--co-bg-control);
+  color: var(--co-text-muted);
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+}
+.stepDone .marker {
+  border-color: var(--co-status-success-fg);
+  background: var(--co-status-success-bg);
+  color: var(--co-text-primary);
+}
+.stepCurrent .marker {
+  border: 2px solid var(--co-border-teal);
+  background: var(--co-action-primary-bg);
+  color: var(--co-text-primary);
+}
+.stepText {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding-block-start: 4px;
+  min-inline-size: 0;
+  color: var(--co-text-muted);
+}
+.stepTitle {
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+  line-height: 1.4;
+  text-align: start;
+}
+.stepDone .stepTitle {
+  color: var(--co-text-primary);
+}
+.stepCurrent .stepTitle {
+  color: var(--co-text-link);
+}
+button.stepTitle {
+  cursor: pointer;
+}
+button.stepTitle:hover {
+  text-decoration: underline;
+}
+.stepDescription {
+  margin: 0;
+  font-size: var(--co-type-description-size);
+  line-height: 18px;
+}
+
+/* Panel */
+.panel {
+  box-sizing: border-box;
+  flex: 1 1 480px;
+  min-inline-size: 0;
+  display: grid;
+  gap: 18px;
+  padding: 30px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.panel h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+}
+.panel h2.ready {
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+}
+.panel p {
+  margin: 0;
+}
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+.row > * {
+  flex: 1 1 240px;
+}
+.note {
+  color: var(--co-text-muted);
+  font-size: var(--co-type-small-size);
+  line-height: 1.4;
+}
+.hint {
+  color: var(--co-text-link);
+  font-size: var(--co-type-small-size);
+}
+.facts {
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+.strong {
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+}
+.summary {
+  color: var(--co-status-error-fg);
+  font-size: var(--co-type-small-size);
+}
+.summary p {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 16px;
+}
+.link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: fit-content;
+  min-block-size: var(--co-button-height);
+  padding: 0 var(--co-button-padding-inline);
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  background: var(--co-action-secondary-bg);
+  color: var(--co-action-secondary-fg);
+  font-size: var(--co-type-description-size);
+  font-weight: var(--co-type-label-weight);
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: 2px;
+}
+
+/* Invitation list (Figma table: Email | Project role | Status) */
+.list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  overflow: hidden;
+  font-size: var(--co-type-small-size);
+}
+.listHead,
+.listRow {
+  display: grid;
+  grid-template-columns: 3fr 2fr 2fr auto;
+  align-items: center;
+  gap: 12px;
+  padding: 0 16px;
+  min-block-size: 50px;
+  color: var(--co-text-primary);
+}
+.listHead {
+  min-block-size: 56px;
+  background: var(--co-table-header-bg);
+  color: var(--co-text-secondary);
+}
+.listRow {
+  border-block-start: 1px solid var(--co-border-divider);
+  background: var(--co-bg-card);
+}
+.role {
+  color: var(--co-text-link);
+}
+.status {
+  color: var(--co-status-warning-fg);
+}
+.remove {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--co-text-link);
+  font: inherit;
+  cursor: pointer;
+}
+.remove:hover {
+  text-decoration: underline;
+}
