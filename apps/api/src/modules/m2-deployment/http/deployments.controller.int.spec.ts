@@ -6,6 +6,8 @@ import {
   type ArtifactId,
   type DeploymentAttemptId,
   type EnvironmentId,
+  m1,
+  m4,
   m5,
   type ProjectId,
   type RunId,
@@ -54,8 +56,25 @@ const callContextFactory: m5.CallContextFactory = {
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: callContextFactory },
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
+    { provide: m5.AUDIT_SERVICE, useValue: {} },
+    { provide: m4.DEPLOYMENT_GATE, useValue: {} },
+    { provide: m1.RUN_READ_SERVICE, useValue: {} },
+    { provide: m1.ARTIFACT_READ_SERVICE, useValue: {} },
+    { provide: m1.ENVIRONMENT_READ_SERVICE, useValue: {} },
+    { provide: m1.RPC_CLIENT_FACTORY, useValue: {} },
   ],
-  exports: [m5.PERMISSION_SERVICE, m5.CALL_CONTEXT_FACTORY],
+  exports: [
+    m5.PERMISSION_SERVICE,
+    m5.CALL_CONTEXT_FACTORY,
+    m5.PROJECT_LIFECYCLE_SERVICE,
+    m5.AUDIT_SERVICE,
+    m4.DEPLOYMENT_GATE,
+    m1.RUN_READ_SERVICE,
+    m1.ARTIFACT_READ_SERVICE,
+    m1.ENVIRONMENT_READ_SERVICE,
+    m1.RPC_CLIENT_FACTORY,
+  ],
 })
 class DeploymentTestDepsModule {}
 

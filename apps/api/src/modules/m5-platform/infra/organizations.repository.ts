@@ -5,6 +5,7 @@
 import { Injectable } from "@nestjs/common";
 import type { OrganizationId, OrgRole, OrgScope, UserId } from "@chainops/contracts";
 import { and, asc, eq, isNull, type SQL } from "drizzle-orm";
+import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { organizationMembers } from "./tables/organization-members.table.js";
 import { organizations } from "./tables/organizations.table.js";
@@ -57,6 +58,20 @@ function toMyOrganization(row: {
 
 @Injectable()
 export class OrganizationsRepository {
+  /**
+   * IDs of every organization that is not deleted, oldest first. Not org-scoped on purpose: the
+   * periodic-payload provider (C-006) needs one payload per organization, and no request `ctx`
+   * exists there. Returns IDs only; never expose it through a route.
+   */
+  async listLiveIds(db: NodePgDatabase | Tx): Promise<OrganizationId[]> {
+    const rows = await db
+      .select({ id: organizations.id })
+      .from(organizations)
+      .where(notDeleted)
+      .orderBy(asc(organizations.createdAt));
+    return rows.map((row) => row.id as OrganizationId);
+  }
+
   /** The organization in scope, or undefined when it does not exist or is deleted. */
   async findInTx(tx: Tx, scope: OrgScope): Promise<OrganizationRow | undefined> {
     const [row] = await tx

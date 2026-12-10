@@ -35,6 +35,7 @@ function fakeRepository() {
     deleteByTokenHash: vi.fn(),
     deleteById: vi.fn(),
     deleteByUser: vi.fn(),
+    deleteExpired: vi.fn(),
   };
   return { rows, repo, touch };
 }

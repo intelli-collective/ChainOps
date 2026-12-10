@@ -1,4 +1,4 @@
-// Query schema for GET /api/v1/projects/{projectId}/deployments (API-15, ADR-007 rule 10).
+// Request/query schemas for /api/v1/projects/{projectId}/deployments (API-15, ADR-007 rule 10, R10).
 import { z } from "zod";
 
 export const listDeploymentsQuery = z
@@ -9,3 +9,17 @@ export const listDeploymentsQuery = z
   .strict();
 
 export type ListDeploymentsQuery = z.output<typeof listDeploymentsQuery>;
+
+export const requestDeploymentBody = z
+  .object({
+    runId: z.uuid(),
+    artifactId: z.uuid(),
+    environmentId: z.uuid(),
+    constructorArgs: z.array(z.unknown()).default([]),
+    valueWei: z.string().regex(/^\d+$/).default("0"),
+  })
+  .strict();
+
+export type RequestDeploymentBody = z.output<typeof requestDeploymentBody>;
+
+export const idempotencyKeyHeaderSchema = z.uuid();

@@ -1,6 +1,7 @@
-import { Module } from "@nestjs/common";
+import { type DynamicModule, Module, type ModuleMetadata } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { CreateProjectService } from "./application/create-project.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
 import { IdempotencyService } from "./application/idempotency.service.js";
@@ -12,6 +13,7 @@ import { CsrfGuard } from "./http/csrf.guard.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
 import { NotificationsController } from "./http/notifications.controller.js";
 import { OrgsController } from "./http/orgs.controller.js";
+import { ProjectsController } from "./http/projects.controller.js";
 import { SessionGuard } from "./http/session.guard.js";
 import { SignInController } from "./http/sign-in.controller.js";
 import { SignUpController } from "./http/sign-up.controller.js";
@@ -57,4 +59,18 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     AuthThrottlerGuard,
   ],
 })
-export class PlatformAccessHttpModule {}
+export class PlatformAccessHttpModule {
+  /**
+   * Adds the project-creation wizard (C-031, #163), which needs M1's PROJECT_SETUP_SERVICE and
+   * M4's POLICY_SERVICE. The composition root passes the modules that export them, as for
+   * PipelineJobsModule; importing them here directly would tie M5 to their internal modules.
+   */
+  static withDependencies(imports: NonNullable<ModuleMetadata["imports"]>): DynamicModule {
+    return {
+      module: PlatformAccessHttpModule,
+      imports,
+      controllers: [ProjectsController],
+      providers: [CreateProjectService],
+    };
+  }
+}
