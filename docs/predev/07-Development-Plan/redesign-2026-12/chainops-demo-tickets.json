@@ -1,5 +1,5 @@
 {
- "status": "PROPOSED",
+ "status": "DECIDED (lead, 11 Dec 2026)",
  "date": "2026-12-11",
  "demo": "2026-12-21",
  "modules": [
@@ -108,106 +108,6 @@
     "Run the full flow on a clean clone with no seeded shortcuts.",
     "Someone who built none of it follows the demo script to the end."
    ]
-  },
-  {
-   "id": "TM10",
-   "name": "Members and account",
-   "signoff": "2026-12-23",
-   "gate": [
-    "Invite a second person, who accepts and joins.",
-    "Change their role, then remove them: access stops at once.",
-    "Reset a forgotten password.",
-    "The PM adds a developer to the approver list and that developer approves a run."
-   ]
-  },
-  {
-   "id": "TM11",
-   "name": "Reliability and recovery",
-   "signoff": "2026-12-24",
-   "gate": [
-    "Kill the worker mid-run and mid-deployment: nothing is stuck or sent twice.",
-    "The malicious test repository cannot reach the host, network or secrets.",
-    "Remove GitHub access: the product says so and recovers on reconnect."
-   ]
-  },
-  {
-   "id": "TM12",
-   "name": "Pipeline controls and settings",
-   "signoff": "2026-12-25",
-   "gate": [
-    "Start a run by hand, cancel one and run one again.",
-    "Change the pipeline settings and add a build variable: the next run uses them.",
-    "The variable value never appears in a log."
-   ]
-  },
-  {
-   "id": "TM13",
-   "name": "Archive and delete",
-   "signoff": "2026-12-26",
-   "gate": [
-    "Archive a project: runs, deployments and watchers stop; restore it.",
-    "Delete an archived project: its keys are destroyed and history stays.",
-    "Only the Org Owner can delete the organization."
-   ]
-  },
-  {
-   "id": "TM15",
-   "name": "Dashboard and release report",
-   "signoff": "2026-12-27",
-   "gate": [
-    "The project overview shows real numbers.",
-    "The release report matches the registry entry."
-   ]
-  },
-  {
-   "id": "TM16",
-   "name": "Security and policy extras",
-   "signoff": "2026-12-28",
-   "gate": [
-    "Edit the policy and see pending runs re-checked.",
-    "Acknowledge a finding and see it in the next run."
-   ]
-  },
-  {
-   "id": "TM17",
-   "name": "Monitoring extras",
-   "signoff": "2026-12-29",
-   "gate": [
-    "Pause and resume a watcher.",
-    "Acknowledge and resolve an alert.",
-    "Export events."
-   ]
-  },
-  {
-   "id": "TM18",
-   "name": "Deployment extras",
-   "signoff": "2026-12-30",
-   "gate": [
-    "Replace the Sepolia key.",
-    "Deploy a payable constructor.",
-    "Filter deployment history."
-   ]
-  },
-  {
-   "id": "TM19",
-   "name": "Settings, search and polish",
-   "signoff": "2026-12-30",
-   "gate": [
-    "Every settings tab saves.",
-    "Export the audit log.",
-    "Public pages load without sign-in."
-   ]
-  },
-  {
-   "id": "TM14",
-   "name": "Hosting and release",
-   "signoff": "2026-12-31",
-   "gate": [
-    "The hosted smoke test passes on the VPS (or the team records the localhost fallback).",
-    "A clean clone passes every earlier gate.",
-    "No placeholder page is reachable from the menus.",
-    "Tag v0.2.0."
-   ]
   }
  ],
  "tickets": [
@@ -257,6 +157,9 @@
    "serves": [
     "M5.4.F01",
     "TST-06"
+   ],
+   "notes": [
+    "Base seed only: org, role users, project with a seeded repository row. Each later ticket adds the seed data its own test steps need."
    ]
   },
   {
@@ -282,7 +185,7 @@
    "id": "S-04",
    "title": "ci(platform): restore required checks and add smoke e2e",
    "module": "TM0",
-   "owner": "M1",
+   "owner": "M2",
    "size": "S",
    "outcome": "As the lead, a broken PR cannot be merged.",
    "start_after": [],
@@ -407,6 +310,10 @@
    "serves": [
     "M5.7.F01",
     "M5.7.F02"
+   ],
+   "notes": [
+    "#146 is CLOSED (PR #380 built only the API). Reopen #146 for this ticket.",
+    "Adds its own seed: 3-4 notifications for the seeded developer."
    ]
   },
   {
@@ -457,7 +364,7 @@
    "issues": [
     156
    ],
-   "figma": "6290:40083, 40609, 45929, 40652, 40172, 45972",
+   "figma": "6290:40083, 6290:40609, 6290:45929, 6290:40652, 6290:40172, 6290:45972",
    "test_steps": [
     "Run the wizard with the sample repo.",
     "Run #1 is listed.",
@@ -492,7 +399,7 @@
    "issues": [
     175
    ],
-   "figma": "6290:40704, 40785, 46007, 40820, 40995",
+   "figma": "6290:40704, 6290:40785, 6290:46007, 6290:40820, 6290:40995",
    "test_steps": [
     "Seeded runs show each status.",
     "A running run updates without refresh; polling stops at the end.",
@@ -565,7 +472,7 @@
    "issues": [
     210
    ],
-   "figma": "6290:40863, 46042",
+   "figma": "6290:40863, 6290:46042",
    "test_steps": [
     "The sample repo builds.",
     "A compile error ends Compile failed.",
@@ -587,7 +494,7 @@
    "id": "F-02",
    "title": "feat(m1): test stage and final run outcome",
    "module": "TM4",
-   "owner": "M1",
+   "owner": "M3",
    "size": "L",
    "outcome": "As a member, my tests run and the run ends Passed or Failed.",
    "start_after": [
@@ -600,7 +507,7 @@
     224,
     174
    ],
-   "figma": "6290:40906, 40995",
+   "figma": "6290:40906, 6290:40995",
    "test_steps": [
     "A failing test ends Test failed.",
     "A slow test hits the time limit.",
@@ -629,7 +536,7 @@
    "id": "F-03a",
    "title": "feat(m1): extract and store build artifacts",
    "module": "TM4",
-   "owner": "M1",
+   "owner": "M5",
    "size": "M",
    "outcome": "As the scanner and deployer, I read an immutable artifact with a fingerprint.",
    "start_after": [
@@ -666,7 +573,7 @@
    "id": "F-03b",
    "title": "feat(m1): artifacts screen",
    "module": "TM4",
-   "owner": "M1",
+   "owner": "M5",
    "size": "M",
    "outcome": "As a member, I can see the artifacts of a run. First to cut after Sepolia and audit.",
    "start_after": [
@@ -678,7 +585,7 @@
    "issues": [
     242
    ],
-   "figma": "6290:40949, 44048",
+   "figma": "6290:40949, 6290:44048",
    "test_steps": [
     "Open a passed run and its artifacts.",
     "An outsider gets not found."
@@ -708,7 +615,7 @@
     220,
     231
    ],
-   "figma": "6290:44645, 44687, 41393",
+   "figma": "6290:44645, 6290:44687, 6290:41393",
    "test_steps": [
     "Start on seeded findings.",
     "Filter by severity and open a finding.",
@@ -791,7 +698,7 @@
    "issues": [
     219
    ],
-   "figma": "6290:44565, 46159",
+   "figma": "6290:44565, 6290:46159",
    "test_steps": [
     "A blocking finding ends Policy blocked.",
     "A clean run passes and records the policy version."
@@ -871,7 +778,7 @@
     232,
     238
    ],
-   "figma": "6290:41579, 41659, 41693, 6801:23125",
+   "figma": "6290:41579, 6290:41659, 6290:41693, 6801:23125",
    "test_steps": [
     "Approve one run, reject another with a reason.",
     "Two decisions at once: only one wins.",
@@ -906,7 +813,7 @@
   },
   {
    "id": "G-01",
-   "title": "feat(m5): turn on self-approval for a project (NEW)",
+   "title": "feat(m5): turn on self-approval for a project",
    "module": "TM6",
    "owner": "M5",
    "size": "M",
@@ -918,14 +825,18 @@
     "F-07"
    ],
    "issues": [],
-   "figma": "Governance settings frame (look up on the final page)",
+   "figma": "6800:22578, 6800:22935, 6800:23199",
    "test_steps": [
     "PM turns it on: the PM can approve their own run and it is marked self-approval.",
     "Org admin who is not PM cannot change it.",
     "The change is audited."
    ],
    "acceptance": [],
-   "serves": []
+   "serves": [],
+   "notes": [
+    "New ticket: needs a new GitHub issue.",
+    "Takes only the self-approval switch from #151 and #255."
+   ]
   },
   {
    "id": "C-06",
@@ -943,7 +854,7 @@
    "issues": [
     177
    ],
-   "figma": "6290:40353, 44770, 46324, 46591",
+   "figma": "6290:40353, 6290:44770, 6290:46324, 6290:46591",
    "test_steps": [
     "Add Local Hardhat.",
     "A wrong chain ID is refused.",
@@ -977,7 +888,7 @@
    "issues": [
     203
    ],
-   "figma": "6290:41811, 41983, 42019, 42053, 42087, 42121",
+   "figma": "6290:41811, 6290:41983, 6290:42019, 6290:42053, 6290:42087, 6290:42121",
    "test_steps": [
     "Seeded deployments show each status.",
     "Unknown shows the reconciliation note.",
@@ -1011,7 +922,7 @@
     209,
     214
    ],
-   "figma": "6290:45224, 45274, 41891",
+   "figma": "6290:45224, 6290:45274, 6290:41891",
    "test_steps": [
     "Only approved runs are offered.",
     "A blocked choice explains why.",
@@ -1055,7 +966,7 @@
     212,
     229
    ],
-   "figma": "6290:45319, 41847, 45386",
+   "figma": "6290:45319, 6290:41847, 6290:45386",
    "test_steps": [
     "Enter constructor arguments; bad values are refused.",
     "Estimate and maximum cost are shown.",
@@ -1093,7 +1004,7 @@
     213,
     239
    ],
-   "figma": "6290:41983, 44862",
+   "figma": "6290:41983, 6290:44862",
    "test_steps": [
     "Deploy: Pending with a transaction hash.",
     "Double click sends one transaction.",
@@ -1142,7 +1053,7 @@
    "issues": [
     228
    ],
-   "figma": "6290:42019, 42053",
+   "figma": "6290:42019, 6290:42053",
    "test_steps": [
     "Status changes without refresh.",
     "A reverting constructor shows Failed.",
@@ -1182,7 +1093,7 @@
     282,
     259
    ],
-   "figma": "6290:42209, 42244, 43427",
+   "figma": "6290:42209, 6290:42244, 6290:43427",
    "test_steps": [
     "The confirmed contract is listed with its address and ABI.",
     "Deploy again: the new version supersedes the old.",
@@ -1276,7 +1187,7 @@
     269,
     271
    ],
-   "figma": "6290:42641, 42680",
+   "figma": "6290:42641, 6290:42680",
    "test_steps": [
     "A seeded registry entry gets a watcher.",
     "Stop the node: health degrades; restart: it recovers."
@@ -1331,7 +1242,7 @@
     230,
     250
    ],
-   "figma": "6290:42510, 42567",
+   "figma": "6290:42510, 6290:42567",
    "test_steps": [
     "Call the contract: the event appears decoded.",
     "Restart the worker: no duplicate and no gap."
@@ -1369,7 +1280,7 @@
     206,
     217
    ],
-   "figma": "6290:43079, 43233",
+   "figma": "6290:43079, 6290:43233",
    "test_steps": [
     "Create an event rule.",
     "Invalid input is refused."
@@ -1407,7 +1318,7 @@
     270,
     260
    ],
-   "figma": "6290:43049, 43323",
+   "figma": "6290:43049, 6290:43323",
    "test_steps": [
     "A matching event raises one alert and one notification.",
     "Replaying the event raises nothing new."
@@ -1524,1324 +1435,6 @@
     "TST-11",
     "v0.1.0"
    ]
-  },
-  {
-   "id": "P-01",
-   "title": "feat(m5): invite people to an organization",
-   "module": "TM10",
-   "owner": "M5",
-   "size": "L",
-   "outcome": "As an owner or admin, I can invite, resend, revoke and have people accept.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    167,
-    187,
-    188
-   ],
-   "figma": "",
-   "test_steps": [
-    "Invite, accept, and see the new member.",
-    "A revoked or expired link is refused."
-   ],
-   "acceptance": [
-    "[#167] Re-invite replaces the pending one",
-    "[#167] Permission tests per role",
-    "[#187] Expired/revoked link \u2192 clear state",
-    "[#187] Accepting twice \u2192 one membership",
-    "[#188] Match Figma people/team frames"
-   ],
-   "serves": [
-    "ADR-019 r9.4",
-    "ADR-027 r2",
-    "IMP-M5-001",
-    "LATER-M5-009",
-    "M5.5.F02",
-    "OQ-36",
-    "T-06"
-   ]
-  },
-  {
-   "id": "P-02",
-   "title": "feat(m5): people, roles and project team",
-   "module": "TM10",
-   "owner": "M5",
-   "size": "L",
-   "outcome": "As an owner or PM, I can manage members and roles.",
-   "start_after": [
-    "P-01"
-   ],
-   "accept_after": [
-    "P-01"
-   ],
-   "issues": [
-    150,
-    168,
-    218,
-    261
-   ],
-   "figma": "",
-   "test_steps": [
-    "Change a role and remove a member.",
-    "A removed member loses access and leaves the approver list."
-   ],
-   "acceptance": [
-    "[#150] Last Owner cannot leave (BR-024)",
-    "[#150] Removed member loses access immediately",
-    "[#168] Match Figma People and Team Info frames",
-    "[#218] Contract suite passes",
-    "[#261] Removed member loses approval rights immediately"
-   ],
-   "serves": [
-    "ADR-027 r4",
-    "C-030",
-    "FR-M5-093",
-    "IMP-M5-005",
-    "LATER-M3-013",
-    "M4.4.F03",
-    "M5.5.F01",
-    "M5.5.F02",
-    "M5.5.F03",
-    "MonitoringMemberHooks"
-   ]
-  },
-  {
-   "id": "P-03",
-   "title": "feat(m4): governance settings tab",
-   "module": "TM10",
-   "owner": "M4",
-   "size": "M",
-   "outcome": "As the PM, I can set approvers, self-approval and human approval.",
-   "start_after": [
-    "G-01"
-   ],
-   "accept_after": [
-    "P-02"
-   ],
-   "issues": [
-    151,
-    255
-   ],
-   "figma": "",
-   "test_steps": [
-    "Add an approver; that person can approve.",
-    "Only the PM can change these."
-   ],
-   "acceptance": [
-    "[#151] Owner/Admin who is not PM \u2192 refused (governance PM-only)",
-    "[#151] Only project Developers can be added to the list",
-    "[#255] Match Figma governance tab",
-    "[#255] Non-PM sees read-only"
-   ],
-   "serves": [
-    "ADR-020 r3",
-    "C-030",
-    "DEC-M4-009",
-    "DEC-M4-010",
-    "LATER-M5-015",
-    "M4.4.F03"
-   ]
-  },
-  {
-   "id": "P-04",
-   "title": "feat(m5): email verification and password reset",
-   "module": "TM10",
-   "owner": "M5",
-   "size": "L",
-   "outcome": "As a user, I can verify my email and reset my password.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    165,
-    166,
-    186,
-    406
-   ],
-   "figma": "",
-   "test_steps": [
-    "Use the link from the worker log.",
-    "A used or expired link is refused."
-   ],
-   "acceptance": [
-    "[#165] Expired/used token \u2192 documented error",
-    "[#165] Unverified behaviour per ADR-019 r9",
-    "[#166] Token single use and expiring; sessions revoked after reset",
-    "[#186] Match Figma; invalid, expired, used token states shown"
-   ],
-   "serves": [
-    "ADR-019 r6",
-    "ADR-019 r9",
-    "LATER-M5-003",
-    "M5.2.F01",
-    "M5.2.F03",
-    "OQ-10",
-    "T-03"
-   ]
-  },
-  {
-   "id": "P-05",
-   "title": "feat(m5): account page and password change",
-   "module": "TM10",
-   "owner": "M5",
-   "size": "M",
-   "outcome": "As a user, I can edit my profile and password. Finishes the rest of #149.",
-   "start_after": [
-    "C-02"
-   ],
-   "accept_after": [
-    "C-02"
-   ],
-   "issues": [],
-   "figma": "",
-   "test_steps": [
-    "Change the password and sign in with it.",
-    "A wrong current password is refused."
-   ],
-   "acceptance": [],
-   "serves": []
-  },
-  {
-   "id": "P-06",
-   "title": "fix(m1): crash recovery and malicious repository tests",
-   "module": "TM11",
-   "owner": "M1",
-   "size": "L",
-   "outcome": "As the operator, a crash or hostile repository does no damage.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-02"
-   ],
-   "issues": [
-    240,
-    258,
-    264
-   ],
-   "figma": "",
-   "test_steps": [
-    "Kill the worker mid-run: the run ends clearly.",
-    "Run the malicious fixture: every escape attempt fails."
-   ],
-   "acceptance": [
-    "[#240] Killed worker mid-run \u2192 run finalized by sweeper (integration)",
-    "[#258] Each attempt denied or ends as Execution error; no secret in stored logs",
-    "[#264] Nightly job runs it on Docker-enabled runner"
-   ],
-   "serves": [
-    "ADR-015 r10.3",
-    "ADR-026 r8",
-    "IMP-M1-008",
-    "LATER-M1-009",
-    "M1.7.F02",
-    "R-01",
-    "R-03",
-    "SP-09",
-    "TST-14",
-    "m1.sweep-orphan-containers"
-   ]
-  },
-  {
-   "id": "P-07",
-   "title": "fix(m2): unknown attempts, local resets and late receipts",
-   "module": "TM11",
-   "owner": "M2",
-   "size": "L",
-   "outcome": "As a member, a deployment status is never wrong or sent twice.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-10b"
-   ],
-   "issues": [
-    245,
-    266,
-    267,
-    268
-   ],
-   "figma": "",
-   "test_steps": [
-    "Lose the RPC during sending: status is reconciled.",
-    "Reset the local node: the registry says so."
-   ],
-   "acceptance": [
-    "[#245] Never sends a different creation tx (test)",
-    "[#266] Idempotent and final",
-    "[#267] Never redeploys",
-    "[#268] Tests on hardhat-node"
-   ],
-   "serves": [
-    "ADR-025 r4",
-    "ADR-025 r5",
-    "ADR-025 r6",
-    "BR-011",
-    "C-024",
-    "IMP-M2-005",
-    "LATER-M2-001",
-    "LATER-M2-012",
-    "LATER-M2-014",
-    "M2.2.F02",
-    "m2.check-local-reset",
-    "m2.reconcile-deployment"
-   ]
-  },
-  {
-   "id": "P-08",
-   "title": "fix(m1): GitHub reconnect and repository errors",
-   "module": "TM11",
-   "owner": "M1",
-   "size": "M",
-   "outcome": "As an admin, I can see and repair a broken GitHub connection.",
-   "start_after": [
-    "C-03"
-   ],
-   "accept_after": [
-    "C-03"
-   ],
-   "issues": [
-    159,
-    180
-   ],
-   "figma": "",
-   "test_steps": [
-    "Uninstall the app: repositories show Disconnected.",
-    "Reconnect and push again."
-   ],
-   "acceptance": [
-    "[#159] TST-08 delivered twice \u2192 one effect",
-    "[#180] Empty repo first run ends with documented outcome"
-   ],
-   "serves": [
-    "IMP-M1-012",
-    "LATER-M1-017",
-    "LATER-M1-018",
-    "LATER-M1-019",
-    "M1.1.F02",
-    "m1.github.disconnected",
-    "m1.process-github-event"
-   ]
-  },
-  {
-   "id": "P-09",
-   "title": "feat(m1): manual run, re-run and cancel",
-   "module": "TM12",
-   "owner": "M3",
-   "size": "L",
-   "outcome": "As a member, I can control runs.",
-   "start_after": [
-    "F-02"
-   ],
-   "accept_after": [
-    "F-02"
-   ],
-   "issues": [
-    176,
-    198,
-    199,
-    241,
-    243
-   ],
-   "figma": "",
-   "test_steps": [
-    "Start a run on a chosen branch.",
-    "Cancel a running run: the container is removed.",
-    "A branch other than main cannot be approved."
-   ],
-   "acceptance": [
-    "[#176] Permission test; archived \u2192 PROJECT_ARCHIVED",
-    "[#176] Run is created and enqueued in one tx",
-    "[#198] Allowed origin states per LATER-M1-010",
-    "[#199] Non-main run never eligible for deployment (badge)",
-    "[#241] Race test: outcome set once",
-    "[#243] Fixture run shows counts"
-   ],
-   "serves": [
-    "LATER-M1-003",
-    "LATER-M1-010",
-    "LATER-M1-020",
-    "LATER-M1-021",
-    "M1.3.F03",
-    "M1.4.F03",
-    "m1.cancel-run",
-    "m1.run.cancelled",
-    "m1.run.started_manually"
-   ]
-  },
-  {
-   "id": "P-10",
-   "title": "feat(m1): pipeline settings and build variables",
-   "module": "TM12",
-   "owner": "M3",
-   "size": "L",
-   "outcome": "As the PM, I can change how builds run.",
-   "start_after": [
-    "F-02"
-   ],
-   "accept_after": [
-    "F-02"
-   ],
-   "issues": [
-    142,
-    211,
-    227
-   ],
-   "figma": "",
-   "test_steps": [
-    "Save settings: a new version is recorded.",
-    "A variable is masked in logs."
-   ],
-   "acceptance": [
-    "[#142] Match Figma pipeline settings frame",
-    "[#142] Audit on save",
-    "[#211] Value never returned after save; masked in logs",
-    "[#227] Match Figma Environment Variables frame"
-   ],
-   "serves": [
-    "ADR-026 r10",
-    "IMP-M1-011",
-    "LATER-M1-001",
-    "LATER-M1-002",
-    "LATER-M1-022",
-    "LATER-M4-012",
-    "M1.2.F01",
-    "M1.2.F02",
-    "m1.pipeline_config.changed"
-   ]
-  },
-  {
-   "id": "P-11",
-   "title": "feat(m5): archive and restore a project",
-   "module": "TM13",
-   "owner": "M5",
-   "size": "L",
-   "outcome": "As the PM or an org admin, I can archive and restore.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-15"
-   ],
-   "issues": [
-    169,
-    189,
-    263,
-    286,
-    293
-   ],
-   "figma": "",
-   "test_steps": [
-    "Archived project is read-only.",
-    "Queued runs are cancelled and watchers paused."
-   ],
-   "acceptance": [
-    "[#169] In-flight deployment \u2192 ARCHIVE_BLOCKED_DEPLOYMENT_IN_FLIGHT",
-    "[#169] Restore resumes only watchers paused for archive",
-    "[#189] Match Figma danger-zone frames",
-    "[#263] Contract suite for PipelineLifecycleHooks passes",
-    "[#286] Restore resumes only archive-paused watchers",
-    "[#293] Every module refuses writes while archived"
-   ],
-   "serves": [
-    "ADR-023 r3",
-    "ADR-024 r2",
-    "BR-023",
-    "C-024",
-    "C-027",
-    "C-028",
-    "C-029",
-    "LATER-M5-014",
-    "M5.4.F03",
-    "PipelineLifecycleHooks",
-    "m1.cancel-runs-for-archive",
-    "m3.pause-watchers-for-archive",
-    "m3.resume-watchers-for-restore",
-    "m3.stop-watcher"
-   ]
-  },
-  {
-   "id": "P-12",
-   "title": "feat(m5): delete project and organization, transfer ownership",
-   "module": "TM13",
-   "owner": "M2",
-   "size": "M",
-   "outcome": "As the owner, I can delete safely.",
-   "start_after": [
-    "P-11"
-   ],
-   "accept_after": [
-    "P-11"
-   ],
-   "issues": [
-    190,
-    191
-   ],
-   "figma": "",
-   "test_steps": [
-    "Delete needs the project name typed.",
-    "Keys are destroyed.",
-    "An admin cannot delete the organization."
-   ],
-   "acceptance": [
-    "[#190] Only archived projects; keys unrecoverable afterwards",
-    "[#191] Exactly one Owner after transfer"
-   ],
-   "serves": [
-    "ADR-024 r3",
-    "ADR-024 r4",
-    "BR-024",
-    "C-028",
-    "C-029",
-    "IMP-M5-002",
-    "IMP-M5-003",
-    "M5.3.F03",
-    "OQ-25"
-   ]
-  },
-  {
-   "id": "P-13",
-   "title": "chore(platform): secure the VPS host",
-   "module": "TM14",
-   "owner": "M1",
-   "size": "L",
-   "outcome": "As the operator, the server isolates builds.",
-   "start_after": [
-    "S-05"
-   ],
-   "accept_after": [
-    "P-06"
-   ],
-   "issues": [
-    73,
-    74,
-    84,
-    92
-   ],
-   "figma": "",
-   "test_steps": [
-    "Rootless Docker and firewall rules verified.",
-    "A build cannot reach cloud metadata."
-   ],
-   "acceptance": [
-    "[#73] Every SP-01 pass criterion recorded with evidence",
-    "[#73] Oracle DNS question (C-5) answered",
-    "[#74] Every SP-02 pass criterion recorded",
-    "[#74] Final hosted limit values proposed",
-    "[#84] SP-02 pass checks repeat on the provisioned host",
-    "[#84] `.env` unreadable by the runner user",
-    "[#92] SP-01 refusal checks pass from a run container after reboot"
-   ],
-   "serves": [
-    "ADR-012",
-    "ADR-015 r3",
-    "ADR-015 r6",
-    "ADR-015 r7",
-    "R-01",
-    "R-03",
-    "SP-01",
-    "SP-02"
-   ]
-  },
-  {
-   "id": "P-14",
-   "title": "chore(platform): deploy to the VPS with TLS and backups",
-   "module": "TM14",
-   "owner": "M2",
-   "size": "L",
-   "outcome": "As a user, I can open the hosted product.",
-   "start_after": [
-    "P-13"
-   ],
-   "accept_after": [
-    "P-13"
-   ],
-   "issues": [
-    106,
-    121,
-    122,
-    123,
-    137,
-    262
-   ],
-   "figma": "",
-   "test_steps": [
-    "ARM images build and run.",
-    "TLS works; a backup restores.",
-    "Smoke test passes."
-   ],
-   "acceptance": [
-    "[#106] Images for both arches appear in the registry for a `main` push",
-    "[#106] A `v0.1.0` tag produces `v0.1.0` images",
-    "[#121] Hosted health endpoint answers over HTTPS",
-    "[#121] A restore from backup succeeds on a scratch database",
-    "[#122] Active time near scenario N2 recorded; Neon dev usage rules written",
-    "[#123] Image builds and compiles on arm64",
-    "[#137] A second team member follows it to redeploy without help",
-    "[#262] Core flow passes on the VPS; SP-09 checks pass on the VPS"
-   ],
-   "serves": [
-    "ADR-006",
-    "ADR-008",
-    "ADR-011",
-    "ADR-012",
-    "ADR-015 r1",
-    "ADR-030 r7.4",
-    "HO",
-    "R-01",
-    "R-03",
-    "SP-04",
-    "SP-05"
-   ]
-  },
-  {
-   "id": "P-15",
-   "title": "feat(m5): hosted sign-up limits",
-   "module": "TM14",
-   "owner": "M5",
-   "size": "M",
-   "outcome": "As the operator, only invited people can sign up when hosted.",
-   "start_after": [
-    "P-01"
-   ],
-   "accept_after": [
-    "P-14"
-   ],
-   "issues": [
-    78,
-    152
-   ],
-   "figma": "",
-   "test_steps": [
-    "Sign-up without an invitation is refused when hosted.",
-    "Rate limits apply."
-   ],
-   "acceptance": [
-    "[#78] \u2264 ~0.5 s per hash recorded or new parameters proposed",
-    "[#152] Hosted mode refuses open sign-up when configured"
-   ],
-   "serves": [
-    "ADR-019 r4",
-    "ADR-019 r8",
-    "IMP-S-015",
-    "OQ-10",
-    "SP-11"
-   ]
-  },
-  {
-   "id": "P-16",
-   "title": "docs(platform): release v0.2.0 (full product) and close old issues",
-   "module": "TM14",
-   "owner": "M1",
-   "size": "M",
-   "outcome": "As the team, the release is recorded and the backlog is clean. Also finishes anything cut from the demo and the coverage part of #297.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "P-01",
-    "P-02",
-    "P-03",
-    "P-04",
-    "P-05",
-    "P-06",
-    "P-07",
-    "P-08",
-    "P-09",
-    "P-10",
-    "P-11",
-    "P-12",
-    "P-15",
-    "P-17",
-    "P-18",
-    "P-19",
-    "P-20",
-    "P-21",
-    "P-22",
-    "P-23",
-    "P-24",
-    "P-25",
-    "P-26",
-    "P-27",
-    "P-28",
-    "P-29",
-    "P-30",
-    "P-31",
-    "P-32",
-    "P-33",
-    "P-34"
-   ],
-   "issues": [
-    298,
-    24,
-    49,
-    58
-   ],
-   "figma": "",
-   "test_steps": [
-    "Every other module gate passes.",
-    "No placeholder page is reachable; anything cut is hidden and listed in the release notes.",
-    "Old issues are linked to their successors before closing."
-   ],
-   "acceptance": [
-    "[#298] Tag `v0.2.0` on `main`; demo run by a second member"
-   ],
-   "serves": [
-    "v0.2.0"
-   ]
-  },
-  {
-   "id": "P-17",
-   "title": "feat(m5): project dashboard",
-   "module": "TM15",
-   "owner": "M5",
-   "size": "L",
-   "outcome": "As a member, I see project health at a glance.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    178,
-    204,
-    223,
-    289,
-    294
-   ],
-   "figma": "",
-   "test_steps": [
-    "Numbers match each module list.",
-    "An empty project shows empty states."
-   ],
-   "acceptance": [
-    "[#178] Contract test",
-    "[#204] Contract suites pass",
-    "[#223] Contract test",
-    "[#289] Contract test",
-    "[#294] Match Figma Dashboard frame",
-    "[#294] One failing summary shows a partial error, not a blank page"
-   ],
-   "serves": [
-    "C-027",
-    "C-029",
-    "C-034",
-    "DeploymentLifecycleHooks",
-    "IMP-M5-004",
-    "LATER-M5-010",
-    "M5.6.F01"
-   ]
-  },
-  {
-   "id": "P-18",
-   "title": "feat(m5): release report",
-   "module": "TM15",
-   "owner": "M2",
-   "size": "M",
-   "outcome": "As a PM, I can show what was released.",
-   "start_after": [
-    "F-11"
-   ],
-   "accept_after": [
-    "P-17"
-   ],
-   "issues": [
-    291,
-    295,
-    296
-   ],
-   "figma": "",
-   "test_steps": [
-    "The report matches run, approval and registry data."
-   ],
-   "acceptance": [
-    "[#291] Report snapshot rules per ADR-027 r3; permission test",
-    "[#295] Match Figma Release report frame",
-    "[#296] Report matches the deployed Registry entry"
-   ],
-   "serves": [
-    "ADR-027 r3",
-    "C-034",
-    "C-035",
-    "M5.6.F01",
-    "M5.9.F01",
-    "OQ-37"
-   ]
-  },
-  {
-   "id": "P-19",
-   "title": "feat(m4): release policy editor",
-   "module": "TM16",
-   "owner": "M4",
-   "size": "L",
-   "outcome": "As the PM, I can change the policy.",
-   "start_after": [
-    "F-05"
-   ],
-   "accept_after": [
-    "F-05"
-   ],
-   "issues": [
-    234,
-    253,
-    254
-   ],
-   "figma": "",
-   "test_steps": [
-    "A save creates a new version.",
-    "Pending runs are re-checked."
-   ],
-   "acceptance": [
-    "[#234] Stale version \u2192 conflict code",
-    "[#253] Audit lists reevaluated and newly blocked runs",
-    "[#254] Match Figma policy frames"
-   ],
-   "serves": [
-    "ADR-022 r7",
-    "C-014",
-    "LATER-M4-006",
-    "LATER-M4-008",
-    "LATER-M4-013",
-    "M4.3.F01",
-    "OQ-21",
-    "m4.policy.changed",
-    "m4.policy.human_approval_changed",
-    "m4.policy.pending_reevaluated"
-   ]
-  },
-  {
-   "id": "P-20",
-   "title": "feat(m4): finding history, acknowledgement and comparison",
-   "module": "TM16",
-   "owner": "M4",
-   "size": "L",
-   "outcome": "As a member, I can track findings over time.",
-   "start_after": [
-    "F-04b"
-   ],
-   "accept_after": [
-    "F-04b"
-   ],
-   "issues": [
-    222,
-    233,
-    236,
-    256,
-    257
-   ],
-   "figma": "",
-   "test_steps": [
-    "A finding keeps its identity across runs.",
-    "Acknowledge with a note."
-   ],
-   "acceptance": [
-    "[#222] Reappearance test across three runs",
-    "[#233] PM only; audits written",
-    "[#236] Match Figma security overview",
-    "[#256] Diff correct for added/fixed findings",
-    "[#257] Match Figma finding detail"
-   ],
-   "serves": [
-    "ADR-027 r1",
-    "D-STATE-008",
-    "IMP-M4-005",
-    "LATER-M4-002",
-    "LATER-M4-003",
-    "LATER-M4-004",
-    "LATER-M4-005",
-    "LATER-M4-007",
-    "LATER-M4-010",
-    "M4.2.F01",
-    "M4.2.F02",
-    "M4.4.F01",
-    "m4.finding.acknowledged",
-    "m4.finding.unacknowledged"
-   ]
-  },
-  {
-   "id": "P-21",
-   "title": "feat(m4): auto-approved filter and decision history",
-   "module": "TM16",
-   "owner": "M4",
-   "size": "S",
-   "outcome": "As an approver, I can review past decisions.",
-   "start_after": [
-    "F-07"
-   ],
-   "accept_after": [
-    "F-07"
-   ],
-   "issues": [
-    235
-   ],
-   "figma": "",
-   "test_steps": [
-    "The filter and history match the decision log."
-   ],
-   "acceptance": [
-    "[#235] Label text per FR-M4-048"
-   ],
-   "serves": [
-    "FR-M4-048",
-    "OQ-20"
-   ]
-  },
-  {
-   "id": "P-22",
-   "title": "feat(m3): watcher controls and failures",
-   "module": "TM17",
-   "owner": "M3",
-   "size": "L",
-   "outcome": "As a member, I can manage watchers. Includes any state display left from #271 and #282.",
-   "start_after": [
-    "F-12"
-   ],
-   "accept_after": [
-    "F-12"
-   ],
-   "issues": [
-    272,
-    273,
-    274,
-    284,
-    288
-   ],
-   "figma": "",
-   "test_steps": [
-    "Pause, resume, add and remove.",
-    "RPC failure backs off and recovers."
-   ],
-   "acceptance": [
-    "[#272] Archived \u2192 refused",
-    "[#273] Decisions recorded for three LATER items",
-    "[#274] Incident enum kept separate from watcher state",
-    "[#284] Match Figma",
-    "[#288] One watcher per entry still holds"
-   ],
-   "serves": [
-    "LATER-M3-002",
-    "LATER-M3-006",
-    "LATER-M3-007",
-    "LATER-M3-008",
-    "LATER-M3-009",
-    "LATER-M3-010",
-    "LATER-M3-020",
-    "M3.1.F01",
-    "M3.1.F02",
-    "M3.1.F03",
-    "M3.2.F04",
-    "M3.5.F01",
-    "M3.5.F02",
-    "m3.start-watcher",
-    "m3.stop-watcher",
-    "m3.watcher.removed"
-   ]
-  },
-  {
-   "id": "P-23",
-   "title": "feat(m3): alert lifecycle and rule edits",
-   "module": "TM17",
-   "owner": "M3",
-   "size": "M",
-   "outcome": "As a member, I can handle alerts.",
-   "start_after": [
-    "F-15"
-   ],
-   "accept_after": [
-    "F-15"
-   ],
-   "issues": [
-    275,
-    285,
-    290
-   ],
-   "figma": "",
-   "test_steps": [
-    "Acknowledge, resolve, reopen.",
-    "Delete a rule."
-   ],
-   "acceptance": [
-    "[#275] Guard tests per transition",
-    "[#285] Match Figma",
-    "[#290] Editing a rule does not rewrite past alerts"
-   ],
-   "serves": [
-    "IMP-M3-007",
-    "LATER-M3-004",
-    "LATER-M3-014",
-    "LATER-M3-016",
-    "M3.6.F01",
-    "M3.7.F03",
-    "m3.alert.acknowledged",
-    "m3.alert.reopened",
-    "m3.alert.resolved"
-   ]
-  },
-  {
-   "id": "P-24",
-   "title": "feat(m3): reorgs, event search and export",
-   "module": "TM17",
-   "owner": "M3",
-   "size": "M",
-   "outcome": "As a member, I can find events and trust them.",
-   "start_after": [
-    "F-13"
-   ],
-   "accept_after": [
-    "F-13"
-   ],
-   "issues": [
-    251,
-    277
-   ],
-   "figma": "",
-   "test_steps": [
-    "Invalidated events are marked.",
-    "CSV export works."
-   ],
-   "acceptance": [
-    "[#251] Simulated reorg on hardhat-node handled",
-    "[#277] Exported `=cmd` cell escaped"
-   ],
-   "serves": [
-    "ADR-021",
-    "ADR-023 r5",
-    "IMP-M3-005",
-    "LATER-M3-005",
-    "LATER-M3-011",
-    "M3.2.F03",
-    "M3.4.F01",
-    "M3.4.F02"
-   ]
-  },
-  {
-   "id": "P-25",
-   "title": "feat(m3): transaction rules",
-   "module": "TM17",
-   "owner": "M3",
-   "size": "M",
-   "outcome": "As a member, I can alert on transactions.",
-   "start_after": [
-    "F-15"
-   ],
-   "accept_after": [
-    "F-15"
-   ],
-   "issues": [
-    252,
-    278
-   ],
-   "figma": "",
-   "test_steps": [
-    "A matching transaction raises an alert."
-   ],
-   "acceptance": [
-    "[#252] Collected on hardhat-node",
-    "[#278] Rule raises an alert in a test"
-   ],
-   "serves": [
-    "ADR-023 r6",
-    "IMP-M3-006",
-    "LATER-M3-003",
-    "M3.6.F03",
-    "OQ-34"
-   ]
-  },
-  {
-   "id": "P-26",
-   "title": "feat(m3): monitoring metrics",
-   "module": "TM17",
-   "owner": "M3",
-   "size": "M",
-   "outcome": "As a member, I see monitoring numbers.",
-   "start_after": [
-    "F-13"
-   ],
-   "accept_after": [
-    "F-13"
-   ],
-   "issues": [
-    276,
-    287
-   ],
-   "figma": "",
-   "test_steps": [
-    "Charts match the event data."
-   ],
-   "acceptance": [
-    "[#276] Match Figma",
-    "[#287] Match Figma"
-   ],
-   "serves": [
-    "LATER-M3-001",
-    "LATER-M3-012",
-    "M3.3.F01",
-    "M3.3.F02"
-   ]
-  },
-  {
-   "id": "P-27",
-   "title": "feat(m1): edit environments and replace the key",
-   "module": "TM18",
-   "owner": "M2",
-   "size": "M",
-   "outcome": "As the PM, I can maintain environments.",
-   "start_after": [
-    "C-06"
-   ],
-   "accept_after": [
-    "C-06"
-   ],
-   "issues": [
-    200,
-    201
-   ],
-   "figma": "",
-   "test_steps": [
-    "Test connection works.",
-    "Key replacement is blocked while an attempt is pending."
-   ],
-   "acceptance": [
-    "[#200] Pending/Unknown attempt \u2192 refused",
-    "[#201] Decisions recorded for the three LATER items"
-   ],
-   "serves": [
-    "ADR-025 r9",
-    "IMP-M1-010",
-    "LATER-M1-013",
-    "LATER-M1-014",
-    "LATER-M1-015",
-    "M1.6.F01",
-    "OQ-29",
-    "m1.environment.changed",
-    "m1.wallet.key_replaced"
-   ]
-  },
-  {
-   "id": "P-28",
-   "title": "feat(m2): wizard extras",
-   "module": "TM18",
-   "owner": "M2",
-   "size": "S",
-   "outcome": "As a member, I can send value and copy the wallet address.",
-   "start_after": [
-    "F-09"
-   ],
-   "accept_after": [
-    "F-09"
-   ],
-   "issues": [
-    246,
-    247
-   ],
-   "figma": "",
-   "test_steps": [
-    "A payable constructor receives the value."
-   ],
-   "acceptance": [
-    "[#246] Non-payable constructor with value \u2192 refused",
-    "[#247] Match Figma"
-   ],
-   "serves": [
-    "ADR-017 r3",
-    "LATER-M2-004",
-    "LATER-M2-005",
-    "LATER-M2-006",
-    "M2.1.F02",
-    "M2.1.F03"
-   ]
-  },
-  {
-   "id": "P-29",
-   "title": "feat(m2): deployment history and registry sorting",
-   "module": "TM18",
-   "owner": "M2",
-   "size": "M",
-   "outcome": "As a member, I can search past deployments. Includes artifact detail left from #242.",
-   "start_after": [
-    "F-11"
-   ],
-   "accept_after": [
-    "F-11"
-   ],
-   "issues": [
-    215,
-    283
-   ],
-   "figma": "",
-   "test_steps": [
-    "Filters and sorting work."
-   ],
-   "acceptance": [
-    "[#215] Filters covered by tests",
-    "[#283] Match Figma"
-   ],
-   "serves": [
-    "LATER-M2-007",
-    "LATER-M2-008",
-    "LATER-M2-009",
-    "M2.3.F01",
-    "M2.4.F01"
-   ]
-  },
-  {
-   "id": "P-30",
-   "title": "feat(m5): project settings tabs and remembered selection",
-   "module": "TM19",
-   "owner": "M1",
-   "size": "M",
-   "outcome": "As a PM, I can edit project settings.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    170,
-    192
-   ],
-   "figma": "",
-   "test_steps": [
-    "Settings save and persist."
-   ],
-   "acceptance": [
-    "[#170] Match Figma settings frames",
-    "[#192] Removed access falls back to the org list"
-   ],
-   "serves": [
-    "LATER-M5-006",
-    "LATER-M5-007",
-    "M5.3.F02",
-    "M5.4.F02"
-   ]
-  },
-  {
-   "id": "P-31",
-   "title": "feat(m5): audit export and inbox filters",
-   "module": "TM19",
-   "owner": "M4",
-   "size": "M",
-   "outcome": "As a member, I can search my history.",
-   "start_after": [
-    "F-16"
-   ],
-   "accept_after": [
-    "F-16"
-   ],
-   "issues": [
-    171,
-    172
-   ],
-   "figma": "",
-   "test_steps": [
-    "Export matches the filter.",
-    "Mark all read."
-   ],
-   "acceptance": [
-    "[#171] Exported cell starting with `=` is escaped",
-    "[#172] Tests for bulk scope"
-   ],
-   "serves": [
-    "ADR-021",
-    "LATER-M5-008",
-    "LATER-M5-012",
-    "M5.7.F02",
-    "M5.8.F02"
-   ]
-  },
-  {
-   "id": "P-32",
-   "title": "feat(m5): public pages",
-   "module": "TM19",
-   "owner": "M5",
-   "size": "M",
-   "outcome": "As a visitor, I can read about the product.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    98
-   ],
-   "figma": "",
-   "test_steps": [
-    "Pages load signed out."
-   ],
-   "acceptance": [
-    "[#98] Match Figma public frames; Lighthouse accessibility \u2265 target"
-   ],
-   "serves": [
-    "LATER-M5-001",
-    "M5.1.F01"
-   ]
-  },
-  {
-   "id": "P-33",
-   "title": "feat(m1): webhook event list and more Node versions",
-   "module": "TM19",
-   "owner": "M1",
-   "size": "M",
-   "outcome": "As a member, I can see webhook history and choose a Node version.",
-   "start_after": [
-    "F-02"
-   ],
-   "accept_after": [
-    "F-02"
-   ],
-   "issues": [
-    179,
-    110
-   ],
-   "figma": "",
-   "test_steps": [
-    "Events list matches deliveries."
-   ],
-   "acceptance": [
-    "[#179] Includes 'Project archived' result",
-    "[#110] Unsupported version \u2192 validation error"
-   ],
-   "serves": [
-    "ADR-015 r1",
-    "LATER-M1-001",
-    "LATER-M1-004",
-    "LATER-M1-005"
-   ]
-  },
-  {
-   "id": "P-34",
-   "title": "feat(web): light theme and contrast",
-   "module": "TM19",
-   "owner": "M4",
-   "size": "M",
-   "outcome": "As a user, I can read comfortably. Needs an approved design.",
-   "start_after": [
-    "F-17"
-   ],
-   "accept_after": [
-    "F-17"
-   ],
-   "issues": [
-    341,
-    342,
-    349
-   ],
-   "figma": "",
-   "test_steps": [
-    "Contrast checks pass."
-   ],
-   "acceptance": [],
-   "serves": []
   }
  ]
 }
