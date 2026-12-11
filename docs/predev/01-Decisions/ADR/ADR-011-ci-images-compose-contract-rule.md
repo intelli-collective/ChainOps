@@ -22,9 +22,9 @@ Terms used here:
 1. Workflow `ci.yml` on every PR to `main`: `install` (pnpm, frozen lockfile, cached) then in parallel:
    `lint`, `typecheck`, `test-unit`, `test-integration` (Testcontainers, PostgreSQL 18), `migrations-check` (apply all migrations to an empty PostgreSQL 18, then `drizzle-kit check`), `openapi-drift` (ADR-007), `pr-title` (title format; types and scopes exactly as ADR-030 rule 2.1), `pr-body` (body contains `Closes #<n>`) — both as in ADR-001 rule 11, `commitlint` and `commit-hygiene` (ADR-030 rules 2–3), `build` (build all apps and the images without pushing, amd64 only for speed).
 2. (Removed 2026-12-04, ADR-030 rule 5.5: no `owners.yml`.)
-3. Workflow `e2e.yml`: Playwright against the Compose stack; on every PR into `main` and nightly on `main`; required from Sprint 3 (ADR-030 rule 7.3).
+3. Workflow `e2e.yml`: Playwright against the Compose stack; on every PR into `main` and nightly on `main`; required once S-04 (#297) lands (ADR-030 rule 7.3, amended 12 Dec 2026).
 4. Workflow `images.yml` on push to `main` and on `v*` tags: build and push multi-arch images (rules 10–12).
-5. **Required checks** on `main`: `lint`, `typecheck`, `test-unit`, `test-integration`, `migrations-check`, `openapi-drift`, `commitlint`, `commit-hygiene`, `pr-title`, `pr-body`, `build`; plus `e2e` from Sprint 3.
+5. **Required checks** on `main`: `lint`, `typecheck`, `test-unit`, `test-integration`, `migrations-check`, `openapi-drift`, `commitlint`, `commit-hygiene`, `pr-title`, `pr-body`, `build`; plus smoke `e2e` once S-04 (#297) lands (ADR-030 rule 7.5).
 6. CI never runs on a self-hosted runner on the VPS (PR code would run next to production). Workflows that read PR data use `pull_request` / `pull_request_review` events with `permissions: contents: read, pull-requests: read`; no workflow checks out PR code under `pull_request_target`.
 
 ### Branch protection (IMP-X-051)

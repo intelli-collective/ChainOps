@@ -127,12 +127,12 @@ PR to main
      ├─ commit-hygiene          (human linked authors, no bots/web-flow; no AI co-author trailers, ADR-030 r3)
      └─ build                   (apps + images, amd64, no push)
 PR to main + nightly on main
- └─ e2e                         (Playwright on the Compose stack; required from Sprint 3)
+ └─ e2e                         (Playwright on the Compose stack; required once S-04 lands)
 Push to main / v* tag
  └─ images                      (amd64 + arm64 native runners → one multi-arch manifest → GHCR)
 ```
 
-Required checks on `main`: lint, typecheck, test-unit, test-integration, migrations-check, openapi-drift, commitlint, commit-hygiene, pr-title, pr-body, build (+ e2e from Sprint 3). Ruleset: PR only, 1 approval (anyone but the author), Code Owner review (lead paths only), stale approvals dismissed, branch up to date, linear history, **rebase and merge only**, no bypass (ADR-030 rule 6).
+Required checks on `main`: lint, typecheck, test-unit, test-integration, migrations-check, openapi-drift, commitlint, commit-hygiene, pr-title, pr-body, build (+ smoke e2e once S-04 lands, ADR-030 rule 7.5). Ruleset: PR only, 1 approval (anyone but the author), Code Owner review (lead paths only), stale approvals dismissed, branch up to date, linear history, **rebase and merge only**, no bypass (ADR-030 rule 6).
 
 Git workflow reminder (DECIDED, ADR-030): ticket branch from the latest `main` (`<issue-no>-<short-slug>`, no prefixes), Conventional Commits on every commit with `Refs #<n>`, PR to `main` with `Closes #<n>`, module owner approves, author rebases and merges. No AI co-author trailers.
 
