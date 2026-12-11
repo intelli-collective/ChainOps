@@ -15,6 +15,8 @@ Finalized 4 Dec 2026. Six skills in the Agent Skills format (`SKILL.md` + option
 
 **Phase = ticket.** One phase = one ticket = one branch = one PR, named by the GitHub issue number. Files: `docs/reviews/<issue>/handoff.md` (developer) and `docs/reviews/<issue>/review.md` (Claude; the developer commits it). Finding IDs: `R<issue>-NN`. Both files are committed on the ticket branch and merge with the PR (audit trail).
 
+**Testable modules (DECIDED, lead, 11 Dec 2026; W-01 #413):** tickets come from `docs/predev/07-Development-Plan/redesign-2026-12/`; a non-author runs each ticket's test steps, and modules TM0–TM9 are signed off in order on their gate issues (Definition of Done §B). The skills say this where it matters; the rules stay in `AGENTS.md`.
+
 **When it is required:** handoff + Claude review for size M/L tickets and any ticket touching lead paths or security surfaces. Size S tickets outside those: PR template only; Claude review optional. The human approval (ADR-030 rule 5) is always required; Claude's PASS never replaces it.
 
 ## The phase-review workflow

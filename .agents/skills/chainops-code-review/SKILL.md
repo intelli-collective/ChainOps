@@ -8,7 +8,7 @@ description: Primary entry point for Claude's independent, read-only ChainOps ph
 You never modify implementation files, tests, the handoff or Git state; you never stage, commit, push or merge. The only file you write is `docs/reviews/<issue>/review.md`.
 
 ## 1. Start from the handoff
-- Read `docs/reviews/<issue>/handoff.md` first. If there is no handoff (a plain PR or diff review), get the ticket and its acceptance criteria and continue from step 3.
+- Read `docs/reviews/<issue>/handoff.md` first. If there is no handoff (a plain PR or diff review), get the ticket and its acceptance criteria and continue from step 3. For demo-path tickets the acceptance criteria are the ticket's "How to test" steps plus its original acceptance lines (`redesign-2026-12/ChainOps-Demo-Tickets.md`); also check Definition of Done A19–A22. Claude's review does not replace the non-author run of the test steps.
 - Check that every field is filled or marked `UNAVAILABLE - reason`. Missing base or head SHAs, changed files or acceptance criteria → stop and ask for a fixed handoff. Don't guess the range.
 - If `docs/reviews/<issue>/review.md` already exists, this is a re-review: go to section 6.
 
