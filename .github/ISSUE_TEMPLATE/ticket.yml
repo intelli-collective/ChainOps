@@ -10,11 +10,27 @@ body:
       options: [m1, m2, m3, m4, m5, platform]
     validations:
       required: true
+  - type: dropdown
+    id: testable-module
+    attributes:
+      label: Testable module
+      description: The user feature this ticket belongs to (Definition of Done §B; demo plan in docs/predev/07-Development-Plan/redesign-2026-12/).
+      options: [TM0, TM1, TM2, TM3, TM4, TM5, TM6, TM7, TM8, TM9, post-demo]
+    validations:
+      required: true
   - type: textarea
     id: goal
     attributes:
-      label: Goal
-      description: One or two lines. What changes for the user or the team, and why.
+      label: Outcome
+      description: 'One line: "As a <role>, I can ...". What changes for the user or the team.'
+    validations:
+      required: true
+  - type: textarea
+    id: test-steps
+    attributes:
+      label: How to test
+      description: Steps a non-author runs before the ticket is done (Definition of Done A19).
+      placeholder: "1. ...\n2. ..."
     validations:
       required: true
   - type: textarea
@@ -23,6 +39,14 @@ body:
       label: Acceptance criteria
       description: One checkbox per AC, with its AC ID where one exists (test names start with it, TST-02).
       placeholder: "- [ ] [AC-M4.4.F02-02] ..."
+    validations:
+      required: false
+  - type: input
+    id: figma
+    attributes:
+      label: Figma frames
+      description: Page 6290:39578 only, frame IDs in full, or "none".
+      placeholder: "6290:40704, 6290:40785"
     validations:
       required: true
   - type: textarea
@@ -36,8 +60,8 @@ body:
   - type: input
     id: depends
     attributes:
-      label: Depends on
-      description: Issue numbers that must be merged first, or "none".
+      label: Start after / accept after
+      description: Issues needed before work begins / before this ticket is accepted, or "none".
       placeholder: "#80"
     validations:
       required: true
@@ -47,21 +71,6 @@ body:
       label: Size
       description: "S ≤ 2 h · M ≤ ½ day · L ≤ 1 day (split if bigger; L needs a plan approved first)"
       options: [S, M, L]
-    validations:
-      required: true
-  - type: dropdown
-    id: sprint
-    attributes:
-      label: Sprint
-      options: ["0", "1", "2", "3", "4"]
-    validations:
-      required: true
-  - type: dropdown
-    id: core
-    attributes:
-      label: Core (v0.1.0)
-      description: Is this on the v0.1.0 core flow?
-      options: ["yes", "no"]
     validations:
       required: true
   - type: checkboxes
