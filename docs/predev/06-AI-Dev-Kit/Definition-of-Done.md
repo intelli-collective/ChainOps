@@ -2,6 +2,7 @@
 
 Repo path: `docs/predev/06-AI-Dev-Kit/Definition-of-Done.md` (this pack is copied to `docs/predev/`). Linked from `AGENTS.md` §7 and the PR template.
 Labels: DECIDED (cited) · PROPOSED (this file's detail; the team confirms at the first sync on 5 Dec 2026).
+Amended 12 Dec 2026 (#413, W-01): §A lines 19–22, §B module sign-off and §C release DoD replace the 17 Dec milestone DoD.
 
 ## A. Ticket-level DoD (every PR)
 
@@ -35,19 +36,28 @@ A ticket is **Done** only when every line is true.
 17. Merged by the author with **Rebase and merge** on an up-to-date branch (ADR-030 rule 6).
 18. Issue closed by the merge; board item in **Done**; follow-up issues opened for anything found but not done (PROPOSED).
 
-## B. Milestone DoD — `v0.1.0` "core flow on localhost" (target 17 Dec 2026, ADR-030 rule 7.6)
+**Testable module (DECIDED, lead, 11 Dec 2026; `07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md` §1, §8)**
+19. Someone who is not the author has run the ticket's "How to test" steps and recorded the result (commit, name, date) on the issue or PR.
+20. The screen calls the real API: no mock data, no hard-coded demo values, no throwaway screens. UI is built to Figma page `6290:39578` only, frame IDs written in full.
+21. The seed data the ticket's own test steps need is added to the demo seed (S-02 gives the base). Seed data is for development only and never stands in for something an earlier module provides.
+22. A ticket that absorbs several issues may take more than one PR; it is done only when all of its test steps and original acceptance lines pass.
 
-PROPOSED acceptance, checked in a live demo on a team laptop with `pnpm dev`:
+## B. Module sign-off (DECIDED, lead, 11 Dec 2026)
 
-1. **Fresh install**: clone → `pnpm install` → `pnpm chainops:init` → `pnpm dev` works on a clean machine in under 30 minutes (Local-Setup §2).
-2. **Account and access**: sign up, create an organization, connect the GitHub App (setup token + manifest flow), create a project from a repository with `main`; invite a second member as Developer; permissions refuse a Developer where the catalogue says.
-3. **Push → run**: a push to `main` of the ChainVault fixture creates a run; stages Checkout, Build, Test, Slither, Policy finish; logs are masked; artifacts have SHA-256.
-4. **Scan → policy → approval**: findings appear; the policy decision is shown; on Local the run is auto-approved (System) and a PM can approve a run for Sepolia by hand.
-5. **Deploy → confirm → registry**: "Deploy now" to Local Hardhat and to Sepolia succeeds; the attempt reaches Confirmed; a Registry entry is Registered.
-6. **Watcher → alert → notification**: a watcher starts from the handoff, indexes events, an alert rule fires, the alert notification reaches the inbox.
-7. **Audit**: every step above shows its audit entry with the correct actor (user or system component).
-8. **Archive**: archiving the project cancels running work and blocks new deployments (one happy-path check).
-9. **Quality**: `main` green on all required checks; e2e (`e2e.yml`) runs the core flow on Local Hardhat (not yet required); no open `blocked` issue tagged `core`.
-10. **Release**: tag `v0.1.0` pushed from `main`; `images.yml` builds the multi-arch images; release notes list known gaps (deferred decisions, hosting not done).
+A **module** is a user feature (TM0…TM9 for the demo), not a code module (M1…M5). Each has a gate issue (`test(platform): TM<n> … module sign-off`, label `TM<n>`) with its checklist.
 
-Not part of `v0.1.0` (Sprint 3–4): VPS hosting, secondary screens, polish, e2e as a required check, coverage threshold (TST-15).
+1. Modules are signed off **in order**: TM3 is not signed off before TM2. A broken earlier module is fixed first.
+2. A module is signed off when every ticket in it is Done (§A) and its gate checklist passes on `main`, without seeded shortcuts for anything an earlier module provides. Seeded data is not proof.
+3. The tester did not build the module. They record commit, tester, date and result on the gate issue, then close it.
+4. Targets per module: working plan §2. They are targets, not a forecast; re-plan at the checkpoint (Tue 15 Dec).
+
+## C. Release DoD — `v0.1.0` demo (Mon 21 Dec 2026, milestone "v0.1.0 — Demo (21 Dec)")
+
+1. TM0…TM9 are signed off (§B); TM9 includes F-17: the full core flow, the demo script and the tag.
+2. `main` is green on every required check, including smoke e2e (ADR-030 rule 7.5, as amended 12 Dec).
+3. Demo work reached `main` through normal PRs with CI: no demo branch, no throwaway screens, no hard-coded demo values. Database changes are new migrations; merged migrations are not rewritten.
+4. Never cut: permission and tenancy checks, artifact fingerprint, policy and approval gate, audit writes, idempotency, security review, required CI.
+5. Anything cut (working plan §6) is named in the demo and in the release notes and stays an open issue.
+6. Tag `v0.1.0` pushed from `main`.
+
+Not part of `v0.1.0`: inviting members, archive and delete, Sepolia (F-18 is stretch), hosting, the post-demo modules TM10…TM19 (`ChainOps-Post-Demo-Tickets.md`, PROPOSED).
