@@ -78,7 +78,7 @@ Lead only, App settings on GitHub (owner `intelli-collective`):
 | Repository permissions | Contents: read-only, Metadata: read-only. Nothing else. |
 | Subscribe to events | Push |
 | Request user authorization (OAuth) during installation | on (ADR-018 rule 1.1) |
-| Callback URL | `http://localhost:3000/setup`. ASSUMPTION: C-03 may choose another page; then change it here and on GitHub. |
+| Callback URL | `http://localhost:3000/setup`. This page handles both returns from GitHub: after creating an App and after connecting an organization (#153). |
 | Where it can be installed | only on this account |
 | Installed on | only `chainvault-demo` |
 | Write access to `chainvault-demo` | team members only. Laptops run what is pushed there (SET-03). |
