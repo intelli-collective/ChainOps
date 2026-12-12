@@ -58,7 +58,7 @@ export function RunsScreen({ orgSlug, projectId }: Scope) {
   const [limit, setLimit] = useState(10);
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("all");
-  const [branch, setBranch] = useState("all");
+  const [branch, setBranch] = useState("");
   const cursor = cursors[cursors.length - 1] ?? null;
   const query = useRuns(orgSlug, projectId, cursor, limit);
   const columns: readonly [TableColumn<RunSummary>, ...TableColumn<RunSummary>[]] = [
@@ -103,7 +103,7 @@ export function RunsScreen({ orgSlug, projectId }: Scope) {
     query.data?.items.filter(
       (run) =>
         (status === "all" || status === run.status || status === run.outcome) &&
-        (branch === "all" || branch === run.branch) &&
+        (branch === "" || branch === run.branch) &&
         `${run.runNumber} ${run.commitSha ?? ""} ${run.branch}`
           .toLowerCase()
           .includes(search.toLowerCase()),
@@ -158,7 +158,7 @@ export function RunsScreen({ orgSlug, projectId }: Scope) {
               value={branch}
               onChange={(event) => setBranch(event.target.value)}
             >
-              <option value="all">All branches</option>
+              <option value="">All branches</option>
               {[...new Set(query.data?.items.map((run) => run.branch))].map((value) => (
                 <option key={value} value={value}>
                   {value}

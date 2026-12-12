@@ -89,6 +89,31 @@ test("[AC-M1.4.F02] [C-05] renders real response outcomes, searches this page an
   await screen.findByRole("link", { name: "#128" });
 });
 
+test("[AC-M1.4.F02] [C-05] branch all filters independently from All branches", async () => {
+  respondWith(() =>
+    reply(200, {
+      items: [
+        run({ runId: "run-all", branch: "all" }),
+        run({ runId: "run-main", runNumber: 129, branch: "main" }),
+      ],
+      nextCursor: null,
+    }),
+  );
+  mount(RunsScreen);
+  await screen.findByRole("link", { name: "#128" });
+  const filter = screen.getByRole("combobox", { name: "Filter branch on this page" });
+  fireEvent.change(filter, { target: { value: "all" } });
+  assert.ok(screen.getByRole("link", { name: "#128" }));
+  assert.ok(screen.queryByRole("link", { name: "#129" }) === null);
+  fireEvent.change(filter, { target: { value: "main" } });
+  assert.ok(screen.queryByRole("link", { name: "#128" }) === null);
+  assert.ok(screen.getByRole("link", { name: "#129" }));
+  const unfiltered = screen.getByRole("option", { name: "All branches" });
+  fireEvent.change(filter, { target: { value: unfiltered.value } });
+  assert.ok(screen.getByRole("link", { name: "#128" }));
+  assert.ok(screen.getByRole("link", { name: "#129" }));
+});
+
 test("[AC-M1.4.F02] [C-05] empty, outsider and unavailable APIs have distinct states", async () => {
   for (const [status, body, expected] of [
     [200, { items: [], nextCursor: null }, "No runs yet"],
