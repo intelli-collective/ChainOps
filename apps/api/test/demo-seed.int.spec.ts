@@ -21,7 +21,7 @@ import { DatabaseService, type Tx } from "../src/platform/db/database.service.js
 import { startTestDatabase } from "./support/db/global-setup.js";
 import { demoAccounts, fx } from "./support/fixtures/index.js";
 import { m1Ids } from "./support/stand-ins/m1/ids.js";
-import { insertDemoTenancy } from "./support/m5/demo-seed.js";
+import { insertDemoTenancy, inspectDemoTenancy } from "./support/m5/demo-seed.js";
 import * as sourceFixture from "./support/m1/demo-seed.js";
 
 describe("[S-02] demo fixtures on PostgreSQL", () => {
@@ -385,25 +385,23 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     );
     expect(rows).toEqual([]);
   });
+  const step = (label: string): DemoSeedStep => ({
+    async inspect(tx) {
+      const { rows } = await tx.execute(
+        sql`select label from chainops_test.isolation_probe where label = ${label}`,
+      );
+      if (rows.length === 0) return "empty";
+      return rows.length === 1 ? "complete" : "conflict";
+    },
+    async insert(tx) {
+      await tx.execute(sql`insert into chainops_test.isolation_probe(label) values (${label})`);
+    },
+  });
+  const labels = async () =>
+    (await database.db.execute(sql`select label from chainops_test.isolation_probe order by label`))
+      .rows;
+
   it("[R193-06] adds a missing extension and rolls back earlier extension writes on conflict", async () => {
-    const step = (label: string): DemoSeedStep => ({
-      async inspect(tx) {
-        const { rows } = await tx.execute(
-          sql`select label from chainops_test.isolation_probe where label = ${label}`,
-        );
-        if (rows.length === 0) return "empty";
-        return rows.length === 1 ? "complete" : "conflict";
-      },
-      async insert(tx) {
-        await tx.execute(sql`insert into chainops_test.isolation_probe(label) values (${label})`);
-      },
-    });
-    const labels = async () =>
-      (
-        await database.db.execute(
-          sql`select label from chainops_test.isolation_probe order by label`,
-        )
-      ).rows;
     const extension = step("extension");
     expect(await seedDemoDatabase(postgres.databaseUrl, password)).toBe("seeded");
     const before = await snapshot();
@@ -425,5 +423,81 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     ).rejects.toThrow("conflicting");
     expect(await labels()).toEqual(previousLabels);
     expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
+  });
+  async function expectBaseline(tx: Tx) {
+    expect(await inspectDemoTenancy(tx, password)).toBe("complete");
+    expect(await sourceFixture.inspectDemoRepository(tx)).toBe("complete");
+  }
+
+  it("[R193-09] verifies the baseline before inspecting and inserting an extension", async () => {
+    const extension = step("ordered");
+    const trace: string[] = [];
+    expect(
+      await seedDemoDatabase(postgres.databaseUrl, password, [
+        {
+          async inspect(tx) {
+            await expectBaseline(tx);
+            trace.push("inspect");
+            return extension.inspect(tx);
+          },
+          async insert(tx) {
+            await expectBaseline(tx);
+            trace.push("insert");
+            await extension.insert(tx);
+          },
+        },
+      ]),
+    ).toBe("seeded");
+    expect(trace).toEqual(["inspect", "insert", "inspect"]);
+    await database.withTransaction(expectBaseline);
+    expect(await labels()).toEqual([{ label: "ordered" }]);
+  });
+
+  it("[R193-09] never invokes an extension when the baseline conflicts", async () => {
+    await database.withTransaction(async (tx) => {
+      await insertAccount(tx, demoAccounts.owner.email);
+    });
+    const before = await snapshot();
+    const extension = step("blocked");
+    const inspect = vi.spyOn(extension, "inspect");
+    const insert = vi.spyOn(extension, "insert");
+    await expect(seedDemoDatabase(postgres.databaseUrl, password, [extension])).rejects.toThrow(
+      "conflicting",
+    );
+    expect(inspect).not.toHaveBeenCalled();
+    expect(insert).not.toHaveBeenCalled();
+    expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
+    expect(await labels()).toEqual([]);
+  });
+
+  it("[R193-09] rolls back a newly inserted baseline when a later extension conflicts", async () => {
+    const before = await snapshot();
+    const conflict = vi.fn(async (tx: Tx) => {
+      await expectBaseline(tx);
+      expect(await step("earlier").inspect(tx)).toBe("complete");
+      return "conflict" as const;
+    });
+    await expect(
+      seedDemoDatabase(postgres.databaseUrl, password, [
+        step("earlier"),
+        { ...step("conflict"), inspect: conflict },
+      ]),
+    ).rejects.toThrow("conflicting");
+    expect(conflict).toHaveBeenCalledOnce();
+    expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
+    expect(await labels()).toEqual([]);
+  });
+
+  it("[R193-09] serializes concurrent extended executions and inserts each step once", async () => {
+    const extension = step("concurrent");
+    const insert = vi.spyOn(extension, "insert");
+    const results = await Promise.all([
+      seedDemoDatabase(postgres.databaseUrl, password, [extension]),
+      seedDemoDatabase(postgres.databaseUrl, password, [extension]),
+    ]);
+    expect(results.sort()).toEqual(["already seeded", "seeded"]);
+    expect(insert).toHaveBeenCalledOnce();
+    await database.withTransaction(expectBaseline);
+    expect(await labels()).toEqual([{ label: "concurrent" }]);
   });
 });
