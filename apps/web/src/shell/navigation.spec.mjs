@@ -40,8 +40,10 @@ test("[#103] detail paths select parents without matching sibling prefixes", () 
 test("[#103] unfinished navigation is absent and preview cannot enable production", () => {
   for (const override of [false, true]) {
     assert.deepEqual(
-      availableNavigation(navigation(context), featureAvailability(false, override)),
-      [],
+      availableNavigation(navigation(context), featureAvailability(false, override)).map(
+        (item) => item.id,
+      ),
+      ["build"],
     );
   }
   assert.equal(

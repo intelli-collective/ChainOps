@@ -1,0 +1,232 @@
+import "../../../components/dom-env.mjs";
+import { registerHooks } from "node:module";
+import { URL } from "node:url";
+import { afterEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement, act } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { RUN_OUTCOME_VALUES } from "@chainops/contracts";
+
+const stubs = new URL("./test-stubs.mjs", import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, nextResolve) {
+    if (specifier === "next/link" || specifier === "#api/client")
+      return { url: stubs, shortCircuit: true };
+    if (specifier.startsWith(".") && !/\.\w+$/.test(specifier)) {
+      for (const extension of [".ts", ".tsx"]) {
+        try {
+          return nextResolve(specifier + extension, context);
+        } catch {
+          /* next extension */
+        }
+      }
+    }
+    return nextResolve(specifier, context);
+  },
+});
+const { RunsScreen, RunScreen } = await import("./runs-screen.tsx");
+const { calls, respondWith, reply, run } = await import("./test-stubs.mjs");
+const scope = { orgSlug: "chainops-team", projectId: run().projectId };
+const clients = [];
+const { document, Event, Response } = globalThis;
+Object.defineProperty(document, "visibilityState", {
+  value: "visible",
+  writable: true,
+  configurable: true,
+});
+function mount(component, props = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return render(
+    createElement(
+      QueryClientProvider,
+      { client },
+      createElement(component, { ...scope, ...props }),
+    ),
+  );
+}
+afterEach(() => {
+  cleanup();
+  for (const client of clients.splice(0)) client.clear();
+});
+
+test("[AC-M1.4.F02] [C-05] renders real response outcomes, searches this page and follows cursor pagination", async () => {
+  respondWith((_path, init) =>
+    reply(
+      200,
+      init.params.query.cursor
+        ? { items: [run({ runNumber: 12 })], nextCursor: null }
+        : {
+            items: RUN_OUTCOME_VALUES.map((outcome, index) =>
+              run({ runId: `run-${index}`, runNumber: 128 + index, status: "finished", outcome }),
+            ),
+            nextCursor: "next-page",
+          },
+    ),
+  );
+  mount(RunsScreen);
+  const link = await screen.findByRole("link", { name: "#128" });
+  assert.ok(link.href.endsWith("/build/runs/128"));
+  for (const text of [
+    "Passed",
+    "Policy blocked",
+    "Compile failed",
+    "Test failed",
+    "Cancelled",
+    "Execution error",
+  ])
+    assert.ok(screen.getByText(text, { selector: "span" }));
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "128" } });
+  assert.equal(screen.queryByRole("link", { name: "#129" }), null);
+  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "" } });
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await screen.findByRole("link", { name: "#12" });
+  assert.equal(calls.at(-1).init.params.query.cursor, "next-page");
+  fireEvent.click(screen.getByRole("button", { name: "Previous page" }));
+  await screen.findByRole("link", { name: "#128" });
+});
+
+test("[AC-M1.4.F02] [C-05] empty, outsider and unavailable APIs have distinct states", async () => {
+  for (const [status, body, expected] of [
+    [200, { items: [], nextCursor: null }, "No runs yet"],
+    [
+      404,
+      { status: 404, code: "PLATFORM_NOT_FOUND", detail: "Not found", correlationId: "test" },
+      "Not found or no access",
+    ],
+    [
+      503,
+      { status: 503, code: "PLATFORM_UNAVAILABLE", detail: "Unavailable", correlationId: "test" },
+      "Request failed",
+    ],
+  ]) {
+    respondWith(() => reply(status, body));
+    mount(RunsScreen);
+    await screen.findByRole("heading", { name: expected });
+    assert.equal(screen.queryByRole("link", { name: "#128" }), null);
+    cleanup();
+  }
+});
+
+test("[AC-M1.4.F02] [C-05] live detail changes without refresh, stops terminal and pauses while hidden", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let terminal = false;
+  respondWith(() =>
+    reply(
+      200,
+      run(
+        terminal
+          ? {
+              status: "finished",
+              outcome: "passed",
+              stages: [{ ...run().stages[0], status: "passed", isLogTruncated: true }],
+            }
+          : {},
+      ),
+    ),
+  );
+  const view = mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Pipeline Run #128" });
+  await screen.findByText("Compiling contracts");
+  assert.equal(calls.length, 1);
+  document.visibilityState = "hidden";
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  await act(async () => {
+    t.mock.timers.tick(6000);
+  });
+  assert.equal(calls.length, 1);
+  document.visibilityState = "visible";
+  await act(async () => {
+    document.dispatchEvent(new Event("visibilitychange"));
+  });
+  terminal = true;
+  await act(async () => {
+    t.mock.timers.tick(3000);
+  });
+  await screen.findByText("Output was truncated at the run log limit.");
+  const count = calls.length;
+  await act(async () => {
+    t.mock.timers.tick(9000);
+  });
+  assert.equal(calls.length, count);
+  view.unmount();
+  await act(async () => {
+    t.mock.timers.tick(9000);
+  });
+  assert.equal(calls.length, count);
+});
+
+test("[AC-M1.4.F02] [C-05] stage summaries are escaped and invalid run URLs make no API request", async () => {
+  respondWith(() =>
+    reply(200, run({ stages: [{ ...run().stages[0], summary: "<script>unsafe</script>" }] })),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByText("<script>unsafe</script>");
+  assert.equal(document.querySelector("script"), null);
+  cleanup();
+  respondWith(() => {
+    throw new Error("invalid run must not fetch");
+  });
+  mount(RunScreen, { runNumber: NaN });
+  await screen.findByRole("heading", { name: "Not found or no access" });
+  assert.equal(calls.length, 0);
+});
+
+test("[AC-M1.4.F02] [C-05] a decided outcome does not hide cleanup's running execution status", async () => {
+  respondWith(() =>
+    reply(
+      200,
+      run({
+        outcome: "test_failed",
+        stages: [{ ...run().stages[0], name: "cleanup", position: 6 }],
+      }),
+    ),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Cleanup" });
+  assert.match(screen.getByRole("status").textContent, /Running.*Test failed/);
+});
+
+test("[AC-M1.4.F02] [C-05] conditional polls retain 304 data and hide it when access is revoked", async (t) => {
+  t.mock.timers.enable({ apis: ["setInterval"] });
+  let phase = 0;
+  respondWith((_path, init) => {
+    if (phase === 1) {
+      assert.equal(init.headers["If-None-Match"], '"run-v1"');
+      return { response: new Response(null, { status: 304 }) };
+    }
+    if (phase === 2)
+      return reply(404, {
+        status: 404,
+        code: "PLATFORM_NOT_FOUND",
+        detail: "Not found",
+        correlationId: "test",
+      });
+    const result = reply(200, run());
+    result.response.headers.set("ETag", '"run-v1"');
+    return result;
+  });
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByText("Compiling contracts");
+  phase = 1;
+  await act(async () => {
+    t.mock.timers.tick(3000);
+  });
+  assert.ok(screen.getByText("Compiling contracts"));
+  phase = 2;
+  await act(async () => {
+    t.mock.timers.tick(3000);
+  });
+  await screen.findByRole("heading", { name: "Not found or no access" });
+  assert.equal(screen.queryByText("Compiling contracts"), null);
+  const count = calls.length;
+  await act(async () => {
+    t.mock.timers.tick(9000);
+  });
+  assert.equal(calls.length, count);
+});

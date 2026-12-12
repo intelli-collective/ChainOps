@@ -1,8 +1,8 @@
 /** UX availability only; never an authorization decision. Module delivery enables its ID. */
 const implemented = {
   overview: false,
-  build: false,
-  "build-runs": false,
+  build: true,
+  "build-runs": true,
   artifacts: false,
   scans: false,
   approvals: false,
