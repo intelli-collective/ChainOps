@@ -1,6 +1,6 @@
 # ADR-018 — GitHub integration security: manifest flow, webhooks, installation tokens
 
-Status: Accepted (owner, 2026-12-03, Gate 1). Amended by Gate 2 G2-01 = B (owner, 2026-12-04): rules 2.4, 3.1, 3.3, 3.7. Amended by the lead, 2026-12-12 (#108): for team development only, members share one test App (SET-04 in `02-Platform/Local-Setup-and-CI-Outline.md`); every other install still has its own App. No OPEN parts. Body-size limit (rule 2.3) is confirmed by the raw-body webhook spike.
+Status: Accepted (owner, 2026-12-03, Gate 1). Amended by Gate 2 G2-01 = B (owner, 2026-12-04): rules 2.4, 3.1, 3.3, 3.7. Amended by the lead, 2026-12-12 (#108): for team development only, members share one test App (SET-04 in `02-Platform/Local-Setup-and-CI-Outline.md`); every other install still has its own App. Rule 1.1 amended by the lead, 2026-12-12 (#153): connect starts at GitHub's authorize page, because GitHub does not return to ChainOps when the App is already installed. No OPEN parts. Body-size limit (rule 2.3) is confirmed by the raw-body webhook spike.
 
 Terms used here:
 - **GitHub App**: the integration each ChainOps install creates for itself through the **manifest flow** (GitHub creates the App from a JSON description and returns its credentials).
@@ -21,7 +21,7 @@ Terms used here:
 ## Decision
 
 ### 1. Installation callback (IMP-S-025)
-1.1 The App requests user authorization during installation (OAuth on install). On the callback, ChainOps exchanges the code for a **user access token** and confirms, through GitHub's API, that `installation_id` is accessible to that GitHub user. Only then is it linked.
+1.1 "Connect GitHub" opens GitHub's **authorize** page. On the callback, ChainOps exchanges the code for a **user access token** and reads, through GitHub's API, which installations of the App that GitHub user can access. One → it is linked. None → the browser goes to the App's install page, which also requests user authorization (OAuth on install) and returns to the same callback. Several → the user chooses one and authorizes again. An `installation_id` that comes from the browser is linked only if GitHub's list contains it.
 1.2 The link is made to the ChainOps organization of the **signed-in** Org Owner/Admin (`can(actor, 'org.github.manage', org)`, ADR-020), with a ChainOps `state` value bound to that session, single-use, short expiry (10 min, PROPOSED).
 1.3 Refuse to link an installation already linked to another ChainOps organization.
 1.4 The user access token is used for this check only and is not stored.

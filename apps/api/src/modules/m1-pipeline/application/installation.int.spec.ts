@@ -54,10 +54,16 @@ function makeConfig(): ConfigService {
   });
 }
 
-function makeOAuthClient(access: GitHubInstallationAccess | null): GitHubOAuthClient {
+/** GitHub lists the same account for each of these installation IDs. */
+function makeOAuthClient(...ids: bigint[]): GitHubOAuthClient {
+  const installations: GitHubInstallationAccess[] = ids.map((githubInstallationId) => ({
+    githubInstallationId,
+    accountLogin: "chainops-org",
+    repoAccess: "selected",
+  }));
   return {
     exchangeOAuthCode: () => Promise.resolve("ghu_test_user_token_never_stored"),
-    checkInstallationAccess: () => Promise.resolve(access),
+    listInstallations: () => Promise.resolve(installations),
   };
 }
 
@@ -85,14 +91,13 @@ function buildService(
     setup,
     permissions,
     audit,
-    options.oauthClient ??
-      makeOAuthClient({ accountLogin: "chainops-org", repoAccess: "selected" }),
+    options.oauthClient ?? makeOAuthClient(1001n, 3003n, 4004n),
   );
   return { service, permissions, audit };
 }
 
-function extractState(installUrl: string): string {
-  const url = new URL(installUrl);
+function extractState(githubUrl: string): string {
+  const url = new URL(githubUrl);
   return url.searchParams.get("state") ?? "";
 }
 
@@ -106,7 +111,7 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
       const started = await service.startInstall(OWNER_CTX, "session-1", ORG_A);
       expect(started.ok).toBe(true);
       if (!started.ok) return;
-      const state = extractState(started.value.installUrl);
+      const state = extractState(started.value.githubUrl);
 
       // Forged state
       const forged = await service.handleCallback(OWNER_CTX, "session-1", ORG_A, {
@@ -178,7 +183,7 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
       const audit = new AuditStandIn();
       const { service } = buildService(tx, {
         audit,
-        oauthClient: makeOAuthClient(null),
+        oauthClient: makeOAuthClient(1001n),
       });
 
       const started = await service.startInstall(OWNER_CTX, "session-1", ORG_A);
@@ -188,7 +193,7 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
       const res = await service.handleCallback(OWNER_CTX, "session-1", ORG_A, {
         code: "oauth-code",
         githubInstallationId: 2002n,
-        state: extractState(started.value.installUrl),
+        state: extractState(started.value.githubUrl),
       });
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.error.code).toBe("M1_INSTALLATION_NOT_ACCESSIBLE");
@@ -217,7 +222,7 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
       const res = await service.handleCallback(orgBCtx, "session-b", ORG_B, {
         code: "oauth-code",
         githubInstallationId: 3003n,
-        state: extractState(started.value.installUrl),
+        state: extractState(started.value.githubUrl),
       });
       expect(res.ok).toBe(false);
       if (!res.ok) expect(res.error.code).toBe("M1_INSTALLATION_ALREADY_LINKED");
@@ -242,7 +247,7 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
           await innerService.handleCallback(OWNER_CTX, "session-1", ORG_A, {
             code: "oauth-code",
             githubInstallationId: 4004n,
-            state: extractState(started.value.installUrl),
+            state: extractState(started.value.githubUrl),
           });
         }),
       ).rejects.toThrow("audit insert failed");
@@ -263,10 +268,10 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
       const okRes = await service.handleCallback(OWNER_CTX, sessionId, ORG_A, {
         code: "oauth-code",
         githubInstallationId: 4004n,
-        state: extractState(started3.value.installUrl),
+        state: extractState(started3.value.githubUrl),
       });
       expect(okRes.ok).toBe(true);
-      if (okRes.ok) {
+      if (okRes.ok && okRes.value.outcome === "connected") {
         expect(okRes.value.installationId).toMatch(/^[0-9a-f-]+$/);
         expect(okRes.value.githubInstallationId).toBe("4004");
         expect(okRes.value.accountLogin).toBe("chainops-org");
@@ -283,6 +288,60 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
         },
       });
     }));
+
+  describe("returning from GitHub without an installation ID (#153)", () => {
+    const connect = async (tx: Tx, ...ids: bigint[]) => {
+      await seedTenancy(tx);
+      const audit = new AuditStandIn();
+      const { service } = buildService(tx, { audit, oauthClient: makeOAuthClient(...ids) });
+      const started = await service.startInstall(OWNER_CTX, "session-1", ORG_A);
+      if (!started.ok) throw new Error("start refused");
+      const result = await service.handleCallback(OWNER_CTX, "session-1", ORG_A, {
+        code: "oauth-code",
+        state: extractState(started.value.githubUrl),
+      });
+      if (!result.ok) throw new Error("callback refused");
+      return { service, audit, value: result.value };
+    };
+
+    it("[AC-M1.1.F01] links the only installation the user can access", () =>
+      withRollbackTx(async (tx) => {
+        const { audit, value } = await connect(tx, 1001n);
+        expect(value).toMatchObject({ outcome: "connected", githubInstallationId: "1001" });
+        expect(audit.events).toHaveLength(1);
+      }));
+
+    it("[AC-M1.1.F01] sends the user to the install page with a new working state", () =>
+      withRollbackTx(async (tx) => {
+        const { service, audit, value } = await connect(tx);
+        if (value.outcome !== "install_required") throw new Error(value.outcome);
+        expect(value.githubUrl).toContain(
+          "https://github.com/apps/chainops-test-app/installations/new?state=",
+        );
+        expect(await tx.select().from(githubInstallations)).toHaveLength(0);
+        expect(audit.events).toHaveLength(0);
+        // The new state works for the return from the install page.
+        const after = await service.handleCallback(OWNER_CTX, "session-1", ORG_A, {
+          code: "oauth-code",
+          state: extractState(value.githubUrl),
+        });
+        expect(after.ok).toBe(true);
+      }));
+
+    it("[AC-M1.1.F01] links nothing when the user must choose between accounts", () =>
+      withRollbackTx(async (tx) => {
+        const { audit, value } = await connect(tx, 1001n, 1002n);
+        expect(value).toEqual({
+          outcome: "choose",
+          installations: [
+            { githubInstallationId: "1001", accountLogin: "chainops-org" },
+            { githubInstallationId: "1002", accountLogin: "chainops-org" },
+          ],
+        });
+        expect(await tx.select().from(githubInstallations)).toHaveLength(0);
+        expect(audit.events).toHaveLength(0);
+      }));
+  });
 
   it("[AC-T-M1-004] allows only Owner/Admin to connect GitHub with the real permission service", () =>
     withRollbackTx(async (tx) => {

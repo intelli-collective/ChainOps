@@ -125,6 +125,9 @@ test("[C-037] 401 redirects with a local return path and does not loop on sign-i
   path = "//external.test";
   await client.GET("/api/v1/health/live", { fetch });
   assert.equal(redirects[1], "/sign-in?returnTo=%2F");
+  // A wrong setup token is a 401 on a page without a session (ADR-016 r6.1).
+  await client.GET("/api/v1/setup/status", { fetch });
+  assert.equal(redirects.length, 2);
 });
 
 test("[T-P-024] query clients are isolated and do not retry errors or mutations", () => {

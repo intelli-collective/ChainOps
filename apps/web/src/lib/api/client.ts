@@ -22,8 +22,10 @@ export function createBrowserApiClient(context: () => BrowserContext, baseUrl = 
         redirect: "error",
       });
     },
-    onResponse({ response }) {
-      if (response.status === 401) {
+    onResponse({ request, response }) {
+      // The first-run setup routes have no session: a 401 there means a wrong setup token.
+      const isSetup = new URL(request.url).pathname.startsWith("/api/v1/setup/");
+      if (response.status === 401 && !isSetup) {
         const browser = context();
         const path = browser.returnPath;
         if (!path.startsWith("/sign-in")) {

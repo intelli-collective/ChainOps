@@ -190,7 +190,7 @@
                     "maxLength": 512
                   }
                 },
-                "required": ["code", "installationId", "state"],
+                "required": ["code", "state"],
                 "additionalProperties": false
               }
             }
@@ -202,6 +202,27 @@
           }
         },
         "tags": ["GithubInstall"]
+      }
+    },
+    "/api/v1/orgs/{orgId}/github/installation": {
+      "get": {
+        "operationId": "GithubInstallationController_get",
+        "parameters": [
+          {
+            "name": "orgId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["GithubInstallation"]
       }
     },
     "/api/v1/orgs/{orgId}/github/repositories": {

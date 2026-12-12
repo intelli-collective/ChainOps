@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ThrottlerStorageService } from "@nestjs/throttler";
 import { EnvironmentsService } from "./application/environments.service.js";
+import { InstallationStatusService } from "./application/installation-status.service.js";
 import { InstallationService } from "./application/installation.service.js";
 import {
   INVALID_SIGNATURE_STORAGE,
@@ -12,6 +13,7 @@ import { TriggerRunService } from "./application/trigger-run.service.js";
 import { WebhookService } from "./application/webhook.service.js";
 import { EnvironmentsController } from "./http/environments.controller.js";
 import { GithubInstallController } from "./http/github-install.controller.js";
+import { GithubInstallationController } from "./http/github-installation.controller.js";
 import { GithubRepositoriesController } from "./http/github-repositories.controller.js";
 import { GithubSetupController } from "./http/github-setup.controller.js";
 import { RunsController } from "./http/runs.controller.js";
@@ -25,6 +27,7 @@ import { PipelineModule } from "./pipeline.module.js";
   controllers: [
     GithubSetupController,
     GithubInstallController,
+    GithubInstallationController,
     GithubRepositoriesController,
     WebhookController,
     EnvironmentsController,
@@ -33,6 +36,7 @@ import { PipelineModule } from "./pipeline.module.js";
   providers: [
     GithubInstallationsRepository,
     InstallationService,
+    InstallationStatusService,
     RepositoriesService,
     RunsQueryService,
     WebhookDeliveriesRepository,
