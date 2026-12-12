@@ -57,7 +57,7 @@ DECIDED (lead, 12 Dec 2026, #108): the team shares **one** test App and one smee
    ```
 
    Keep the **double quotes** around the private key. Paste the whole PEM between them, line breaks included. Without quotes Compose passes a broken key.
-4. Run `pnpm dev`. Open `http://localhost:3001/api/v1/setup/status`: it answers `{"configured":true}`.
+4. Run `pnpm dev`. Open `http://localhost:3001/api/v1/setup/status`: it answers `{"configured":true}`. This shows only that the values are set, not that the private key is valid.
 5. Clone `chainvault-demo`, change a line in its README and push to `main`.
 6. Run `docker logs --tail 5 chainops-smee-1`. The last line ends in `/api/v1/github/webhook - 200`.
 
@@ -65,6 +65,7 @@ DECIDED (lead, 12 Dec 2026, #108): the team shares **one** test App and one smee
 |---|---|
 | `401` | The webhook secret in `.env` is wrong. Fix it and run `pnpm dev` again. |
 | `404` | Your branch is older than the relay fix of #108. Update from `main`. |
+| `git push` is refused | You have no write access to `chainvault-demo`. Ask the lead. |
 | No new line | The smee URL is wrong, or the push went to another repository. |
 
 A `200` means the API verified the push. It starts a run only after the installation is linked to an organization (C-03) and a project uses the repository (C-04). Every laptop that is running gets a copy of every push, so a run can start on several laptops at once.
@@ -80,6 +81,7 @@ Lead only, App settings on GitHub (owner `intelli-collective`):
 | Callback URL | `http://localhost:3000/setup`. ASSUMPTION: C-03 may choose another page; then change it here and on GitHub. |
 | Where it can be installed | only on this account |
 | Installed on | only `chainvault-demo` |
+| Write access to `chainvault-demo` | team members only. Laptops run what is pushed there (SET-03). |
 
 When a member leaves or a value leaks: create a new private key, webhook secret, client secret and smee channel, delete the old ones, and update the password manager entry.
 
@@ -133,7 +135,7 @@ Install a laptop's App on a public repository that strangers can push to.
 Why: laptops use Docker Desktop without the hosted rootless daemon (ADR-015 rule 3.3).
 
 ### SET-03a — Laptop runs are less isolated than hosted runs (Gate 2 G2-02 = A).
-⚠️ **Warning.** On Docker Desktop (Windows, macOS) a Build-stage run container can reach services on your laptop through `host.docker.internal` (for example a database or dev server you started outside Compose). The strict network blocks (ADR-015, Security-Decisions page 1) are enforced only on the hosted VPS. On Docker Engine (Linux) it can reach only services that listen on all interfaces (`0.0.0.0`), not those on `127.0.0.1` (SP-08). Accepted by the owner on 4 Dec 2026 because a laptop runs only its owner's own repositories.
+⚠️ **Warning.** On Docker Desktop (Windows, macOS) a Build-stage run container can reach services on your laptop through `host.docker.internal` (for example a database or dev server you started outside Compose). The strict network blocks (ADR-015, Security-Decisions page 1) are enforced only on the hosted VPS. On Docker Engine (Linux) it can reach services that listen on all interfaces (`0.0.0.0`), but not those on `127.0.0.1` (SP-08, IPv4 only). Other devices on your network were not tested, so assume it can reach them. Accepted by the owner on 4 Dec 2026 because a laptop runs only its owner's own repositories.
 ✅
 ```
 Stop other local servers you don't need while running pipelines; only link your own test repositories.
