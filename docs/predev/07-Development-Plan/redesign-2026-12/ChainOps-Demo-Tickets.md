@@ -98,13 +98,13 @@ As a member, I can connect GitHub on my laptop in about 10 minutes.
 
 How to test:
 1. Follow the guide on a second laptop.
-2. Record the runner check on a real laptop.
+2. Record the runner check on a real laptop. (Moved to #443 by the lead, 12 Dec 2026.)
 3. No credentials in chat or in the repo.
 
 Replaces: #108 (T-SP-08), #387
 
 Original acceptance:
-- [#108] Result table per platform
+- [#108] Result table per platform (Linux here; Docker Desktop moved to #443 by the lead, 12 Dec 2026)
 - [#108] C-1 fix chosen (doc note or dev-port change)
 
 Serves: ADR-015 r7, R-09, SP-08
