@@ -5,6 +5,9 @@ import { createSign } from "node:crypto";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { GithubSetupService } from "./github-setup.service.js";
 
+const GITHUB_TIMEOUT_MS = 5_000;
+const REFRESH_BEFORE_EXPIRY_MS = 5 * 60 * 1000; // ADR-018 rule 4.2
+
 export interface InstallationTokenResult {
   readonly token: string;
   readonly expiresAt: string;
@@ -59,6 +62,7 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
             Authorization: `Bearer ${appJwt}`,
             "X-GitHub-Api-Version": "2022-11-28",
           },
+          signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         },
       );
     } catch {
@@ -73,6 +77,9 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
 
 @Injectable()
 export class InstallationTokenService {
+  /** Process memory only, by installation; never stored (ADR-018 rule 4.2). */
+  private readonly apiTokens = new Map<bigint, InstallationTokenResult>();
+
   constructor(
     private readonly setup: GithubSetupService,
     @Optional()
@@ -80,12 +87,27 @@ export class InstallationTokenService {
     private readonly tokenClient: GitHubAppTokenClient = new FetchGitHubAppTokenClient(),
   ) {}
 
-  async mintToken(githubInstallationId: bigint): Promise<InstallationTokenResult> {
+  /**
+   * A token for API reads (repository picker, status checks). It is shared and cached, so never use
+   * it for checkout: those tokens are minted per run and never cached (ADR-018 rule 4.1).
+   */
+  async getApiToken(githubInstallationId: bigint): Promise<InstallationTokenResult> {
+    const cached = this.apiTokens.get(githubInstallationId);
+    if (cached && Date.parse(cached.expiresAt) - REFRESH_BEFORE_EXPIRY_MS > Date.now()) {
+      return cached;
+    }
     const creds = await this.setup.getCredentials();
     if (!creds) {
       throw new UnavailableError("github");
     }
     const appJwt = signAppJwt(creds.appId, creds.privateKey);
-    return this.tokenClient.createInstallationToken(appJwt, githubInstallationId);
+    const minted = await this.tokenClient.createInstallationToken(appJwt, githubInstallationId);
+    this.apiTokens.set(githubInstallationId, minted);
+    return minted;
+  }
+
+  /** Call when GitHub refuses the token, so that the next read mints a new one. */
+  forgetApiToken(githubInstallationId: bigint): void {
+    this.apiTokens.delete(githubInstallationId);
   }
 }

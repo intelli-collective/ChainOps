@@ -10,23 +10,21 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
 import { GithubSetupService } from "./github-setup.service.js";
-import { signAppJwt } from "./installation-token.service.js";
+import { InstallationTokenService, signAppJwt } from "./installation-token.service.js";
 
 const GITHUB_TIMEOUT_MS = 5_000;
 
 /** What GitHub answers now. `removed`: uninstalled. `suspended`: paused on GitHub. */
 export type GitHubLiveAccess =
-  | {
-      readonly kind: "granted";
-      readonly repositoryCount: number | null;
-      readonly manageUrl: string | null;
-    }
+  | { readonly kind: "granted"; readonly manageUrl: string | null }
   | { readonly kind: "suspended"; readonly manageUrl: string | null }
   | { readonly kind: "removed" };
 
 export interface GitHubInstallationProbe {
   /** Throws UnavailableError when GitHub gives no clear answer. */
   probe(appJwt: string, githubInstallationId: bigint): Promise<GitHubLiveAccess>;
+  /** Throws UnavailableError when GitHub does not answer with a count. */
+  countRepositories(installationToken: string): Promise<number>;
 }
 
 export const GITHUB_INSTALLATION_PROBE: unique symbol = Symbol.for(
@@ -47,36 +45,23 @@ export class FetchGitHubInstallationProbe implements GitHubInstallationProbe {
     const data = await this.json<{ html_url?: unknown; suspended_at?: unknown }>(response);
     const manageUrl = githubUrlOrNull(data.html_url);
     if (data.suspended_at) return { kind: "suspended", manageUrl };
-    return {
-      kind: "granted",
-      manageUrl,
-      repositoryCount: await this.countRepositories(base, appJwt),
-    };
+    return { kind: "granted", manageUrl };
   }
 
-  /** The count is extra information: a failure here must not hide a working connection. */
-  private async countRepositories(base: string, appJwt: string): Promise<number | null> {
-    try {
-      const minted = await this.call(`${base}/access_tokens`, appJwt, "POST");
-      if (!minted.ok) return null;
-      const { token } = await this.json<{ token?: string }>(minted);
-      if (!token) return null;
-      const listed = await this.call(
-        "https://api.github.com/installation/repositories?per_page=1",
-        token,
-      );
-      if (!listed.ok) return null;
-      const { total_count: total } = await this.json<{ total_count?: unknown }>(listed);
-      return typeof total === "number" ? total : null;
-    } catch {
-      return null;
-    }
+  async countRepositories(installationToken: string): Promise<number> {
+    const response = await this.call(
+      "https://api.github.com/installation/repositories?per_page=1",
+      installationToken,
+    );
+    if (!response.ok) throw new UnavailableError("github");
+    const { total_count: total } = await this.json<{ total_count?: unknown }>(response);
+    if (typeof total !== "number") throw new UnavailableError("github");
+    return total;
   }
 
-  private async call(url: string, bearer: string, method = "GET"): Promise<Response> {
+  private async call(url: string, bearer: string): Promise<Response> {
     try {
       return await fetch(url, {
-        method,
         headers: {
           Accept: "application/vnd.github+json",
           Authorization: `Bearer ${bearer}`,
@@ -118,6 +103,7 @@ export class InstallationStatusService {
     private readonly db: DatabaseService,
     private readonly repo: GithubRepositoriesRepository,
     private readonly setup: GithubSetupService,
+    private readonly tokens: InstallationTokenService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Optional()
     @Inject(GITHUB_INSTALLATION_PROBE)
@@ -153,10 +139,24 @@ export class InstallationStatusService {
       status: installation.status,
       accountLogin: installation.githubAccountLogin,
       liveAccess: live?.kind ?? "unknown",
-      grantedRepositoryCount: live?.kind === "granted" ? live.repositoryCount : null,
+      grantedRepositoryCount:
+        live?.kind === "granted"
+          ? await this.countRepositories(installation.githubInstallationId)
+          : null,
       manageUrl: canManage && live && live.kind !== "removed" ? live.manageUrl : null,
       canManage,
     };
+  }
+
+  /** The count is extra information: a failure here must not hide a working connection. */
+  private async countRepositories(githubInstallationId: bigint): Promise<number | null> {
+    try {
+      const { token } = await this.tokens.getApiToken(githubInstallationId);
+      return await this.github.countRepositories(token);
+    } catch {
+      this.tokens.forgetApiToken(githubInstallationId);
+      return null;
+    }
   }
 
   private async probe(githubInstallationId: bigint): Promise<GitHubLiveAccess | undefined> {

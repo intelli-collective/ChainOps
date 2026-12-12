@@ -21,13 +21,13 @@ describe("FetchGitHubInstallationProbe (#153)", () => {
   afterEach(() => vi.unstubAllGlobals());
   const probe = () => new FetchGitHubInstallationProbe().probe("jwt", 7n);
 
-  it("[AC-M1.1.F01] returns the granted repository count and manage link", async () => {
+  it("[AC-M1.1.F01] returns granted access, the manage link and the repository count", async () => {
     stubGitHub({
       "/app/installations/7": { body: { html_url: HTML_URL, suspended_at: null } },
-      "/app/installations/7/access_tokens": { status: 201, body: { token: "ghs_placeholder" } },
       "/installation/repositories": { body: { total_count: 4 } },
     });
-    expect(await probe()).toEqual({ kind: "granted", repositoryCount: 4, manageUrl: HTML_URL });
+    expect(await probe()).toEqual({ kind: "granted", manageUrl: HTML_URL });
+    expect(await new FetchGitHubInstallationProbe().countRepositories("ghs_placeholder")).toBe(4);
   });
 
   it("[AC-M1.1.F02] 404 means the App was uninstalled", async () => {
@@ -35,7 +35,7 @@ describe("FetchGitHubInstallationProbe (#153)", () => {
     expect(await probe()).toEqual({ kind: "removed" });
   });
 
-  it("[AC-M1.1.F02] reports a suspended installation without minting a token", async () => {
+  it("[AC-M1.1.F02] reports a suspended installation", async () => {
     const calls = stubGitHub({
       "/app/installations/7": {
         body: { html_url: HTML_URL, suspended_at: "2026-12-12T00:00:00Z" },
@@ -50,11 +50,18 @@ describe("FetchGitHubInstallationProbe (#153)", () => {
     await expect(probe()).rejects.toThrow();
   });
 
-  it("[AC-M1.1.F01] a failed count keeps the connection and drops a foreign manage link", async () => {
-    stubGitHub({
-      "/app/installations/7": { body: { html_url: "https://evil.example/x" } },
-      "/app/installations/7/access_tokens": new Error("timeout"),
-    });
-    expect(await probe()).toEqual({ kind: "granted", repositoryCount: null, manageUrl: null });
+  it("[AC-M1.1.F01] drops a manage link that does not lead to GitHub", async () => {
+    stubGitHub({ "/app/installations/7": { body: { html_url: "https://evil.example/x" } } });
+    expect(await probe()).toEqual({ kind: "granted", manageUrl: null });
   });
+
+  it.each([{ status: 401 }, { body: {} }, new Error("timeout")])(
+    "[AC-M1.1.F01] a count that GitHub does not give is an error, not zero (%#)",
+    async (answer) => {
+      stubGitHub({ "/installation/repositories": answer });
+      await expect(
+        new FetchGitHubInstallationProbe().countRepositories("ghs_placeholder"),
+      ).rejects.toThrow();
+    },
+  );
 });

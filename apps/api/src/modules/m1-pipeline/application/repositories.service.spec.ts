@@ -28,7 +28,8 @@ function makeDb(): DatabaseService {
 
 function makeTokenService(): InstallationTokenService {
   return {
-    mintToken: () => Promise.resolve({ token: SECRET_TOKEN, expiresAt: "2026-12-06T22:00:00Z" }),
+    getApiToken: () => Promise.resolve({ token: SECRET_TOKEN, expiresAt: "2026-12-06T22:00:00Z" }),
+    forgetApiToken: () => undefined,
   } as unknown as InstallationTokenService;
 }
 
