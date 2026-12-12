@@ -16,9 +16,9 @@ A PR with a failing check cannot be merged into `main`.
 - Not in this diff: the ruleset itself. It is a repository setting and needs an admin (lead).
 
 ## 4. Ruleset change (lead)
-Ruleset "Protect Main" requires today: `lint`, `typecheck`, `test-unit`, `commitlint`, `pr-title`, `pr-body`, `build`.
+Done by @Trishan0 on 2026-12-12. Before the change, "Protect Main" required: `lint`, `typecheck`, `test-unit`, `commitlint`, `pr-title`, `pr-body`, `build`.
 
-Add: `install`, `test-integration`, `migrations-check`, `openapi-drift`, `commit-hygiene`, `e2e`.
+Added: `install`, `test-integration`, `migrations-check`, `openapi-drift`, `commit-hygiene`, `e2e`.
 
 In the browser: Settings → Rules → Rulesets → Protect Main → Require status checks → Add checks (source GitHub Actions) → Save.
 
@@ -37,8 +37,8 @@ gh api "$R" | jq '{name, target, enforcement, conditions,
 ## 5. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| A PR with a failing integration test cannot be merged | Met | Throwaway PR #446: `test-integration` required and failing, merge state `BLOCKED`; closed unmerged |
-| Rules list integration, migrations, OpenAPI drift, commit hygiene, smoke e2e | Partly | Lead applied §4 except `commit-hygiene`, still to add |
+| A PR with a failing integration test cannot be merged | Met | #446: `test-integration` required and failing, merge `BLOCKED`; closed unmerged. Run by @Trishan0, 2026-12-12 |
+| Rules list integration, migrations, OpenAPI drift, commit hygiene, smoke e2e | Met | "Protect Main" lists all five; checked by @Trishan0, 2026-12-12 |
 | A PR lowering domain coverage below 70 % fails | Not in this ticket | S-04 marks #297 partial; TM19 release ticket finishes coverage |
 
 ## 6. Verification
@@ -49,4 +49,4 @@ gh api "$R" | jq '{name, target, enforcement, conditions,
 ## 7. Assumptions and open points
 - ASSUMPTION: the existing home-page test is the "smoke e2e" of S-04.
 - `contract-names` stays advisory.
-- Merge after §4 is applied, because merging closes #297.
+- §4 is applied, so merging may close #297.
