@@ -64,3 +64,13 @@ export const fx = {
   org: { chainOpsTeam },
   project: { chainVault },
 } as const;
+
+// S-02 uses a subset of the shared fixtures. Keep the outsider out of the
+// general-purpose roster so consumers that enumerate it keep their scope.
+export const demoAccounts = {
+  owner: users.owner,
+  admin: users.admin,
+  pm: users.pm,
+  developer: users.developer,
+  outsider: { id: user("07"), displayName: "Demo Outsider", email: "outsider@chainops.example" },
+} as const satisfies Record<string, FixtureUser>;
