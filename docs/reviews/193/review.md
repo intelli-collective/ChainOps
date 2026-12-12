@@ -111,3 +111,60 @@ Not counted as requirements: the original T-P-019 rule "call the real commands, 
 - Runner-control integration suite locally (environmental); covered by CI on `c3d241d`.
 - The author's later local full-suite pass (PR comment); only CI is independently verified.
 - The content of the lead's and M5 owner's authorizations beyond what the PR and handoff record (R193-04). Final owner approvals of the completed diff remain outstanding.
+
+---
+
+## Review round 2 - 2026-12-12
+- Previous reviewed SHA: `c3d241d4f0a0a411d8c4c20dec1192d1a76cecd9` (review commit `522eaa5a5246f76e91ea69cbfae5242d8346b1d9`). New reviewed code SHA: `2a513e0fc927a51e02306dda200a62c6368b76fc`. Branch head reviewed: `3c1a5dea1d8b4dc579bc4eaf80a900c582b6aa99`.
+- Delta reviewed: `522eaa5...3c1a5de` (9 files: `config.ts`, `main.ts`, `provision.ts`, `seed-demo.mjs`, `demo-seed.spec.ts`, `demo-seed.int.spec.ts`, `test/support/db/global-setup.ts`, Local Setup §2.1, handoff).
+- Revision check: the branch head matches the handoff. `2a513e0..3c1a5de` changes only `docs/reviews/193/handoff.md`. `main` has not moved (`20f0a13`). Both earlier commits are still ancestors, `docs/reviews/193/review.md` is byte-identical to Round 1 up to this section, and the handoff diff is +36/-0, so earlier history is preserved. No AI trailers or fixup subjects remain, and every commit carries `Refs #193`.
+- Security surfaces touched: A (credential input path), I (launcher and build-mode gating), J (error output), K (rollback and lock boundary). Not touched: B, H and the production audit paths; the production artifact still excludes the seed (see validation).
+
+### Finding dispositions
+| ID | Round 1 | Round 2 outcome | Evidence |
+|---|---|---|---|
+| R193-01 | Medium | **Resolved - independently verified** (two Low follow-ups below, R193-08 and R193-09) | The integration suite now has 17 tests. Collision cases cover reserved installation and repository IDs, an existing ChainVault repository binding, both synthetic external IDs, org slug, project name, users-only, tenancy-only and a user e-mail collision. Each case asserts a deep-equal snapshot of seven tables before and after, including password hashes, so preservation is asserted and not just the error. The wrong-database and wrong-role cases assert that no fixture inspection ran and that the snapshot is unchanged. The unit tests cover oversize input (515 bytes against the 514 limit), invalid UTF-8, an embedded newline and NUL, and config refusal before stdin is read (the stream throws if touched). The hidden prompt test is described below. Mutation checks (see Validation) show that these tests fail when the guarded behaviour is removed. |
+| R193-02 | Low | **Resolved - independently verified** | The handoff and PR body now separate: original CI on `e249084` and `c3d241d`; the cancelled `c09713a` runs; author-side local results; my original independent results (with the Node 22 limitation stated); and remediation validation. The two failed intermediate CI runs (`5fc5bb8`, `d7f48b0`) are named as superseded. The final-head CI (run 49007420471, 74 files, 590 passed, 1 skipped) and E2E (run 49007420579) are both green on `3c1a5de`. No earlier result is presented as validating later code. The PR "Final-head CI" wording now points to the live checks. |
+| R193-03 | Low | **Pending owner confirmation** | No comment or review from the lead or the M5 owner on #193 or PR #447 addresses creator attribution. The code is unchanged (`test/support/m5/demo-seed.ts:28`). |
+| R193-04 | Low | **Pending formal owner review** | The only review on the PR is the dismissed, empty review 6312726179 on `7bd6a51`. Trishan0 and Fazreen11 are requested reviewers (GitHub review requests from 11:41 and 15:57), and the `lead-review` label was added at 15:56. I found no review comment, or any statement on the PR or the issue, asking either owner to confirm specific items. The handoff's statement that they "have been asked" is supported only by those review requests. CODEOWNERS is unchanged. |
+| R193-05 | Low | **Pending owner confirmation** | No M1 owner response exists. The handoff's explanation is a rationale, not an approval. |
+| R193-06 | Low | **Resolved - independently verified** (see R193-09 for one untested invariant) | `provision.ts:11-77`: the baseline step is built first and always runs, followed by the supplied extensions in order. All steps run inside one transaction under `pg_advisory_xact_lock(193, 2)`. A step that is `complete` is skipped. `conflict` throws and rolls everything back. `empty` runs the step's `insert` and then re-inspects it, and any non-complete re-inspection throws. The result is `seeded` only if something was inserted, otherwise `already seeded`. The extension test seeds the baseline, adds an extension (`seeded`), repeats (`already seeded`), then runs a later conflicting step and asserts that an earlier new step is rolled back and the snapshot is unchanged. The CLI itself passes no extensions, and no environment or plugin loading exists, so S-02 remains the only production seed. The seam is a 4-method interface and a loop, not a framework. Local Setup §2.1 documents the contract accurately. |
+| R193-07 | Low | **Pending owner confirmation** | The size increased: 1,158 changed lines excluding review documents (1,155 added, 3 deleted), against 827 before. No lead acceptance is recorded. The additional lines are mostly regression tests. |
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R193-08 | Low (non-blocking) | `infra/compose/scripts/seed-demo.mjs` `main()` (spawn and stdin wiring); `apps/api/test/demo-seed.spec.ts` | The subprocess PTY probe was replaced by a direct test of `readHiddenPassword` with a stub terminal stream. That test is valid, but nothing committed now checks that the launcher passes the password only through the child's stdin. Mutation check: adding the password to the `docker compose` argument list (`-e PW=<password>`) leaves all 36 unit tests passing. The author's separate real-pseudoterminal check is not part of the repository. | Add a unit test that runs the launcher with a stub `docker` executable earlier in `PATH` and asserts that the argument list never contains the password and that stdin received it. I used exactly this shim for my own check. | CONFIRMED | Open - Codex |
+| R193-09 | Low (non-blocking) | `apps/api/scripts/demo-seed/provision.ts:58`; `apps/api/test/demo-seed.int.spec.ts` | The documented invariant "S-02 is always verified first" has no test. Mutation check: reordering to `[...extensions, baseline]` leaves all 17 integration tests passing. Also untested: an extension is never run when the baseline conflicts; a single fresh run in which the baseline is inserted and a later extension conflicts rolls back the baseline too; concurrency with an extension. | Add three cases: a recording extension that must not be called when the baseline conflicts; a fresh run with a conflicting extension that leaves the tables empty; and two concurrent extended runs. | CONFIRMED | Open - Codex |
+
+Observations (not findings):
+- The wrong-role case is rejected by the pool's role guard (`must use chainops_app`) before `provision.ts` reaches its own `current_user` check, so that second check is defence in depth and has no direct test.
+- `test/support/db/global-setup.ts` only adds `migratorUrl` to the object returned by `startTestDatabase()`. Other suites ignore it, the credentials are random per run, and teardown is unchanged. No isolation effect was found.
+- The extension `insert` receives the full transaction, so the seam does not enforce table ownership by itself. That stays with review and CODEOWNERS (R193-04).
+- `import.meta.main` gating works on Node 24.23.0 and Node 22.23.5.
+
+### Independent validation (reviewer-run, pinned Node 24.23.0 downloaded from nodejs.org)
+| Check | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | PASS |
+| Seed unit tests (`test/demo-seed.spec.ts`) | PASS, 36 |
+| Seed PostgreSQL 18 tests (`test/demo-seed.int.spec.ts`) | PASS, 17 |
+| Same suite, shuffled with `--sequence.shuffle.tests`, seeds 1, 7 and 42 | PASS, 17 each |
+| Full `pnpm test:int` | 587 passed and 4 skipped; one file (`run-docker.client.int.spec.ts`, 3 tests) could not start because Docker Hub rate-limited pulling the socket-proxy image. 587 + 3 + 1 optional skip = 591, matching CI. **Environmental, not a code failure.** CI on `3c1a5de` independently shows 74 files, 590 passed, 1 skipped. |
+| Compiled seed entry (`tsc -p tsconfig.seed-demo.json`) | Production profile refused with `Invalid demo seed config: NODE_ENV`, exit 1. Valid config with an unreachable database printed only the generic failure message, with no URL or password. Importing the module does not run `main`. |
+| Real pseudoterminal launcher probe, with a stub `docker` | Prompt shown; password not echoed to the terminal; the stub's argument list contained no password; the stub's stdin received it. This is a reviewer-run check with a stub, not real Docker. |
+| Mutation checks (scratch worktree) | Unit tests failed when: `provision` was called before validation; the NUL rejection was removed; `terminal: true` was removed; the prompt output was made visible. PostgreSQL tests failed when: repository state was ignored by the baseline; the advisory lock was removed. They **passed** with the password added to docker argv (R193-08) and with extensions ordered before the baseline (R193-09). |
+| Hosted package (`pnpm --filter @chainops/api deploy --prod --legacy`) | No seed or fixture JavaScript in the output. A local `dist/.tsbuildinfo` listing source paths exists only because `pnpm typecheck` ran in the review worktree; `.dockerignore` excludes `dist`, so the image build does not contain it. |
+| CI and E2E on the final head | Verified through the GitHub API: all required checks green on `3c1a5de`. The same head also shows a superseded cancelled duplicate run. |
+
+Not reproduced by the reviewer: the Compose root command (`pnpm db:seed:demo` twice and the container-level refusals) on the remediation code. After the dev image built, the in-container dependency install timed out reaching the npm registry through the Cloud proxy, so the stack could not be brought up. The author's Compose run, the author's local full suite and the author's pseudoterminal check remain author-side evidence. The changes since the original review that touch this path (`main.ts`, `config.ts` and the launcher) were exercised on the host as described above. The original review's Compose and sign-in results were on the original code.
+
+### Remaining human gates
+- R193-03 creator attribution: lead and M5 owner.
+- R193-04 fresh formal GitHub reviews of the final head: Trishan and Fazreen. The earlier dismissed review and the verbal authorization are historical.
+- R193-05 omission of synthetic GitHub lifecycle audit events: lead and M1 owner.
+- R193-07 acceptance of the final PR size: lead.
+- Achintha's independent run of the How-to-test steps (DoD A19), including the UI sign-ins. This review is not a substitute.
+
+### Decision
+**PASS WITH WARNINGS** - R193-01, R193-02 and R193-06 are independently verified as resolved, and no Critical or High finding exists. Two new Low test-coverage findings (R193-08, R193-09) remain open for Codex, and the human-dependent findings R193-03, -04, -05 and -07 stay open for their owners. Nothing here approves or merges the PR.
