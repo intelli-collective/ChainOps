@@ -7,7 +7,7 @@ import assert from "node:assert/strict";
 import { URL } from "node:url";
 import { createElement, StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const at = (path) => new URL(path, import.meta.url).href;
@@ -115,6 +115,18 @@ test("[AC-M1.1.F01] Connect remembers the organization, then opens GitHub", asyn
   assert.deepEqual(stored.install, { state: "s1", orgId: "o1", orgSlug: "acme" });
 });
 
+test("[AC-M1.1.F01] coming back from GitHub with Back enables Connect again", async () => {
+  integrations(NOT_CONNECTED);
+  handlers[`POST ${START}`] = () => reply(201, { githubUrl: AUTHORIZE_URL });
+  await userEvent.setup().click(await screen.findByRole("button", { name: /Connect GitHub/ }));
+  await waitFor(() => assert.deepEqual(visits, [AUTHORIZE_URL]));
+  assert.equal(screen.getByRole("button", { name: /Opening GitHub/ }).disabled, true);
+  const restored = new window.Event("pageshow");
+  Object.defineProperty(restored, "persisted", { value: true });
+  act(() => void window.dispatchEvent(restored));
+  assert.equal(screen.getByRole("button", { name: /Connect GitHub/ }).disabled, false);
+});
+
 test("[AC-M1.1.F01] a member sees the state but no action", async () => {
   integrations({ ...NOT_CONNECTED, canManage: false });
   await screen.findByText("Not connected");
@@ -139,7 +151,7 @@ test("[AC-M1.1.F01] a refused Connect shows the message for its code and can be 
   integrations(NOT_CONNECTED);
   handlers[`POST ${START}`] = () => problem(409, "M1_GITHUB_NOT_CONNECTED");
   await userEvent.setup().click(await screen.findByRole("button", { name: /Connect GitHub/ }));
-  await screen.findByText(/GitHub App is not set up yet/);
+  await screen.findByText(/GitHub App is not set up, or some of its values are missing/);
   assert.equal(screen.getByRole("button", { name: /Connect GitHub/ }).disabled, false);
   assert.deepEqual(visits, []);
 });

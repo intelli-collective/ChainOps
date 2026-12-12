@@ -23,6 +23,7 @@ import {
 } from "./github";
 import { fetchSetupConfigured, finishInstall, finishSetup, startSetup } from "./github-api";
 import { ProblemNotice } from "./problem-notice";
+import { useLeaving } from "./use-leaving";
 import styles from "./github.module.css";
 
 function integrationsLink(orgSlug: string | null) {
@@ -43,7 +44,7 @@ function SetupForm() {
   const [problems, setProblems] = useState<{ token?: string; githubOrg?: string }>({});
   const [error, setError] = useState<unknown>(undefined);
   const [needsTunnel, setNeedsTunnel] = useState(false);
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useLeaving();
 
   async function submit(event: FormEvent) {
     event.preventDefault();
@@ -169,7 +170,7 @@ function ChooseAccount({
   readonly organization: Organization;
   readonly installations: readonly InstallationChoice[];
 }) {
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useLeaving();
   const [error, setError] = useState<unknown>(undefined);
 
   async function choose(installationId: string) {
