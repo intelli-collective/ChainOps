@@ -76,6 +76,6 @@ Never cut: permission and tenancy checks, artifact fingerprint, policy and appro
 - [x] Adopt this plan and freeze new old-style tickets (11 Dec).
 - [x] Add G-01 to the demo (11 Dec).
 - [x] Defer the manual run (#176) (11 Dec).
-- [ ] Name the backup migration reviewer.
-- [ ] `/setup` design.
+- [x] Backup migration reviewer: Dulmina (12 Dec).
+- [x] `/setup` design: no new Figma frame. Build it in C-03 from the existing UI components; Kaveesha checks it (12 Dec).
 - [x] Update the GitHub issues from the register (12 Dec; every open demo ticket has an assignee). Do not run `create-github-issues.mjs`: it works from the old 4 Dec plan.

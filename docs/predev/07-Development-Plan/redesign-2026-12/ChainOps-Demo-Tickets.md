@@ -175,7 +175,7 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As an org owner or admin, I can connect GitHub and see its status.
 
-Figma: 6290:43516, 6290:46202; /setup has no frame
+Figma: 6290:43516, 6290:46202; /setup has no frame: use the existing UI components, Kaveesha checks it
 
 How to test:
 1. Run /setup with the shared test app.
