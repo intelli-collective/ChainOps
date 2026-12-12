@@ -9,6 +9,7 @@ import { AppModule } from "./app.module.js";
 import { CORRELATION_HEADER, correlationIdFor } from "./platform/context/correlation-id.js";
 import { DatabaseService } from "./platform/db/database.service.js";
 import { PROBLEM_CONTENT_TYPE, toProblemResponse } from "./platform/errors/problem-details.js";
+import { setupApiDocs } from "./platform/openapi/api-docs.js";
 import { loadConfig } from "./platform/config/load-config.js";
 import { describeError } from "./platform/db/describe-error.js";
 import { QueueService } from "./platform/queue/queue.service.js";
@@ -34,6 +35,7 @@ export async function createApi(): Promise<INestApplication> {
   app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
   registerWebhookBodyParser(app);
+  setupApiDocs(app);
   await app.init();
   // Nest answers JSON 404 only under the prefix. This covers every other path, so it must stay
   // the last handler: register any other middleware before init().

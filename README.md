@@ -51,6 +51,10 @@ pnpm dev                            # start the full Compose stack with hot relo
 4. Open `http://localhost:3000/setup`, enter the setup token from `.env` and create this
    install's GitHub App. Install it on your own test repository and push a commit to see a run.
 
+To read and try the API, open `http://localhost:3000/api/docs` while `pnpm dev` runs. The page
+explains the Origin rule, the session cookie and `Idempotency-Key`. It exists in development on a
+local install only.
+
 Stop the stack with `pnpm dev:down`. Wipe containers and volumes with `pnpm dev:reset`.
 
 Only link repositories you own. A laptop install is less isolated than a hosted one
