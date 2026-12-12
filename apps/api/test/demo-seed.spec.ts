@@ -1,5 +1,6 @@
 import { spawn, spawnSync } from "node:child_process";
 import { createHash, randomBytes } from "node:crypto";
+import { existsSync } from "node:fs";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -130,7 +131,7 @@ describe("[R193-01] demo seed input boundary", () => {
     }
   });
 
-  it.skipIf(process.platform !== "linux")(
+  it.skipIf(process.platform !== "linux" || !existsSync("/usr/bin/python3"))(
     "hides TTY input and delivers it to Docker only on stdin",
     async () => {
       const launcher = fileURLToPath(
@@ -165,14 +166,18 @@ describe("[R193-01] demo seed input boundary", () => {
         );
         const output = await new Promise<string>((resolve, reject) => {
           const child = spawn(
-            "/usr/bin/script",
-            ["-qec", 'exec "$TEST_NODE" "$TEST_LAUNCHER"', "/dev/null"],
+            "/usr/bin/python3",
+            [
+              "-I",
+              "-c",
+              "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
+              process.execPath,
+              launcher,
+            ],
             {
               env: {
                 PATH: directory,
-                SHELL: "/bin/sh",
                 TEST_NODE: process.execPath,
-                TEST_LAUNCHER: launcher,
                 TEST_STUB: stub,
               },
               timeout: 4000,
