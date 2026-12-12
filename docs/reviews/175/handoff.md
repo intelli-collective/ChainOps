@@ -115,3 +115,17 @@ Replace the Build/run-detail placeholders with screens using the real runs API. 
 - The earlier local Windows token-path limitation remains unchanged; Linux CI verifies the full web test script successfully.
 - No C-05 production behavior changed after the initial screen commit. Seeded-stack acceptance after S-02, live Figma review and non-author sign-off remain pending; raw logs remain with F-01a by developer agreement.
 - PR stays draft; independent review should use the final range above. This follow-up is committed separately from the reviewed implementation.
+
+## Fix round 2 - branch-filter review correction
+- Previous reviewed SHA: `607c58ef8c00adb4837b999926471f37cd29379c`; new reviewed implementation SHA: `8c738b7ed56e7a7855a6f4c0650c716b347f53c7`.
+- Base unchanged: `20f0a13339c66e13b22881a7b80e40485f7b4a71`. Review delta: `607c58e..8c738b7`; the intervening commit changes only this handoff.
+
+| Finding | Change | Files | Evidence |
+|---|---|---|---|
+| R175-02 | Reserve the empty select value for All branches, keeping the valid branch `all` selectable independently. | apps/web/src/features/m1-pipeline/runs/runs-screen.tsx; runs-dom.spec.mjs in the same folder | New real-screen regression fails before the fix, then passes for `all`, `main` and resetting All branches. |
+| R175-01 | Not fixed: S-02 remains OPEN on 2026-12-12; seeded-stack, visual and non-author acceptance remain pending. | docs/reviews/175/review.md | GitHub issue #193 checked. Installed Docker Desktop was started, but its engine pipe was initially absent and a subsequent server-info request did not complete and was interrupted. No real-stack PASS claimed. |
+
+- Re-run: `node --import ./src/components/register-test-modules.mjs --test src/features/m1-pipeline/runs/*.spec.mjs src/lib/polling/*.spec.mjs` from apps/web: PASS, 13 tests (9 C-05 plus 4 shared polling).
+- Re-run: `corepack pnpm lint`: PASS, 8 tasks; `corepack pnpm typecheck`: PASS, 7 tasks. Normal commit hooks also passed. `git diff --check`: PASS.
+- Coverage: UNAVAILABLE - no coverage report emitted. Full Linux CI/Compose E2E results linked in fix round 1 apply only to 607c58e; new-revision CI evidence must be checked separately.
+- Review report is an explicitly identified self-review, not an independent/non-author sign-off. Keep PR draft and the overall acceptance decision FAIL until R175-01 is verified and independent review completes.
