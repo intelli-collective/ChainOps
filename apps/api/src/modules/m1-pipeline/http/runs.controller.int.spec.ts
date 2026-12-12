@@ -7,13 +7,15 @@ import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedRun128, seedRun129 } from "../../../../test/support/m1/runs.js";
-import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
+import {
+  seedOtherOrganizationProject,
+  seedTenancy,
+} from "../../../../test/support/m5/permission-real.js";
+import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
 import { m1Ids } from "../../../../test/support/stand-ins/m1/index.js";
 import {
   AuditStandIn,
-  CallContextFactoryStandIn,
   MembersDirectoryStandIn,
-  developerCtx,
   PermissionStandIn,
   NotificationStandIn,
   ProjectLifecycleStandIn,
@@ -32,7 +34,7 @@ import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
 
 const PROJECT_ID = fx.project.chainVault.id;
-/** A project with no runs (same UUIDv7 layout as the fixtures). */
+/** An existing project in a different organization (API-06). */
 const OTHER_PROJECT_ID = "019ae000-0000-7000-8000-000000000399" as ProjectId;
 const { privateKey } = generateKeyPairSync("rsa", {
   modulusLength: 2048,
@@ -50,7 +52,7 @@ const permissionService = {
   evaluateMany: (...args: Parameters<m5.PermissionService["evaluateMany"]>) =>
     permissions.evaluateMany(...args),
 } satisfies m5.PermissionService;
-const contexts = new CallContextFactoryStandIn();
+let sessionUserId = fx.user.developer.id;
 
 const unusedTokenClient: GitHubAppTokenClient = {
   createInstallationToken: () => Promise.reject(new Error("not used by the runs routes")),
@@ -66,7 +68,7 @@ const unusedReposClient: GitHubRepositoriesClient = {
     { provide: m5.PERMISSION_SERVICE, useValue: permissionService },
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: new ProjectLifecycleStandIn() },
     { provide: m5.MEMBERS_DIRECTORY, useValue: new MembersDirectoryStandIn() },
-    { provide: m5.CALL_CONTEXT_FACTORY, useValue: contexts },
+    ...requestContextProviders(() => sessionUserId),
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: unusedTokenClient },
@@ -111,6 +113,7 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     app = await NestFactory.create(RunsHttpTestModule, { logger: false, abortOnError: false });
     await app.get(DatabaseService).withTransaction(async (tx) => {
       await seedTenancy(tx);
+      await seedOtherOrganizationProject(tx, OTHER_PROJECT_ID);
       await seedRun128(tx);
       await seedRun129(tx);
     });
@@ -121,7 +124,7 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
 
   beforeEach(() => {
     permissions = new PermissionStandIn({ allow: ["project.view"] });
-    contexts.setRequestContext(developerCtx);
+    sessionUserId = fx.user.developer.id;
   });
 
   afterAll(async () => {
@@ -169,16 +172,11 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
   });
 
   it("[AC-T-M1-022-02] another project's run is 404, even with the run number of an existing run", async () => {
-    contexts.setRequestContext({ ...developerCtx, projectId: OTHER_PROJECT_ID });
-
     const response = await get(`/${OTHER_PROJECT_ID}/runs/128`);
 
     expect(response.status).toBe(404);
     expect(await response.json()).toMatchObject({ code: "PLATFORM_NOT_FOUND" });
-    expect(await (await get(`/${OTHER_PROJECT_ID}/runs`)).json()).toEqual({
-      items: [],
-      nextCursor: null,
-    });
+    expect((await get(`/${OTHER_PROJECT_ID}/runs`)).status).toBe(404);
   });
 
   it("[TST-09] permission denied is 404, not 403 (API-06)", async () => {
@@ -204,10 +202,11 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     expect(permissions.checks.map((check) => check.action)).toEqual(["project.view"]);
   });
 
-  it("a path project that differs from the caller's context is 404", async () => {
-    contexts.setRequestContext({ ...developerCtx, projectId: OTHER_PROJECT_ID });
+  it("[S-01] a user outside the project's organization gets 404 for list and detail", async () => {
+    sessionUserId = "019ae000-0000-7000-8000-0000000001fe" as typeof sessionUserId;
 
     expect((await get(`/${PROJECT_ID}/runs`)).status).toBe(404);
+    expect((await get(`/${PROJECT_ID}/runs/128`)).status).toBe(404);
   });
 
   it("refuses a bad cursor, limit or run number", async () => {

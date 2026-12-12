@@ -17,6 +17,8 @@ import {
 } from "../../../../test/support/m5/permission-real.js";
 import { NotAuthenticatedError } from "../http/session.guard.js";
 import { projects } from "../infra/tables/projects.table.js";
+import { organizations } from "../infra/tables/organizations.table.js";
+import { organizationMembers } from "../infra/tables/organization-members.table.js";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import {
@@ -100,6 +102,52 @@ describe("real side: fromRequest", () => {
     expect(ctx).not.toHaveProperty("projectId");
   });
 
+  it("[S-01] resolves a project-only route from its organization and verified session", async () => {
+    for (const user of [developer, owner]) {
+      expect(await factory.fromRequest(await authenticatedRequest(user.id, { projectId }))).toEqual(
+        {
+          actor: { kind: "user", userId: user.id },
+          organizationId,
+          projectId,
+          correlationId: REAL_CORRELATION_ID,
+        },
+      );
+    }
+  });
+
+  it("[S-01] a project in another organization is hidden, even with a forged tenant hint", async () => {
+    await fixture.tx
+      .delete(organizationMembers)
+      .where(eq(organizationMembers.userId, developer.id));
+    const request = {
+      ...(await authenticatedRequest(developer.id, { projectId })),
+      body: { organizationId },
+      query: { slug },
+      headers: { "x-organization-id": organizationId },
+    };
+    await expect(factory.fromRequest(request)).rejects.toMatchObject({
+      code: "PLATFORM_NOT_FOUND",
+    });
+  });
+
+  it("[S-01] a project-only route cannot resolve a deleted organization", async () => {
+    await fixture.tx
+      .update(organizations)
+      .set({ deletedAt: new Date("2026-12-05T10:00:00.000Z") })
+      .where(eq(organizations.id, organizationId));
+    await expect(
+      factory.fromRequest(await authenticatedRequest(developer.id, { projectId })),
+    ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+  });
+
+  it("[S-01] an explicit organization slug must still match the project", async () => {
+    await expect(
+      factory.fromRequest(
+        await authenticatedRequest(developer.id, { slug: "another-org", projectId }),
+      ),
+    ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+  });
+
   it("[C-003] carries no role, and an Org Owner without a project role still resolves", async () => {
     const ctx = await factory.fromRequest(
       await authenticatedRequest(owner.id, { slug, projectId }),
@@ -150,9 +198,12 @@ describe("real side: fromRequest", () => {
       "not-a-uuid",
       "' OR 1=1 --",
     ]) {
-      await expect(
-        factory.fromRequest(await authenticatedRequest(developer.id, { slug, projectId: id })),
-      ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+      const routes: Record<string, string>[] = [{ slug, projectId: id }, { projectId: id }];
+      for (const params of routes) {
+        await expect(
+          factory.fromRequest(await authenticatedRequest(developer.id, params)),
+        ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+      }
     }
   });
 
@@ -161,10 +212,11 @@ describe("real side: fromRequest", () => {
       .update(projects)
       .set({ archivedAt: new Date("2026-12-05T10:00:00.000Z") })
       .where(eq(projects.id, projectId));
-    const ctx = await factory.fromRequest(
-      await authenticatedRequest(developer.id, { slug, projectId }),
-    );
-    expect(ctx.projectId).toBe(projectId);
+    const routes: Record<string, string>[] = [{ slug, projectId }, { projectId }];
+    for (const params of routes) {
+      const ctx = await factory.fromRequest(await authenticatedRequest(developer.id, params));
+      expect(ctx.projectId).toBe(projectId);
+    }
   });
 
   it("[C-003] a route with no organization parameter is a programming error, not a 404", async () => {

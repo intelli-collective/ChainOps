@@ -1,7 +1,7 @@
 // Test support for the real M5 permission service (#131, TST-11): the shared tenancy fixtures in
 // the database, and the service wired to a transaction that is always rolled back.
 import { ConfigService } from "@nestjs/config";
-import type { m5 } from "@chainops/contracts";
+import type { m5, ProjectId } from "@chainops/contracts";
 import { PermissionService } from "../../../src/modules/m5-platform/application/permission.service.js";
 import { OrganizationsRepository } from "../../../src/modules/m5-platform/infra/organizations.repository.js";
 import { PermissionFactsRepository } from "../../../src/modules/m5-platform/infra/permission-facts.repository.js";
@@ -60,6 +60,26 @@ export async function seedTenancy(tx: Tx): Promise<void> {
       addedByUserId: fx.user.pm.id,
     })),
   );
+}
+
+/** A real foreign tenant/project for HTTP ID-swap tests; fixture users have no membership. */
+export async function seedOtherOrganizationProject(tx: Tx, projectId: ProjectId): Promise<void> {
+  const [organization] = await tx
+    .insert(organizations)
+    .values({
+      name: "Other organization",
+      slug: "other-organization",
+      teamSize: "2-10",
+      createdByUserId: fx.user.owner.id,
+    })
+    .returning({ id: organizations.id });
+  await tx.insert(projects).values({
+    id: projectId,
+    organizationId: organization!.id,
+    name: "Other project",
+    framework: "hardhat",
+    createdByUserId: fx.user.owner.id,
+  });
 }
 
 export type EmailVerificationSetting = "required" | "optional" | "off";

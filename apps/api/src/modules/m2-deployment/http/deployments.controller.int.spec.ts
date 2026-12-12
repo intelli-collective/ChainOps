@@ -18,8 +18,12 @@ import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
-import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
-import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import {
+  seedOtherOrganizationProject,
+  seedTenancy,
+} from "../../../../test/support/m5/permission-real.js";
+import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
+import { PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
@@ -33,7 +37,7 @@ const WALLET = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb92266" as Address;
 const TX_HASH = `0x${"1".repeat(64)}` as TxHash;
 
 let allowView = true;
-let ctxProjectId: ProjectId = PROJECT_ID;
+let sessionUserId = USER_ID;
 
 const permissions = {
   can: (...args: Parameters<m5.PermissionService["can"]>) =>
@@ -46,16 +50,11 @@ const permissions = {
     new PermissionStandIn({ allow: allowView ? ["project.view"] : [] }).evaluateMany(...args),
 } satisfies m5.PermissionService;
 
-const callContextFactory: m5.CallContextFactory = {
-  fromRequest: () => Promise.resolve({ ...userCtx(USER_ID), projectId: ctxProjectId }),
-  forSystem: () => userCtx(USER_ID),
-};
-
 @Global()
 @Module({
   providers: [
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
-    { provide: m5.CALL_CONTEXT_FACTORY, useValue: callContextFactory },
+    ...requestContextProviders(() => sessionUserId),
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
     { provide: m5.AUDIT_SERVICE, useValue: {} },
     { provide: m4.DEPLOYMENT_GATE, useValue: {} },
@@ -100,6 +99,7 @@ describe("GET /api/v1/projects/:projectId/deployments (T-M2-003)", () => {
     });
     await app.get(DatabaseService).withTransaction(async (tx) => {
       await seedTenancy(tx);
+      await seedOtherOrganizationProject(tx, OTHER_PROJECT_ID);
       const configId = randomUUID();
       const runId = randomUUID() as RunId;
       const artifactId = randomUUID() as ArtifactId;
@@ -185,7 +185,7 @@ describe("GET /api/v1/projects/:projectId/deployments (T-M2-003)", () => {
 
   it("[AC-T-M2-003] lists and fetches deployment detail with decimal string wei, enforces project scope and permission", async () => {
     allowView = true;
-    ctxProjectId = PROJECT_ID;
+    sessionUserId = USER_ID;
 
     const listRes = await fetch(`${baseUrl}/projects/${PROJECT_ID}/deployments`);
     expect(listRes.status).toBe(200);
@@ -214,10 +214,27 @@ describe("GET /api/v1/projects/:projectId/deployments (T-M2-003)", () => {
       `${baseUrl}/projects/${OTHER_PROJECT_ID}/deployments/${deploymentId}`,
     );
     expect(otherRes.status).toBe(404);
+    const otherListRes = await fetch(`${baseUrl}/projects/${OTHER_PROJECT_ID}/deployments`);
+    expect(otherListRes.status).toBe(404);
 
     // Permission denied for project.view returns 404 (API-06).
     allowView = false;
     const deniedRes = await fetch(`${baseUrl}/projects/${PROJECT_ID}/deployments`);
     expect(deniedRes.status).toBe(404);
+  });
+
+  it("[S-01] a user outside the project's organization gets 404 for list and detail", async () => {
+    allowView = true;
+    sessionUserId = "019ae000-0000-7000-8000-0000000001fe" as typeof sessionUserId;
+    try {
+      for (const path of ["", `/${deploymentId}`]) {
+        const response = await fetch(`${baseUrl}/projects/${PROJECT_ID}/deployments${path}`);
+        expect(response.status).toBe(404);
+        expect(await response.json()).toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+      }
+    } finally {
+      sessionUserId = USER_ID;
+      allowView = true;
+    }
   });
 });

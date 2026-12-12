@@ -61,8 +61,10 @@ New project (Board layout) "ChainOps MVP", linked to the repository.
 
 ## 7. After T-P-003 (CI) has run once on a PR
 Add these **required checks** to the ruleset (DECIDED names, ADR-030 rule 7.5):
-- [ ] `lint`, `typecheck`, `test-unit`, `test-integration`, `migrations-check`, `openapi-drift`, `commitlint`, `commit-hygiene`, `pr-title`, `pr-body`, `build`.
-- [ ] From Sprint 3 (18 Dec): add `e2e`.
+- [ ] `install`, `lint`, `typecheck`, `test-unit`, `test-integration`, `migrations-check`, `openapi-drift`, `commitlint`, `commit-hygiene`, `pr-title`, `pr-body`, `build`.
+- [ ] `e2e` (the smoke test in `e2e.yml`; required with S-04, #297).
+- [ ] Keep `install` in the list: GitHub says a job skipped because a needed job failed may not block merging.
+- [ ] Do not add `contract-names`: it is advisory.
 - [ ] Verify (ADR-030): a PR with a `Co-Authored-By: Claude …` trailer fails `commit-hygiene`; a PR touching `/packages/contracts/` waits for the lead's approval; a commit `updated stuff` fails `commitlint`.
 
 ## 8. CODEOWNERS and owners (ADR-030 rule 5)

@@ -49,18 +49,31 @@ export class CallContextService {
    * A user context for the organization (and project) the route names. An organization the user
    * is not in, an unknown slug, a project outside that organization, a deleted project and a
    * malformed ID are all the same 404 (API-06, ADR-020 rule 1.7). Archived projects resolve.
-   * ASSUMPTION: a route without an organization has no valid `CallContext` (`organizationId` is
-   * required), so asking for one is a programming error, not a 404.
+   * Project-only routes resolve their organization through the session user's membership.
+   * A route with neither an organization nor a project has no valid scope.
    */
   async forUser(scope: RequestScope): Promise<CallContext> {
-    if (scope.organizationSlug === undefined) {
+    if (scope.organizationSlug === undefined && scope.projectId === undefined) {
       throw new Error("CallContextFactory.fromRequest: the route has no organization parameter");
     }
-    const slug = normalizeOrgSlug(scope.organizationSlug);
     const projectId = scope.projectId?.toLowerCase();
     if (projectId !== undefined && !UUID.test(projectId)) throw notFound();
 
     const resolved = await this.read(async (tx) => {
+      if (scope.organizationSlug === undefined) {
+        const project = await this.projects.findForUserInTx(
+          tx,
+          projectId as ProjectId,
+          scope.session.userId,
+        );
+        return (
+          project && {
+            organizationId: project.organizationId as OrganizationId,
+            projectId: project.id as ProjectId,
+          }
+        );
+      }
+      const slug = normalizeOrgSlug(scope.organizationSlug);
       const organization = await this.organizations.findBySlugForUserInTx(
         tx,
         slug,

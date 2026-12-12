@@ -1,5 +1,6 @@
 # Playwright E2E on the Compose stack (ADR-030 rule 7.3, ADR-010, TST-13): every PR to main and
-# nightly on main. Not a required check until Sprint 3 (ADR-030 rules 7.3, 7.5).
+# nightly on main. The `e2e` job is a required check on main once the ruleset lists it
+# (ADR-030 rules 7.3, 7.5; #297).
 # Third-party actions are pinned by commit SHA (ADR-011). No pull_request_target.
 name: e2e
 

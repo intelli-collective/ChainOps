@@ -1,8 +1,9 @@
 // Project reads for M5 services (Shared-Tables T-07, T-08, T-09). Private to M5 (ADR-002 rule 5).
-// Every function takes the `ProjectScope` from `ctx` and filters by both organization and project
+// Scoped reads take the `ProjectScope` from `ctx` and filter by both organization and project
 // (ADR-020 rule 7, DB-27): a project ID from another organization is not found. Deleted projects,
 // and every project of a deleted organization, are not found (T-07, ADR-024 r4.3, ADR-029 R-01);
 // archived projects are returned, and the caller decides what archive blocks (ADR-024).
+// `findForUserInTx` bootstraps project-only request scope through organization membership.
 import { Injectable } from "@nestjs/common";
 import type {
   Framework,
@@ -17,6 +18,7 @@ import type {
 import { and, asc, eq, isNotNull, isNull, type SQL } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { projectMembers } from "./tables/project-members.table.js";
+import { organizationMembers } from "./tables/organization-members.table.js";
 import { organizations } from "./tables/organizations.table.js";
 import { projectRunApprovers } from "./tables/project-run-approvers.table.js";
 import { projects } from "./tables/projects.table.js";
@@ -64,6 +66,28 @@ export interface NewProject {
 
 @Injectable()
 export class ProjectsRepository {
+  /** Bootstrap project-only request scope, restricted to the session user's live organization. */
+  async findForUserInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    userId: UserId,
+  ): Promise<ProjectRow | undefined> {
+    const [row] = await tx
+      .select({ project: projects })
+      .from(projects)
+      .innerJoin(organizations, withOrganization)
+      .innerJoin(organizationMembers, eq(organizationMembers.organizationId, organizations.id))
+      .where(
+        and(
+          eq(projects.id, projectId),
+          eq(organizationMembers.userId, userId),
+          isNull(projects.deletedAt),
+          isNull(organizations.deletedAt),
+        ),
+      );
+    return row?.project;
+  }
+
   /** The project in scope, or undefined when missing, in another org, or it or its org is deleted. */
   async findInTx(tx: Tx, scope: ProjectScope): Promise<ProjectRow | undefined> {
     const [row] = await tx
