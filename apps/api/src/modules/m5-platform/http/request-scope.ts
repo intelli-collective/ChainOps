@@ -13,9 +13,8 @@ function paramOf(request: RequestWithParams, name: string): string | undefined {
 }
 
 /**
- * ASSUMPTION: organizations are addressed by `:slug` and projects by `:projectId`, as in
- * `orgs/:slug/projects/:projectId/...` (orgs.controller.ts). If another path shape is decided,
- * only these two names change.
+ * Organizations use `:slug`; projects use `:projectId`, with or without an organization slug.
+ * Project-only routes resolve their organization in CallContextService.
  * @throws NotAuthenticatedError when the route has no verified session (a @Public route).
  */
 export function requestScopeOf(request: unknown): RequestScope {
