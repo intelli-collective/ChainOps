@@ -168,3 +168,29 @@ Not reproduced by the reviewer: the Compose root command (`pnpm db:seed:demo` tw
 
 ### Decision
 **PASS WITH WARNINGS** - R193-01, R193-02 and R193-06 are independently verified as resolved, and no Critical or High finding exists. Two new Low test-coverage findings (R193-08, R193-09) remain open for Codex, and the human-dependent findings R193-03, -04, -05 and -07 stay open for their owners. Nothing here approves or merges the PR.
+
+---
+
+## Review round 3 - 2026-12-12
+- Previous reviewed head: `3c1a5dea1d8b4dc579bc4eaf80a900c582b6aa99` (Round 2 review commit `1d20e2e`). New reviewed head: `44f1f4fbfeefed993f6eba2afdd78ac775569478`.
+- Delta reviewed: `1d20e2e...44f1f4f`: `apps/api/test/demo-seed.spec.ts`, `apps/api/test/demo-seed.int.spec.ts` and the handoff's Fix round 2 section. No production implementation file changed. The three commits carry `Refs #193`, with no AI trailers or fixup subjects.
+- Scope: lightweight verification by code inspection and CI evidence. I did not rebuild the environment, start Docker or run any test locally.
+
+| ID | Round 2 | Round 3 outcome | Evidence |
+|---|---|---|---|
+| R193-08 | Open (Low) | **Resolved** (code inspected; CI-verified; mutation evidence is author-reported) | The new unit test runs the real launcher. It replaces only the `docker` executable with a Node child that keeps the launcher's real arguments, environment and stdio, and it forces the prompt path without a PTY. The child hashes the stdin it received and reports argv and environment leak flags. The test asserts: exit 0; the password absent from the launcher's stdout and stderr; the stderr is exactly the prompt plus a newline; the stdin digest equals that of the credential plus newline; and no leak in argv or environment. It also fails if the spawned command is not `docker`. The password-in-argv mutation that passed all 36 tests in Round 2 would trip the explicit `argvLeak` assertion. |
+| R193-09 | Open (Low) | **Resolved** (code inspected; CI-verified; mutation evidence is author-reported) | Four new PostgreSQL cases. (1) The extension asserts a complete baseline inside both `inspect` and `insert`, and the call trace is `inspect, insert, inspect`; running extensions before the baseline, which passed in Round 2, would now see an empty baseline and fail. (2) With a conflicting baseline, the extension's `inspect` and `insert` spies are never called, and the snapshot and extension table are unchanged. (3) A fresh run in which the baseline is inserted and a later extension conflicts leaves the snapshot and extension table identical to the empty start (full rollback). (4) Two concurrent extended runs return `seeded` and `already seeded`, the extension `insert` is called exactly once, and the baseline stays complete. The first extension test was only moved to shared helpers, with no change in behaviour. |
+
+- New findings: none.
+- Final-head CI: run 49025640687 on `44f1f4f` is green. `test-integration` shows 74 files, 594 passed and 1 skipped, which includes the new tests. The Compose smoke (E2E run 49025556442) is green. Two earlier runs on the same head were cancelled and superseded by PR body edits.
+- Reported evidence not reproduced by me: the author's focused counts (37 unit, 21 PostgreSQL, shuffled with seed 193), both scratch mutation failures, and the author's local full suite (594 passed, 1 skipped, which matches CI).
+
+### Human gates (unchanged, none closed)
+- **R193-03** creator attribution: pending lead and M5 owner confirmation. No response exists.
+- **R193-04** fresh formal reviews of the final head: pending. The PR now shows two reviews by Trishan0, on `7bd6a51` (11:58) and on `e0e3fc8` (20:18). Both have empty bodies and both were dismissed (12:12 and 20:59) when later commits were pushed. The dismissal events show that both reviews were in the approved state. Neither covers `44f1f4f`, and neither states which items it covers, so neither is a final approval. There is no review from Fazreen11.
+- **R193-05** omission of synthetic GitHub lifecycle audit events: pending lead and M1 owner concurrence.
+- **R193-07** PR size acceptance: pending the lead.
+- **Achintha's independent run** of the How-to-test steps (DoD A19): pending.
+
+### Decision
+**PASS WITH WARNINGS** - All technical findings are now resolved: R193-01, -02, -06, -08 and -09 are closed, and there is no open Critical, High or Medium finding. The warnings that remain are the human decisions above and the author-reported mutation evidence that I did not re-run. This review does not approve or merge the PR, and #193 stays open.
