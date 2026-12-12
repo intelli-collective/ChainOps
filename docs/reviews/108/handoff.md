@@ -42,10 +42,10 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 
 | AC | Status | Evidence |
 | --- | --- | --- |
-| Result table per platform | Partially met | `SP-08.md`: Linux measured, Docker Desktop NOT VERIFIED |
+| Result table per platform | Partially met | `SP-08.md`: Linux measured; Docker Desktop NOT VERIFIED, deferred to #443 by the lead |
 | C-1 fix chosen | Met | `Security-Decisions.md` C-1, SET-03a |
 | Follow the guide on a second laptop | Not verified | Works on the lead's laptop; needs a second person |
-| Record the runner check on a real laptop | Not verified | Docker Desktop amd64, #387 |
+| Record the runner check on a real laptop | Deferred | Docker Desktop amd64 (#387), moved to #443 by the lead, 2026-12-12 |
 | No credentials in chat or in the repo | Met for this diff | Placeholders only |
 
 ## 7. Verification
@@ -65,7 +65,7 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 ## 8. Known limitations and unfinished items
 
 - OPEN: a second person follows section 3.1 on another laptop.
-- OPEN: Docker Desktop column of `SP-08.md` (scratch branch `108-sp08-probe`).
+- Deferred to #443: Docker Desktop column of `SP-08.md` and the #387 runner check. Keep branches `108-sp08-probe` and `94-offline-runner-experiments` until then.
 - ASSUMPTION: callback URL `http://localhost:3000/setup`. C-03 may change it.
 - C-03 says "Run /setup with the shared test app". With the App in `.env`, setup is already complete, so that test step needs new wording.
 - Every running laptop receives every push. Two laptops that both use the sample repository both start a run.
