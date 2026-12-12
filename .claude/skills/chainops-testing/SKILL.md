@@ -49,6 +49,7 @@ After the table, list:
 
 Rules:
 - A result is PASS only if you ran the command in this session and saw it succeed, or it comes with a linked CI run for the same commit SHA. Anything else is NOT RUN or UNVERIFIED.
+- Demo-path tickets: report each "How to test" step separately. Steps a non-author must run by hand are `PENDING - manual, non-author` until that person records the result (Definition of Done A19).
 - Record the commit SHA the tests ran against. Results from another commit don't count for the handoff.
 
 ## 5. When Claude re-runs tests in a review

@@ -73,6 +73,7 @@ Refs #123
 5.3 **Lead paths** (owner `@Trishan0`): `/docs/predev/`, `/packages/contracts/`, `/apps/api/db/migrations/` and shared-table schemas, `/apps/api/src/platform/` (auth, permissions, config/secrets), `/.github/`, `/AGENTS.md`, `/CLAUDE.md`, `/.agents/`, `/.claude/`, root config files. Security code inside a module (signer, sandbox spec, webhooks) needs the module owner **and** the `lead-review` label (the lead reviews it too). Contract PRs tag the provider and consumer owners.
 5.4 Review turnaround target: 4 working hours; checklist in `06-AI-Dev-Kit/PR-Template.md`. When opening a PR: `gh pr create --reviewer <owner>`.
 5.5 No custom owners workflow (`module-owner-approved`, `owners.yml`, `module-owners.yml` stay removed): GitHub's Code Owner rule does the enforcement.
+5.6 (added 2026-12-12, #413, W-01: lead decision of 11 Dec, `07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md` §1) **Test run and module sign-off.** Besides the approvals of 5.1–5.3, which do not change: a ticket is done only after someone who is not the author has run its test steps and recorded the result (Definition of Done A19). Modules TM0…TM9 are signed off in order on their gate issues by someone who did not build them, on `main` (Definition of Done §B). A ticket that absorbs several issues may take more than one PR.
 
 ### 6. Merging
 6.1 Repository settings: **Rebase and merge only** (squash merge and merge commits disabled); "Automatically delete head branches" on.
@@ -83,10 +84,10 @@ Refs #123
 ### 7. CI on `main`
 7.1 `ci.yml` on every PR to `main`: `install`, then `lint`, `typecheck`, `test-unit`, `test-integration`, `migrations-check`, `openapi-drift`, `commitlint` (every commit in the PR, `@commitlint/config-conventional` + the scope list of rule 2.1), `commit-hygiene` (rule 3.3), `pr-title`, `pr-body`, `build`.
 7.2 (Removed 2026-12-04: no owners workflow; review is enforced by the ruleset + CODEOWNERS, rule 5.)
-7.3 `e2e.yml`: Playwright on the Compose stack, on every PR to `main` and nightly on `main`. **Not required** until the end of Sprint 2 (17 Dec); required from Sprint 3.
+7.3 `e2e.yml`: Playwright on the Compose stack, on every PR to `main` and nightly on `main`. (amended 2026-12-12, #413) Its smoke e2e becomes a **required** check when S-04 (#297) changes the ruleset, no longer from Sprint 3.
 7.4 `images.yml` on push to `main` and on tags `v*`: multi-arch images, tags `main-<shortsha>`, `main`, `vX.Y.Z`.
-7.5 Required checks on `main`: all jobs of 7.1 (plus `e2e` from Sprint 3).
-7.6 Milestone tags: `v0.1.0` = core flow end to end (target 17 Dec 2026).
+7.5 Required checks on `main`: all jobs of 7.1, plus smoke `e2e` once S-04 (#297) lands (amended 2026-12-12, #413).
+7.6 Milestone tags: `v0.1.0` = core flow end to end, the demo on 21 Dec 2026 (amended 2026-12-12, #413; was 17 Dec). Release DoD: Definition of Done §C.
 
 ## Options considered
 - Keep `dev` + `main` (master prompt §1.3): rejected by the owner (4 Dec).

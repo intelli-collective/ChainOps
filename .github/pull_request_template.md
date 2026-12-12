@@ -10,6 +10,13 @@ Closes #<ticket-number>
 ## Summary
 <!-- 2–5 short lines: what changed and why. Link the ACs. Say what is ASSUMPTION or OPEN. -->
 
+## Testable module (demo plan, DoD A19–A22)
+- Ticket: `<S-/C-/F-/G-id>` · Module: `TM<n>`
+- Figma frames (page `6290:39578`, IDs in full): …… <!-- Remove if no UI. -->
+- Seed data added for this ticket's test steps: …… / none
+- [ ] The screen calls the real API; no mock data or hard-coded demo values
+- How to test (the ticket's steps) — run by: @…… (not the author) · commit: …… · result: ……
+
 ## Module(s) touched
 - [ ] m1 · [ ] m2 · [ ] m3 · [ ] m4 · [ ] m5 · [ ] platform
 <!-- Lead paths changed (contracts, migrations, security code, docs/predev, .github, agent files)? Add label `lead-review`. Contract change? Tag provider + consumer owners. (ADR-030 rule 5) -->

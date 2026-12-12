@@ -78,7 +78,7 @@ Before you mark the PR ready, let the *other* agent review it.
 ## 9. Stand-ins for contracts not built yet (DECIDED, TST-10/11)
 - Consume another module only through its stand-in in `apps/api/test/support/stand-ins/<provider>/` until the real provider merges.
 - The provider owns its stand-in and runs the same contract suite against it and the real service, so stand-ins stay truthful.
-- Sprint 1 priority (PROPOSED): M5 stand-ins for C-001…C-005 and M1's C-006 queue first — every module needs them.
+- Stand-ins and seed data let owners build later tickets early, but a module is signed off only on the real providers of earlier modules (Definition of Done §B; demo plan, 11 Dec 2026).
 - If a stand-in is missing, ask the provider for it (a small ticket); do not write a private fake inside your module.
 
 ## 10. Handling "stop and ask"
@@ -95,6 +95,7 @@ Before you mark the PR ready, let the *other* agent review it.
 | Review windows (late morning, late afternoon) | Review PRs of your module within 4 working hours (ADR-030 rule 5.4) |
 | Merge window (after each review window) | Authors rebase, wait for green, **Rebase and merge** |
 | End of day | Push work in progress to your branch (draft PR); never leave unpushed work overnight |
+| When a ticket is ready | Ask a non-author to run its test steps; when a module's tickets are done, a non-builder runs its gate issue (TM0…TM9, in order) |
 
 ## 12. Never delegate to an agent
 - Security design decisions (auth, permissions, keys, signer, sandbox, webhook checks).

@@ -43,7 +43,7 @@ Delete GitHub's default labels you will not use, then create:
 |---|---|---|
 | [ ] Sprint 0 | Sat 5 – Sun 6 Dec | Repo cleanup, scaffold, contracts package, CI, first spikes |
 | [ ] Sprint 1 | Mon 7 – Thu 10 Dec | Scaffold + CI done; Sprint-1 spikes done; auth/org/project, webhook → run, stand-ins for all facades |
-| [ ] Sprint 2 → `v0.1.0` | Fri 11 – Thu 17 Dec | Core flow end to end on localhost (Definition-of-Done §B) |
+| [ ] Sprint 2 → `v0.1.0` | Fri 11 – Thu 17 Dec | Core flow end to end on localhost (replaced 12 Dec: `v0.1.0` is the 21 Dec demo, milestone "v0.1.0 — Demo (21 Dec)", Definition-of-Done §C) |
 | [ ] Sprint 3 | Fri 18 – Thu 24 Dec | Secondary screens, VPS hosting, e2e required |
 | [ ] Sprint 4 | Fri 25 – Thu 31 Dec | Polish, hardening, coverage |
 Set each milestone's due date to its last day.
