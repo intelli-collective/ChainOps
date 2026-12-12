@@ -8,8 +8,33 @@ import { insertDemoTenancy, inspectDemoTenancy } from "../../test/support/m5/dem
 
 export class DemoSeedError extends Error {}
 
+export interface DemoSeedStep {
+  inspect(tx: Tx): Promise<"empty" | "complete" | "conflict">;
+  insert(tx: Tx): Promise<void>;
+}
+
+function baseline(password: string): DemoSeedStep {
+  return {
+    async inspect(tx) {
+      const tenancy = await inspectDemoTenancy(tx, password);
+      const source = await inspectDemoRepository(tx);
+      if (tenancy === "complete" && source === "complete") return "complete";
+      if (tenancy === "empty" && source === "empty") return "empty";
+      return "conflict";
+    },
+    async insert(tx) {
+      await insertDemoTenancy(tx, password);
+      await insertDemoRepository(tx);
+    },
+  };
+}
+
 /** The CLI validates the endpoint before passing it here. Tests provide an isolated PostgreSQL URL. */
-export async function seedDemoDatabase(databaseUrl: string, password: string) {
+export async function seedDemoDatabase(
+  databaseUrl: string,
+  password: string,
+  extensions: readonly DemoSeedStep[] = [],
+) {
   if (!meetsPasswordPolicy(password)) {
     throw new DemoSeedError(
       "Use 8–128 characters with a number and a symbol for the demo password.",
@@ -29,23 +54,24 @@ export async function seedDemoDatabase(databaseUrl: string, password: string) {
     return await db.transaction(async (transaction) => {
       const tx = transaction as Tx;
       await tx.execute(sql`select pg_advisory_xact_lock(193, 2)`);
-      const tenancy = await inspectDemoTenancy(tx, password);
-      const source = await inspectDemoRepository(tx);
-      if (tenancy === "complete" && source === "complete") return "already seeded";
-      if (tenancy !== "empty" || source !== "empty") {
-        throw new DemoSeedError(
-          "Partial or conflicting demo data, or a different demo password. Existing data was preserved.",
-        );
+      let inserted = false;
+      for (const step of [baseline(password), ...extensions]) {
+        const fixture = await step.inspect(tx);
+        if (fixture === "complete") continue;
+        if (fixture === "conflict") {
+          throw new DemoSeedError(
+            "Partial or conflicting demo data, or a different demo password. Existing data was preserved.",
+          );
+        }
+        await step.insert(tx);
+        if ((await step.inspect(tx)) !== "complete") {
+          throw new DemoSeedError(
+            "Demo seed verification failed. The transaction was rolled back.",
+          );
+        }
+        inserted = true;
       }
-      await insertDemoTenancy(tx, password);
-      await insertDemoRepository(tx);
-      if (
-        (await inspectDemoTenancy(tx, password)) !== "complete" ||
-        (await inspectDemoRepository(tx)) !== "complete"
-      ) {
-        throw new DemoSeedError("Demo seed verification failed. The transaction was rolled back.");
-      }
-      return "seeded";
+      return inserted ? "seeded" : "already seeded";
     });
   } finally {
     await pool.end();

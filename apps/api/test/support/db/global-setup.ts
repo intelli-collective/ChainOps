@@ -19,6 +19,7 @@ export const TEST_SCHEMA = "chainops_test";
 
 interface TestPostgres {
   readonly databaseUrl: string;
+  readonly migratorUrl: string;
   stop(): Promise<void>;
 }
 
@@ -77,6 +78,7 @@ export async function startTestDatabase(): Promise<TestPostgres> {
 
   return {
     databaseUrl: withRole(container, "chainops_app", appPassword),
+    migratorUrl: withRole(container, "chainops_migrator", migratorPassword),
     stop: async () => {
       await container.stop();
     },

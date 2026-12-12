@@ -1,7 +1,15 @@
-import { spawnSync } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
+import { createHash, randomBytes } from "node:crypto";
+import { mkdtemp, rm, writeFile } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { Readable } from "node:stream";
 import { fileURLToPath } from "node:url";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadDemoSeedConfig } from "../scripts/demo-seed/config.js";
+
+import { runDemoSeed } from "../scripts/demo-seed/main.js";
+import * as provision from "../scripts/demo-seed/provision.js";
 
 const local = {
   NODE_ENV: "development",
@@ -75,4 +83,121 @@ describe("[#193] demo seed launcher", () => {
     expect(result.status).toBe(1);
     expect(result.stderr.trim()).toBe("The demo seed accepts no arguments.");
   });
+});
+
+describe("[R193-01] demo seed input boundary", () => {
+  it.each([
+    {
+      name: "oversize",
+      data: [Buffer.alloc(300, 97), Buffer.alloc(215, 97)],
+      error: "one demo password",
+    },
+    { name: "invalid UTF-8", data: [Buffer.from([0xc3, 0x28])], error: "UTF-8" },
+    {
+      name: "embedded newline",
+      data: [Buffer.from("first\nsecond\n")],
+      error: "one demo password",
+    },
+    { name: "embedded NUL", data: [Buffer.from([97, 0, 98, 10])], error: "one demo password" },
+  ])("refuses $name before provisioning", async ({ data, error }) => {
+    const seed = vi.spyOn(provision, "seedDemoDatabase").mockResolvedValue("seeded");
+    try {
+      await expect(runDemoSeed(local, Readable.from(data))).rejects.toThrow(error);
+      expect(seed).not.toHaveBeenCalled();
+    } finally {
+      seed.mockRestore();
+    }
+  });
+
+  it.each([
+    { NODE_ENV: "production" },
+    { CHAINOPS_INSTALL_PROFILE: "hosted" },
+    { DATABASE_URL: undefined },
+  ])("refuses configuration before consuming stdin or connecting", async (override) => {
+    const input: AsyncIterable<Buffer> = {
+      [Symbol.asyncIterator]() {
+        throw new Error("stdin should stay unread");
+      },
+    };
+    const seed = vi.spyOn(provision, "seedDemoDatabase").mockResolvedValue("seeded");
+    try {
+      await expect(runDemoSeed({ ...local, ...override }, input)).rejects.toThrow(
+        "Invalid demo seed config",
+      );
+      expect(seed).not.toHaveBeenCalled();
+    } finally {
+      seed.mockRestore();
+    }
+  });
+
+  it.skipIf(process.platform !== "linux")(
+    "hides TTY input and delivers it to Docker only on stdin",
+    async () => {
+      const launcher = fileURLToPath(
+        new URL("../../../infra/compose/scripts/seed-demo.mjs", import.meta.url),
+      );
+      const directory = await mkdtemp(join(tmpdir(), "demo-seed-tty-"));
+      const password = `${randomBytes(24).toString("hex")}!1`;
+      const expected = createHash("sha256")
+        .update(password + "\n")
+        .digest("hex");
+      const stub = join(directory, "docker.mjs");
+      try {
+        await writeFile(
+          join(directory, "docker"),
+          '#!/bin/sh\nexec "$TEST_NODE" "$TEST_STUB" "$@"\n',
+          { mode: 0o700 },
+        );
+        await writeFile(
+          stub,
+          `
+        import { createHash } from "node:crypto";
+        const chunks = [];
+        for await (const chunk of process.stdin) chunks.push(chunk);
+        const input = Buffer.concat(chunks);
+        const secret = input.toString().trimEnd();
+        if (!secret || [...process.argv, ...Object.values(process.env)].some(value => value.includes(secret))) {
+          process.exitCode = 1;
+        } else {
+          console.log(createHash("sha256").update(input).digest("hex"));
+        }
+      `,
+        );
+        const output = await new Promise<string>((resolve, reject) => {
+          const child = spawn(
+            "/usr/bin/script",
+            ["-qec", 'exec "$TEST_NODE" "$TEST_LAUNCHER"', "/dev/null"],
+            {
+              env: {
+                PATH: directory,
+                SHELL: "/bin/sh",
+                TEST_NODE: process.execPath,
+                TEST_LAUNCHER: launcher,
+                TEST_STUB: stub,
+              },
+              timeout: 4000,
+            },
+          );
+          let captured = "";
+          let sent = false;
+          child.stdout.on("data", (chunk: Buffer) => {
+            captured += chunk.toString();
+            if (!sent && captured.includes("Local demo password: ")) {
+              sent = true;
+              child.stdin.write(password + "\n");
+            }
+          });
+          child.on("error", reject);
+          child.on("close", (status) => {
+            if (status === 0) resolve(captured);
+            else reject(new Error(`TTY launcher exited with status ${status}`));
+          });
+        });
+        expect(output.includes(password)).toBe(false);
+        expect(output.includes(expected)).toBe(true);
+      } finally {
+        await rm(directory, { recursive: true, force: true });
+      }
+    },
+  );
 });

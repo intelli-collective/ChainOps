@@ -1,8 +1,10 @@
+import type { OrganizationId, ProjectId, UserId } from "@chainops/contracts";
+import { isDeepStrictEqual } from "node:util";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
 import type { INestApplication } from "@nestjs/common";
 import { eq, inArray, sql } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
-import { seedDemoDatabase } from "../scripts/demo-seed/provision.js";
+import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
+import { seedDemoDatabase, type DemoSeedStep } from "../scripts/demo-seed/provision.js";
 import { createApi } from "../src/main.js";
 import { InstallationTokenService } from "../src/modules/m1-pipeline/application/installation-token.service.js";
 import { GithubInstallationsRepository } from "../src/modules/m1-pipeline/infra/github-installations.repository.js";
@@ -11,11 +13,15 @@ import { repositories } from "../src/modules/m1-pipeline/infra/tables/repositori
 import { pipelineRuns } from "../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
 import { organizationMembers } from "../src/modules/m5-platform/infra/tables/organization-members.table.js";
 import { projectMembers } from "../src/modules/m5-platform/infra/tables/project-members.table.js";
+import { organizations } from "../src/modules/m5-platform/infra/tables/organizations.table.js";
+import { sessions } from "../src/modules/m5-platform/infra/tables/sessions.table.js";
 import { projects } from "../src/modules/m5-platform/infra/tables/projects.table.js";
 import { users } from "../src/modules/m5-platform/infra/tables/users.table.js";
-import { DatabaseService } from "../src/platform/db/database.service.js";
+import { DatabaseService, type Tx } from "../src/platform/db/database.service.js";
 import { startTestDatabase } from "./support/db/global-setup.js";
 import { demoAccounts, fx } from "./support/fixtures/index.js";
+import { m1Ids } from "./support/stand-ins/m1/ids.js";
+import { insertDemoTenancy } from "./support/m5/demo-seed.js";
 import * as sourceFixture from "./support/m1/demo-seed.js";
 
 describe("[S-02] demo fixtures on PostgreSQL", () => {
@@ -24,7 +30,6 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
   let app: INestApplication;
   let base: string;
   let database: DatabaseService;
-  let ownerCookie: string;
   const webhookSecret = randomBytes(32).toString("hex");
 
   beforeAll(async () => {
@@ -44,21 +49,202 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     vi.unstubAllEnvs();
   });
 
-  it("[S-02] refuses partial state and rolls back writes and connections on failure", async () => {
-    const [collision] = await database.db
+  beforeEach(async () => {
+    await database.withTransaction(async (tx) => {
+      await tx.delete(repositories);
+      await tx.delete(githubInstallations);
+      await tx.delete(sessions);
+      await tx.delete(projectMembers);
+      await tx.delete(projects);
+      await tx.delete(organizationMembers);
+      await tx.delete(organizations);
+      await tx.delete(users);
+      await tx.execute(sql`delete from chainops_test.isolation_probe`);
+    });
+  });
+
+  async function signIn(email: string) {
+    const response = await fetch(`${base}/auth/sign-in`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+      body: JSON.stringify({ email, password }),
+    });
+    expect(response.status).toBe(200);
+    const cookie = response.headers.get("set-cookie")?.split(";")[0];
+    if (!cookie) throw new Error("Missing session cookie");
+    return cookie;
+  }
+
+  async function snapshot() {
+    const db = database.db;
+    return Promise.all([
+      db.select().from(users).orderBy(users.id),
+      db.select().from(organizations).orderBy(organizations.id),
+      db.select().from(projects).orderBy(projects.id),
+      db
+        .select()
+        .from(organizationMembers)
+        .orderBy(organizationMembers.organizationId, organizationMembers.userId),
+      db.select().from(projectMembers).orderBy(projectMembers.projectId, projectMembers.userId),
+      db.select().from(githubInstallations).orderBy(githubInstallations.id),
+      db.select().from(repositories).orderBy(repositories.id),
+    ]);
+  }
+
+  async function insertAccount(tx: Tx, email: string, id?: string) {
+    const [account] = await tx
       .insert(users)
       .values({
+        id,
+        email,
         fullName: "Existing account",
-        email: demoAccounts.owner.email,
         termsAcceptedAt: new Date(),
         passwordHash: "<unused-fixture-hash>",
       })
-      .returning();
-    if (!collision) throw new Error("Missing collision fixture");
-    await expect(seedDemoDatabase(postgres.databaseUrl, password)).rejects.toThrow("conflicting");
-    expect(await database.db.select().from(users)).toEqual([collision]);
-    await database.db.delete(users).where(eq(users.id, collision.id));
+      .returning({ id: users.id });
+    if (!account) throw new Error("Missing account fixture");
+    return account.id as UserId;
+  }
 
+  async function sourceCollision(
+    tx: Tx,
+    kind: "installation" | "repository" | "bound" | "external-install" | "external-repo",
+  ) {
+    const userId = await insertAccount(tx, "unrelated@example.test");
+    const [organization] = await tx
+      .insert(organizations)
+      .values({
+        id: kind === "bound" ? fx.org.chainOpsTeam.id : undefined,
+        name: "Existing organization",
+        slug: "unrelated",
+        teamSize: "2-10",
+        createdByUserId: userId,
+      })
+      .returning({ id: organizations.id });
+    if (!organization) throw new Error("Missing organization fixture");
+    const [project] = await tx
+      .insert(projects)
+      .values({
+        id: kind === "bound" ? fx.project.chainVault.id : undefined,
+        organizationId: organization.id,
+        name: "Existing project",
+        framework: "hardhat",
+        createdByUserId: userId,
+      })
+      .returning({ id: projects.id });
+    const [installation] = await tx
+      .insert(githubInstallations)
+      .values({
+        id: kind === "installation" ? m1Ids.installation : undefined,
+        organizationId: organization.id as OrganizationId,
+        connectedByUserId: userId,
+        githubInstallationId: kind === "external-install" ? sourceFixture.demoGithubId : 5001n,
+        githubAccountLogin: "unrelated",
+        repoAccess: "selected",
+        status: "disconnected",
+      })
+      .returning({ id: githubInstallations.id });
+    if (!project || !installation) throw new Error("Missing source fixture");
+    if (kind !== "installation" && kind !== "external-install") {
+      await tx.insert(repositories).values({
+        id: kind === "repository" ? m1Ids.repository : undefined,
+        projectId: project.id as ProjectId,
+        installationId: installation.id as typeof m1Ids.installation,
+        githubRepoId: kind === "external-repo" ? sourceFixture.demoGithubId : 5002n,
+        fullName: "example/other",
+        defaultBranch: "main",
+        status: "disconnected",
+      });
+    }
+    expect(await sourceFixture.inspectDemoRepository(tx)).toBe("conflict");
+  }
+
+  const collisions: Array<[string, (tx: Tx) => Promise<unknown>]> = [
+    ["account email", (tx) => insertAccount(tx, demoAccounts.owner.email)],
+    ["reserved installation ID", (tx) => sourceCollision(tx, "installation")],
+    ["reserved repository ID", (tx) => sourceCollision(tx, "repository")],
+    ["existing ChainVault binding", (tx) => sourceCollision(tx, "bound")],
+    ["synthetic external installation ID", (tx) => sourceCollision(tx, "external-install")],
+    ["synthetic external repository ID", (tx) => sourceCollision(tx, "external-repo")],
+    [
+      "organization slug",
+      async (tx) => {
+        const owner = await insertAccount(tx, "foreign-owner@example.test");
+        await tx.insert(organizations).values({
+          slug: "chainops-team",
+          name: "Foreign team",
+          teamSize: "2-10",
+          createdByUserId: owner,
+        });
+      },
+    ],
+    [
+      "project name",
+      async (tx) => {
+        await insertDemoTenancy(tx, password);
+        await tx.delete(projectMembers);
+        await tx.delete(projects);
+        await tx.insert(projects).values({
+          organizationId: fx.org.chainOpsTeam.id,
+          name: fx.project.chainVault.name,
+          framework: "hardhat",
+          createdByUserId: demoAccounts.pm.id,
+        });
+      },
+    ],
+    [
+      "users-only baseline",
+      async (tx) => {
+        await insertDemoTenancy(tx, password);
+        await tx.delete(projectMembers);
+        await tx.delete(projects);
+        await tx.delete(organizationMembers);
+        await tx.delete(organizations);
+      },
+    ],
+    ["tenancy with no source", (tx) => insertDemoTenancy(tx, password)],
+  ];
+  it.each(collisions)(
+    "[R193-01] refuses %s and preserves persisted rows",
+    async (_name, arrange) => {
+      await database.withTransaction(async (tx) => {
+        await arrange(tx);
+      });
+      const before = await snapshot();
+      await expect(seedDemoDatabase(postgres.databaseUrl, password)).rejects.toThrow("conflicting");
+      expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
+    },
+  );
+
+  it.each(["database", "role"])(
+    "[R193-01] refuses the wrong %s before fixture work",
+    async (kind) => {
+      const url = new URL(kind === "role" ? postgres.migratorUrl : postgres.databaseUrl);
+      if (kind === "database") url.pathname = "/postgres";
+      const before = await snapshot();
+      const inspect = vi.spyOn(sourceFixture, "inspectDemoRepository");
+      try {
+        await expect(seedDemoDatabase(url.href, password)).rejects.toThrow(
+          kind === "database" ? "Unexpected PostgreSQL database or role" : "must use chainops_app",
+        );
+        expect(inspect).not.toHaveBeenCalled();
+        expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
+      } finally {
+        inspect.mockRestore();
+      }
+    },
+  );
+
+  async function connectionIds() {
+    const { rows } = await database.db.execute(sql`
+      select pid from pg_stat_activity
+      where usename = current_user and datname = current_database() order by pid
+    `);
+    return rows;
+  }
+
+  it("[S-02] rolls back writes and closes connections on failure", async () => {
+    const sessionsBefore = await connectionIds();
     const source = vi.spyOn(sourceFixture, "insertDemoRepository");
     source.mockRejectedValueOnce(new Error("Injected repository insert failure"));
     try {
@@ -68,11 +254,7 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     }
     expect(await database.db.select().from(users)).toEqual([]);
     expect(await database.db.select().from(projects)).toEqual([]);
-    const { rows } = await database.db.execute(sql`
-      select pid from pg_stat_activity
-      where usename = current_user and datname = current_database() and pid <> pg_backend_pid()
-    `);
-    expect(rows).toHaveLength(0);
+    await expect.poll(connectionIds).toEqual(sessionsBefore);
   });
 
   it("[#193] seeds once under concurrency and authenticates all five fixture users", async () => {
@@ -83,15 +265,7 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     expect(statuses.sort()).toEqual(["already seeded", "seeded"]);
 
     for (const [role, account] of Object.entries(demoAccounts)) {
-      const response = await fetch(`${base}/auth/sign-in`, {
-        method: "POST",
-        headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
-        body: JSON.stringify({ email: account.email, password }),
-      });
-      expect(response.status).toBe(200);
-      const cookie = response.headers.get("set-cookie")?.split(";")[0];
-      expect(cookie).toBeDefined();
-      if (role === "owner") ownerCookie = cookie ?? "";
+      const cookie = await signIn(account.email);
       const listing = await fetch(`${base}/orgs/chainops-team/projects`, {
         headers: { cookie: cookie ?? "" },
       });
@@ -114,6 +288,7 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
   });
 
   it("[#193] preserves baseline IDs and credentials and tolerates downstream additions", async () => {
+    await seedDemoDatabase(postgres.databaseUrl, password);
     const [extra] = await database.db
       .insert(users)
       .values({
@@ -143,7 +318,7 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
     await expect(seedDemoDatabase(postgres.databaseUrl, password + "!")).rejects.toThrow(
       "conflicting",
     );
-    expect(await accountRows()).toEqual(before);
+    expect(isDeepStrictEqual(await accountRows(), before)).toBe(true);
     expect(
       await database.db.select().from(users).where(eq(users.id, fx.user.approverDeveloper.id)),
     ).toEqual([extra]);
@@ -152,6 +327,8 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
   });
 
   it("[S-02] keeps the synthetic source out of token acquisition and push admission", async () => {
+    await seedDemoDatabase(postgres.databaseUrl, password);
+    const ownerCookie = await signIn(demoAccounts.owner.email);
     const id = sourceFixture.demoGithubId;
     const [install] = await database.db.select().from(githubInstallations);
     expect(install?.unlinkedAt).toBeInstanceOf(Date);
@@ -207,5 +384,46 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
       sql`select id from pgboss.job where name = 'm1.execute-run'`,
     );
     expect(rows).toEqual([]);
+  });
+  it("[R193-06] adds a missing extension and rolls back earlier extension writes on conflict", async () => {
+    const step = (label: string): DemoSeedStep => ({
+      async inspect(tx) {
+        const { rows } = await tx.execute(
+          sql`select label from chainops_test.isolation_probe where label = ${label}`,
+        );
+        if (rows.length === 0) return "empty";
+        return rows.length === 1 ? "complete" : "conflict";
+      },
+      async insert(tx) {
+        await tx.execute(sql`insert into chainops_test.isolation_probe(label) values (${label})`);
+      },
+    });
+    const labels = async () =>
+      (
+        await database.db.execute(
+          sql`select label from chainops_test.isolation_probe order by label`,
+        )
+      ).rows;
+    const extension = step("extension");
+    expect(await seedDemoDatabase(postgres.databaseUrl, password)).toBe("seeded");
+    const before = await snapshot();
+    expect(await seedDemoDatabase(postgres.databaseUrl, password, [extension])).toBe("seeded");
+    expect(await labels()).toEqual([{ label: "extension" }]);
+    expect(await seedDemoDatabase(postgres.databaseUrl, password, [extension])).toBe(
+      "already seeded",
+    );
+    await database.db.execute(
+      sql`insert into chainops_test.isolation_probe(label) values ('conflict'), ('conflict')`,
+    );
+    const previousLabels = await labels();
+    await expect(
+      seedDemoDatabase(postgres.databaseUrl, password, [
+        extension,
+        step("missing"),
+        step("conflict"),
+      ]),
+    ).rejects.toThrow("conflicting");
+    expect(await labels()).toEqual(previousLabels);
+    expect(isDeepStrictEqual(await snapshot(), before)).toBe(true);
   });
 });

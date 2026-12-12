@@ -1,11 +1,11 @@
 import { stdin } from "node:process";
-import { loadDemoSeedConfig } from "./config.js";
+import { DemoSeedConfigError, loadDemoSeedConfig } from "./config.js";
 import { DemoSeedError, seedDemoDatabase } from "./provision.js";
 
-async function readPassword(): Promise<string> {
+async function readPassword(input: AsyncIterable<Buffer>): Promise<string> {
   const chunks: Buffer[] = [];
   let bytes = 0;
-  for await (const chunk of stdin as AsyncIterable<Buffer>) {
+  for await (const chunk of input) {
     bytes += chunk.length;
     if (bytes > 514) throw new DemoSeedError("Expected one demo password on stdin.");
     chunks.push(chunk);
@@ -23,27 +23,21 @@ async function readPassword(): Promise<string> {
   return password;
 }
 
-async function main(): Promise<void> {
-  let databaseUrl: string;
-  try {
-    ({ databaseUrl } = loadDemoSeedConfig(process.env));
-  } catch (error) {
-    console.error(error instanceof Error ? error.message : "Invalid demo seed config.");
-    process.exitCode = 1;
-    return;
-  }
+export async function runDemoSeed(env: NodeJS.ProcessEnv, input: AsyncIterable<Buffer>) {
+  const { databaseUrl } = loadDemoSeedConfig(env);
+  return seedDemoDatabase(databaseUrl, await readPassword(input));
+}
 
+if (import.meta.main) {
   try {
-    console.log(await seedDemoDatabase(databaseUrl, await readPassword()));
+    console.log(await runDemoSeed(process.env, stdin as AsyncIterable<Buffer>));
   } catch (error) {
     // Driver exceptions can contain SQL arguments or connection details.
     console.error(
-      error instanceof DemoSeedError
+      error instanceof DemoSeedError || error instanceof DemoSeedConfigError
         ? error.message
         : "Demo seed failed. Check that the local database is running and migrated.",
     );
     process.exitCode = 1;
   }
 }
-
-await main();
