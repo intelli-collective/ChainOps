@@ -96,12 +96,12 @@ Provision the offline demo baseline on a standard local Compose stack. Five acco
 
 - Original reviewed head: `c3d241d4f0a0a411d8c4c20dec1192d1a76cecd9`. The original code review range and evidence in §§1–10 remain historical.
 - Claude review commit: `522eaa5a5246f76e91ea69cbfae5242d8346b1d9`. The [original review](https://github.com/intelli-collective/ChainOps/blob/522eaa5a5246f76e91ea69cbfae5242d8346b1d9/docs/reviews/193/review.md) records PASS WITH WARNINGS, with no blocking findings.
-- Remediation code: `5fc5bb8d74e54c3d19a721a8c52e90b90d793065`. Review the delta from `522eaa5` to `d208428`. The remediation fixup was autosquashed into the new code commit. The original reviewed and review-document commits retain their SHAs. The final code revision is `d20842854b98f0121b952b42b7227500e5783607`.
+- Remediation code: `5fc5bb8d74e54c3d19a721a8c52e90b90d793065`. Review the delta from `522eaa5` to `2a513e0`. The remediation fixup was autosquashed into the new code commit. The original reviewed and review-document commits retain their SHAs. The final code revision is `2a513e0fc927a51e02306dda200a62c6368b76fc`.
 - Base: `20f0a13339c66e13b22881a7b80e40485f7b4a71`. S-01 remains merged. Achintha's independent acceptance is pending.
 
 | Finding | Status | Remediation and evidence |
 |---|---|---|
-| R193-01 | Fixed, pending independent delta review | `apps/api/test/demo-seed.int.spec.ts` covers reserved and synthetic IDs, existing repository binding, slug and project name, partial users and tenancy, wrong database and role, and persisted-state preservation. Tests reset the private database between cases. `apps/api/test/demo-seed.spec.ts` exercises real input parsing and configuration refusal before provisioning, including oversized input, malformed UTF-8, newline and NUL. A Linux pseudoterminal using Python’s standard library drives the actual hidden launcher prompt and verifies delivery to a Docker test double through stdin without disclosure. |
+| R193-01 | Fixed, pending independent delta review | `apps/api/test/demo-seed.int.spec.ts` covers reserved and synthetic IDs, existing repository binding, slug and project name, partial users and tenancy, wrong database and role, and persisted-state preservation. Tests reset the private database between cases. `apps/api/test/demo-seed.spec.ts` exercises real input parsing and configuration refusal before provisioning, including oversized input, malformed UTF-8, newline and NUL. A unit test exercises the real readline prompt with a terminal-like input stream. A separate local Linux pseudoterminal run verified stdin-only delivery to a Docker test double without disclosure. |
 | R193-02 | Fixed, pending independent delta review | Validation evidence is reconciled below and in PR #447. Final-head status is tracked against the current PR revision. |
 | R193-03 | Pending owner confirmation | `apps/api/test/support/m5/demo-seed.ts` retains the canonical PM as synthetic creator to preserve creator/PM consistency and separate owner/admin roles. A PM with the organization member role lacks normal `project.create` permission. The lead and M5 owner have been asked to explicitly confirm the attribution. The existing authorization did not explicitly address it. |
 | R193-04 | Pending formal review | The lead's [initial GitHub review](https://github.com/intelli-collective/ChainOps/pull/447#pullrequestreview-6312726179) on `7bd6a51` is dismissed. Fazreen's verbal authorization remains recorded as reported by Kaveesha. Fresh formal reviews are requested from both owners for the fixture writes, M5 audit omission, attribution and the final implementation. CODEOWNERS is unchanged. |
@@ -116,14 +116,14 @@ Provision the offline demo baseline on a standard local Compose stack. Five acco
 
 | Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
 |---|---|---|---|
-| `pnpm --filter @chainops/api exec vitest run --project unit test/demo-seed.spec.ts` | Seed and TTY | PASS | 36 tests including the real Linux pseudoterminal |
-| `pnpm --filter @chainops/api exec vitest run --project integration test/demo-seed.int.spec.ts` | PostgreSQL 18 | PASS | 17 tests |
+| `pnpm --filter @chainops/api exec vitest run --project unit test/demo-seed.spec.ts` | Seed and TTY | PASS | 36 tests including raw-mode transitions and hidden prompt output |
+| `pnpm --filter @chainops/api exec vitest run --project integration test/demo-seed.int.spec.ts` | PostgreSQL 18 | PASS | 17 tests, also passing in shuffled order |
 | `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build` | Repository | PASS | Node 24.23.0 |
 | `pnpm test:int` | Repository PostgreSQL suite | PASS | 74 files, 590 passed and one skipped on Node 24.23.0 |
 | Rule-0 advisory, migration journal, Drizzle check and generation, `pnpm openapi:generate` | Consistency | PASS | Zero Rule-0 warnings, no schema or OpenAPI drift |
 | `pnpm db:seed:demo` twice and production/hosted refusals | Isolated Compose with migrated PostgreSQL 18 | PASS | `seeded`, `already seeded`, host and container refusals exited nonzero |
 | `pnpm --filter @chainops/api deploy --prod --legacy` and hosted Compose service inspection | Hosted isolation | PASS | Seed code and service are absent from the deployment package and hosted services |
 
-- The first remediation CI run failed in the TTY test harness with exit status 9 from the terminal wrapper. The harness now uses the Linux pseudoterminal directly through Python’s standard library. It does not change the launcher. [Initial remediation CI](https://github.com/intelli-collective/ChainOps/actions/runs/49006355959)
+- Two superseded remediation CI runs failed in subprocess pseudoterminal probes with exit status 9. The committed regression now exercises the same launcher prompt directly with a terminal-like stream, independent of a subprocess PTY wrapper. The real Linux pseudoterminal probe passed locally on the final launcher, verifying no echo and stdin-only credential delivery. [First CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49006355959) · [Second CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49006815087)
 - The Compose rerun used the existing dev overlay with bound workspace dependencies and a temporary Cloud proxy CA for building the dev image. Neither setup adjustment is part of the PR.
 - [Latest PR checks](https://github.com/intelli-collective/ChainOps/pull/447/checks) cover CI and Compose smoke on the final remediation head. Independent delta review and Achintha's acceptance remain pending.
