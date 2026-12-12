@@ -170,7 +170,9 @@ export class RepositoriesService {
     let repos: ReadonlyArray<GitHubInstallationRepo>;
     const items: ListedRepository[] = [];
     try {
-      const { token } = await this.tokenService.mintToken(loaded.installation.githubInstallationId);
+      const { token } = await this.tokenService.getApiToken(
+        loaded.installation.githubInstallationId,
+      );
       repos = await this.reposClient.listInstallationRepositories(token);
       for (const r of repos) {
         // IMP-M1-007: release branch is always `main`; check `main` when defaultBranch differs.
@@ -189,6 +191,7 @@ export class RepositoriesService {
       }
     } catch (error) {
       if (error instanceof GitHubInstallationRevokedError) {
+        this.tokenService.forgetApiToken(loaded.installation.githubInstallationId);
         return fail(
           "ineligible",
           "M1_GITHUB_NOT_CONNECTED",

@@ -22,6 +22,10 @@ import {
   type GitHubInstallationProbe,
   type GitHubLiveAccess,
 } from "../application/installation-status.service.js";
+import {
+  GITHUB_APP_TOKEN_CLIENT,
+  type GitHubAppTokenClient,
+} from "../application/installation-token.service.js";
 import { githubInstallations } from "../infra/tables/github-installations.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
@@ -37,6 +41,8 @@ const { privateKey } = generateKeyPairSync("rsa", {
 let allow: m5.PermissionAction[] = [];
 let live: GitHubLiveAccess | Error;
 let probed: bigint[] = [];
+let count: number | Error;
+let mints = 0;
 
 const standIn = () => new PermissionStandIn({ allow });
 const permissions = {
@@ -53,6 +59,15 @@ const probe: GitHubInstallationProbe = {
     probed.push(id);
     return live instanceof Error ? Promise.reject(live) : Promise.resolve(live);
   },
+  countRepositories: () =>
+    count instanceof Error ? Promise.reject(count) : Promise.resolve(count),
+};
+const tokenClient: GitHubAppTokenClient = {
+  createInstallationToken: () => {
+    mints += 1;
+    const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();
+    return Promise.resolve({ token: "ghs_placeholder", expiresAt });
+  },
 };
 
 @Global()
@@ -65,6 +80,7 @@ const probe: GitHubInstallationProbe = {
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
     { provide: GITHUB_INSTALLATION_PROBE, useValue: probe },
+    { provide: GITHUB_APP_TOKEN_CLIENT, useValue: tokenClient },
     {
       provide: INSTALL_SESSION_RESOLVER,
       useValue: () => ({ userId: fx.user.owner.id, sessionId: "http-session-status" }),
@@ -78,6 +94,7 @@ const probe: GitHubInstallationProbe = {
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
     GITHUB_INSTALLATION_PROBE,
+    GITHUB_APP_TOKEN_CLIENT,
     INSTALL_SESSION_RESOLVER,
   ],
 })
@@ -121,7 +138,8 @@ describe("GET /api/v1/orgs/:orgId/github/installation (#153)", () => {
 
   beforeEach(async () => {
     allow = ["org.view", "org.github.manage"];
-    live = { kind: "granted", repositoryCount: 4, manageUrl: MANAGE_URL };
+    live = { kind: "granted", manageUrl: MANAGE_URL };
+    count = 4;
     probed = [];
     await app.get(DatabaseService).withTransaction((tx) => tx.delete(githubInstallations));
   });
@@ -159,6 +177,22 @@ describe("GET /api/v1/orgs/:orgId/github/installation (#153)", () => {
       canManage: true,
     });
     expect(probed).toEqual([9901n]);
+  });
+
+  it("[AC-M1.1.F01] reuses one token across reads, and a failed count keeps the connection", async () => {
+    await connect();
+    count = new Error("refused");
+    expect(await (await fetch(url(ORG_ID))).json()).toMatchObject({
+      liveAccess: "granted",
+      grantedRepositoryCount: null,
+    });
+    count = 4;
+    mints = 0;
+    await fetch(url(ORG_ID));
+    const again = (await (await fetch(url(ORG_ID))).json()) as Record<string, unknown>;
+    expect(again["grantedRepositoryCount"]).toBe(4);
+    // The refused token was dropped, so one new token serves both reads.
+    expect(mints).toBe(1);
   });
 
   it("[AC-M1.1.F01] gives a member the status but no manage link", async () => {
