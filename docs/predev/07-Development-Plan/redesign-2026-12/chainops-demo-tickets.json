@@ -239,11 +239,11 @@
    "figma": "",
    "test_steps": [
     "Follow the guide on a second laptop.",
-    "Record the runner check on a real laptop.",
+    "Record the runner check on a real laptop. (Moved to #443 by the lead, 12 Dec 2026.)",
     "No credentials in chat or in the repo."
    ],
    "acceptance": [
-    "[#108] Result table per platform",
+    "[#108] Result table per platform (Linux here; Docker Desktop moved to #443 by the lead, 12 Dec 2026)",
     "[#108] C-1 fix chosen (doc note or dev-port change)"
    ],
    "serves": [

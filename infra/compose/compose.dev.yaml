@@ -124,7 +124,7 @@ services:
         echo "CHAINOPS_WEBHOOK_PROXY_URL is not set; webhook tunnel not started (Local-Setup §3).";
         exit 0; fi;
         exec pnpm dlx smee-client@5.0.0 --url "$$CHAINOPS_WEBHOOK_PROXY_URL"
-        --target http://api:3001/api/v1/webhooks/github
+        --target http://api:3001/api/v1/github/webhook
     depends_on:
       api:
         condition: service_started

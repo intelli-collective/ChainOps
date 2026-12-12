@@ -46,8 +46,14 @@ pnpm dev                            # start the full Compose stack with hot relo
    tunnel container exits quietly and the rest of the stack still runs.
 3. `pnpm dev` starts `web`, `api`, `worker`, `postgres`, `hardhat-node`, the one-shot `migrate`
    job and the smee client. Ports bind to `127.0.0.1` only.
+   Team members use the shared test GitHub App instead of steps 2 and 4: see
+   [section 3.1 of the local setup guide](docs/predev/02-Platform/Local-Setup-and-CI-Outline.md).
 4. Open `http://localhost:3000/setup`, enter the setup token from `.env` and create this
    install's GitHub App. Install it on your own test repository and push a commit to see a run.
+
+To read and try the API, open `http://localhost:3000/api/docs` while `pnpm dev` runs. The page
+explains the Origin rule, the session cookie and `Idempotency-Key`. It exists in development on a
+local install only.
 
 Stop the stack with `pnpm dev:down`. Wipe containers and volumes with `pnpm dev:reset`.
 
