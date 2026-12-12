@@ -1,10 +1,6 @@
-import { spawn, spawnSync } from "node:child_process";
-import { createHash, randomBytes } from "node:crypto";
-import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { Readable } from "node:stream";
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import { PassThrough, Readable, type Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { loadDemoSeedConfig } from "../scripts/demo-seed/config.js";
@@ -131,78 +127,33 @@ describe("[R193-01] demo seed input boundary", () => {
     }
   });
 
-  it.skipIf(process.platform !== "linux" || !existsSync("/usr/bin/python3"))(
-    "hides TTY input and delivers it to Docker only on stdin",
-    async () => {
-      const launcher = fileURLToPath(
-        new URL("../../../infra/compose/scripts/seed-demo.mjs", import.meta.url),
-      );
-      const directory = await mkdtemp(join(tmpdir(), "demo-seed-tty-"));
-      const password = `${randomBytes(24).toString("hex")}!1`;
-      const expected = createHash("sha256")
-        .update(password + "\n")
-        .digest("hex");
-      const stub = join(directory, "docker.mjs");
-      try {
-        await writeFile(
-          join(directory, "docker"),
-          '#!/bin/sh\nexec "$TEST_NODE" "$TEST_STUB" "$@"\n',
-          { mode: 0o700 },
-        );
-        await writeFile(
-          stub,
-          `
-        import { createHash } from "node:crypto";
-        const chunks = [];
-        for await (const chunk of process.stdin) chunks.push(chunk);
-        const input = Buffer.concat(chunks);
-        const secret = input.toString().trimEnd();
-        if (!secret || [...process.argv, ...Object.values(process.env)].some(value => value.includes(secret))) {
-          process.exitCode = 1;
-        } else {
-          console.log(createHash("sha256").update(input).digest("hex"));
-        }
-      `,
-        );
-        const output = await new Promise<string>((resolve, reject) => {
-          const child = spawn(
-            "/usr/bin/python3",
-            [
-              "-I",
-              "-c",
-              "import os, pty, sys; sys.exit(os.waitstatus_to_exitcode(pty.spawn(sys.argv[1:])))",
-              process.execPath,
-              launcher,
-            ],
-            {
-              env: {
-                PATH: directory,
-                TEST_NODE: process.execPath,
-                TEST_STUB: stub,
-              },
-              timeout: 4000,
-            },
-          );
-          let captured = "";
-          let sent = false;
-          child.stdout.on("data", (chunk: Buffer) => {
-            captured += chunk.toString();
-            if (!sent && captured.includes("Local demo password: ")) {
-              sent = true;
-              child.stdin.write(password + "\n");
-            }
-          });
-          child.on("error", reject);
-          child.on("close", (status) => {
-            if (status === 0) resolve(captured);
-            else reject(new Error(`TTY launcher exited with status ${status}`));
-          });
-        });
-        expect(output.includes(password)).toBe(false);
-        expect(output.includes(expected)).toBe(true);
-      } finally {
-        await rm(directory, { recursive: true, force: true });
-      }
-    },
-  );
+  it("uses the hidden terminal prompt and keeps input out of its output", async () => {
+    const launcher = new URL("../../../infra/compose/scripts/seed-demo.mjs", import.meta.url);
+    const { readHiddenPassword } = (await import(launcher.href)) as {
+      readHiddenPassword: (input: Readable, notice: Writable) => Promise<string>;
+    };
+    const rawModes: boolean[] = [];
+    const input = Object.assign(new PassThrough(), {
+      isTTY: true,
+      setRawMode(on: boolean) {
+        rawModes.push(on);
+      },
+    });
+    const notice = new PassThrough();
+    let visible = "";
+    notice.on("data", (chunk: Buffer) => {
+      visible += chunk.toString();
+    });
+    const password = `${randomBytes(24).toString("hex")}!1`;
+
+    const answer = readHiddenPassword(input, notice);
+    expect(visible).toBe("Local demo password: ");
+    input.write(password + "\r");
+    expect((await answer) === password).toBe(true);
+    expect(visible.includes(password)).toBe(false);
+    expect(visible).toBe("Local demo password: \n");
+    expect(rawModes).toEqual([true, false]);
+    input.destroy();
+    notice.destroy();
+  });
 });

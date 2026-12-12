@@ -1,20 +1,21 @@
 import { spawn } from "node:child_process";
-import { stdin, stderr } from "node:process";
+import console from "node:console";
+import process, { stdin, stderr } from "node:process";
 import { createInterface } from "node:readline";
 import { Writable } from "node:stream";
-import { fileURLToPath } from "node:url";
+import { fileURLToPath, URL } from "node:url";
 
-function readHiddenPassword() {
+export function readHiddenPassword(input = stdin, notice = stderr) {
   const muted = new Writable({
     write(_chunk, _encoding, callback) {
       callback();
     },
   });
-  const prompt = createInterface({ input: stdin, output: muted, terminal: true, historySize: 0 });
+  const prompt = createInterface({ input, output: muted, terminal: true, historySize: 0 });
   return new Promise((resolve, reject) => {
-    stderr.write("Local demo password: ");
+    notice.write("Local demo password: ");
     prompt.once("close", () => {
-      stderr.write("\n");
+      notice.write("\n");
       reject(new Error("Demo password input closed."));
     });
     prompt.on("SIGINT", () => prompt.close());
@@ -72,9 +73,11 @@ async function main() {
   });
 }
 
-try {
-  await main();
-} catch (error) {
-  console.error(error instanceof Error ? error.message : "Demo seed launcher failed.");
-  process.exitCode = 1;
+if (import.meta.main) {
+  try {
+    await main();
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : "Demo seed launcher failed.");
+    process.exitCode = 1;
+  }
 }
