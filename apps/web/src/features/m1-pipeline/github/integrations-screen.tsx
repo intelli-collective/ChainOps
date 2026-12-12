@@ -13,6 +13,7 @@ import { connectGitHub } from "./connect";
 import type { GitHubConnection } from "./github";
 import { fetchConnection } from "./github-api";
 import { ProblemNotice } from "./problem-notice";
+import { useLeaving } from "./use-leaving";
 import styles from "./github.module.css";
 
 export const githubKeys = {
@@ -64,7 +65,7 @@ function GitHubCard({
   readonly orgSlug: string;
   readonly connection: GitHubConnection;
 }) {
-  const [pending, setPending] = useState(false);
+  const [pending, setPending] = useLeaving();
   const [error, setError] = useState<unknown>(undefined);
   const problem = problemOf(connection);
   const needsConnect =
@@ -91,7 +92,7 @@ function GitHubCard({
           {problem === "removed" || problem === "suspended" ? (
             <strong className={styles.problem}>{PROBLEMS[problem].title}</strong>
           ) : (
-            <StatusBadge domain="connectionStatus" value={connection.status} variant="pill" />
+            <StatusBadge domain="connectionStatus" value={connection.status} variant="pill" dot />
           )}
           <span className={styles.account}>{accountLine(connection)}</span>
         </div>

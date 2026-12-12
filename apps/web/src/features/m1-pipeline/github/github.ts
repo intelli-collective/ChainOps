@@ -6,7 +6,7 @@ export const githubMessages: ErrorMessageTable = {
   M1_SETUP_TOKEN_INVALID: "Setup token missing or wrong.",
   M1_SETUP_ALREADY_COMPLETED: "The GitHub App is already set up.",
   M1_GITHUB_NOT_CONNECTED:
-    "The ChainOps GitHub App is not set up yet. Ask the person who runs this install to open /setup.",
+    "The ChainOps GitHub App is not set up, or some of its values are missing. Ask the person who runs this install to check /setup and the GitHub App values in .env.",
   M1_INSTALLATION_NOT_ACCESSIBLE: "We couldn't confirm access to that GitHub installation.",
   M1_INSTALLATION_ALREADY_LINKED:
     "This GitHub installation is already linked to another organization.",
@@ -238,7 +238,8 @@ export function webhookUrl(origin: string, proxyUrl: string | null): string | nu
 
 /**
  * ASSUMPTION: `public: false`, so the App installs only on the account that owns it, as the shared
- * test App does (Local-Setup §3.1). If one install must serve several GitHub accounts, change it.
+ * test App does (Local-Setup §3.1). If one install must serve several GitHub accounts, change it,
+ * and add a way to the install page: today it opens only when GitHub lists no installation.
  */
 export function buildManifest(origin: string, hookUrl: string, suffix: string) {
   return {
