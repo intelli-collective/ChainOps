@@ -1,0 +1,102 @@
+# Review Handoff - #175 runs list and run detail with live status
+
+## 1. Phase
+- Ticket: #175 / C-05 - runs list and run detail with live status
+- Module: M1 Pipeline & Execution frontend; shell delivery flags only outside M1
+- Developer: ACHINTHA JAYAWICKARAMA / achinthailusha
+- Development tool: Codex
+- Date: 2026-12-12
+
+## 2. Objective
+Replace the Build/run-detail placeholders with screens using the real runs API. Refresh execution progress automatically and stop detail polling only when execution finishes.
+
+## 3. Implemented
+- Runs list with current-page search/status/branch filters, cursor pagination and 15-second polling.
+- Run detail with ordered/selectable stage results, real summaries, truncation notice and 3-second polling.
+- Independent execution/outcome presentation during Cleanup; hidden tabs pause polling, Finished stops it.
+- Runtime response validation, cancellation signals, conditional GETs, empty/error/no-access states and revoked-access cache hiding.
+- Delivered Build/Runs navigation flags, thin async routes, eight tests and a signed-out deep-link E2E test.
+
+## 4. Changed files
+- M apps/web/package.json
+- M apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/build/page.tsx
+- M apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/build/runs/[runNumber]/page.tsx
+- M apps/web/src/features/m1-pipeline/index.ts
+- M apps/web/src/shell/feature-availability.ts
+- M apps/web/src/shell/navigation.spec.mjs
+- A apps/web/e2e/runs.e2e.ts
+- A apps/web/src/features/m1-pipeline/runs/runs.ts
+- A apps/web/src/features/m1-pipeline/runs/use-runs.ts
+- A apps/web/src/features/m1-pipeline/runs/runs-screen.tsx
+- A apps/web/src/features/m1-pipeline/runs/runs.module.css
+- A apps/web/src/features/m1-pipeline/runs/runs.spec.mjs
+- A apps/web/src/features/m1-pipeline/runs/runs-dom.spec.mjs
+- A apps/web/src/features/m1-pipeline/runs/test-stubs.mjs
+- A docs/reviews/175/evidence/run-desktop.png
+- A docs/reviews/175/evidence/runs-desktop.png
+- A docs/reviews/175/evidence/runs-mobile.png
+
+## 5. Approved references
+- GitHub issue #175 - current C-05 scope and steps; S-01 merged via #444, S-02 #193 still open.
+- docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Demo-Tickets.md - C-05
+- docs/predev/01-Decisions/ADR/ADR-003-frontend-nextjs.md - rules 4, 8, 9 (API, links, polling)
+- docs/predev/01-Decisions/ADR/ADR-026-pipeline-rules.md - rules 1.1-1.7 (execution/outcome independence)
+- docs/predev/06-AI-Dev-Kit/modules/M1/AGENTS.md - M1 screen ownership and tests
+- apps/web/src/features/m1-pipeline/AGENTS.md - API-client and thin-route rules
+- apps/web/src/styles/README.md - existing Finalized tokens and display components
+- docs/requirements/03-UI-UX/Finalized-Frame-Crosswalk-2026-12-01.csv - 6290:40704, 40785, 46007, 40820, 40995; local screenshots used for structure
+- apps/web/src/lib/api/README.md - isolated query callbacks, ETags, errors and cancellation
+- Scope decision: developer accepted the recommendation on 12 Dec to deliver C-05 status/summary screens and keep raw log storage/read/viewer with F-01a. No raw-log endpoint exists yet.
+- Requirements: AC-M1.4.F02, LATER-M1-007, C-05
+- Not approved / open: no new contracts/security decisions; live Figma visual sign-off remains pending.
+
+## 6. Acceptance criteria
+| AC | Status (Met / Partially met / Not met / Not verified) | Evidence (test name, command or path) |
+|---|---|---|
+| Seeded runs show each execution status/outcome | Partially met | Parser/render tests and screenshots cover queued/running/all outcomes; real S-02 demo seed is pending |
+| Running detail updates without refresh; stops terminal | Met | Live detail test, conditional-poll test and Cleanup/outcome regression in runs-dom.spec.mjs |
+| Outsider gets not found | Partially met | HTTP-boundary 404 rendering and revoked-access tests pass; real outsider seeded-stack run pending |
+| API down shows an error state | Met | Empty/outsider/unavailable API test and RunError component |
+| Screen calls real API | Met | use-runs.ts uses generated client and real API paths; fixtures only in test modules |
+| Match Finalized frames | Partially met | Shared tokens/components and local crosswalk; Chrome component previews inspected; live Figma/manual acceptance pending |
+| Non-author runs ticket steps | Not verified | PENDING - manual, non-author after S-02 |
+
+## 7. Verification
+| Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
+|---|---|---|---|
+| pnpm typecheck | Workspace | PASS | 7 tasks; commit hook also passed |
+| pnpm lint | Workspace | PASS | Final run: 8 tasks, Prettier passed |
+| node --import ./src/components/register-test-modules.mjs --test src/features/m1-pipeline/runs/*.spec.mjs | C-05 from apps/web | PASS | 8 tests passed after final correction |
+| node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs src/features/m1-pipeline/runs/*.spec.mjs | Web render/API/polling phase from apps/web | PASS | 86 tests before the final Cleanup regression; focused final tests repeated afterward |
+| pnpm --filter @chainops/web test | Full web script | FAIL | Existing Windows path bug in unchanged tokens.spec.mjs:139 stops phase 1; 44 passed, 1 failed; render phase then run directly |
+| Headless Chrome component renders | Desktop 1200px and mobile 390px | PASS | Actual React/CSS with test fixtures; body scroll width equals viewport width; evidence paths above |
+| pnpm test:e2e | Real Compose stack | NOT RUN | Docker unavailable locally; new signed-out test is registered for CI |
+- Coverage: UNAVAILABLE - no coverage report emitted.
+- Not run: real seeded-stack/outsider acceptance waits for S-02; local E2E waits for Docker.
+- Limitations: Node 24.14.0 rather than pinned 24.23.0. Chrome evidence is static component rendering with test fixtures, not a running-app or live-Figma comparison. Runtime API response types are locally validated because generated OpenAPI has no body schema for existing run reads.
+- Failures: initial parser casts/import lint issues and one PowerShell Unicode test-string issue corrected before final checks; the unchanged token-path failure above remains outside this ticket.
+- Flaky tests: none observed.
+
+## 8. Known limitations and unfinished items
+- S-02 must provide the base demo tenancy; run fixtures must be integrated with that seed before seeded-stack acceptance. No second owner's seed design was invented while #193 is open.
+- Raw log contents are deferred to F-01a by developer agreement; current screens display actual stage summaries/truncation flags. Approval/name data is absent from the existing response; no fabricated display values.
+- Filters explicitly apply to the current page because the API only supports cursor/limit. No unsupported date/approval controls or execution actions were added.
+- Independent review, live Finalized visual sign-off and non-author test run are pending. Keep draft; do not merge or mark ticket Done.
+- Open questions for owners: seed extension interface once S-02 lands; Finalized visual sign-off.
+
+## 9. Git
+- Base branch: main
+- Base commit SHA: 20f0a13339c66e13b22881a7b80e40485f7b4a71
+- Implementation branch: 175-add-live-run-screens
+- Reviewed implementation commit SHA: fcf3d3524bbab3ac5755f4b7dc63140a89a34d20
+- Pushed to origin: yes
+- Working tree at handoff: implementation clean; only this handoff uncommitted before its separate documentation commit
+- PR: https://github.com/intelli-collective/ChainOps/pull/449 (draft)
+
+## 10. Instructions for Claude's review
+- Review range: `20f0a13339c66e13b22881a7b80e40485f7b4a71...fcf3d3524bbab3ac5755f4b7dc63140a89a34d20`
+- Focus first on: terminal status vs early outcome, query identity/304/cache behavior, real generated-client usage, no-access data hiding, thin routes and the narrow shell availability change.
+- Security surfaces touched (A-K from the security invariants): B (client handling of server denial), A (signed-out test); no server security behavior changes.
+- Documentation consistency check needed: yes, agreed raw-log boundary and seed acceptance dependency; no Rule-0 changes.
+- Commands to re-run: C-05 tests, web test script on Linux, new E2E test on Compose; lint/typecheck after any edits.
+- Out of scope, don't review: F-01a execution/log storage, S-02 implementation, write actions, permission semantics or any chain deployment.
