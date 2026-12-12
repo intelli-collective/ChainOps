@@ -17,7 +17,8 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 - The smee relay posts to `/api/v1/github/webhook`, the route the API serves. ADR-007 rule 2 and the guides are corrected.
 - Guide for the shared App: Local-Setup section 3.1. SET-04 allows this one App, on `chainvault-demo` only.
 - SP-08 result for Linux Docker Engine. C-1 fixed with a doc note; dev ports unchanged.
-- Public repository `intelli-collective/chainvault-demo` created. Its first push is still to be made.
+- Public repository `intelli-collective/chainvault-demo` created and filled from the `chainvault` fixture.
+- Shared App created by the lead and installed on that repository.
 
 ## 4. Changed files
 
@@ -43,7 +44,7 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 | --- | --- | --- |
 | Result table per platform | Partially met | `SP-08.md`: Linux measured, Docker Desktop NOT VERIFIED |
 | C-1 fix chosen | Met | `Security-Decisions.md` C-1, SET-03a |
-| Follow the guide on a second laptop | Not verified | Needs the App and a second person |
+| Follow the guide on a second laptop | Not verified | Works on the lead's laptop; needs a second person |
 | Record the runner check on a real laptop | Not verified | Docker Desktop amd64, #387 |
 | No credentials in chat or in the repo | Met for this diff | Placeholders only |
 
@@ -59,11 +60,11 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 | `pnpm lint`, `pnpm typecheck` | Workspace | PASS | |
 
 - Not run: `pnpm test`, `pnpm test:int`, `pnpm test:e2e`. No application code changed.
-- Not run: a real GitHub delivery. The shared App does not exist yet.
+- Real GitHub push through the shared App, on the lead's laptop, 2026-12-12: PASS. The relay logged 200 and the API stored commit `573b3868` on `main` as `unknown_repository` (expected until C-03 and C-04 link it).
 
 ## 8. Known limitations and unfinished items
 
-- OPEN: create the App, push the sample repository, then test one real push.
+- OPEN: a second person follows section 3.1 on another laptop.
 - OPEN: Docker Desktop column of `SP-08.md` (scratch branch `108-sp08-probe`).
 - ASSUMPTION: callback URL `http://localhost:3000/setup`. C-03 may change it.
 - C-03 says "Run /setup with the shared test app". With the App in `.env`, setup is already complete, so that test step needs new wording.
