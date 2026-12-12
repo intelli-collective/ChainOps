@@ -35,8 +35,8 @@ const T=JSON.parse(process.env.TARGETS);
   const gw = n.IPAM.Config[0].Gateway;
   const extra = JSON.parse(process.env.EXTRA);
   const ports = [
-    ["compose postgres (published)", 5433],
-    ["other postgres on host", 5432],
+    ["compose postgres (published)", Number(process.env.PG)],
+    ...(process.env.PG === "5432" ? [] : [["other postgres on host", 5432]]),
     ["api (published)", 3001],
     ["web (published)", 3000],
     ["hardhat-node (unpublished)", 8545],
@@ -52,6 +52,7 @@ const T=JSON.parse(process.env.TARGETS);
     T.push([l + " via host.docker.internal", "host.docker.internal", p]);
   }
   T.push(["control: listener on all host interfaces", gw, Number(process.env.CTRL)]);
+  T.push(["control: listener via host LAN ip", process.env.LAN, Number(process.env.CTRL)]);
   T.push(...extra, ["cloud metadata", "169.254.169.254", 80]);
   try {
     c = await call("POST", "/containers/create?name=sp08-" + id, {

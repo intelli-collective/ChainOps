@@ -1,5 +1,6 @@
 // SP-08: what can a Build-stage container reach on this laptop? Needs the `pnpm dev` stack running.
 import { execFileSync } from "node:child_process";
+import dgram from "node:dgram";
 import net from "node:net";
 import os from "node:os";
 import path from "node:path";
@@ -8,11 +9,22 @@ import { spawn } from "node:child_process";
 const docker = (...args) => execFileSync("docker", args, { encoding: "utf8" }).trim();
 const ipOf = (name) =>
   Object.values(JSON.parse(docker("inspect", name))[0].NetworkSettings.Networks)[0].IPAddress;
+// The address the laptop uses for outbound traffic. UDP connect sends no packet.
+// Override with SP08_LAN=<address> when a VPN is active.
 const lan =
-  Object.values(os.networkInterfaces())
-    .flat()
-    .find((i) => i.family === "IPv4" && !i.internal && !i.address.startsWith("172."))?.address ??
-  "127.0.0.1";
+  process.env.SP08_LAN ??
+  (await new Promise((done, fail) => {
+    const s = dgram.createSocket("udp4");
+    s.on("error", fail);
+    s.connect(53, "192.0.2.1", () => {
+      done(s.address().address);
+      s.close();
+    });
+  }));
+if (net.isIPv4(lan) === false || lan.startsWith("127.") || lan === "0.0.0.0") {
+  throw new Error("No LAN address found. Connect to a network or set SP08_LAN.");
+}
+const pgPort = docker("port", "chainops-postgres-1", "5432/tcp").split("\n")[0].split(":").pop();
 
 // Control: a host listener on all interfaces, closed when the probe ends.
 const server = net.createServer((s) => s.end());
@@ -51,6 +63,8 @@ const child = spawn(
     "IMG=chainops-dev:local",
     "-e",
     `LAN=${lan}`,
+    "-e",
+    `PG=${pgPort}`,
     "-e",
     `CTRL=${server.address().port}`,
     "-e",
