@@ -40,6 +40,18 @@ describe("CallContextService.forUser when the database fails", () => {
     ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
   });
 
+  it("[S-01] project-only requests report database outages as unavailable", async () => {
+    await expect(
+      service.forUser({ session, projectId: "019ae000-0000-7000-8000-000000000301" }),
+    ).rejects.toBeInstanceOf(UnavailableError);
+  });
+
+  it("[S-01] a malformed project-only scope is 404 before any database read", async () => {
+    await expect(service.forUser({ session, projectId: "not-a-uuid" })).rejects.toMatchObject({
+      code: "PLATFORM_NOT_FOUND",
+    });
+  });
+
   it("[C-003] forSystem needs no database and keeps the given correlation ID", () => {
     const correlationId = "019ae000-0000-7000-8000-000000000c13" as CorrelationId;
     expect(
