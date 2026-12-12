@@ -1,5 +1,7 @@
 # Build Order — modules, epics and stand-ins
 
+> **Superseded for planning (11 Dec 2026, DECIDED).** The current plan is `redesign-2026-12/ChainOps-Working-Plan.md`; the current tickets are `redesign-2026-12/ChainOps-Demo-Tickets.md` and the GitHub issues. This file is kept as the record of the 4 Dec plan. Do not plan from it and do not run `create-github-issues.mjs`.
+
 Status: PROPOSED (Agent B, 4 Dec 2026), following the build-order expectation of master prompt §3.6 (DECIDED): platform skeleton and M5 auth/permissions/audit first; M1 runs/queue/sandbox next; then M4, M2, M3 against published contracts; stand-ins are test doubles that follow the contracts; early spikes; a deferred backlog per module.
 
 ## 1. The order in one table

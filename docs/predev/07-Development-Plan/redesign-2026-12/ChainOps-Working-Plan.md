@@ -1,6 +1,6 @@
 # ChainOps — working plan: module sign-off to the 21 Dec demo
 
-Status: **DECIDED** (lead, 11 Dec 2026). Builds on the 10 Dec redesign plan. Current repo rules stay in force until the team amends them.
+Status: **DECIDED** (lead, 11 Dec 2026). Builds on the 10 Dec redesign plan. The repo rules were amended to match on 12 Dec (W-01, #413).
 
 Tickets and test steps: `ChainOps-Demo-Tickets.md`.
 
@@ -13,7 +13,7 @@ The mentor's request: build testable modules (screen and API together), test one
 3. **Sign off in order.** TM3 is not signed off before TM2. A broken earlier module comes first.
 4. A **ticket** is done when its screen calls the real API, tests pass in CI, and a non-author has run its test steps.
 5. A **module** is signed off when its gate checklist passes on `main` without seeded shortcuts for anything an earlier module provides. Seeded data is not proof.
-6. Review: one ticket, one branch, one PR. Required approvals stay as they are today until ADR-030 is amended (W-01; aim to merge it by Sat 12).
+6. Review: one ticket, one branch, one PR. Approvals follow ADR-030 rule 5; rule 5.6 adds the non-author test run (W-01, merged 12 Dec).
 7. **Seed data:** S-02 gives the base (org, role users, a project without GitHub). Each later ticket adds the seed data its own test steps need.
 8. **Design source:** only Figma page `6290:39578` ("Complete UI Refine – Part II – 11-25 Finalized"). Write frame IDs in full.
 
@@ -40,10 +40,10 @@ Rebalanced 11 Dec: M1 was the critical path. F-02 moved to Achintha (he holds th
 
 | Person | Now | Next |
 |---|---|---|
-| Trishan (M1) | S-05, W-01; ruleset change for S-04 | C-03, C-04, F-01a, F-01b |
+| Trishan (M1) | S-05; ruleset change for S-04 (W-01 is done) | C-03, C-04, F-01a, F-01b |
 | Dulmina (M2) | S-03, S-04; C-07 once S-01 and S-02 land | F-08, F-09, F-10a, F-10b, F-11 |
-| Achintha (M3) | Finish #392, #398, #399; C-05 once S-01 lands | F-02 (from the #174 branch), F-12, F-13 |
-| Kaveesha (M4) | F-06 and F-07, or F-04b, on seed data | F-04a once the sandbox is ready; check the /setup design |
+| Achintha (M3) | C-05 once S-01 lands; F-12 or F-14 once S-02 lands (#392, #398 and #399 are merged) | F-02 once F-01b lands (from the #174 branch), F-13, F-15 |
+| Kaveesha (M4) | F-06 and F-07, or F-04b, on seed data once S-02 lands | F-04a once the sandbox is ready; check the /setup design |
 | Fazreen (M5) | S-01, then S-02 | C-02, C-01, C-06, F-03a, F-03b, G-01, F-16 |
 
 ## 4. Load
@@ -61,7 +61,7 @@ Total 27.3 member-days of ticket work against 50 nominal (5 people, 10 days). Me
 ## 5. Risks
 
 - **Nobody may be able to approve in a real run.** Adding members is after the demo, so the creator is the only project member. If their GitHub push email matches their account, self-approval (off by default) refuses them. G-01 fixes this. Confirm the behaviour in a test early.
-- **M1 is still the critical path.** TM3, the start of TM4 and the sandbox for TM5 wait on Trishan, who also reviews. If C-03 is not started by Sunday 13, move W-01 drafting to someone else.
+- **M1 is still the critical path.** TM3, the start of TM4 and the sandbox for TM5 wait on Trishan, who also reviews. If C-03 is not started by Sunday 13, move one of Trishan's tickets to someone else.
 - **M4 depends on M1 and M3.** F-04a needs the real sandbox and the run detail screen (C-05).
 - **TM4 to TM8 fall in five days.** Re-plan at the Tuesday 15 checkpoint.
 
@@ -78,4 +78,4 @@ Never cut: permission and tenancy checks, artifact fingerprint, policy and appro
 - [x] Defer the manual run (#176) (11 Dec).
 - [ ] Name the backup migration reviewer.
 - [ ] `/setup` design.
-- [ ] After approval: update GitHub issues from the register (reopen #146, create G-01, rewrite the 60 demo-path issues, close or relabel the rest). The current script only creates issues, so do not run it on these tickets.
+- [x] Update the GitHub issues from the register (12 Dec; every open demo ticket has an assignee). Do not run `create-github-issues.mjs`: it works from the old 4 Dec plan.

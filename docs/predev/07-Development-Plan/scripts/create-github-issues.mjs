@@ -1,4 +1,7 @@
 #!/usr/bin/env node
+// SUPERSEDED (12 Dec 2026): do not run. The issues were rewritten for the demo plan
+// (redesign-2026-12/); this script still reads the old tickets.json.
+//
 // Creates the ChainOps tickets as GitHub issues from tickets.json.
 // Repo path after the scaffold: docs/predev/07-Development-Plan/scripts/create-github-issues.mjs
 //

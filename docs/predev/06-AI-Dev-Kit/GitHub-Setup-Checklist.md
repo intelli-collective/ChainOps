@@ -36,7 +36,7 @@ Delete GitHub's default labels you will not use, then create:
 - [ ] Size: `size:S` (≤ 2 h), `size:M` (≤ ½ day), `size:L` (≤ 1 day; split if bigger) — same as `07-Development-Plan` (one agent session + review).
 - [ ] Sprint: `sprint:0`, `sprint:1`, `sprint:2`, `sprint:3`, `sprint:4`.
 
-> **Shortcut:** `node docs/predev/07-Development-Plan/scripts/create-github-issues.mjs` creates every label and milestone in §4–§5 and all ticket issues (run with `--dry-run` first; safe to re-run).
+> **Do not run** `docs/predev/07-Development-Plan/scripts/create-github-issues.mjs` any more. It created the 4 Dec issues; the issues were rewritten for the demo plan on 12 Dec, and the script still works from the old `tickets.json` (old labels, sprints and any missing ticket).
 
 ## 5. Milestones (all dates PROPOSED; owner timeline of 4 Dec)
 | Milestone | Dates | Goal |
@@ -68,15 +68,15 @@ Add these **required checks** to the ruleset (DECIDED names, ADR-030 rule 7.5):
 ## 8. CODEOWNERS and owners (ADR-030 rule 5)
 | Module | Owner (required reviewer) | Backup |
 |---|---|---|
-| M1 | @Trishan0 (lead) | @kaveesha-neth, @Dulmina03, @achinim2004 |
+| M1 | @Trishan0 (lead) | @kaveesha-neth, @Dulmina03, @achinthailusha |
 | M2 | @Dulmina03 | @Trishan0 |
-| M3 | @achinim2004 | @Trishan0 |
+| M3 | @achinthailusha | @Trishan0 |
 | M4 | @kaveesha-neth | @Trishan0 |
 | M5 | @Fazreen11 | @Trishan0 |
 
 - [ ] Every member has **Write** access (needed to count as Code Owner).
 - [ ] Label `lead-review` exists.
-- [ ] Check: a PR touching `apps/api/src/modules/m3-*` requests @achinim2004 (+ @Trishan0) and cannot merge without one of them; a PR touching `/packages/contracts/` requests @Trishan0.
+- [ ] Check: a PR touching `apps/api/src/modules/m3-*` requests @achinthailusha (+ @Trishan0) and cannot merge without one of them; a PR touching `/packages/contracts/` requests @Trishan0.
 
 ## 9. Secrets for CI
 - [ ] None to add. Workflows use the built-in `GITHUB_TOKEN` only (`contents: read` by default; `packages: write` only in `images.yml`).
