@@ -127,3 +127,24 @@ Provision the offline demo baseline on a standard local Compose stack. Five acco
 - Two superseded remediation CI runs failed in subprocess pseudoterminal probes with exit status 9. The committed regression now exercises the same launcher prompt directly with a terminal-like stream, independent of a subprocess PTY wrapper. The real Linux pseudoterminal probe passed locally on the final launcher, verifying no echo and stdin-only credential delivery. [First CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49006355959) · [Second CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49006815087)
 - The Compose rerun used the existing dev overlay with bound workspace dependencies and a temporary Cloud proxy CA for building the dev image. Neither setup adjustment is part of the PR.
 - [Latest PR checks](https://github.com/intelli-collective/ChainOps/pull/447/checks) cover CI and Compose smoke on the final remediation head. Independent delta review and Achintha's acceptance remain pending.
+
+## Fix round 2
+
+- Prior reviewed head: `3c1a5dea1d8b4dc579bc4eaf80a900c582b6aa99`. Claude's [Round 2 review](https://github.com/intelli-collective/ChainOps/blob/1d20e2e501a2071ef0759076c643069320f6be13/docs/reviews/193/review.md#review-round-2---2026-12-12) is preserved at `1d20e2e501a2071ef0759076c643069320f6be13`.
+- Test commits: `4cd761815b022ba75319b743b7efacd0e51c737b` (transport) and `e0e3fc8831685ac35f66792878147958cbb6dfc5` (extension invariants). Review the delta `1d20e2e...e0e3fc8`. The base remains `20f0a13339c66e13b22881a7b80e40485f7b4a71`.
+
+| Finding | Status | Remediation and evidence |
+|---|---|---|
+| R193-08 | Fixed, pending independent verification | `apps/api/test/demo-seed.spec.ts` runs the actual launcher with a Node child in place of Docker. The preload supplies terminal-like input without a PTY and preserves real subprocess args, environment and stdio. The child verifies delivery by digest and reports only leak flags. The test verifies no credential appeared in argv, environment or captured output. The existing prompt stream test remains. |
+| R193-09 | Fixed, pending independent verification | `apps/api/test/demo-seed.int.spec.ts` runs four new PostgreSQL cases using the existing private database and snapshots. An extension sees a verified baseline during inspection and insertion. A conflicting baseline prevents extension calls. A later conflict rolls back a newly created baseline and prior extension. Concurrent extended runs insert each step once. |
+| R193-01, R193-02, R193-06 | Resolved, independently verified | Claude recorded these dispositions in Round 2. |
+| R193-03, R193-04, R193-05, R193-07 | Pending human decisions | Lead and M5 creator attribution, fresh formal reviews, lead/M1 audit concurrence, and lead size acceptance remain open. The PR retains the specific requests. |
+
+### Validation
+
+- Node 24.23.0. Focused seed unit suite: **37 passed**. Focused PostgreSQL 18 suite: **21 passed**, also passing with test order shuffled using seed 193.
+- Disposable scratch mutations failed as intended. Adding the generated password to Docker argv triggered `Credential appeared in Docker argv`. Placing extensions before the baseline triggered `expected 'empty' to be 'complete'` in the ordering test. The scratch worktree was removed. Neither mutation touched the ticket checkout or its commits.
+- `pnpm lint`, `pnpm typecheck`, `pnpm test`, `pnpm build`, Rule-0 advisory, migration journal, Drizzle check and generation, and OpenAPI regeneration passed. No migration or OpenAPI drift.
+- `pnpm test:int`: **594 passed, one skipped** across 74 files.
+- Hosted runtime exclusion: The production API package excluded the seed scripts, tests, seed TypeScript configuration and seed output. Hosted Compose excluded the seed service. The serial packaging run passed after the initial parallel attempt exhausted Cloud disk space.
+- Production launcher and provisioner sources are unchanged. The earlier real Compose seed evidence remains in Fix round 1. [Final-head CI and Compose smoke](https://github.com/intelli-collective/ChainOps/pull/447/checks) track this revision. Achintha's independent acceptance remains pending.
