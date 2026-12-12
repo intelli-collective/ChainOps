@@ -1,5 +1,5 @@
 import { spawnSync } from "node:child_process";
-import { randomBytes } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { PassThrough, Readable, type Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
@@ -73,6 +73,53 @@ describe("[#193] demo seed launcher", () => {
     expect(result.status).toBe(1);
     expect(result.stderr.trim()).toBe(`Invalid demo seed config: ${name}`);
     expect(result.stdout).toBe("");
+  });
+
+  it("[R193-08] passes the prompted password only through the Docker child's stdin", () => {
+    const password = `${randomBytes(24).toString("hex")}!1`;
+    const credential = password + "\n";
+    const docker = `
+      import { createHash } from "node:crypto";
+      const chunks = [];
+      for await (const chunk of process.stdin) chunks.push(chunk);
+      const input = Buffer.concat(chunks);
+      const secret = input.toString().replace(/\\n$/, "");
+      console.log(JSON.stringify({
+        digest: createHash("sha256").update(input).digest("hex"),
+        argvLeak: process.argv.slice(1).some(arg => arg.includes(secret)),
+        envLeak: Object.values(process.env).some(value => value.includes(secret)),
+      }));
+    `;
+    // Enter the prompt path without a subprocess PTY. Replace only the Docker
+    // executable, preserving the real launcher's arguments, env and stdio.
+    const preload = `
+      import childProcess from "node:child_process";
+      import { syncBuiltinESMExports } from "node:module";
+      Object.defineProperty(process.stdin, "isTTY", { value: true });
+      const spawn = childProcess.spawn;
+      childProcess.spawn = (command, args, options) => {
+        if (command !== "docker") throw new Error("Expected Docker");
+        return spawn(process.execPath, ["--input-type=module", "-e", ${JSON.stringify(docker)}, "--", ...args], options);
+      };
+      syncBuiltinESMExports();
+    `;
+    const result = spawnSync(
+      process.execPath,
+      ["--import", `data:text/javascript,${encodeURIComponent(preload)}`, launcher],
+      { encoding: "utf8", env: {}, input: credential, timeout: 5000 },
+    );
+
+    expect(result.status).toBe(0);
+    expect(result.stdout.includes(password) || result.stderr.includes(password)).toBe(false);
+    expect(result.stderr).toBe("Local demo password: \n");
+    const received = JSON.parse(result.stdout) as {
+      digest: string;
+      argvLeak: boolean;
+      envLeak: boolean;
+    };
+    expect(received.digest).toBe(createHash("sha256").update(credential).digest("hex"));
+    expect(received.argvLeak, "Credential appeared in Docker argv").toBe(false);
+    expect(received.envLeak, "Credential appeared in Docker environment").toBe(false);
   });
 
   it("does not accept command-line configuration or password arguments", () => {
