@@ -2,7 +2,7 @@
 
 Repo path: `docs/predev/06-AI-Dev-Kit/Definition-of-Done.md` (this pack is copied to `docs/predev/`). Linked from `AGENTS.md` §7 and the PR template.
 Labels: DECIDED (cited) · PROPOSED (this file's detail; the team confirms at the first sync on 5 Dec 2026).
-Amended 12 Dec 2026 (#413, W-01): §A lines 19–22, §B module sign-off and §C release DoD replace the 17 Dec milestone DoD.
+Amended 12 Dec 2026 (#413, W-01): §A lines 19–22, §B module sign-off and §C release DoD replace the 17 Dec milestone DoD. Extended the same day to the full product: §A line 23 and §D.
 
 ## A. Ticket-level DoD (every PR)
 
@@ -41,13 +41,14 @@ A ticket is **Done** only when every line is true.
 20. The screen calls the real API: no mock data, no hard-coded demo values, no throwaway screens. UI is built to Figma page `6290:39578` only, frame IDs written in full.
 21. The seed data the ticket's own test steps need is added to the demo seed (S-02 gives the base). Seed data is for development only and never stands in for something an earlier module provides.
 22. A ticket that absorbs several issues may take more than one PR; it is done only when all of its test steps and original acceptance lines pass.
+23. The ticket's **visible result** is there on the running app: screen, API and data together. If a ticket takes more than one PR, each PR shows a part of it that a person can test; a feature is never split into a backend PR and a screen PR. Enablers (working plan §1) show the result of their check instead.
 
 ## B. Module sign-off (DECIDED, lead, 11 Dec 2026)
 
-A **module** is a user feature (TM0…TM9 for the demo), not a code module (M1…M5). Each has a gate issue (`test(platform): TM<n> … module sign-off`, label `TM<n>`) with its checklist.
+A **module** is a user feature (TM0…TM9 for the demo, TM10…TM19 for the full product), not a code module (M1…M5). Each has a gate issue (`test(platform): TM<n> … module sign-off`, label `TM<n>`) with its checklist.
 
 1. Modules are signed off **in order**: TM3 is not signed off before TM2. A broken earlier module is fixed first.
-2. A module is signed off when every ticket in it is Done (§A) and its gate checklist passes on `main`, without seeded shortcuts for anything an earlier module provides. Seeded data is not proof.
+2. A module is signed off when every ticket in it is Done (§A) or was cut by the lead (working plan §6) and its gate checklist passes on `main`, without seeded shortcuts for anything an earlier module provides. Seeded data is not proof.
 3. The tester did not build the module. They record commit, tester, date and result on the gate issue, then close it.
 4. Targets per module: working plan §2. They are targets, not a forecast; re-plan at the checkpoint (Tue 15 Dec).
 
@@ -60,4 +61,11 @@ A **module** is a user feature (TM0…TM9 for the demo), not a code module (M1�
 5. Anything cut (working plan §6) is named in the demo and in the release notes and stays an open issue.
 6. Tag `v0.1.0` pushed from `main`.
 
-Not part of `v0.1.0`: inviting members, archive and delete, Sepolia (F-18 is stretch), hosting, the post-demo modules TM10…TM19 (`ChainOps-Post-Demo-Tickets.md`, PROPOSED).
+Not part of `v0.1.0`: inviting members, archive and delete, Sepolia (F-18 is stretch), hosting, the modules TM10…TM19 (§D).
+
+## D. Release DoD — `v0.2.0` full product (Thu 31 Dec 2026)
+
+1. TM10…TM19 are signed off (§B), and every **must** ticket in `ChainOps-Post-Demo-Tickets.md` is Done (§A).
+2. §C points 2, 3 and 4 hold.
+3. No placeholder page can be reached from the menus. Every **should** or **could** ticket that was cut is hidden and named in the release notes.
+4. Tag `v0.2.0` pushed from `main` (P-66).

@@ -132,8 +132,9 @@ Run one workspace: `pnpm --filter @chainops/api test` (package names PROPOSED in
 10. The module owner approves every PR of their module (backup if the owner is the author or away); lead paths (contracts, migrations, platform, `docs/predev`, `.github`, agent files) need the lead — all enforced by CODEOWNERS (ADR-030 r5). The author merges with **Rebase and merge** once green and approved.
 
 ## 7. How to work a ticket
-Plan (DECIDED, lead, 11 Dec 2026): `docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md`. Tickets: `ChainOps-Demo-Tickets.md` (data: `chainops-demo-tickets.json`) in the same folder; GitHub issues carry the `demo-path` and `TM<n>` labels.
-1. **Read the ticket**: outcome, "How to test" steps, original acceptance, Figma frames, size, "Start after" / "Accept after".
+Plan (DECIDED, lead, 12 Dec 2026): `docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md`. Tickets in the same folder: TM0–TM9 `ChainOps-Demo-Tickets.md` (`chainops-demo-tickets.json`, label `demo-path`), TM10–TM19 `ChainOps-Post-Demo-Tickets.md` (`chainops-post-demo-tickets.json`, label `post-demo`). Demo tickets come first.
+**Every ticket ends in a visible result a person can test: screen + API + data together.** Never split work into backend-only and screen-only. Enablers (no product screen) are listed in the plan §1.
+1. **Read the ticket**: outcome, visible result, "How to test" steps, original acceptance, Figma frames, size, "Start after" / "Accept after".
 2. **Read the listed docs** and the module `AGENTS.md`. Open only the files you need; do not load whole folders.
 3. **Plan**: write a short plan (files to add/change, tests, commits). For size L, get the developer's OK first.
 4. **Tests first where practical**: domain rules, services, facades, job handlers. Test names start with the AC ID: `it('[AC-M4.4.F02-02] …')` (TST-02).
@@ -141,7 +142,7 @@ Plan (DECIDED, lead, 11 Dec 2026): `docs/predev/07-Development-Plan/redesign-202
 6. **Small commits** as in §6.4. Push and open a draft PR after the first one.
 7. **Self-review against** `docs/predev/06-AI-Dev-Kit/Definition-of-Done.md`: permission check, archived-project test, delivered-twice test for handlers, audit event, no secrets, names from Rule 0 files.
 8. **Hand over**: fill the PR template, mark ready, tell the developer what is ASSUMPTION or OPEN. A ticket is done only after a non-author has run its test steps (DoD A19).
-9. **Module sign-off**: a module (TM0…TM9, a user feature, not M1…M5) is signed off in order on its gate issue by someone who did not build it, on `main`, without seeded shortcuts for anything an earlier module provides (DoD §B).
+9. **Module sign-off**: a module (TM0…TM19, a user feature, not M1…M5) is signed off in order on its gate issue by someone who did not build it, on `main`, without seeded shortcuts for anything an earlier module provides (DoD §B).
 
 ## 8. Stop and ask (do not decide alone)
 Stop, write the question in the PR or ticket, and wait for the developer when:

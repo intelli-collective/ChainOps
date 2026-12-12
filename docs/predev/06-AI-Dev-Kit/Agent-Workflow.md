@@ -95,7 +95,7 @@ Before you mark the PR ready, let the *other* agent review it.
 | Review windows (late morning, late afternoon) | Review PRs of your module within 4 working hours (ADR-030 rule 5.4) |
 | Merge window (after each review window) | Authors rebase, wait for green, **Rebase and merge** |
 | End of day | Push work in progress to your branch (draft PR); never leave unpushed work overnight |
-| When a ticket is ready | Ask a non-author to run its test steps; when a module's tickets are done, a non-builder runs its gate issue (TM0…TM9, in order) |
+| When a ticket is ready | Ask a non-author to run its test steps; when a module's tickets are done, a non-builder runs its gate issue (TM0…TM19, in order) |
 
 ## 12. Never delegate to an agent
 - Security design decisions (auth, permissions, keys, signer, sandbox, webhook checks).
