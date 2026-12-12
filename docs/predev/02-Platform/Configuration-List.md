@@ -128,7 +128,7 @@ Normally the GitHub App is created by the manifest flow and its secrets are stor
 |---|---|---|---|---|---|---|---|---|
 | `CHAINOPS_GITHUB_APP_ID` | M1 | api, worker | integer | unset (DB) | No | `<GITHUB_APP_ID>` | usually unset | optional pin |
 | `CHAINOPS_GITHUB_APP_SLUG` | M1 | api | string | unset (DB) | No | `<GITHUB_APP_SLUG>` | usually unset | optional pin |
-| `CHAINOPS_GITHUB_APP_PRIVATE_KEY` | M1 | api, worker (both mint installation tokens; ADR-018 rules 4.2–4.3) | PEM (newline-escaped) | unset (DB) | **Yes** | `<GITHUB_APP_PRIVATE_KEY>` | usually unset | optional pin |
+| `CHAINOPS_GITHUB_APP_PRIVATE_KEY` | M1 | api, worker (both mint installation tokens; ADR-018 rules 4.2–4.3) | PEM in double quotes (real line breaks or `\n`) | unset (DB) | **Yes** | `<GITHUB_APP_PRIVATE_KEY>` | usually unset | optional pin |
 | `CHAINOPS_GITHUB_APP_WEBHOOK_SECRET` | M1 | api | string | unset (DB) | **Yes** | `<GITHUB_APP_WEBHOOK_SECRET>` | usually unset | optional pin |
 | `CHAINOPS_GITHUB_APP_CLIENT_ID` | M1 | api | string | unset (DB) | No | `<GITHUB_APP_CLIENT_ID>` | usually unset | optional pin |
 | `CHAINOPS_GITHUB_APP_CLIENT_SECRET` | M1 | api | string | unset (DB) | **Yes** | `<GITHUB_APP_CLIENT_SECRET>` | usually unset | optional pin |
