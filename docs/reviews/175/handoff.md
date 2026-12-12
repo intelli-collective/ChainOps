@@ -100,3 +100,18 @@ Replace the Build/run-detail placeholders with screens using the real runs API. 
 - Documentation consistency check needed: yes, agreed raw-log boundary and seed acceptance dependency; no Rule-0 changes.
 - Commands to re-run: C-05 tests, web test script on Linux, new E2E test on Compose; lint/typecheck after any edits.
 - Out of scope, don't review: F-01a execution/log storage, S-02 implementation, write actions, permission semantics or any chain deployment.
+
+## Fix round 1 - real-browser CI verification
+- New reviewed implementation SHA: `607c58ef8c00adb4837b999926471f37cd29379c`; previous reviewed SHA: `fcf3d3524bbab3ac5755f4b7dc63140a89a34d20`.
+- Base unchanged: `20f0a13339c66e13b22881a7b80e40485f7b4a71`. Final review range: `20f0a13339c66e13b22881a7b80e40485f7b4a71...607c58ef8c00adb4837b999926471f37cd29379c`.
+- Additional changed file: `apps/web/playwright.config.ts`; `apps/web/e2e/runs.e2e.ts` also updated after the initial handoff.
+
+| Finding | Change | Evidence |
+|---|---|---|
+| CI-E2E-01 (CI failure, not a reviewer finding) | Safe browser/API diagnostics showed no hydration or requests. Next dev rejected the `127.0.0.1` HMR origin. Set the E2E default base URL to already-allowed `localhost`; preserve the environment override. Keep bounded first-response wait and failure diagnostics. | Server log in failed run 48987993460 explicitly reports `Blocked cross-origin request ... /_next/hmr from 127.0.0.1`; fixed E2E run below passes |
+
+- Root-cause sources: installed Next `dist/server/lib/router-utils/block-cross-site-dev.js`, `dist/client/app-index.js`; [official development-origin documentation](https://nextjs.org/docs/app/api-reference/config/next-config-js/allowedDevOrigins). Browser visibility was visible; no JavaScript exception or failed HTTP request was observed. The rejected development WebSocket prevented hydration.
+- Validation at new reviewed SHA: local commit hooks (ESLint/Prettier/typecheck) PASS; [full CI](https://github.com/intelli-collective/ChainOps/actions/runs/48988617334) PASS, including Linux web tests, lint, typecheck, build, integration and drift checks; [real Compose E2E](https://github.com/intelli-collective/ChainOps/actions/runs/48988617333) PASS, including signed-out run deep link and existing smoke test.
+- The earlier local Windows token-path limitation remains unchanged; Linux CI verifies the full web test script successfully.
+- No C-05 production behavior changed after the initial screen commit. Seeded-stack acceptance after S-02, live Figma review and non-author sign-off remain pending; raw logs remain with F-01a by developer agreement.
+- PR stays draft; independent review should use the final range above. This follow-up is committed separately from the reviewed implementation.
