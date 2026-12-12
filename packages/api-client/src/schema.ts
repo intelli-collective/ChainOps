@@ -540,7 +540,7 @@ export interface operations {
       content: {
         "application/json": {
           code: string;
-          installationId: string;
+          installationId?: string;
           state: string;
         };
       };

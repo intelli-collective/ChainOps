@@ -190,7 +190,7 @@
                     "maxLength": 512
                   }
                 },
-                "required": ["code", "installationId", "state"],
+                "required": ["code", "state"],
                 "additionalProperties": false
               }
             }
