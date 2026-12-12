@@ -85,3 +85,22 @@ Let a member receive a GitHub push on a laptop through one shared test App, and 
 - Review range: `359b8749784f321fb270ef4fea38eb9818cfdb3e...fb2801add5541940659ffe87b39ceff8309e3070`
 - Focus first on: the SET-04 exception, App permissions and rotation in section 3.1, and whether SP-08 claims more than it measured.
 - Documentation consistency check needed: yes, webhook path across ADR-007, Hosting-Outline and Local-Setup.
+
+## Fix round 1
+
+- New reviewed commit SHA: `761f98f585b21528dbe822221b603fc830225581`
+- Previous reviewed SHA: `fb2801add5541940659ffe87b39ceff8309e3070`
+- Base unchanged.
+
+| Finding | Change | Evidence |
+| --- | --- | --- |
+| R108-01 | Lead gave write access on `chainvault-demo`; guide section 3.1 names who can push | GitHub API: `Dulmina03`, `kaveesha-neth`, `achinthailusha` have write; `Fazreen11` still has read |
+| R108-02 | New reviewed SHA above | This section |
+| R108-03, R108-04 | `SP-08.md` corrected; probe fixed on `108-sp08-probe` (`f955d343`) | Re-run on Linux: LAN control reachable, published ports refused |
+| R108-05, R108-06 | SET-03a and step 4 reworded in Local-Setup | Doc change |
+| R108-07 | Pointer to SET-04 in the ADR-018 status line | Doc change |
+| R108-08 | Lead decisions posted on #108; `lead-review` label on #442 | Issue and PR |
+
+- Ticket S-05 amended by the lead, 2026-12-12: the Docker Desktop column and the runner check are in #443.
+- Second-laptop test: no run is recorded. The lead reports that a teammate said it worked and accepted it without a recorded run, 2026-12-12.
+- Commands: commit hook (lint, typecheck) PASS.
