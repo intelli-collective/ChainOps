@@ -1,5 +1,7 @@
 # Development Plan — ChainOps MVP
 
+> **Superseded for planning (11 Dec 2026, DECIDED).** The current plan is `redesign-2026-12/ChainOps-Working-Plan.md`; the current tickets are `redesign-2026-12/ChainOps-Demo-Tickets.md` and the GitHub issues. This file is kept as the record of the 4 Dec plan. Do not plan from it and do not run `create-github-issues.mjs`.
+
 Status: PROPOSED (Agent B, Phase 4, 4 Dec 2026) unless marked DECIDED. Owner decisions: coding starts Sat 5 Dec 2026; core flow end to end on localhost by 16–17 Dec (DECIDED, owner 4 Dec). Git workflow: ADR-030 (DECIDED).
 
 Files in this folder:

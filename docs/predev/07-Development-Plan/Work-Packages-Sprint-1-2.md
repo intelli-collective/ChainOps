@@ -1,5 +1,7 @@
 # Work Packages — Sprints 0 to 2, per member
 
+> **Superseded for planning (11 Dec 2026, DECIDED).** The current plan is `redesign-2026-12/ChainOps-Working-Plan.md`; the current tickets are `redesign-2026-12/ChainOps-Demo-Tickets.md` and the GitHub issues. This file is kept as the record of the 4 Dec plan. Do not plan from it and do not run `create-github-issues.mjs`.
+
 Status: PROPOSED (Agent B, 4 Dec 2026). Generated from `tickets.json` and the simulated schedule in `Task-Order.md`; dates are planned **start** days. Ticket order = planned order. If the order and a dependency disagree, the dependency wins.
 
 Rules for every member (DECIDED, ADR-030): one ticket = one branch from the latest `main` = one PR; Conventional Commits with `Refs #n`; no AI co-author trailers; the module owner (or the backup when the owner is the author) approves; rebase and merge.

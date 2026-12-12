@@ -1,5 +1,7 @@
 # Tickets — human view of `tickets.json`
 
+> **Superseded for planning (11 Dec 2026, DECIDED).** The current plan is `redesign-2026-12/ChainOps-Working-Plan.md`; the current tickets are `redesign-2026-12/ChainOps-Demo-Tickets.md` and the GitHub issues. This file is kept as the record of the 4 Dec plan. Do not plan from it and do not run `create-github-issues.mjs`.
+
 Generated from `tickets.json` (the single source of truth) by a script. Do not edit by hand: change the JSON and regenerate.
 Goal, scope, acceptance and files live in the JSON and in the GitHub issues made from it.
 
