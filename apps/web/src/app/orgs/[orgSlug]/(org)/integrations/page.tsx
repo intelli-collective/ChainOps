@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function IntegrationsPage() {
-  return <h1>Integrations</h1>;
+import { IntegrationsScreen } from "#m1/github";
+
+export default async function IntegrationsPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string }>;
+}) {
+  const { orgSlug } = await params;
+  return <IntegrationsScreen orgSlug={orgSlug} />;
 }

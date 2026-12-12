@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m1-pipeline/github/github.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m1-pipeline/github/github-dom.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -59,6 +59,7 @@
     "#ui/button": "./src/lib/ui/button.tsx",
     "#format/relative-time": "./src/lib/format/relative-time.ts",
     "#format/eth-wei": "./src/lib/format/eth-wei.ts",
+    "#m1/github": "./src/features/m1-pipeline/github/index.ts",
     "#m5/auth": "./src/features/m5-platform/auth/index.ts",
     "#m5/orgs": "./src/features/m5-platform/orgs/index.ts",
     "#m5/project-wizard": "./src/features/m5-platform/project-wizard/index.ts",
