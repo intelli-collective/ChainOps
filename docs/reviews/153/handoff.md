@@ -106,3 +106,31 @@ An Org Owner or Admin can connect GitHub and see the connection status. A handof
 - Documentation consistency check needed: yes, ADR-018 rule 1.1 against the code
 - Commands to re-run: the API integration and web commands in section 7
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1
+- Review: `docs/reviews/153/review.md`, round 1 (PASS WITH WARNINGS)
+- Previous reviewed SHA: edebc9a54507d8760ed8c48e6d98ab4e1a555b4d
+- New reviewed SHA: fda87cd84ecd7927c44157d7a703a9a65ba114f4 (no rebase; same base)
+- Development tool: Claude Code (Opus 5.5), the same tool and session that wrote review round 1
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R153-01 | API tokens are cached in process memory per installation until 5 minutes before expiry, and dropped when GitHub refuses them. The status read and the repository picker share them. Minting now times out after 5 s. | `installation-token.service.ts`, `installation-status.service.ts`, `repositories.service.ts` | `installation-token.spec.ts`, `installation-status.spec.ts`, `github-installation.controller.int.spec.ts` |
+| R153-02 | Limit recorded next to the `public: false` ASSUMPTION; behaviour not changed | `github.ts` | none, comment only |
+| R153-03 | Callback description follows the amended rule 1.1 | `docs/predev/05-Security/Security-Decisions.md` | none, document only |
+| R153-04 | The message also names missing `.env` values | `github.ts` | `github-dom.spec.mjs` |
+| R153-05 | Buttons are enabled again when Back restores the page | `use-leaving.ts`, `integrations-screen.tsx`, `setup-screen.tsx` | `github-dom.spec.mjs` (simulated event on Integrations; not checked in a real browser) |
+| R153-06 | Opt-in `dot` on the shared `StatusBadge`, used by Integrations only | `status-badge.tsx`, `display.module.css`, `integrations-screen.tsx` | none; not compared in a browser |
+| R153-07 | Unit tests for `listInstallations` | `installation.service.spec.ts` | the new tests |
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck`, `prettier --check .` | PASS |
+| `eslint` (M1 API folder; M1 web folder and shared components) | PASS |
+| `pnpm --filter @chainops/api test` | PASS, 494 |
+| `vitest --project integration` (M1 HTTP routes, installation service, API and worker wiring) | PASS, 53 |
+| `node --test` (GitHub rules; components, GitHub, orgs, wizard and API client specs) | PASS, 12 + 85 |
+
+- Not run: the full integration suite and E2E (left to CI)
+- ASSUMPTION: a cached token also sees repositories granted after it was minted. If not, a new repository can take up to 55 minutes to appear in the picker and the count.
+- Not fixed: the review's open question to the lead (who may link an installation under rule 1.1) and its section 9 items
