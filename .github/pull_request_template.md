@@ -10,8 +10,9 @@ Closes #<ticket-number>
 ## Summary
 <!-- 2–5 short lines: what changed and why. Link the ACs. Say what is ASSUMPTION or OPEN. -->
 
-## Testable module (demo plan, DoD A19–A22)
-- Ticket: `<S-/C-/F-/G-id>` · Module: `TM<n>`
+## Testable module (DoD A19–A23)
+- Ticket: `<S-/C-/F-/G-/P-id>` · Module: `TM<n>`
+- Visible result (page and what it shows): ……
 - Figma frames (page `6290:39578`, IDs in full): …… <!-- Remove if no UI. -->
 - Seed data added for this ticket's test steps: …… / none
 - [ ] The screen calls the real API; no mock data or hard-coded demo values

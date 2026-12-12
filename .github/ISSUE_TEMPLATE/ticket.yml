@@ -14,8 +14,30 @@ body:
     id: testable-module
     attributes:
       label: Testable module
-      description: The user feature this ticket belongs to (Definition of Done §B; demo plan in docs/predev/07-Development-Plan/redesign-2026-12/).
-      options: [TM0, TM1, TM2, TM3, TM4, TM5, TM6, TM7, TM8, TM9, post-demo]
+      description: The user feature this ticket belongs to (Definition of Done §B; plan in docs/predev/07-Development-Plan/redesign-2026-12/).
+      options:
+        [
+          TM0,
+          TM1,
+          TM2,
+          TM3,
+          TM4,
+          TM5,
+          TM6,
+          TM7,
+          TM8,
+          TM9,
+          TM10,
+          TM11,
+          TM12,
+          TM13,
+          TM14,
+          TM15,
+          TM16,
+          TM17,
+          TM18,
+          TM19,
+        ]
     validations:
       required: true
   - type: textarea
@@ -23,6 +45,13 @@ body:
     attributes:
       label: Outcome
       description: 'One line: "As a <role>, I can ...". What changes for the user or the team.'
+    validations:
+      required: true
+  - type: textarea
+    id: visible-result
+    attributes:
+      label: Visible result
+      description: What a person sees when this is done (which page, what it shows). Screen, API and data are one ticket. No product screen? Write "Enabler" and the check a person can run; the lead must approve it.
     validations:
       required: true
   - type: textarea
