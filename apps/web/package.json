@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs src/features/m1-pipeline/runs/*.spec.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {

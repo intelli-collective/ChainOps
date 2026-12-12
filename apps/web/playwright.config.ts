@@ -14,8 +14,9 @@ export default defineConfig({
   retries: ci ? 1 : 0,
   reporter: ci ? [["github"], ["list"]] : "list",
   use: {
-    // The web port the dev overlay publishes on 127.0.0.1 (SET-01).
-    baseURL: process.env.CHAINOPS_E2E_BASE_URL ?? "http://127.0.0.1:3000",
+    // Compose publishes on loopback (SET-01). Use the existing allowed localhost origin:
+    // Next dev rejects 127.0.0.1's HMR origin, leaving client hydration pending.
+    baseURL: process.env.CHAINOPS_E2E_BASE_URL ?? "http://localhost:3000",
     trace: "retain-on-failure",
   },
   projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
