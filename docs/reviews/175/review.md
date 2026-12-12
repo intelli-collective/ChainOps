@@ -88,3 +88,8 @@ DECIDED scope clarification: the developer accepted status/summary screens now a
 - Earlier CI/E2E success is evidence for 607c58e only, not this new revision. Full local Compose checks NOT RUN for the reason above; coverage UNAVAILABLE.
 - New findings: none in this delta.
 - Decision: **FAIL** - R175-01 remains open; independent review and non-author acceptance are still required. R175-02 no longer blocks review.
+
+### Round 2 - subsequent verification evidence
+- GitHub REST confirms full CI [48991657892](https://github.com/intelli-collective/ChainOps/actions/runs/48991657892) and real Compose E2E [48991657878](https://github.com/intelli-collective/ChainOps/actions/runs/48991657878) both SUCCESS at `32c4b57535a0792967d15e638ffd9c238853d809`, which differs from code revision `8c738b7` only in review/handoff documentation. All PR checks passed when inspected.
+- Docker subsequently became available (29.10.1); initialized the previously missing ignored local configuration through the repository's normal init command. Attempted the documented image build, then canceled the slow additional local download after same-code CI E2E passed. No local-stack result is claimed; this updates the earlier Docker-unavailable observation.
+- Outcome unchanged: **FAIL** for R175-01's missing seeded/visual/non-author acceptance evidence; the branch-filter code finding is fixed and automated verification is green.

@@ -129,3 +129,9 @@ Replace the Build/run-detail placeholders with screens using the real runs API. 
 - Re-run: `corepack pnpm lint`: PASS, 8 tasks; `corepack pnpm typecheck`: PASS, 7 tasks. Normal commit hooks also passed. `git diff --check`: PASS.
 - Coverage: UNAVAILABLE - no coverage report emitted. Full Linux CI/Compose E2E results linked in fix round 1 apply only to 607c58e; new-revision CI evidence must be checked separately.
 - Review report is an explicitly identified self-review, not an independent/non-author sign-off. Keep PR draft and the overall acceptance decision FAIL until R175-01 is verified and independent review completes.
+
+### Fix round 2 - final CI and local setup evidence
+- Both final workflows PASS at `32c4b57535a0792967d15e638ffd9c238853d809` (same code/tests as reviewed implementation `8c738b7`, documentation only afterward): [full CI](https://github.com/intelli-collective/ChainOps/actions/runs/48991657892), [real Compose E2E](https://github.com/intelli-collective/ChainOps/actions/runs/48991657878). Exact workflow head SHA and success conclusions verified through GitHub REST.
+- Docker Desktop eventually became ready (server 29.10.1). The repository's `corepack pnpm chainops:init` created the missing ignored local configuration without exposing secret values. Its contents were not opened.
+- Attempted `docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml build deps hardhat-node`. First-time image downloads were very slow; canceled the additional local build after same-revision CI/Compose E2E passed. Local stack was not started, and local E2E is NOT RUN. This supersedes the earlier engine-unavailable observation; no application/Docker configuration was changed to bypass a check.
+- R175-02 remains fixed and verified. R175-01 and independent review remain pending; no seeded-stack or visual sign-off claimed.
