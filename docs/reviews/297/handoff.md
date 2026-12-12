@@ -37,8 +37,8 @@ gh api "$R" | jq '{name, target, enforcement, conditions,
 ## 5. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| A PR with a failing integration test cannot be merged | Open | Test PR after the ruleset change |
-| Rules list integration, migrations, OpenAPI drift, commit hygiene, smoke e2e | Open | Lead applies §4 |
+| A PR with a failing integration test cannot be merged | Met | Throwaway PR #446: `test-integration` required and failing, merge state `BLOCKED`; closed unmerged |
+| Rules list integration, migrations, OpenAPI drift, commit hygiene, smoke e2e | Partly | Lead applied §4 except `commit-hygiene`, still to add |
 | A PR lowering domain coverage below 70 % fails | Not in this ticket | S-04 marks #297 partial; TM19 release ticket finishes coverage |
 
 ## 6. Verification
