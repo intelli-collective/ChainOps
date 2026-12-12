@@ -99,9 +99,9 @@ Conflict notes: the brief named `infra/runner/` and `packages/ui`. ADR-001 rule 
 
 - **`CODEOWNERS`** (ADR-030 r5): module folders → owner + backup; lead paths → `@Trishan0`. Exact module folder names fixed in T-P-013 after the scaffold:
   ```
-  /apps/api/src/modules/m1-*/  /apps/web/src/features/m1/   @Trishan0 @kaveesha-neth @Dulmina03 @achinim2004
+  /apps/api/src/modules/m1-*/  /apps/web/src/features/m1/   @Trishan0 @kaveesha-neth @Dulmina03 @achinthailusha
   /apps/api/src/modules/m2-*/  /apps/web/src/features/m2/   @Dulmina03 @Trishan0
-  /apps/api/src/modules/m3-*/  /apps/web/src/features/m3/   @achinim2004 @Trishan0
+  /apps/api/src/modules/m3-*/  /apps/web/src/features/m3/   @achinthailusha @Trishan0
   /apps/api/src/modules/m4-*/  /apps/web/src/features/m4/   @kaveesha-neth @Trishan0
   /apps/api/src/modules/m5-*/  /apps/web/src/features/m5/   @Fazreen11 @Trishan0
   /docs/predev/ /packages/contracts/ /apps/api/db/migrations/ /apps/api/src/platform/ /.github/ /AGENTS.md /CLAUDE.md /.agents/ /.claude/   @Trishan0

@@ -704,7 +704,7 @@
       "Anything not listed in scope: open a follow-up ticket"
     ],
     "acceptance": [
-      "A PR touching an M3 folder requests @achinim2004 and cannot merge without M3 owner or backup approval",
+      "A PR touching an M3 folder requests @achinthailusha and cannot merge without M3 owner or backup approval",
       "A PR touching `/packages/contracts/` cannot merge without @Trishan0",
       "No custom owners workflow exists"
     ],

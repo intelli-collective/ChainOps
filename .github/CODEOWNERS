@@ -5,12 +5,12 @@
 # No custom owners workflow (ADR-030 rule 5.5).
 
 # Module folders: owner first, then backups (ADR-030 rule 5.1)
-/apps/api/src/modules/m1-pipeline/      @Trishan0 @kaveesha-neth @Dulmina03 @achinim2004
-/apps/web/src/features/m1-pipeline/     @Trishan0 @kaveesha-neth @Dulmina03 @achinim2004
+/apps/api/src/modules/m1-pipeline/      @Trishan0 @kaveesha-neth @Dulmina03 @achinthailusha
+/apps/web/src/features/m1-pipeline/     @Trishan0 @kaveesha-neth @Dulmina03 @achinthailusha
 /apps/api/src/modules/m2-deployment/    @Dulmina03 @Trishan0
 /apps/web/src/features/m2-deployment/   @Dulmina03 @Trishan0
-/apps/api/src/modules/m3-monitoring/    @achinim2004 @Trishan0
-/apps/web/src/features/m3-monitoring/   @achinim2004 @Trishan0
+/apps/api/src/modules/m3-monitoring/    @achinthailusha @Trishan0
+/apps/web/src/features/m3-monitoring/   @achinthailusha @Trishan0
 /apps/api/src/modules/m4-governance/    @kaveesha-neth @Trishan0
 /apps/web/src/features/m4-governance/   @kaveesha-neth @Trishan0
 /apps/api/src/modules/m5-platform/      @Fazreen11 @Trishan0

@@ -1,7 +1,7 @@
 <!-- Repo path: apps/api/src/modules/m2-deployment/AGENTS.md -->
 # M2 Deployment & Registry — agent instructions
 
-Owner: Member 2 `<GITHUB_USER_M2>` · Backup: `<GITHUB_USER_BACKUP_M2>` · Nest module `DeploymentModule` · DB schema `deploy`.
+Owner: Dulmina `@Dulmina03` · Backup: `@Trishan0` · Nest module `DeploymentModule` · DB schema `deploy`.
 UI code: `apps/web/src/features/m2-deployment/` (its `AGENTS.md` points here). Root rules in `/AGENTS.md` always apply. Paths are from the repo root.
 
 ## Scope

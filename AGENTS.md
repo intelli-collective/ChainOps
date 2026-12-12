@@ -15,11 +15,11 @@ Labels: **DECIDED** (an ADR or owner decision, cited) · **PROPOSED** · **ASSUM
 
 | Module | Owner | Backend folder | Web folder | DB schema |
 |---|---|---|---|---|
-| M1 Pipeline & Execution | Trishan (lead) `<GITHUB_USER_M1>` | `apps/api/src/modules/m1-pipeline/` | `apps/web/src/features/m1-pipeline/` | `pipeline` |
-| M2 Deployment & Registry | Member 2 `<GITHUB_USER_M2>` | `apps/api/src/modules/m2-deployment/` | `apps/web/src/features/m2-deployment/` | `deploy` |
-| M3 Monitoring & Alerts | Member 3 `<GITHUB_USER_M3>` | `apps/api/src/modules/m3-monitoring/` | `apps/web/src/features/m3-monitoring/` | `monitor` |
-| M4 Security & Governance | Kaveesha `<GITHUB_USER_M4>` | `apps/api/src/modules/m4-governance/` | `apps/web/src/features/m4-governance/` | `governance` |
-| M5 Platform & Access | Member 5 `<GITHUB_USER_M5>` | `apps/api/src/modules/m5-platform/` | `apps/web/src/features/m5-platform/` | `platform` |
+| M1 Pipeline & Execution | Trishan (lead) `@Trishan0` | `apps/api/src/modules/m1-pipeline/` | `apps/web/src/features/m1-pipeline/` | `pipeline` |
+| M2 Deployment & Registry | Dulmina `@Dulmina03` | `apps/api/src/modules/m2-deployment/` | `apps/web/src/features/m2-deployment/` | `deploy` |
+| M3 Monitoring & Alerts | Achintha `@achinthailusha` | `apps/api/src/modules/m3-monitoring/` | `apps/web/src/features/m3-monitoring/` | `monitor` |
+| M4 Security & Governance | Kaveesha `@kaveesha-neth` | `apps/api/src/modules/m4-governance/` | `apps/web/src/features/m4-governance/` | `governance` |
+| M5 Platform & Access | Fazreen `@Fazreen11` | `apps/api/src/modules/m5-platform/` | `apps/web/src/features/m5-platform/` | `platform` |
 | `platform` (shared infra) | Trishan (lead) | `apps/api/src/platform/`, `packages/*`, `infra/`, `docker/`, `.github/` | `apps/web/src/lib/` | owns no tables |
 
 - Cross-module types live in `packages/contracts/src/<provider>/` (one folder per provider module).

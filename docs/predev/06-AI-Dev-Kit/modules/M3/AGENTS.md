@@ -1,7 +1,7 @@
 <!-- Repo path: apps/api/src/modules/m3-monitoring/AGENTS.md -->
 # M3 Monitoring & Alerts — agent instructions
 
-Owner: Member 3 `<GITHUB_USER_M3>` · Backup: `<GITHUB_USER_BACKUP_M3>` · Nest module `MonitoringModule` · DB schema `monitor`.
+Owner: Achintha `@achinthailusha` · Backup: `@Trishan0` · Nest module `MonitoringModule` · DB schema `monitor`.
 UI code: `apps/web/src/features/m3-monitoring/` (its `AGENTS.md` points here). Root rules in `/AGENTS.md` always apply. Paths are from the repo root.
 
 ## Scope

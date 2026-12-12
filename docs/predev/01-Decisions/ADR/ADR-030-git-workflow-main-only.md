@@ -63,9 +63,9 @@ Refs #123
 5.1 Anyone may write any ticket. The **module owner** is responsible for their module and must approve every PR that changes it (enforced by CODEOWNERS + "require review from Code Owners").
 | Module | Owner (required reviewer) | Backup |
 |---|---|---|
-| M1 | @Trishan0 (lead) | @kaveesha-neth, @Dulmina03, @achinim2004 |
+| M1 | @Trishan0 (lead) | @kaveesha-neth, @Dulmina03, @achinthailusha |
 | M2 | @Dulmina03 | @Trishan0 |
-| M3 | @achinim2004 | @Trishan0 |
+| M3 | @achinthailusha | @Trishan0 |
 | M4 | @kaveesha-neth | @Trishan0 |
 | M5 | @Fazreen11 | @Trishan0 |
 
