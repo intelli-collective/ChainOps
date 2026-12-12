@@ -18,6 +18,7 @@
     "test": "turbo run test",
     "test:int": "pnpm --filter @chainops/api test:int",
     "test:e2e": "pnpm --filter @chainops/web test:e2e",
+    "db:seed:demo": "node infra/compose/scripts/seed-demo.mjs",
     "db:generate": "pnpm --filter @chainops/api db:generate",
     "db:migrate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api db:migrate",
     "openapi:generate": "pnpm exec turbo run build --filter=@chainops/api && pnpm --filter @chainops/api openapi:generate && pnpm --filter @chainops/api-client generate",

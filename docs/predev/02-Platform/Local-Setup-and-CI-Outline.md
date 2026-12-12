@@ -25,11 +25,27 @@ ASSUMPTION: Node and pnpm on the host are needed for editors, hooks and running 
 3. `pnpm chainops:init` (Phase 4 script): copies `.env.example` to `.env`, generates per-install secrets (`<CHAINOPS_DATA_KEY>`, `<CHAINOPS_WALLET_KEY>`, `<CHAINOPS_SETUP_TOKEN>`, `<POSTGRES_PASSWORD>`, `<DB_APP_PASSWORD>`, `<DB_MIGRATOR_PASSWORD>`, `CHAINOPS_INSTALL_ID`) with Node `crypto`, sets `CHAINOPS_INSTALL_PROFILE=local`, `DB_PROFILE=standard`.
 4. Create a webhook tunnel (section 3) and put its URL in `CHAINOPS_WEBHOOK_PROXY_URL`.
 5. `docker compose -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml --profile tunnel up` (wrapped as `pnpm dev`). Services: `web`, `api`, `worker`, `postgres`, `hardhat-node`, `migrate` (one-shot), smee client.
-6. `pnpm db:seed` (optional): loads the shared fixtures (ChainOps Team / ChainVault / Escrow), ADR-010.
+6. `pnpm db:seed:demo` (optional) provisions the offline demo accounts, ChainOps Team and ChainVault. See §2.1.
 7. Open `http://localhost:3000/setup`, enter the setup token from `.env`, and create this install's GitHub App through the manifest flow. The App's webhook URL is the tunnel URL. The App secrets are stored encrypted in the database (Gate1 OQ-16).
 8. Install the App on a test repository with a `main` branch (Gate1 OQ-27); push a commit; a run appears.
 
 Using the shared Neon dev project instead of local Postgres: set `DATABASE_URL` and `DATABASE_MIGRATOR_URL` to that project's direct-endpoint URLs (with `sslmode=require`) and `DB_PROFILE=neon`, and follow JOB-19/JOB-20 (stop the worker when done).
+
+### 2.1 Offline demo accounts and project (S-02)
+
+After starting the standard local PostgreSQL stack with `pnpm dev`, run `pnpm db:seed:demo` from the repository root. A GitHub App, tunnel URL and repository access are unnecessary for this command. Use a dedicated development password at the hidden prompt. For automation, pipe one UTF-8 password line from an approved secret input to stdin. Keep the password out of shell arguments, exported variables and logs.
+
+| Sign-in role | Local email | Demo access |
+|---|---|---|
+| Owner | `owner@chainops.example` | Organization owner |
+| Admin | `admin@chainops.example` | Organization admin |
+| PM | `pm@chainops.example` | Organization member and ChainVault PM |
+| Developer | `dev1@chainops.example` | Organization member and ChainVault developer |
+| Outsider | `outsider@chainops.example` | Account only |
+
+Use the password supplied on your first run to sign in at `http://localhost:3000/sign-in`. The four members can open ChainOps Team and see ChainVault. The outsider can sign in and cannot open the team's projects. ChainVault's repository is intentionally disconnected.
+
+The command requires `NODE_ENV=development`, `CHAINOPS_INSTALL_PROFILE=local`, the standard Compose Postgres database, and an open sign-up and compatible email verification configuration. A complete rerun with the same password prints `already seeded`. A conflict, partial baseline or different password exits with an error and preserves existing records. Later demo data can coexist with the baseline.
 
 ## 3. Webhook tunnel
 
@@ -94,7 +110,8 @@ Hosted installs do not need a tunnel: GitHub calls `https://<HOSTED_DOMAIN>/api/
 | `pnpm dev` | Compose dev stack with hot reload |
 | `pnpm lint` / `pnpm typecheck` | ESLint + Prettier / TypeScript |
 | `pnpm test` / `pnpm test:int` / `pnpm test:e2e` | unit / integration (Docker) / E2E (stack running) |
-| `pnpm db:generate` / `pnpm db:migrate` / `pnpm db:seed` | Drizzle migration generate / apply / seed (ADR-004) |
+| `pnpm db:generate` / `pnpm db:migrate` | Drizzle migration generate / apply (ADR-004) |
+| `pnpm db:seed:demo` | Offline demo fixtures for the standard local Compose stack (S-02) |
 | `pnpm openapi:generate` | regenerate `openapi.json` and `packages/api-client` |
 | `pnpm jobs:dead <queue>` | list dead-letter jobs |
 | `docker compose stop worker` | stop the worker (required habit on Neon) |
