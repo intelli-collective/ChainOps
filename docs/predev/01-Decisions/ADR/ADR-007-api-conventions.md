@@ -1,6 +1,6 @@
 # ADR-007 — API conventions
 
-Status: Accepted (owner, 2026-12-03, Gate 1) — routine items accepted with the recommendation [Gate1 routine, IMP-X-030…036, IMP-C-043]. OPEN parts: none blocking. Exact numeric rate limits for authentication routes belong to ADR-019.
+Status: Accepted (owner, 2026-12-03, Gate 1) — routine items accepted with the recommendation [Gate1 routine, IMP-X-030…036, IMP-C-043]. Amended by the lead, 2026-12-12 (#108): the webhook path in rule 2 is the one the API already serves. OPEN parts: none blocking. Exact numeric rate limits for authentication routes belong to ADR-019.
 
 Terms used here:
 - **API**: the HTTP interface of the `api` process (NestJS) that the browser calls.
@@ -18,7 +18,7 @@ Terms used here:
 
 ## Decision
 1. **Prefix and version.** Every API route starts with `/api/v1`. Additive changes (new fields, new endpoints, new optional parameters) stay in v1. A breaking change to a route creates `/api/v2/...` for that route only; v1 stays until the frontend has moved. There are no version headers. (IMP-X-030)
-2. **Fixed platform routes.** `POST /api/v1/webhooks/github` (no session; authenticated by the GitHub signature, see ADR-018). `GET /api/v1/health/live` and `GET /api/v1/health/ready` (see ADR-009).
+2. **Fixed platform routes.** `POST /api/v1/github/webhook` (no session; authenticated by the GitHub signature, see ADR-018). `GET /api/v1/health/live` and `GET /api/v1/health/ready` (see ADR-009).
 3. **Resource names.** Plural kebab-case nouns (`/deployment-attempts`, `/run-approvers`). IDs in paths, never slugs or names. JSON field names are camelCase; database columns stay snake_case (ADR-004). (IMP-X-031)
 4. **Scope in the path.** Project resources live under `/api/v1/projects/{projectId}/...`. Organization resources live under `/api/v1/orgs/{orgId}/...`. Nesting stops at two levels: `/projects/{projectId}/runs/{runId}/stages` is the deepest form. A handler must load records with both IDs (`where project_id = :projectId and id = :runId`). Every repository read takes `projectId` or `orgId` as a required argument. A record from another tenant returns **404**, never 403 (do not reveal that it exists; final rule in ADR-020).
 5. **Actions.** State changes that are not plain create/update/delete are `POST` sub-resources with a verb: `POST .../runs/{runId}/cancel`, `POST .../runs/{runId}/approvals`. No `GET` request changes state.
