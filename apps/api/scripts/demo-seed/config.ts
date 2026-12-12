@@ -2,8 +2,10 @@ import { configSchema } from "../../src/platform/config/config.schema.js";
 
 const localApi = configSchema("api", "local").shape;
 
+export class DemoSeedConfigError extends Error {}
+
 function invalid(name: string): Error {
-  return new Error(`Invalid demo seed config: ${name}`);
+  return new DemoSeedConfigError(`Invalid demo seed config: ${name}`);
 }
 
 export function loadDemoSeedConfig(env: Readonly<NodeJS.ProcessEnv>): { databaseUrl: string } {

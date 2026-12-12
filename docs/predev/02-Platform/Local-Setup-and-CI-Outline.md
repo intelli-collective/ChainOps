@@ -47,6 +47,8 @@ Use the password supplied on your first run to sign in at `http://localhost:3000
 
 The command requires `NODE_ENV=development`, `CHAINOPS_INSTALL_PROFILE=local`, the standard Compose Postgres database, and an open sign-up and compatible email verification configuration. A complete rerun with the same password prints `already seeded`. A conflict, partial baseline or different password exits with an error and preserves existing records. Later demo data can coexist with the baseline.
 
+For later demo tickets, pass additional steps to `seedDemoDatabase` from the development CLI in dependency order. Each module owns its step and verifies persisted state with its `inspect` function. Return `empty` only if the entire step is missing, `complete` for valid existing data, or `conflict` for partial or inconsistent data. Each `insert` must use the supplied transaction. S-02 is always verified first, and all steps share one lock and transaction. Subsequent runs add only missing steps and report `already seeded` once all steps are complete.
+
 ## 3. Webhook tunnel
 
 | Option | How | Notes |
