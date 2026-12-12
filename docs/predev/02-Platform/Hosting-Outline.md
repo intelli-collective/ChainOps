@@ -38,13 +38,13 @@ worker ──▶ run-docker-proxy ──▶ rootless run daemon (user chainops-r
 5. DNS: A/AAAA record `<HOSTED_DOMAIN>` → VPS public IP.
 6. Copy `.env` (generated on the owner's machine with `pnpm chainops:init`, `CHAINOPS_INSTALL_PROFILE=hosted`), owner root, mode 600. Hosted defaults: `CHAINOPS_SIGNUP_MODE=invite`, `CHAINOPS_EMAIL_VERIFICATION=true`, `CHAINOPS_RUN_CONCURRENCY=1`, `CHAINOPS_RUNS_PER_ORG_PER_DAY=20`, `CHAINOPS_EMAIL_TRANSPORT=smtp` (provider OPEN, OQ-18).
 7. `docker compose -f compose.yaml -f compose.hosted.yaml up -d`; `migrate` runs first.
-8. Open `https://<HOSTED_DOMAIN>/setup` with `<CHAINOPS_SETUP_TOKEN>`; create the GitHub App (webhook URL `https://<HOSTED_DOMAIN>/api/v1/webhooks/github`). Then remove `CHAINOPS_SETUP_TOKEN` from `.env` and restart `api`.
+8. Open `https://<HOSTED_DOMAIN>/setup` with `<CHAINOPS_SETUP_TOKEN>`; create the GitHub App (webhook URL `https://<HOSTED_DOMAIN>/api/v1/github/webhook`). Then remove `CHAINOPS_SETUP_TOKEN` from `.env` and restart `api`.
 9. Install backups (section 6) and run the first restore drill before the first public demo.
 
 ## 4. Caddy and TLS (ADR-012 rules 6–9)
 - `caddy:2-alpine`; automatic HTTPS (issue + renew certificates; HTTP → HTTPS redirect); `CHAINOPS_ACME_EMAIL` as contact.
 - Routes: `/api/*` → `api:3001`; everything else → `web:3000`. Adds `X-Request-Id`. Headers: HSTS, `nosniff`, `Referrer-Policy`.
-- Body-size limit on `/api/v1/webhooks/github` set with ADR-018's value.
+- Body-size limit on `/api/v1/github/webhook` set with ADR-018's value.
 - Only Caddy publishes ports.
 
 ## 5. Database and storage

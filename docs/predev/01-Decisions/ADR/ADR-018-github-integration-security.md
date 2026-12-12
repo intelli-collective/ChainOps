@@ -1,6 +1,6 @@
 # ADR-018 — GitHub integration security: manifest flow, webhooks, installation tokens
 
-Status: Accepted (owner, 2026-12-03, Gate 1). Amended by Gate 2 G2-01 = B (owner, 2026-12-04): rules 2.4, 3.1, 3.3, 3.7. No OPEN parts. Body-size limit (rule 2.3) is confirmed by the raw-body webhook spike.
+Status: Accepted (owner, 2026-12-03, Gate 1). Amended by Gate 2 G2-01 = B (owner, 2026-12-04): rules 2.4, 3.1, 3.3, 3.7. Amended by the lead, 2026-12-12 (#108): for team development only, members share one test App (SET-04 in `02-Platform/Local-Setup-and-CI-Outline.md`); every other install still has its own App. No OPEN parts. Body-size limit (rule 2.3) is confirmed by the raw-body webhook spike.
 
 Terms used here:
 - **GitHub App**: the integration each ChainOps install creates for itself through the **manifest flow** (GitHub creates the App from a JSON description and returns its credentials).

@@ -35,10 +35,57 @@ Using the shared Neon dev project instead of local Postgres: set `DATABASE_URL` 
 
 | Option | How | Notes |
 |---|---|---|
-| **smee (default)** | Create a channel on smee.io; set `CHAINOPS_WEBHOOK_PROXY_URL=https://smee.io/<CHANNEL_ID>`; the `tunnel` Compose profile runs a smee client forwarding to `http://api:3001/api/v1/webhooks/github` | Free, no account. Anyone who knows the channel URL can read deliveries, so keep it private and use one channel per member. The signature check still runs in our API (ADR-018). |
-| **ngrok (alternative)** | Set `NGROK_AUTHTOKEN`; the `tunnel` profile runs the ngrok agent exposing `api:3001`; use the ngrok URL + `/api/v1/webhooks/github` | Needs a free ngrok account. |
+| **smee (default)** | Create a channel on smee.io; set `CHAINOPS_WEBHOOK_PROXY_URL=https://smee.io/<CHANNEL_ID>`; the `tunnel` Compose profile runs a smee client forwarding to `http://api:3001/api/v1/github/webhook` | Free, no account. Anyone who knows the channel URL can read deliveries, so keep it private and use one channel per install (exception: section 3.1). The signature check still runs in our API (ADR-018). |
+| **ngrok (alternative)** | Set `NGROK_AUTHTOKEN`; the `tunnel` profile runs the ngrok agent exposing `api:3001`; use the ngrok URL + `/api/v1/github/webhook` | Needs a free ngrok account. |
 
-Hosted installs do not need a tunnel: GitHub calls `https://<HOSTED_DOMAIN>/api/v1/webhooks/github`.
+### 3.1 Shared test GitHub App (team members, about 10 minutes)
+
+DECIDED (lead, 12 Dec 2026, #108): the team shares **one** test App and one smee channel, installed only on [`intelli-collective/chainvault-demo`](https://github.com/intelli-collective/chainvault-demo). It replaces steps 4, 7 and 8 of section 2. Self-hosters still create their own App on the setup page.
+
+1. Finish section 2, steps 1 to 3.
+2. Ask the lead for access to the entry **ChainOps shared test App** in the team password manager. Never copy its values into chat, an issue, a PR or a screenshot.
+3. In `.env`, replace the commented lines of section 6 with the seven values:
+
+   ```
+   CHAINOPS_GITHUB_APP_ID=<GITHUB_APP_ID>
+   CHAINOPS_GITHUB_APP_SLUG=<GITHUB_APP_SLUG>
+   CHAINOPS_GITHUB_APP_PRIVATE_KEY="<GITHUB_APP_PRIVATE_KEY>"
+   CHAINOPS_GITHUB_APP_WEBHOOK_SECRET=<GITHUB_APP_WEBHOOK_SECRET>
+   CHAINOPS_GITHUB_APP_CLIENT_ID=<GITHUB_APP_CLIENT_ID>
+   CHAINOPS_GITHUB_APP_CLIENT_SECRET=<GITHUB_APP_CLIENT_SECRET>
+   CHAINOPS_WEBHOOK_PROXY_URL=https://smee.io/<CHANNEL_ID>
+   ```
+
+   Keep the **double quotes** around the private key. Paste the whole PEM between them, line breaks included. Without quotes Compose passes a broken key.
+4. Run `pnpm dev`. Open `http://localhost:3001/api/v1/setup/status`: it answers `{"configured":true}`. This shows only that the values are set, not that the private key is valid.
+5. Clone `chainvault-demo`, change a line in its README and push to `main`.
+6. Run `docker logs --tail 5 chainops-smee-1`. The last line ends in `/api/v1/github/webhook - 200`.
+
+| You see | Meaning |
+|---|---|
+| `401` | The webhook secret in `.env` is wrong. Fix it and run `pnpm dev` again. |
+| `404` | Your branch is older than the relay fix of #108. Update from `main`. |
+| `git push` is refused | You have no write access to `chainvault-demo`. Ask the lead. |
+| No new line | The smee URL is wrong, or the push went to another repository. |
+
+A `200` means the API verified the push. It starts a run only after the installation is linked to an organization (C-03) and a project uses the repository (C-04). Every laptop that is running gets a copy of every push, so a run can start on several laptops at once.
+
+Lead only, App settings on GitHub (owner `intelli-collective`):
+
+| Setting | Value |
+|---|---|
+| Webhook | active, URL = the smee channel, secret = a new random value |
+| Repository permissions | Contents: read-only, Metadata: read-only. Nothing else. |
+| Subscribe to events | Push |
+| Request user authorization (OAuth) during installation | on (ADR-018 rule 1.1) |
+| Callback URL | `http://localhost:3000/setup`. ASSUMPTION: C-03 may choose another page; then change it here and on GitHub. |
+| Where it can be installed | only on this account |
+| Installed on | only `chainvault-demo` |
+| Write access to `chainvault-demo` | team members only. Laptops run what is pushed there (SET-03). |
+
+When a member leaves or a value leaks: create a new private key, webhook secret, client secret and smee channel, delete the old ones, and update the password manager entry.
+
+Hosted installs do not need a tunnel: GitHub calls `https://<HOSTED_DOMAIN>/api/v1/github/webhook`.
 
 ## 4. Daily commands (names fixed in Phase 4)
 
@@ -88,7 +135,7 @@ Install a laptop's App on a public repository that strangers can push to.
 Why: laptops use Docker Desktop without the hosted rootless daemon (ADR-015 rule 3.3).
 
 ### SET-03a — Laptop runs are less isolated than hosted runs (Gate 2 G2-02 = A).
-⚠️ **Warning.** On Docker Desktop (Windows, macOS) a Build-stage run container can reach services on your laptop through `host.docker.internal` (for example a database or dev server you started outside Compose). The strict network blocks (ADR-015, Security-Decisions page 1) are enforced only on the hosted VPS. Accepted by the owner on 4 Dec 2026 because a laptop runs only its owner's own repositories.
+⚠️ **Warning.** On Docker Desktop (Windows, macOS) a Build-stage run container can reach services on your laptop through `host.docker.internal` (for example a database or dev server you started outside Compose). The strict network blocks (ADR-015, Security-Decisions page 1) are enforced only on the hosted VPS. On Docker Engine (Linux) it can reach services that listen on all interfaces (`0.0.0.0`), but not those on `127.0.0.1` (SP-08, IPv4 only). Other devices on your network were not tested, so assume it can reach them. Accepted by the owner on 4 Dec 2026 because a laptop runs only its owner's own repositories.
 ✅
 ```
 Stop other local servers you don't need while running pipelines; only link your own test repositories.
@@ -97,18 +144,19 @@ Stop other local servers you don't need while running pipelines; only link your 
 ```
 Run a pipeline for a repository you didn't write while a local admin panel listens on localhost.
 ```
-Why: risk R-09 in `05-Security/Risk-List.md`; spike SP-08 documents what a laptop run can reach.
+Why: risk R-09 in `05-Security/Risk-List.md`; [SP-08](../07-Development-Plan/Spike-Results/SP-08.md) records what a laptop run can reach.
 
-### SET-04 — One webhook tunnel and one GitHub App per member install.
+### SET-04 — One webhook tunnel and one GitHub App per install, except the shared test App.
 ✅
 ```
-Member 3 → smee channel A → App "chainops-dev-m3"
+Own App: member 3 → smee channel A → App "chainops-dev-m3"
+Shared test App (section 3.1): installed on chainvault-demo only
 ```
 ❌
 ```
-Five laptops share one smee channel and one App
+Install the shared test App on a personal, private or customer repository
 ```
-Why: deliveries would be consumed by the wrong install; each install creates its own App (master prompt §1.3).
+Why: each install creates its own App (master prompt §1.3). Exception DECIDED by the lead, 12 Dec 2026 (#108): everyone with the shared App's key can read every repository it is installed on, and every laptop receives every delivery. One public sample repository keeps that harmless.
 
 ## 6. CI pipeline outline (GitHub Actions, ADR-011)
 
