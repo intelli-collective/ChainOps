@@ -4,8 +4,8 @@
 
 ## Start here
 1. `08-Review/Readiness-Checklist.md` — what is met, what is open, owner contract-review ticks.
-2. `07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md` — **the current plan** (DECIDED, 11 Dec): modules TM0–TM9, sign-off order, first work per person.
-3. `07-Development-Plan/redesign-2026-12/ChainOps-Demo-Tickets.md` — **the current tickets** with test steps (data: `chainops-demo-tickets.json`); work from the GitHub issues labelled `demo-path`. The older files in `07-Development-Plan/` (`Development-Plan.md`, `Task-Order.md`, `Tickets.md`, `tickets.json`, …) are the record of the 4 Dec plan.
+2. `07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md` — **the current plan** (DECIDED, 11 Dec): the full product in modules TM0–TM19, sign-off order, load, first work per person.
+3. **The current tickets**, each with a visible result and test steps, in the same folder: `ChainOps-Demo-Tickets.md` (TM0–TM9, label `demo-path`, first) and `ChainOps-Post-Demo-Tickets.md` (TM10–TM19, label `post-demo`). The older files in `07-Development-Plan/` (`Development-Plan.md`, `Task-Order.md`, `Tickets.md`, `tickets.json`, …) are the record of the 4 Dec plan.
 4. `06-AI-Dev-Kit/` — `AGENTS.md` (root, Codex + Claude Code), `CLAUDE.md`, `claude-settings.json` (→ `.claude/settings.json`), `modules/M1…M5/`, PR template, Definition of Done, scaffold spec, GitHub setup checklist, agent workflow playbook.
 5. `01-Decisions/ADR/ADR-030-git-workflow-main-only.md` — the Git workflow (main only, ticket branches, Conventional Commits, rebase-and-merge, any-teammate review + lead on lead paths, no AI co-authors); `ADR-031-ai-tooling-plan-mode-first.md` — how the team uses Claude Code, Codex and Antigravity on the current budget.
 
