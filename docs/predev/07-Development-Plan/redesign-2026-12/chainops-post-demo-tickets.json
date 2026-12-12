@@ -1,0 +1,2703 @@
+{
+ "status": "DECIDED (lead, 12 Dec 2026)",
+ "date": "2026-12-12",
+ "release": "2026-12-31",
+ "modules": [
+  {
+   "id": "TM10",
+   "name": "Members and account",
+   "signoff": "2026-12-23",
+   "gate": [
+    "Invite a second person, who accepts and joins. (P-04, P-05)",
+    "Change their role, then remove them: access stops at once. (P-06)",
+    "Reset a forgotten password and sign in with the new one. (P-02)",
+    "The PM adds a developer to the approver list and that developer approves a run. (P-08)"
+   ]
+  },
+  {
+   "id": "TM11",
+   "name": "Reliability and recovery",
+   "signoff": "2026-12-24",
+   "gate": [
+    "Kill the worker mid-run and mid-deployment: nothing is stuck and nothing is sent twice. (P-09, P-11)",
+    "The malicious test repository cannot reach the host, network or secrets. (P-10)",
+    "Remove GitHub access: the product says so and recovers on reconnect. (P-14)"
+   ]
+  },
+  {
+   "id": "TM12",
+   "name": "Pipeline controls and settings",
+   "signoff": "2026-12-26",
+   "gate": [
+    "Start a run by hand, then cancel one. (P-16, P-17)",
+    "Run a finished run again. (P-18) Optional: skip it if P-18 was cut, and name that in the release notes.",
+    "Change the pipeline settings and add a build variable: the next run uses them. (P-19, P-20)",
+    "The variable value never appears in a log. (P-20)"
+   ]
+  },
+  {
+   "id": "TM13",
+   "name": "Security and policy extras",
+   "signoff": "2026-12-27",
+   "gate": [
+    "Acknowledge a finding and see it acknowledged in the next run. (P-23, P-24)",
+    "Compare a run with the last approved one. (P-25) Optional: skip it if P-25 was cut, and name that in the release notes.",
+    "Edit the policy: the next run uses it. (P-27)",
+    "Re-check waiting runs after a policy change. (P-28) Optional: skip it if P-28 was cut, and name that in the release notes."
+   ]
+  },
+  {
+   "id": "TM14",
+   "name": "Monitoring extras",
+   "signoff": "2026-12-27",
+   "gate": [
+    "Pause and resume a watcher. (P-30)",
+    "Break the RPC connection: the failure is listed, then recovers. (P-33)",
+    "Acknowledge and resolve an alert. (P-34)",
+    "Export events. (P-36) Optional: skip it if P-36 was cut, and name that in the release notes."
+   ]
+  },
+  {
+   "id": "TM15",
+   "name": "Deployment extras",
+   "signoff": "2026-12-28",
+   "gate": [
+    "Edit an environment and test its connection. (P-40)",
+    "Replace the Sepolia key. (P-41) Optional: skip it if P-41 was cut, and name that in the release notes.",
+    "Deploy a payable constructor with a value. (P-42) Optional: skip it if P-42 was cut, and name that in the release notes.",
+    "Filter the deployment history. (P-44) Optional: skip it if P-44 was cut, and name that in the release notes."
+   ]
+  },
+  {
+   "id": "TM16",
+   "name": "Archive and delete",
+   "signoff": "2026-12-29",
+   "gate": [
+    "Archive a project: runs, deployments and watchers stop; restore it. (P-46, P-47)",
+    "Delete an archived project: its keys are destroyed and history stays. (P-48) Optional: skip it if P-48 was cut, and name that in the release notes.",
+    "Only the Org Owner can delete the organization. (P-49) Optional: skip it if P-49 was cut, and name that in the release notes."
+   ]
+  },
+  {
+   "id": "TM17",
+   "name": "Dashboard and release report",
+   "signoff": "2026-12-29",
+   "gate": [
+    "The project overview shows real numbers that match each list. (P-50)",
+    "The release report matches the registry entry. (P-52)"
+   ]
+  },
+  {
+   "id": "TM18",
+   "name": "Settings, search and public pages",
+   "signoff": "2026-12-30",
+   "gate": [
+    "Rename a project in its settings: the header shows the new name. (P-53)",
+    "Export the audit log. (P-55) Optional: skip it if P-55 was cut, and name that in the release notes.",
+    "Public pages load without sign-in. (P-57) Optional: skip it if P-57 was cut, and name that in the release notes."
+   ]
+  },
+  {
+   "id": "TM19",
+   "name": "Hosting and release",
+   "signoff": "2026-12-31",
+   "gate": [
+    "The hosted smoke test passes on the VPS (or the team records the localhost fallback). (P-63)",
+    "A clean clone passes every earlier gate.",
+    "No placeholder page is reachable from the menus.",
+    "Tag v0.2.0."
+   ]
+  }
+ ],
+ "superseded": {
+  "24": "F-08",
+  "58": "F-03a",
+  "49": "#103"
+ },
+ "tickets": [
+  {
+   "id": "P-01",
+   "title": "feat(m5): verify my email address",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a new user, I confirm my email address from a link.",
+   "see": "/verify-email says my address is confirmed, or why the link failed.",
+   "build": "Screen: /verify-email and a resend button. API: verify and resend. Data: verification tokens.",
+   "start_after": [
+    "C-02"
+   ],
+   "accept_after": [
+    "C-02"
+   ],
+   "issues": [
+    165
+   ],
+   "figma": "",
+   "test_steps": [
+    "Sign up, then open the link printed in the worker log: the page says verified.",
+    "Open the same link again: it is refused with a clear message.",
+    "Press resend: a new link works and the old one does not."
+   ],
+   "acceptance": [
+    "[#165] Expired/used token \u2192 documented error",
+    "[#165] Unverified behaviour per ADR-019 r9"
+   ],
+   "notes": [
+    "No Figma frame: use the existing UI components; Kaveesha checks the screen before merge."
+   ],
+   "serves": [
+    "ADR-019 r9",
+    "M5.2.F01",
+    "OQ-10"
+   ]
+  },
+  {
+   "id": "P-02",
+   "title": "feat(m5): reset a forgotten password",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a user who forgot the password, I set a new one by email link.",
+   "see": "/forgot-password and /reset-password work from the sign-in page.",
+   "build": "Screen: forgot and reset pages. API: request and confirm. Data: reset tokens; the cleanup job removes used and expired tokens (#406).",
+   "start_after": [
+    "P-01"
+   ],
+   "accept_after": [
+    "P-01"
+   ],
+   "issues": [
+    166,
+    186,
+    406
+   ],
+   "figma": "6290:43858, 6290:43872",
+   "test_steps": [
+    "Ask for a reset with a known and an unknown email: the same message appears for both.",
+    "Set a new password from the link: sign in works with it and fails with the old one.",
+    "A browser that was signed in before the reset is signed out.",
+    "A used or expired link is refused."
+   ],
+   "acceptance": [
+    "[#166] Token single use and expiring; sessions revoked after reset",
+    "[#186] Match Figma; invalid, expired, used token states shown",
+    "[#406] Used or expired token rows are deleted; unused, unexpired rows are kept (both token kinds)",
+    "[#406] Delivered twice: the second run deletes nothing more",
+    "[#406] A refused actor deletes nothing"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-019 r6",
+    "LATER-M5-003",
+    "M5.2.F03",
+    "T-03"
+   ]
+  },
+  {
+   "id": "P-03",
+   "title": "feat(m5): account page and password change",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a user, I can edit my name and change my password.",
+   "see": "The account page opens from the profile menu and saves my changes.",
+   "build": "Screen: account page. API: profile update and password change. Data: none new expected.",
+   "start_after": [
+    "C-02"
+   ],
+   "accept_after": [
+    "C-02"
+   ],
+   "issues": [],
+   "figma": "",
+   "test_steps": [
+    "Change the name: the header shows it after a refresh.",
+    "Change the password and sign in with it.",
+    "A wrong current password is refused."
+   ],
+   "acceptance": [],
+   "notes": [
+    "No Figma frame: use the existing UI components; Kaveesha checks the screen before merge.",
+    "Finishes the part of #149 that C-02 leaves out."
+   ],
+   "serves": []
+  },
+  {
+   "id": "P-04",
+   "title": "feat(m5): invite people to an organization",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As an owner, admin or PM, I can invite people, resend and revoke.",
+   "see": "The People page lists pending invitations with Resend and Revoke.",
+   "build": "Screen: invite form and pending list. API: create, resend, revoke. Data: invitations and their tokens.",
+   "start_after": [
+    "S-02"
+   ],
+   "accept_after": [
+    "C-02"
+   ],
+   "issues": [
+    167,
+    188
+   ],
+   "figma": "6290:39997, 6290:40122",
+   "test_steps": [
+    "Invite an email: it appears as pending and the link is in the worker log.",
+    "Invite the same email again: the pending one is replaced.",
+    "Revoke it: the link stops working.",
+    "As a developer, the invite form is not available and the API refuses."
+   ],
+   "acceptance": [
+    "[#167] Re-invite replaces the pending one",
+    "[#167] Permission tests per role",
+    "[#188] Match Figma people/team frames"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-027 r2",
+    "IMP-M5-001",
+    "LATER-M5-009",
+    "M5.5.F02",
+    "OQ-36",
+    "T-06"
+   ]
+  },
+  {
+   "id": "P-05",
+   "title": "feat(m5): accept an invitation",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As an invited person, I join with the role I was given.",
+   "see": "/invitations/accept shows who invited me and opens the organization after I accept.",
+   "build": "Screen: accept page, through sign-up or sign-in. API: accept. Data: membership.",
+   "start_after": [
+    "P-04"
+   ],
+   "accept_after": [
+    "P-04"
+   ],
+   "issues": [
+    187
+   ],
+   "figma": "",
+   "test_steps": [
+    "Open the link signed out, sign up, accept: the organization opens.",
+    "Open the link again: there is still one membership.",
+    "Open it signed in with another email: it is refused.",
+    "An expired or revoked link shows a clear message."
+   ],
+   "acceptance": [
+    "[#187] Expired/revoked link \u2192 clear state",
+    "[#187] Accepting twice \u2192 one membership"
+   ],
+   "notes": [
+    "No Figma frame: use the existing UI components; Kaveesha checks the screen before merge."
+   ],
+   "serves": [
+    "ADR-019 r9.4",
+    "IMP-M5-001",
+    "M5.5.F02"
+   ]
+  },
+  {
+   "id": "P-06",
+   "title": "feat(m5): change roles, remove and leave",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As an owner or admin, I can change a member's role or remove them.",
+   "see": "The People page changes a role, and a removed member's next click is refused.",
+   "build": "Screen: role menu, remove and leave dialogs. API: role change, remove, leave. Data: membership, approver list and alert recipients cleaned up.",
+   "start_after": [
+    "S-02"
+   ],
+   "accept_after": [
+    "P-05"
+   ],
+   "issues": [
+    150,
+    218
+   ],
+   "figma": "6290:39997, 6801:23040, 6801:23078",
+   "test_steps": [
+    "Change a role: the menu shows it and that person's rights change.",
+    "Remove a member who is signed in: their next click is refused.",
+    "The removed member is gone from the approver list and from alert rule recipients.",
+    "The last Owner cannot leave."
+   ],
+   "acceptance": [
+    "[#150] Last Owner cannot leave (BR-024)",
+    "[#150] Removed member loses access immediately",
+    "[#218] Contract suite passes"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-027 r4",
+    "C-030",
+    "FR-M5-093",
+    "IMP-M5-005",
+    "LATER-M3-013",
+    "M5.5.F03",
+    "MonitoringMemberHooks"
+   ]
+  },
+  {
+   "id": "P-07",
+   "title": "feat(m5): project team page",
+   "module": "TM10",
+   "owner": "M5",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a PM, I can see and manage who is on my project.",
+   "see": "The Team page lists members, roles and pending invitations.",
+   "build": "Screen: project team page. API: project members read and change. Data: project membership.",
+   "start_after": [
+    "P-06"
+   ],
+   "accept_after": [
+    "P-06"
+   ],
+   "issues": [
+    168
+   ],
+   "figma": "6290:43464, 6290:40122",
+   "test_steps": [
+    "Open Team: members and roles match the seed.",
+    "Change a project role and see it in the list.",
+    "As a developer, the page is read-only."
+   ],
+   "acceptance": [
+    "[#168] Match Figma People and Team Info frames"
+   ],
+   "notes": [],
+   "serves": [
+    "M5.5.F01",
+    "M5.5.F03"
+   ]
+  },
+  {
+   "id": "P-08",
+   "title": "feat(m4): choose who can approve runs",
+   "module": "TM10",
+   "owner": "M4",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, I choose which developers can approve.",
+   "see": "The Governance tab lists approvers, and an added developer sees the Approve button.",
+   "build": "Screen: approver list on the Governance tab. API: approver list. Data: project run approvers.",
+   "start_after": [
+    "G-01"
+   ],
+   "accept_after": [
+    "P-07",
+    "F-07"
+   ],
+   "issues": [
+    151,
+    255,
+    261
+   ],
+   "figma": "6800:22578, 6800:22935, 6800:23199",
+   "test_steps": [
+    "Add a developer: that person can approve a run.",
+    "Remove them: they cannot approve any more.",
+    "An org owner who is not PM sees the tab read-only.",
+    "With no developers in the project, the empty state shows."
+   ],
+   "acceptance": [
+    "[#151] Owner/Admin who is not PM \u2192 refused (governance PM-only)",
+    "[#151] Only project Developers can be added to the list",
+    "[#255] Match Figma governance tab",
+    "[#255] Non-PM sees read-only",
+    "[#261] Removed member loses approval rights immediately"
+   ],
+   "notes": [
+    "The \"Require human approval\" switch is in P-27, because it saves a new policy version.",
+    "The tab is M4 and the approver list is M5. Kaveesha is the author, so the PR needs Trishan's approval for M4 and Fazreen's for M5."
+   ],
+   "serves": [
+    "ADR-020 r3",
+    "C-030",
+    "DEC-M4-009",
+    "DEC-M4-010",
+    "LATER-M5-015",
+    "M4.4.F03",
+    "M5.5.F02",
+    "M5.5.F03"
+   ]
+  },
+  {
+   "id": "P-09",
+   "title": "fix(m1): a crashed run ends clearly",
+   "module": "TM11",
+   "owner": "M1",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, a run never stays Running forever.",
+   "see": "After a worker crash, the run page shows Execution error with a reason.",
+   "build": "Screen: execution-error state on run detail. API: existing run detail. Data: run outcome; a periodic job also removes left-over containers.",
+   "start_after": [
+    "F-01b"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    240
+   ],
+   "figma": "6290:46120",
+   "test_steps": [
+    "Start a run and kill the worker: after the next sweep the run shows Execution error.",
+    "`docker ps` shows no left-over run container.",
+    "Push again: the new run works."
+   ],
+   "acceptance": [
+    "[#240] Killed worker mid-run \u2192 run finalized by sweeper (integration)"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-015 r10.3",
+    "ADR-026 r8",
+    "IMP-M1-008",
+    "LATER-M1-009",
+    "M1.7.F02",
+    "m1.sweep-orphan-containers"
+   ]
+  },
+  {
+   "id": "P-10",
+   "title": "test(m1): a hostile repository is contained",
+   "module": "TM11",
+   "owner": "M1",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the operator, a malicious repository does no damage.",
+   "see": "The run page and log show each attack refused.",
+   "build": "Screen: existing run detail. API: existing. Data: malicious test repository and a nightly job.",
+   "start_after": [
+    "F-02",
+    "F-04a"
+   ],
+   "accept_after": [
+    "F-02",
+    "F-04a"
+   ],
+   "issues": [
+    258,
+    264
+   ],
+   "figma": "6290:46120",
+   "test_steps": [
+    "Run the malicious repository: the run ends as an error and the rest of the stack keeps working.",
+    "The log shows each attempt refused (host, network, metadata, fork bomb, disk fill).",
+    "No secret appears in the log."
+   ],
+   "acceptance": [
+    "[#258] Each attempt denied or ends as Execution error; no secret in stored logs",
+    "[#264] Nightly job runs it on Docker-enabled runner"
+   ],
+   "notes": [],
+   "serves": [
+    "R-01",
+    "R-03",
+    "SP-09",
+    "TST-14"
+   ]
+  },
+  {
+   "id": "P-11",
+   "title": "fix(m2): an unknown deployment gets resolved",
+   "module": "TM11",
+   "owner": "M2",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, a deployment status is never wrong or sent twice.",
+   "see": "A deployment in Unknown moves to Confirmed or Failed by itself.",
+   "build": "Screen: Unknown state and a retry button for a failed registry sync. API: sync retry. Data: attempts checked by their stored transaction hash.",
+   "start_after": [
+    "F-10b"
+   ],
+   "accept_after": [
+    "F-10b",
+    "F-11"
+   ],
+   "issues": [
+    245,
+    267
+   ],
+   "figma": "6290:42087, 6290:42121",
+   "test_steps": [
+    "Stop the local node while a deployment is sending: the page shows Unknown.",
+    "Start the node again: the page moves to the real result.",
+    "The chain shows one creation transaction only.",
+    "Retry a failed registry sync: the entry appears and nothing is redeployed."
+   ],
+   "acceptance": [
+    "[#245] Never sends a different creation tx (test)",
+    "[#267] Never redeploys"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-025 r4",
+    "ADR-025 r6",
+    "BR-011",
+    "LATER-M2-001",
+    "LATER-M2-014",
+    "m2.reconcile-deployment"
+   ]
+  },
+  {
+   "id": "P-12",
+   "title": "feat(m2): show when the local network was reset",
+   "module": "TM11",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I know when a local contract no longer exists.",
+   "see": "The registry marks the entry \"Local network reset\".",
+   "build": "Screen: reset badge on the registry list and contract page. API: existing registry reads. Data: registry entry state; its watcher is stopped.",
+   "start_after": [
+    "F-11"
+   ],
+   "accept_after": [
+    "F-11",
+    "F-12"
+   ],
+   "issues": [
+    266
+   ],
+   "figma": "6290:42209",
+   "test_steps": [
+    "Deploy locally, then restart the Hardhat node: the entry shows the reset badge.",
+    "Its watcher is stopped and says why.",
+    "Deploy again: the new entry is normal."
+   ],
+   "acceptance": [
+    "[#266] Idempotent and final"
+   ],
+   "notes": [
+    "The badge has no frame: use the shared status badge, and Kaveesha checks it."
+   ],
+   "serves": [
+    "ADR-025 r5",
+    "C-024",
+    "IMP-M2-005",
+    "m2.check-local-reset"
+   ]
+  },
+  {
+   "id": "P-13",
+   "title": "fix(m2): late receipts and chain reorganizations",
+   "module": "TM11",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, a confirmed deployment stays true.",
+   "see": "The deployment page shows the corrected status with a note in its history.",
+   "build": "Screen: deployment detail. API: existing. Data: attempt status history.",
+   "start_after": [
+    "P-11"
+   ],
+   "accept_after": [
+    "P-11"
+   ],
+   "issues": [
+    268
+   ],
+   "figma": "6290:42121",
+   "test_steps": [
+    "Run the late-receipt scenario on the local node: the page corrects itself.",
+    "Run the reorganization scenario: the page shows what changed.",
+    "The history lists both changes."
+   ],
+   "acceptance": [
+    "[#268] Tests on hardhat-node"
+   ],
+   "notes": [
+    "Needs a decision on LATER-M2-012 first. The ticket supplies the scripts for both scenarios."
+   ],
+   "serves": [
+    "LATER-M2-012",
+    "M2.2.F02"
+   ]
+  },
+  {
+   "id": "P-14",
+   "title": "fix(m1): see and repair a broken GitHub connection",
+   "module": "TM11",
+   "owner": "M1",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As an admin, I can see that GitHub is disconnected and reconnect.",
+   "see": "Integrations shows Disconnected with a Reconnect button.",
+   "build": "Screen: disconnected states. API: installation webhooks. Data: connection state.",
+   "start_after": [
+    "C-03"
+   ],
+   "accept_after": [
+    "C-03"
+   ],
+   "issues": [
+    159
+   ],
+   "figma": "6290:46226, 6290:46202",
+   "test_steps": [
+    "Uninstall the app on GitHub: the page shows Disconnected.",
+    "Reconnect and push: a run starts.",
+    "Deliver the same event twice: nothing changes the second time."
+   ],
+   "acceptance": [
+    "[#159] TST-08 delivered twice \u2192 one effect"
+   ],
+   "notes": [],
+   "serves": [
+    "IMP-M1-012",
+    "LATER-M1-018",
+    "M1.1.F02",
+    "m1.github.disconnected",
+    "m1.process-github-event"
+   ]
+  },
+  {
+   "id": "P-15",
+   "title": "fix(m1): clear messages for an empty repository and a cancelled install",
+   "module": "TM11",
+   "owner": "M1",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As an admin, I understand why setup stopped.",
+   "see": "Setup shows what went wrong and what to do next.",
+   "build": "Screen: error and cancel states. API: install callback. Data: none.",
+   "start_after": [
+    "C-04"
+   ],
+   "accept_after": [
+    "C-04"
+   ],
+   "issues": [
+    180
+   ],
+   "figma": "6290:45929",
+   "test_steps": [
+    "Cancel the install on GitHub: the page says so and offers to try again.",
+    "Choose an empty repository: the first run ends with a clear reason."
+   ],
+   "acceptance": [
+    "[#180] Empty repo first run ends with documented outcome"
+   ],
+   "notes": [
+    "The error states have no own frame: use the existing UI components, and Kaveesha checks them."
+   ],
+   "serves": [
+    "LATER-M1-017",
+    "LATER-M1-019"
+   ]
+  },
+  {
+   "id": "P-16",
+   "title": "feat(m1): start a run by hand",
+   "module": "TM12",
+   "owner": "M4",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I can run any branch or commit.",
+   "see": "The Run button opens a branch and commit picker, and the new run appears in the list.",
+   "build": "Screen: start-run page. API: start run, list branches and commits. Data: run trigger and who started it.",
+   "start_after": [
+    "C-05"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    176,
+    199
+   ],
+   "figma": "6290:40746",
+   "test_steps": [
+    "Start a run on `main`: it appears and runs.",
+    "Start one on another branch: it runs, and a badge says it cannot be deployed.",
+    "On an archived project the button is disabled and the API refuses."
+   ],
+   "acceptance": [
+    "[#176] Permission test; archived \u2192 PROJECT_ARCHIVED",
+    "[#176] Run is created and enqueued in one tx",
+    "[#199] Non-main run never eligible for deployment (badge)"
+   ],
+   "notes": [
+    "Archiving comes in P-46: add an archived project to the demo seed for the last step."
+   ],
+   "serves": [
+    "LATER-M1-003",
+    "M1.3.F03",
+    "m1.run.started_manually"
+   ]
+  },
+  {
+   "id": "P-17",
+   "title": "feat(m1): cancel a run",
+   "module": "TM12",
+   "owner": "M3",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I can stop a run I do not need.",
+   "see": "The run page shows Cancelled after I confirm.",
+   "build": "Screen: cancel dialog and cancelled state. API: cancel. Data: run outcome, set once.",
+   "start_after": [
+    "C-05"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    241
+   ],
+   "figma": "6290:46495, 6290:46081",
+   "test_steps": [
+    "Cancel a queued run: it shows Cancelled at once.",
+    "Cancel a running run: its container is gone in `docker ps`.",
+    "Cancel at the moment a run finishes: only one outcome is kept."
+   ],
+   "acceptance": [
+    "[#241] Race test: outcome set once"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M1-010",
+    "M1.4.F03",
+    "m1.cancel-run",
+    "m1.run.cancelled"
+   ]
+  },
+  {
+   "id": "P-18",
+   "title": "feat(m1): run a finished run again",
+   "module": "TM12",
+   "owner": "M4",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can repeat a finished run.",
+   "see": "Run again on a finished run creates a new run with the same commit.",
+   "build": "Screen: button on run detail. API: re-run. Data: link to the old run; same commit, latest saved settings.",
+   "start_after": [
+    "P-16"
+   ],
+   "accept_after": [
+    "P-16"
+   ],
+   "issues": [
+    198
+   ],
+   "figma": "6290:40995",
+   "test_steps": [
+    "Run a failed run again: the new run has the same commit and names the old one.",
+    "Change the pipeline settings, then run an old run again: it uses the new settings."
+   ],
+   "acceptance": [
+    "[#198] Allowed origin states per LATER-M1-010"
+   ],
+   "notes": [
+    "The button has no own frame: follow run detail.",
+    "The old title of #198 said \"original configuration\". ADR-026 rule 4.2 decides: latest saved settings."
+   ],
+   "serves": [
+    "LATER-M1-010",
+    "M1.4.F03"
+   ]
+  },
+  {
+   "id": "P-19",
+   "title": "feat(m1): edit pipeline settings",
+   "module": "TM12",
+   "owner": "M3",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a PM or developer, I can change how builds run.",
+   "see": "Settings saves a new version and the version history lists it.",
+   "build": "Screen: pipeline settings and version history. API: save configuration. Data: configuration versions.",
+   "start_after": [
+    "C-04"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    142
+   ],
+   "figma": "6290:41034, 6290:46412, 6290:46529",
+   "test_steps": [
+    "Change the test command and save: the next run uses it.",
+    "The history shows the old and new version.",
+    "Slither is shown as always on and cannot be turned off.",
+    "As an org owner who is not in the project team, the page is read-only."
+   ],
+   "acceptance": [
+    "[#142] Match Figma pipeline settings frame",
+    "[#142] Audit on save"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M1-001",
+    "LATER-M1-002",
+    "LATER-M4-012",
+    "M1.2.F01",
+    "m1.pipeline_config.changed"
+   ]
+  },
+  {
+   "id": "P-20",
+   "title": "feat(m1): build variables",
+   "module": "TM12",
+   "owner": "M3",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a PM or developer, I can give a build a secret value safely.",
+   "see": "The Variables page lists names with masked values.",
+   "build": "Screen: variables list and dialog. API: add, edit, delete. Data: encrypted variables and a snapshot per run.",
+   "start_after": [
+    "P-19"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    211,
+    227
+   ],
+   "figma": "6290:40445, 6290:46497",
+   "test_steps": [
+    "Add a variable: its value is never shown again.",
+    "A run that prints it shows a mask in the log.",
+    "Delete it: the next run does not have it."
+   ],
+   "acceptance": [
+    "[#211] Value never returned after save; masked in logs",
+    "[#227] Match Figma Environment Variables frame"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-026 r10",
+    "IMP-M1-011",
+    "LATER-M1-022",
+    "M1.2.F02"
+   ]
+  },
+  {
+   "id": "P-21",
+   "title": "feat(m1): choose a Node version and see tool versions",
+   "module": "TM12",
+   "owner": "M1",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I know exactly what built my contract.",
+   "see": "Run detail shows Node, compiler and tool versions and the test counts.",
+   "build": "Screen: Node choice in settings; evidence on run detail. API: run detail fields. Data: versions and counts per run.",
+   "start_after": [
+    "F-02"
+   ],
+   "accept_after": [
+    "F-02",
+    "P-19"
+   ],
+   "issues": [
+    110,
+    243
+   ],
+   "figma": "6290:41034, 6290:40820",
+   "test_steps": [
+    "Choose another supported Node version: the next run shows it.",
+    "An unsupported version is refused.",
+    "Passed and failed test counts match the log."
+   ],
+   "acceptance": [
+    "[#110] Unsupported version \u2192 validation error",
+    "[#243] Fixture run shows counts"
+   ],
+   "notes": [
+    "Adding fields to run detail may change a contract: ask the owners first (AGENTS.md section 8)."
+   ],
+   "serves": [
+    "ADR-015 r1",
+    "LATER-M1-001",
+    "LATER-M1-020",
+    "LATER-M1-021"
+   ]
+  },
+  {
+   "id": "P-22",
+   "title": "feat(m1): recent webhook events",
+   "module": "TM12",
+   "owner": "M1",
+   "size": "S",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a PM, I can see whether GitHub pushes arrived.",
+   "see": "Project integrations lists recent events with their result.",
+   "build": "Screen: event list on the integrations tab. API: recent events. Data: existing webhook deliveries.",
+   "start_after": [
+    "C-04"
+   ],
+   "accept_after": [
+    "F-01a"
+   ],
+   "issues": [
+    179
+   ],
+   "figma": "6290:43619",
+   "test_steps": [
+    "Push to `main`: the event appears with its result.",
+    "Push to an archived project: the result says so."
+   ],
+   "acceptance": [
+    "[#179] Includes 'Project archived' result"
+   ],
+   "notes": [
+    "The list has no own frame: use the shared table, and Kaveesha checks it.",
+    "Archiving comes in P-46: add an archived project to the demo seed for the last step."
+   ],
+   "serves": [
+    "LATER-M1-004",
+    "LATER-M1-005"
+   ]
+  },
+  {
+   "id": "P-23",
+   "title": "feat(m4): follow a finding across runs",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I see if a finding is new, still present or fixed.",
+   "see": "Each finding shows its state and scan history.",
+   "build": "Screen: state badge and history on finding detail. API: finding history. Data: finding identity and observations.",
+   "start_after": [
+    "F-04b"
+   ],
+   "accept_after": [
+    "F-04a"
+   ],
+   "issues": [
+    222
+   ],
+   "figma": "6290:41393, 6290:41160",
+   "test_steps": [
+    "Scan twice: the same finding shows Still present.",
+    "Fix it and push: it shows Fixed.",
+    "Bring it back: it shows that it came back."
+   ],
+   "acceptance": [
+    "[#222] Reappearance test across three runs"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-027 r1",
+    "D-STATE-008",
+    "IMP-M4-005",
+    "LATER-M4-002",
+    "M4.2.F01"
+   ]
+  },
+  {
+   "id": "P-24",
+   "title": "feat(m4): accept the risk of a finding",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, I can acknowledge a finding with a reason.",
+   "see": "The finding shows Acknowledged, by whom and why.",
+   "build": "Screen: confirm overlay and acknowledged state. API: acknowledge and undo. Data: acknowledgement and audit event.",
+   "start_after": [
+    "P-23"
+   ],
+   "accept_after": [
+    "P-23"
+   ],
+   "issues": [
+    233
+   ],
+   "figma": "6481:3394, 6481:3404, 6501:3526",
+   "test_steps": [
+    "Acknowledge with a note: the finding and the audit log show it.",
+    "Undo it: the finding is open again.",
+    "A developer cannot acknowledge."
+   ],
+   "acceptance": [
+    "[#233] PM only; audits written"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M4-004",
+    "M4.2.F02",
+    "m4.finding.acknowledged",
+    "m4.finding.unacknowledged"
+   ]
+  },
+  {
+   "id": "P-25",
+   "title": "feat(m4): compare findings between runs",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "L",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As an approver, I see what changed since the last approved run.",
+   "see": "The review page lists added and fixed findings.",
+   "build": "Screen: changes on review and on scan detail. API: finding diff. Data: none new expected.",
+   "start_after": [
+    "P-23"
+   ],
+   "accept_after": [
+    "P-23",
+    "F-07"
+   ],
+   "issues": [
+    256,
+    257
+   ],
+   "figma": "6290:41579, 6290:44687",
+   "test_steps": [
+    "Add a finding and push: the review page lists it as added.",
+    "Fix one: it is listed as fixed.",
+    "With no approved run before, the page says there is nothing to compare."
+   ],
+   "acceptance": [
+    "[#256] Diff correct for added/fixed findings",
+    "[#257] Match Figma finding detail"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M4-005",
+    "LATER-M4-007",
+    "LATER-M4-010",
+    "M4.2.F01",
+    "M4.4.F01"
+   ]
+  },
+  {
+   "id": "P-26",
+   "title": "feat(m4): security overview numbers",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "M",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a member, I see the security trend of my project.",
+   "see": "The scans page shows new, fixed and high findings for the week.",
+   "build": "Screen: overview cards and chart. API: weekly metrics. Data: none new expected.",
+   "start_after": [
+    "P-23"
+   ],
+   "accept_after": [
+    "P-23"
+   ],
+   "issues": [
+    236
+   ],
+   "figma": "6290:41222",
+   "test_steps": [
+    "The numbers match the findings list.",
+    "A project without scans shows an empty state."
+   ],
+   "acceptance": [
+    "[#236] Match Figma security overview"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M4-003",
+    "M4.2.F01"
+   ]
+  },
+  {
+   "id": "P-27",
+   "title": "feat(m4): edit the release policy",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, I can change what blocks a release.",
+   "see": "Saving shows a new policy version, and the next run uses it.",
+   "build": "Screen: policy editor and the \"Require human approval\" switch. API: save policy. Data: policy versions.",
+   "start_after": [
+    "F-05"
+   ],
+   "accept_after": [
+    "F-05",
+    "G-01"
+   ],
+   "issues": [
+    234,
+    254
+   ],
+   "figma": "6290:41435, 6800:22578, 6800:22935",
+   "test_steps": [
+    "Make the rule stricter: the next run is blocked by it.",
+    "Two people save at once: the second sees a conflict message.",
+    "Turn human approval off: a Local run is approved automatically and Sepolia still needs a person.",
+    "A developer sees the policy read-only."
+   ],
+   "acceptance": [
+    "[#234] Stale version \u2192 conflict code",
+    "[#254] Match Figma policy frames"
+   ],
+   "notes": [],
+   "serves": [
+    "C-014",
+    "LATER-M4-006",
+    "LATER-M4-008",
+    "LATER-M4-013",
+    "M4.3.F01",
+    "m4.policy.changed",
+    "m4.policy.human_approval_changed"
+   ]
+  },
+  {
+   "id": "P-28",
+   "title": "feat(m4): re-check waiting runs after a policy change",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As the PM, I can apply a new policy to runs that are waiting.",
+   "see": "Runs that no longer pass leave the Approvals list.",
+   "build": "Screen: question on save, updated Approvals list. API: re-evaluate. Data: policy result per run and audit event.",
+   "start_after": [
+    "P-27",
+    "F-06"
+   ],
+   "accept_after": [
+    "P-27",
+    "F-06"
+   ],
+   "issues": [
+    253
+   ],
+   "figma": "6290:41539",
+   "test_steps": [
+    "With a run waiting, save a stricter policy and choose re-check: the run leaves the list as blocked.",
+    "Choose not to re-check: it stays.",
+    "The audit log lists the runs that changed."
+   ],
+   "acceptance": [
+    "[#253] Audit lists reevaluated and newly blocked runs"
+   ],
+   "notes": [
+    "The question on save has no own frame: use the shared dialog (6290:46494)."
+   ],
+   "serves": [
+    "ADR-022 r7",
+    "C-014",
+    "OQ-21",
+    "m4.policy.pending_reevaluated"
+   ]
+  },
+  {
+   "id": "P-29",
+   "title": "feat(m4): decision history and auto-approved filter",
+   "module": "TM13",
+   "owner": "M4",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As an approver, I can review past decisions.",
+   "see": "Approvals filters auto-approved Local runs and shows the decision log.",
+   "build": "Screen: filter and history panel. API: filter on approvals. Data: none new expected.",
+   "start_after": [
+    "F-07"
+   ],
+   "accept_after": [
+    "F-07"
+   ],
+   "issues": [
+    235
+   ],
+   "figma": "6290:41539",
+   "test_steps": [
+    "Filter auto-approved: only those runs show.",
+    "The history matches the decisions made."
+   ],
+   "acceptance": [
+    "[#235] Label text per FR-M4-048"
+   ],
+   "notes": [],
+   "serves": [
+    "FR-M4-048",
+    "OQ-20"
+   ]
+  },
+  {
+   "id": "P-30",
+   "title": "feat(m3): pause, resume and test a watcher",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I can control a watcher.",
+   "see": "The watcher page shows Paused, then catches up after Resume.",
+   "build": "Screen: watcher actions. API: pause, resume, test connection. Data: watcher state and checkpoint.",
+   "start_after": [
+    "F-12"
+   ],
+   "accept_after": [
+    "F-12",
+    "F-13"
+   ],
+   "issues": [
+    272
+   ],
+   "figma": "6290:42680, 6290:42641",
+   "test_steps": [
+    "Pause, then send an event: nothing is added.",
+    "Resume: the missed event appears once.",
+    "Test connection shows success, and an error when the node is off."
+   ],
+   "acceptance": [
+    "[#272] Archived \u2192 refused"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-009",
+    "M3.1.F03",
+    "m3.start-watcher",
+    "m3.stop-watcher"
+   ]
+  },
+  {
+   "id": "P-31",
+   "title": "feat(m3): watch a contract by hand and stop watching",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I choose which registered contracts are watched.",
+   "see": "Add contract creates a watcher in the list.",
+   "build": "Screen: add-contract dialog and remove action. API: add and remove watcher. Data: watcher per registry entry.",
+   "start_after": [
+    "F-12"
+   ],
+   "accept_after": [
+    "F-12"
+   ],
+   "issues": [
+    288
+   ],
+   "figma": "6290:42975",
+   "test_steps": [
+    "Remove a watcher: it leaves the list.",
+    "Add the contract again: one watcher appears.",
+    "Adding it twice is refused."
+   ],
+   "acceptance": [
+    "[#288] One watcher per entry still holds"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-020",
+    "M3.1.F01",
+    "m3.watcher.removed"
+   ]
+  },
+  {
+   "id": "P-32",
+   "title": "feat(m3): choose the events a watcher follows",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I decide which events are collected.",
+   "see": "Watcher settings save, and only chosen events appear.",
+   "build": "Screen: ABI source, confirmations, advanced and add-event screens. API: subscriptions and settings. Data: subscriptions.",
+   "start_after": [
+    "F-13"
+   ],
+   "accept_after": [
+    "F-13"
+   ],
+   "issues": [
+    273
+   ],
+   "figma": "6290:42752, 6290:42816, 6290:42878, 6290:42943, 6290:43012",
+   "test_steps": [
+    "Turn an event off: new ones are not collected.",
+    "Turn it on: past ones are filled in.",
+    "Settings are still there after a refresh."
+   ],
+   "acceptance": [
+    "[#273] Decisions recorded for three LATER items"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-006",
+    "LATER-M3-007",
+    "LATER-M3-008",
+    "M3.1.F02"
+   ]
+  },
+  {
+   "id": "P-33",
+   "title": "feat(m3): watcher failures list",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I know when monitoring stopped and why.",
+   "see": "The Failures tab shows Error, Retrying, then Recovered.",
+   "build": "Screen: failures list and detail. API: failures. Data: failure incidents.",
+   "start_after": [
+    "F-12"
+   ],
+   "accept_after": [
+    "F-12"
+   ],
+   "issues": [
+    274,
+    284
+   ],
+   "figma": "6290:44157, 6290:43181",
+   "test_steps": [
+    "Stop the node: one incident appears and shows retries.",
+    "Start it: the incident shows Recovered.",
+    "Many errors in a row make one incident, not many."
+   ],
+   "acceptance": [
+    "[#274] Incident enum kept separate from watcher state",
+    "[#284] Match Figma"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-002",
+    "LATER-M3-010",
+    "M3.2.F04",
+    "M3.5.F01",
+    "M3.5.F02"
+   ]
+  },
+  {
+   "id": "P-34",
+   "title": "feat(m3): acknowledge, resolve and reopen an alert",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I can handle an alert.",
+   "see": "The alert page changes state and shows who did it.",
+   "build": "Screen: alert actions with a note. API: three commands. Data: alert status history and audit events.",
+   "start_after": [
+    "F-15"
+   ],
+   "accept_after": [
+    "F-15"
+   ],
+   "issues": [
+    275,
+    285
+   ],
+   "figma": "6290:43323, 6290:43357, 6290:43391",
+   "test_steps": [
+    "Acknowledge, resolve with a note, then reopen: each step shows in the history.",
+    "A step that is not allowed has no button and the API refuses.",
+    "Two people act at once: one wins."
+   ],
+   "acceptance": [
+    "[#275] Guard tests per transition",
+    "[#285] Match Figma"
+   ],
+   "notes": [],
+   "serves": [
+    "IMP-M3-007",
+    "LATER-M3-004",
+    "M3.7.F03",
+    "m3.alert.acknowledged",
+    "m3.alert.reopened",
+    "m3.alert.resolved"
+   ]
+  },
+  {
+   "id": "P-35",
+   "title": "feat(m3): edit, copy and delete an alert rule",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can maintain my rules.",
+   "see": "The rule page offers Edit, Create similar and Delete.",
+   "build": "Screen: rule detail, edit and similar. API: update and delete. Data: rule; old alerts keep their text.",
+   "start_after": [
+    "F-14"
+   ],
+   "accept_after": [
+    "F-15"
+   ],
+   "issues": [
+    290
+   ],
+   "figma": "6290:44292, 6290:44373, 6290:44467",
+   "test_steps": [
+    "Edit a rule: old alerts do not change.",
+    "Create a similar rule: the form is filled in.",
+    "Delete a rule: it raises no more alerts."
+   ],
+   "acceptance": [
+    "[#290] Editing a rule does not rewrite past alerts"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-014",
+    "LATER-M3-016",
+    "M3.6.F01"
+   ]
+  },
+  {
+   "id": "P-36",
+   "title": "feat(m3): search events and export them",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can find an event and share it.",
+   "see": "Filters narrow the list, and Export downloads a CSV.",
+   "build": "Screen: filters, event detail, export. API: search and CSV. Data: none new expected.",
+   "start_after": [
+    "F-13"
+   ],
+   "accept_after": [
+    "F-13"
+   ],
+   "issues": [
+    277
+   ],
+   "figma": "6290:42510, 6290:42567",
+   "test_steps": [
+    "Filter by contract, type and time: the list matches.",
+    "Export: the file has the same rows.",
+    "A value that starts with `=` is safe in a spreadsheet."
+   ],
+   "acceptance": [
+    "[#277] Exported `=cmd` cell escaped"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-021",
+    "LATER-M3-005",
+    "LATER-M3-011",
+    "M3.4.F01",
+    "M3.4.F02"
+   ]
+  },
+  {
+   "id": "P-37",
+   "title": "feat(m3): mark events removed by a chain reorganization",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can trust the event list.",
+   "see": "An event that left the chain is marked invalid, not shown as real.",
+   "build": "Screen: invalid mark on events and on alert evidence. API: existing reads. Data: event validity.",
+   "start_after": [
+    "F-13"
+   ],
+   "accept_after": [
+    "F-13"
+   ],
+   "issues": [
+    251
+   ],
+   "figma": "6290:42510",
+   "test_steps": [
+    "Run the reorganization script on the local node: the event is marked invalid.",
+    "The alert it raised says its evidence is invalid.",
+    "The new event appears once."
+   ],
+   "acceptance": [
+    "[#251] Simulated reorg on hardhat-node handled"
+   ],
+   "notes": [
+    "The mark has no own frame: use the shared status badge, and Kaveesha checks it."
+   ],
+   "serves": [
+    "ADR-023 r5",
+    "IMP-M3-005",
+    "M3.2.F03"
+   ]
+  },
+  {
+   "id": "P-38",
+   "title": "feat(m3): alert on transactions",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "L",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a member, I am warned when transactions fail too often.",
+   "see": "A transaction rule raises an alert.",
+   "build": "Screen: transaction type in the rule form. API: rule conditions. Data: collected contract transactions.",
+   "start_after": [
+    "F-15"
+   ],
+   "accept_after": [
+    "F-15"
+   ],
+   "issues": [
+    252,
+    278
+   ],
+   "figma": "6290:43233, 6290:44292",
+   "test_steps": [
+    "Create a failed-transaction rule and send failing transactions: an alert appears.",
+    "Send good transactions: no alert."
+   ],
+   "acceptance": [
+    "[#252] Collected on hardhat-node",
+    "[#278] Rule raises an alert in a test"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-023 r6",
+    "IMP-M3-006",
+    "LATER-M3-003",
+    "M3.6.F03",
+    "OQ-34"
+   ]
+  },
+  {
+   "id": "P-39",
+   "title": "feat(m3): monitoring overview",
+   "module": "TM14",
+   "owner": "M3",
+   "size": "L",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a member, I see monitoring health at a glance.",
+   "see": "The overview shows watcher health, 24-hour activity and an hourly chart.",
+   "build": "Screen: overview cards, chart and tables. API: metrics. Data: none new expected.",
+   "start_after": [
+    "F-13"
+   ],
+   "accept_after": [
+    "F-13"
+   ],
+   "issues": [
+    276,
+    287
+   ],
+   "figma": "6290:42334",
+   "test_steps": [
+    "The numbers match the watchers and events lists.",
+    "Send events: the chart grows.",
+    "An empty project shows an empty state."
+   ],
+   "acceptance": [
+    "[#276] Match Figma",
+    "[#287] Match Figma"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M3-001",
+    "LATER-M3-012",
+    "M3.3.F01",
+    "M3.3.F02"
+   ]
+  },
+  {
+   "id": "P-40",
+   "title": "feat(m1): edit an environment and test its connection",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, I can maintain an environment.",
+   "see": "Test connection shows the result, and the balance refreshes.",
+   "build": "Screen: edit form, test and refresh. API: update, test, balance. Data: environment and audit event.",
+   "start_after": [
+    "C-06"
+   ],
+   "accept_after": [
+    "C-06"
+   ],
+   "issues": [
+    201
+   ],
+   "figma": "6290:40353, 6290:46591",
+   "test_steps": [
+    "Change the RPC URL and test it: success shows.",
+    "Use a dead URL: a clear error shows within the time limit.",
+    "The saved RPC URL is never shown."
+   ],
+   "acceptance": [
+    "[#201] Decisions recorded for the three LATER items"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M1-013",
+    "LATER-M1-014",
+    "LATER-M1-015",
+    "M1.6.F01",
+    "m1.environment.changed"
+   ]
+  },
+  {
+   "id": "P-41",
+   "title": "feat(m1): replace a deployer key",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As the PM, I can replace a Sepolia key.",
+   "see": "The environment shows a new deployer address.",
+   "build": "Screen: replace-key dialog. API: replace. Data: new wallet, old one retired, audit event.",
+   "start_after": [
+    "C-06"
+   ],
+   "accept_after": [
+    "C-06",
+    "F-10a"
+   ],
+   "issues": [
+    200
+   ],
+   "figma": "6290:46496",
+   "test_steps": [
+    "Replace the key: a new address shows.",
+    "While a deployment is pending or unknown, it is refused with the reason.",
+    "The private key is never shown."
+   ],
+   "acceptance": [
+    "[#200] Pending/Unknown attempt \u2192 refused"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-025 r9",
+    "IMP-M1-010",
+    "OQ-29",
+    "m1.wallet.key_replaced"
+   ]
+  },
+  {
+   "id": "P-42",
+   "title": "feat(m2): send value to a payable constructor",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can deploy a contract that needs funds.",
+   "see": "The wizard shows a value field only for payable constructors.",
+   "build": "Screen: value field and review line. API: value in estimate and request. Data: value stored as a whole-number string.",
+   "start_after": [
+    "F-09"
+   ],
+   "accept_after": [
+    "F-10b"
+   ],
+   "issues": [
+    246
+   ],
+   "figma": "6290:45319",
+   "test_steps": [
+    "Deploy a payable contract with a value: the contract balance shows it on chain.",
+    "A non-payable contract has no field, and the API refuses a value."
+   ],
+   "acceptance": [
+    "[#246] Non-payable constructor with value \u2192 refused"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-017 r3",
+    "LATER-M2-004",
+    "M2.1.F02"
+   ]
+  },
+  {
+   "id": "P-43",
+   "title": "feat(m2): wallet funding helpers",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "S",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a member, I can fund the wallet and refresh the estimate.",
+   "see": "The wizard has Copy address, a faucet link and Refresh.",
+   "build": "Screen: copy, link and refresh. API: existing balance and estimate. Data: none.",
+   "start_after": [
+    "F-09"
+   ],
+   "accept_after": [
+    "F-09"
+   ],
+   "issues": [
+    247
+   ],
+   "figma": "6290:45274, 6290:45925",
+   "test_steps": [
+    "Copy the address: a message confirms it.",
+    "Wait until the estimate is old: the page asks to refresh it."
+   ],
+   "acceptance": [
+    "[#247] Match Figma"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M2-005",
+    "LATER-M2-006",
+    "M2.1.F03"
+   ]
+  },
+  {
+   "id": "P-44",
+   "title": "feat(m2): search deployment history",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can find a past deployment.",
+   "see": "Filters work, and each deployment shows its status history.",
+   "build": "Screen: filters, sort and history. API: filters and paging. Data: none new expected.",
+   "start_after": [
+    "C-07"
+   ],
+   "accept_after": [
+    "C-07"
+   ],
+   "issues": [
+    215
+   ],
+   "figma": "6290:41811, 6290:42121",
+   "test_steps": [
+    "Filter by status and environment: the list matches.",
+    "Go to the next page and back: the order is stable.",
+    "Open one: its status changes are listed in order."
+   ],
+   "acceptance": [
+    "[#215] Filters covered by tests"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M2-007",
+    "LATER-M2-008",
+    "M2.3.F01"
+   ]
+  },
+  {
+   "id": "P-45",
+   "title": "feat(m2): sort the registry and see versions",
+   "module": "TM15",
+   "owner": "M2",
+   "size": "S",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a member, I can compare versions of a contract.",
+   "see": "The contract page has Activity and Versions tabs.",
+   "build": "Screen: sorting, two tabs, actions after a reset. API: registry sort. Data: none new expected.",
+   "start_after": [
+    "F-11"
+   ],
+   "accept_after": [
+    "F-11",
+    "P-12"
+   ],
+   "issues": [
+    283
+   ],
+   "figma": "6290:42209, 6290:45038, 6290:45128",
+   "test_steps": [
+    "Deploy twice: both versions are listed and the newest is marked.",
+    "Sort the registry by date and name."
+   ],
+   "acceptance": [
+    "[#283] Match Figma"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M2-009",
+    "M2.4.F01"
+   ]
+  },
+  {
+   "id": "P-46",
+   "title": "feat(m5): archive a project",
+   "module": "TM16",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, an org owner or an org admin, I can freeze a project.",
+   "see": "The project shows a read-only banner, and every action is disabled.",
+   "build": "Screen: archive dialog and banner. API: archive. Data: project state, one audit event, queued runs cancelled, watchers paused.",
+   "start_after": [
+    "C-06",
+    "P-17"
+   ],
+   "accept_after": [
+    "P-11",
+    "P-17",
+    "P-30",
+    "F-15"
+   ],
+   "issues": [
+    169,
+    189,
+    263,
+    204
+   ],
+   "figma": "6290:43716, 6801:23021",
+   "test_steps": [
+    "Archive: the banner shows and queued runs are cancelled.",
+    "Try to run, deploy, approve and edit: each is refused.",
+    "Archive while a deployment is pending: it is refused with the reason."
+   ],
+   "acceptance": [
+    "[#169] In-flight deployment \u2192 ARCHIVE_BLOCKED_DEPLOYMENT_IN_FLIGHT",
+    "[#169] Restore resumes only watchers paused for archive",
+    "[#189] Match Figma danger-zone frames",
+    "[#263] Contract suite for PipelineLifecycleHooks passes",
+    "[#204] Contract suites pass"
+   ],
+   "notes": [
+    "From #204 this takes the pending-deployment check and the org-delete hook. Its dashboard summary is in P-50.",
+    "Likely two PRs: use `Refs` until all acceptance is met."
+   ],
+   "serves": [
+    "ADR-024 r2",
+    "BR-023",
+    "C-027",
+    "C-028",
+    "C-029",
+    "C-034",
+    "DeploymentLifecycleHooks",
+    "LATER-M5-014",
+    "M5.4.F03",
+    "PipelineLifecycleHooks",
+    "m1.cancel-runs-for-archive"
+   ]
+  },
+  {
+   "id": "P-47",
+   "title": "feat(m5): restore an archived project",
+   "module": "TM16",
+   "owner": "M3",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the PM, an org owner or an org admin, I can bring a project back.",
+   "see": "The banner goes away, and watchers continue.",
+   "build": "Screen: restore action. API: restore. Data: only watchers paused by the archive resume.",
+   "start_after": [
+    "P-30"
+   ],
+   "accept_after": [
+    "P-46"
+   ],
+   "issues": [
+    286,
+    293
+   ],
+   "figma": "6290:43716",
+   "test_steps": [
+    "Pause one watcher by hand, archive, then restore: that one stays paused and the others resume.",
+    "Push after restoring: a run starts.",
+    "The audit log shows both actions."
+   ],
+   "acceptance": [
+    "[#286] Restore resumes only archive-paused watchers",
+    "[#293] Every module refuses writes while archived"
+   ],
+   "notes": [
+    "Restore has no own dialog frame: use the shared dialog (6290:46494)."
+   ],
+   "serves": [
+    "ADR-023 r3",
+    "BR-023",
+    "C-024",
+    "C-027",
+    "M5.4.F03",
+    "m3.pause-watchers-for-archive",
+    "m3.resume-watchers-for-restore",
+    "m3.stop-watcher"
+   ]
+  },
+  {
+   "id": "P-48",
+   "title": "feat(m5): delete an archived project",
+   "module": "TM16",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As the PM, an org owner or an org admin, I can delete a project for good.",
+   "see": "The project leaves the list after I type its name.",
+   "build": "Screen: delete dialog. API: delete. Data: a deleted marker stays, wallet keys are destroyed, audit event.",
+   "start_after": [
+    "P-46"
+   ],
+   "accept_after": [
+    "P-46"
+   ],
+   "issues": [
+    190
+   ],
+   "figma": "6290:44564, 6290:43716",
+   "test_steps": [
+    "Delete is offered only for an archived project.",
+    "A wrong name keeps the button disabled.",
+    "After deleting, its pages say not found and its keys are gone."
+   ],
+   "acceptance": [
+    "[#190] Only archived projects; keys unrecoverable afterwards"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-024 r3",
+    "C-028",
+    "IMP-M5-002",
+    "OQ-25"
+   ]
+  },
+  {
+   "id": "P-49",
+   "title": "feat(m5): transfer or delete an organization",
+   "module": "TM16",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As the owner, I can hand over or close the organization.",
+   "see": "Organization settings shows the new owner, or the organization disappears.",
+   "build": "Screen: organization settings and two dialogs. API: transfer and delete. Data: one Owner, audit events.",
+   "start_after": [
+    "P-46"
+   ],
+   "accept_after": [
+    "P-46"
+   ],
+   "issues": [
+    191
+   ],
+   "figma": "6290:40049, 6801:23059, 6801:23097",
+   "test_steps": [
+    "Transfer: there is exactly one Owner and the old one lost the owner actions.",
+    "An admin sees no delete button and the API refuses.",
+    "Delete the organization: its projects are archived and it leaves the list."
+   ],
+   "acceptance": [
+    "[#191] Exactly one Owner after transfer"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-024 r4",
+    "BR-024",
+    "C-029",
+    "IMP-M5-003",
+    "M5.3.F03"
+   ]
+  },
+  {
+   "id": "P-50",
+   "title": "feat(m5): project dashboard",
+   "module": "TM17",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a member, I see the project state at a glance.",
+   "see": "The project overview shows the latest run and deployment.",
+   "build": "Screen: dashboard with run and deployment cards. API: dashboard. Data: none new; reads the M1 and M2 summaries.",
+   "start_after": [
+    "S-02"
+   ],
+   "accept_after": [
+    "F-11",
+    "C-05",
+    "P-46"
+   ],
+   "issues": [
+    294,
+    178
+   ],
+   "figma": "6290:40216",
+   "test_steps": [
+    "The numbers match the runs and deployments lists.",
+    "A new project shows empty states.",
+    "Make one part fail: that card shows an error and the rest still works."
+   ],
+   "acceptance": [
+    "[#294] Match Figma Dashboard frame",
+    "[#294] One failing summary shows a partial error, not a blank page",
+    "[#178] Contract test"
+   ],
+   "notes": [
+    "Also builds the deployment summary from #204."
+   ],
+   "serves": [
+    "C-034",
+    "IMP-M5-004",
+    "LATER-M5-010",
+    "M5.6.F01"
+   ]
+  },
+  {
+   "id": "P-51",
+   "title": "feat(m4): security and monitoring on the dashboard",
+   "module": "TM17",
+   "owner": "M4",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I see open findings, approvals and alerts in one place.",
+   "see": "The dashboard shows what needs my attention.",
+   "build": "Screen: attention list and two cards. API: dashboard. Data: none new; reads the M3 and M4 summaries.",
+   "start_after": [
+    "P-50"
+   ],
+   "accept_after": [
+    "P-50",
+    "F-15"
+   ],
+   "issues": [
+    223,
+    289
+   ],
+   "figma": "6290:40216",
+   "test_steps": [
+    "The numbers match the findings, approvals and alerts lists.",
+    "Resolve an alert: the count drops."
+   ],
+   "acceptance": [
+    "[#223] Contract test",
+    "[#289] Contract test"
+   ],
+   "notes": [],
+   "serves": [
+    "C-034"
+   ]
+  },
+  {
+   "id": "P-52",
+   "title": "feat(m5): release report",
+   "module": "TM17",
+   "owner": "M2",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a PM, I can show what was released and who approved it.",
+   "see": "The report page opens from the contract page.",
+   "build": "Screen: release report. API: report for one registry entry. Data: none new; reads runs, approvals and the registry.",
+   "start_after": [
+    "F-11"
+   ],
+   "accept_after": [
+    "F-11",
+    "F-07",
+    "P-50"
+   ],
+   "issues": [
+    291,
+    295,
+    296
+   ],
+   "figma": "6290:41774",
+   "test_steps": [
+    "Open the report of a deployed contract: commit, findings, approver and address match their pages.",
+    "Change the policy later: the report still shows what was true at release.",
+    "An outsider gets not found."
+   ],
+   "acceptance": [
+    "[#291] Report snapshot rules per ADR-027 r3; permission test",
+    "[#295] Match Figma Release report frame",
+    "[#296] Report matches the deployed Registry entry"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-027 r3",
+    "C-034",
+    "C-035",
+    "M5.6.F01",
+    "M5.9.F01",
+    "OQ-37"
+   ]
+  },
+  {
+   "id": "P-53",
+   "title": "feat(m5): edit project settings",
+   "module": "TM18",
+   "owner": "M1",
+   "size": "M",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As a PM, I can rename my project and check its GitHub link.",
+   "see": "Settings saves the name, and the header shows it.",
+   "build": "Screen: general and integrations tabs. API: update project. Data: project and audit event.",
+   "start_after": [
+    "C-04"
+   ],
+   "accept_after": [
+    "C-04"
+   ],
+   "issues": [
+    170
+   ],
+   "figma": "6290:43540, 6290:43619",
+   "test_steps": [
+    "Change the name and description: they stay after a refresh.",
+    "The integrations tab shows the real connection status.",
+    "A developer sees the tabs read-only."
+   ],
+   "acceptance": [
+    "[#170] Match Figma settings frames"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M5-007",
+    "M5.4.F02"
+   ]
+  },
+  {
+   "id": "P-54",
+   "title": "feat(m5): open where I left off",
+   "module": "TM18",
+   "owner": "M1",
+   "size": "S",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a user, I return to my last project.",
+   "see": "Sign-in opens the last organization and project.",
+   "build": "Screen: switchers and the first page. API: preference. Data: last selection.",
+   "start_after": [
+    "C-04"
+   ],
+   "accept_after": [
+    "C-04"
+   ],
+   "issues": [
+    192
+   ],
+   "figma": "6290:44561, 6290:44562",
+   "test_steps": [
+    "Sign out and in: the last project opens.",
+    "Lose access to it: the organization list opens instead."
+   ],
+   "acceptance": [
+    "[#192] Removed access falls back to the org list"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M5-006",
+    "M5.3.F02"
+   ]
+  },
+  {
+   "id": "P-55",
+   "title": "feat(m5): search and export the audit log",
+   "module": "TM18",
+   "owner": "M4",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As the PM or org admin, I can prove what happened.",
+   "see": "Filters narrow the log, and Export downloads a CSV.",
+   "build": "Screen: filters and export. API: filters and CSV. Data: none new expected.",
+   "start_after": [
+    "F-16"
+   ],
+   "accept_after": [
+    "F-16"
+   ],
+   "issues": [
+    171
+   ],
+   "figma": "6290:41726",
+   "test_steps": [
+    "Filter by date, person and action: the list matches.",
+    "The file has the same rows.",
+    "A value that starts with `=` is safe in a spreadsheet."
+   ],
+   "acceptance": [
+    "[#171] Exported cell starting with `=` is escaped"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-021",
+    "LATER-M5-012",
+    "M5.8.F02"
+   ]
+  },
+  {
+   "id": "P-56",
+   "title": "feat(m5): clear and filter my inbox",
+   "module": "TM18",
+   "owner": "M4",
+   "size": "S",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a member, I can clear my notifications.",
+   "see": "Mark all read empties the bell.",
+   "build": "Screen: filter, paging and mark all. API: bulk read. Data: none new expected.",
+   "start_after": [
+    "C-01"
+   ],
+   "accept_after": [
+    "C-01"
+   ],
+   "issues": [
+    172
+   ],
+   "figma": "6290:40484",
+   "test_steps": [
+    "Mark all read: the bell shows zero.",
+    "Filter unread: only unread ones show.",
+    "Another user's inbox does not change."
+   ],
+   "acceptance": [
+    "[#172] Tests for bulk scope"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M5-008",
+    "M5.7.F02"
+   ]
+  },
+  {
+   "id": "P-57",
+   "title": "feat(m5): public pages",
+   "module": "TM18",
+   "owner": "M5",
+   "size": "M",
+   "tier": "should",
+   "kind": "slice",
+   "outcome": "As a visitor, I can read about ChainOps before signing up.",
+   "see": "The home, workflow, security and docs pages open signed out.",
+   "build": "Screen: four public pages. API: none. Data: none.",
+   "start_after": [
+    "C-02"
+   ],
+   "accept_after": [
+    "C-02"
+   ],
+   "issues": [
+    98
+   ],
+   "figma": "6290:39579, 6290:44191, 6290:44224, 6290:44258",
+   "test_steps": [
+    "Open all four pages signed out.",
+    "Sign in and sign up links work.",
+    "Use the pages with the keyboard only."
+   ],
+   "acceptance": [
+    "[#98] Match Figma public frames; Lighthouse accessibility \u2265 target"
+   ],
+   "notes": [],
+   "serves": [
+    "LATER-M5-001",
+    "M5.1.F01"
+   ]
+  },
+  {
+   "id": "P-58",
+   "title": "fix(web): clearer menu selection",
+   "module": "TM18",
+   "owner": "M4",
+   "size": "S",
+   "tier": "could",
+   "kind": "slice",
+   "outcome": "As a user, I can always see where I am in the menu.",
+   "see": "The selected menu item stands out at 3:1 contrast or better.",
+   "build": "Screen: sidebar selection. API: none. Data: none.",
+   "start_after": [
+    "C-02"
+   ],
+   "accept_after": [
+    "C-02"
+   ],
+   "issues": [
+    349,
+    342
+   ],
+   "figma": "6290:40216",
+   "test_steps": [
+    "A contrast check on the selected item passes.",
+    "Move through the menu with the keyboard: focus is visible.",
+    "Side-by-side screenshots with Figma are in the PR."
+   ],
+   "acceptance": [
+    "[#349] Lead and M5 agree on the Figma change before coding",
+    "[#349] Selected menu state reaches 3:1 against its neighbours",
+    "[#349] Selected, expanded and focus states stay different",
+    "[#342] Reference and rendered screenshots attached to the PR",
+    "[#342] Any mismatch is fixed or listed with a reason"
+   ],
+   "notes": [
+    "Needs a Figma change agreed by the lead and M5 before coding (#349)."
+   ],
+   "serves": []
+  },
+  {
+   "id": "P-59",
+   "title": "feat(web): light theme",
+   "module": "TM18",
+   "owner": "M4",
+   "size": "M",
+   "tier": "blocked",
+   "kind": "slice",
+   "outcome": "As a user, I can use a light theme.",
+   "see": "The theme changes and stays after a refresh.",
+   "build": "Screen: light colours on every page. API: none. Data: none.",
+   "start_after": [
+    "P-58"
+   ],
+   "accept_after": [
+    "P-58"
+   ],
+   "issues": [
+    341
+   ],
+   "figma": "",
+   "test_steps": [
+    "Switch to light: every page is readable.",
+    "Contrast checks pass for status colours."
+   ],
+   "acceptance": [
+    "[#341] Light values match the approved Figma light mode",
+    "[#341] Status colours have WCAG AA contrast in light mode"
+   ],
+   "notes": [
+    "Blocked: Figma has no approved light mode (#341). Not part of v0.2.0 unless the design arrives."
+   ],
+   "serves": []
+  },
+  {
+   "id": "P-60",
+   "title": "chore(platform): run builds in an isolated Docker on the server",
+   "module": "TM19",
+   "owner": "M1",
+   "size": "L",
+   "tier": "must",
+   "kind": "enabler",
+   "outcome": "As the operator, a build on the server cannot take it over.",
+   "see": "A check script prints pass for every isolation rule.",
+   "build": "server setup, no screen.",
+   "start_after": [
+    "S-05"
+   ],
+   "accept_after": [
+    "F-02"
+   ],
+   "issues": [
+    74,
+    84
+   ],
+   "figma": "",
+   "test_steps": [
+    "Run the check script on the server: every line passes.",
+    "The build user cannot read `.env`.",
+    "A build over the memory limit is stopped and the server stays up."
+   ],
+   "acceptance": [
+    "[#74] Every SP-02 pass criterion recorded",
+    "[#74] Final hosted limit values proposed",
+    "[#84] SP-02 pass checks repeat on the provisioned host",
+    "[#84] `.env` unreadable by the runner user"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-012",
+    "ADR-015 r3",
+    "ADR-015 r6",
+    "R-03",
+    "SP-02"
+   ]
+  },
+  {
+   "id": "P-61",
+   "title": "chore(platform): server firewall for builds",
+   "module": "TM19",
+   "owner": "M1",
+   "size": "L",
+   "tier": "must",
+   "kind": "enabler",
+   "outcome": "As the operator, a build cannot reach what it should not.",
+   "see": "A check script run from a build container prints each refused address.",
+   "build": "server setup, no screen.",
+   "start_after": [
+    "P-60"
+   ],
+   "accept_after": [
+    "P-60",
+    "P-10"
+   ],
+   "issues": [
+    73,
+    92
+   ],
+   "figma": "",
+   "test_steps": [
+    "Run the check from a build container: database, API, node and cloud metadata are refused.",
+    "Reboot the server and run it again: same result.",
+    "The package registry is reachable during install only."
+   ],
+   "acceptance": [
+    "[#73] Every SP-01 pass criterion recorded with evidence",
+    "[#73] Oracle DNS question (C-5) answered",
+    "[#92] SP-01 refusal checks pass from a run container after reboot"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-015 r7",
+    "R-01",
+    "SP-01"
+   ]
+  },
+  {
+   "id": "P-62",
+   "title": "ci(platform): images for the server",
+   "module": "TM19",
+   "owner": "M2",
+   "size": "L",
+   "tier": "must",
+   "kind": "enabler",
+   "outcome": "As the operator, every release has images that run on the server.",
+   "see": "The GitHub packages page lists the new images for both processor types.",
+   "build": "CI and the registry page, no product screen.",
+   "start_after": [
+    "S-04"
+   ],
+   "accept_after": [
+    "F-01b"
+   ],
+   "issues": [
+    106,
+    123
+   ],
+   "figma": "",
+   "test_steps": [
+    "Merge to `main`: new images appear.",
+    "Pull one on the ARM server: it starts.",
+    "The runner image compiles the sample repository there."
+   ],
+   "acceptance": [
+    "[#106] Images for both arches appear in the registry for a `main` push",
+    "[#106] A `v0.1.0` tag produces `v0.1.0` images",
+    "[#123] Image builds and compiles on arm64"
+   ],
+   "notes": [],
+   "serves": [
+    "ADR-011",
+    "ADR-012",
+    "ADR-015 r1",
+    "ADR-030 r7.4",
+    "SP-05"
+   ]
+  },
+  {
+   "id": "P-63",
+   "title": "chore(platform): open the hosted product over HTTPS",
+   "module": "TM19",
+   "owner": "M2",
+   "size": "L",
+   "tier": "must",
+   "kind": "enabler",
+   "outcome": "As a user, I can open ChainOps on the internet.",
+   "see": "The hosted address opens the sign-in page with a valid certificate.",
+   "build": "existing screens, now on the server.",
+   "start_after": [
+    "P-62"
+   ],
+   "accept_after": [
+    "P-61",
+    "P-62",
+    "P-65"
+   ],
+   "issues": [
+    121,
+    262
+   ],
+   "figma": "",
+   "test_steps": [
+    "Open the address: the certificate is valid and sign-in works.",
+    "Run the core flow there: push, run, approve, deploy locally, see the contract.",
+    "The hostile repository checks pass there too."
+   ],
+   "acceptance": [
+    "[#121] Hosted health endpoint answers over HTTPS",
+    "[#121] A restore from backup succeeds on a scratch database",
+    "[#262] Core flow passes on the VPS; SP-09 checks pass on the VPS"
+   ],
+   "notes": [
+    "A restore from backup is tested in P-64.",
+    "The hosted address is a placeholder until the lead chooses one."
+   ],
+   "serves": [
+    "ADR-006",
+    "ADR-012",
+    "HO",
+    "R-01",
+    "R-03"
+   ]
+  },
+  {
+   "id": "P-64",
+   "title": "docs(platform): back up, restore and redeploy",
+   "module": "TM19",
+   "owner": "M2",
+   "size": "M",
+   "tier": "should",
+   "kind": "enabler",
+   "outcome": "As the operator, I can recover the hosted product.",
+   "see": "A restored copy opens with yesterday's data.",
+   "build": "backups and a runbook, no screen.",
+   "start_after": [
+    "P-63"
+   ],
+   "accept_after": [
+    "P-63"
+   ],
+   "issues": [
+    137,
+    122
+   ],
+   "figma": "",
+   "test_steps": [
+    "Restore last night's backup to a scratch database: the data is there.",
+    "A second person redeploys with the runbook only.",
+    "Roll back to the last version with the runbook."
+   ],
+   "acceptance": [
+    "[#137] A second team member follows it to redeploy without help",
+    "[#122] Active time near scenario N2 recorded; Neon dev usage rules written"
+   ],
+   "notes": [
+    "Also takes the restore test from #121."
+   ],
+   "serves": [
+    "ADR-006",
+    "ADR-008",
+    "ADR-012",
+    "HO",
+    "SP-04"
+   ]
+  },
+  {
+   "id": "P-65",
+   "title": "feat(m5): invite-only sign-up when hosted",
+   "module": "TM19",
+   "owner": "M5",
+   "size": "L",
+   "tier": "must",
+   "kind": "slice",
+   "outcome": "As the operator, only invited people can join the hosted product.",
+   "see": "Hosted sign-up says an invitation is needed.",
+   "build": "Screen: closed sign-up state. API: sign-up mode and limits. Data: configuration; password hashing speed measured on the server.",
+   "start_after": [
+    "P-05"
+   ],
+   "accept_after": [
+    "P-05"
+   ],
+   "issues": [
+    152,
+    78
+   ],
+   "figma": "6290:39780",
+   "test_steps": [
+    "With hosted mode on, sign up without an invitation: refused with a clear message.",
+    "With an invitation it works.",
+    "Try many times quickly: the limit message appears."
+   ],
+   "acceptance": [
+    "[#152] Hosted mode refuses open sign-up when configured",
+    "[#78] \u2264 ~0.5 s per hash recorded or new parameters proposed"
+   ],
+   "notes": [
+    "The closed state has no own frame: use the sign-up frame, and Kaveesha checks it."
+   ],
+   "serves": [
+    "ADR-019 r4",
+    "ADR-019 r8",
+    "IMP-S-015",
+    "OQ-10",
+    "SP-11"
+   ]
+  },
+  {
+   "id": "P-66",
+   "title": "docs(platform): release v0.2.0",
+   "module": "TM19",
+   "owner": "M1",
+   "size": "S",
+   "tier": "must",
+   "kind": "enabler",
+   "outcome": "As the team, the full product is released.",
+   "see": "The v0.2.0 release page is on GitHub with its notes.",
+   "build": "release notes, demo script and tag.",
+   "start_after": [
+    "F-17"
+   ],
+   "accept_after": [
+    "P-63"
+   ],
+   "issues": [
+    298
+   ],
+   "figma": "",
+   "test_steps": [
+    "Every other module sign-off is closed.",
+    "Click every menu item: no placeholder page opens.",
+    "Someone who did not write it runs the demo script.",
+    "Anything cut is hidden and listed in the notes."
+   ],
+   "acceptance": [
+    "[#298] Tag `v0.2.0` on `main`; demo run by a second member"
+   ],
+   "notes": [
+    "Accept only after TM10 to TM18 are signed off. Also finishes the coverage part of #297."
+   ],
+   "serves": [
+    "v0.2.0"
+   ]
+  }
+ ]
+}

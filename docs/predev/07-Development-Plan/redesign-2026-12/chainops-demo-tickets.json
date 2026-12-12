@@ -118,6 +118,9 @@
    "owner": "M5",
    "size": "S",
    "outcome": "As a project member, the runs and deployments APIs answer instead of returning 500.",
+   "kind": "enabler",
+   "see": "The runs and deployments addresses answer with data instead of error 500.",
+   "build": "API: project routes find their organization. The screens come in C-05 and C-07.",
    "start_after": [],
    "accept_after": [],
    "issues": [],
@@ -137,6 +140,9 @@
    "owner": "M5",
    "size": "M",
    "outcome": "As a tester, one command gives me an organization, test users and a project without GitHub.",
+   "kind": "enabler",
+   "see": "I can sign in as five test users and see a ready organization and project.",
+   "build": "Data: demo seed command. Screens: existing sign-in and projects list.",
    "start_after": [],
    "accept_after": [
     "S-01"
@@ -169,6 +175,9 @@
    "owner": "M2",
    "size": "S",
    "outcome": "As a developer, I can read and try the API at /api/docs.",
+   "kind": "enabler",
+   "see": "/api/docs opens in the browser and I can try an endpoint.",
+   "build": "API: generated docs page, dev only.",
    "start_after": [],
    "accept_after": [],
    "issues": [],
@@ -188,6 +197,9 @@
    "owner": "M2",
    "size": "S",
    "outcome": "As the lead, a broken PR cannot be merged.",
+   "kind": "enabler",
+   "see": "A test PR with a failing check shows that merging is blocked.",
+   "build": "CI: required checks and a smoke browser test.",
    "start_after": [],
    "accept_after": [],
    "issues": [
@@ -215,6 +227,9 @@
    "owner": "M1",
    "size": "M",
    "outcome": "As a member, I can connect GitHub on my laptop in about 10 minutes.",
+   "kind": "enabler",
+   "see": "A push from a laptop reaches ChainOps through the shared test app.",
+   "build": "Setup: GitHub App, sample repository, guide.",
    "start_after": [],
    "accept_after": [],
    "issues": [
@@ -244,6 +259,9 @@
    "owner": "M1",
    "size": "S",
    "outcome": "As the team, our rules and agent files describe how we now work.",
+   "kind": "enabler",
+   "see": "The rules on `main` describe this workflow.",
+   "build": "Docs only.",
    "start_after": [],
    "accept_after": [],
    "issues": [],
@@ -262,6 +280,9 @@
    "owner": "M5",
    "size": "S",
    "outcome": "As a signed-in user, I can sign out from the header.",
+   "kind": "slice",
+   "see": "The profile menu has Sign out, and it ends my session.",
+   "build": "Screen: profile menu. API: sign-out exists. Data: session ends.",
    "start_after": [],
    "accept_after": [],
    "issues": [
@@ -288,6 +309,9 @@
    "owner": "M5",
    "size": "M",
    "outcome": "As a member, I can see my notifications and mark them read.",
+   "kind": "slice",
+   "see": "The bell shows my unread count, and the inbox opens the notification.",
+   "build": "Screen: bell, popup and inbox. API: inbox endpoints exist. Data: seeded notifications.",
    "start_after": [],
    "accept_after": [
     "S-02"
@@ -323,6 +347,9 @@
    "owner": "M1",
    "size": "S",
    "outcome": "As an org owner or admin, I can connect GitHub and see its status.",
+   "kind": "slice",
+   "see": "Integrations shows Connected with the GitHub account name.",
+   "build": "Screen: /setup and organization integrations. API: setup and connect exist, reading the status is new. Data: installation.",
    "start_after": [
     "S-05"
    ],
@@ -355,6 +382,9 @@
    "owner": "M1",
    "size": "M",
    "outcome": "As an org owner or admin, I can create a project and get Run #1.",
+   "kind": "slice",
+   "see": "After the wizard, the project opens with Run #1 in its list.",
+   "build": "Screen: project wizard. API: create project with its first run. Data: project, configuration, run.",
    "start_after": [
     "C-03"
    ],
@@ -389,6 +419,9 @@
    "owner": "M3",
    "size": "M",
    "outcome": "As a project member, I can see runs and open one.",
+   "kind": "slice",
+   "see": "The runs list and run page change status without a refresh.",
+   "build": "Screen: runs list and run detail. API: runs reads exist. Data: seeded runs.",
    "start_after": [
     "S-01"
    ],
@@ -422,6 +455,9 @@
    "owner": "M1",
    "size": "L",
    "outcome": "As a member, a push checks out my code and I can read the log.",
+   "kind": "slice",
+   "see": "After a push, the run page shows the Checkout stage and its log.",
+   "build": "Screen: stage and log view. API: log read. Data: stage result and stored log, secrets masked.",
    "start_after": [
     "S-05"
    ],
@@ -463,6 +499,9 @@
    "owner": "M1",
    "size": "M",
    "outcome": "As a member, my contracts compile and I see failures.",
+   "kind": "slice",
+   "see": "The run page shows the Build stage passing or Compile failed.",
+   "build": "Screen: build stage and failed state. API: run detail. Data: stage result.",
    "start_after": [
     "F-01a"
    ],
@@ -497,6 +536,9 @@
    "owner": "M3",
    "size": "L",
    "outcome": "As a member, my tests run and the run ends Passed or Failed.",
+   "kind": "slice",
+   "see": "The run page ends in Passed or Test failed and stays that way.",
+   "build": "Screen: test log and final state. API: run detail. Data: run outcome, set once.",
    "start_after": [
     "F-01b"
    ],
@@ -534,11 +576,14 @@
   },
   {
    "id": "F-03a",
-   "title": "feat(m1): extract and store build artifacts",
+   "title": "feat(m1): store build artifacts and show them on the run",
    "module": "TM4",
    "owner": "M5",
    "size": "M",
-   "outcome": "As the scanner and deployer, I read an immutable artifact with a fingerprint.",
+   "outcome": "As a member, I can see what a passed build produced.",
+   "kind": "slice",
+   "see": "The Artifacts tab of a passed run lists each contract with its SHA-256.",
+   "build": "Screen: Artifacts tab on run detail. API: artifact read. Data: stored ABI, bytecode and fingerprint.",
    "start_after": [
     "F-01b"
    ],
@@ -550,9 +595,9 @@
    ],
    "figma": "6290:40949",
    "test_steps": [
-    "A passed build stores ABI and bytecode with SHA-256.",
-    "Changing the stored file is detected.",
-    "Mocks are marked Test only."
+    "Open the Artifacts tab of a passed run: each contract shows its SHA-256.",
+    "Change a stored file on disk: the change is detected and the artifact is refused.",
+    "Test contracts and mocks are marked Test only."
    ],
    "acceptance": [
     "[#225] Symlinked artifact refused",
@@ -571,11 +616,14 @@
   },
   {
    "id": "F-03b",
-   "title": "feat(m1): artifacts screen",
+   "title": "feat(m1): artifact summary and project artifacts",
    "module": "TM4",
    "owner": "M5",
    "size": "M",
-   "outcome": "As a member, I can see the artifacts of a run. First to cut after Sepolia and audit.",
+   "outcome": "As a member, I can open an artifact and find every artifact of the project. Can be cut; the Artifacts tab in F-03a stays.",
+   "kind": "slice",
+   "see": "I can open one artifact, and see every artifact of the project in one list.",
+   "build": "Screen: artifact summary and project artifact list. API: artifact detail and list. Data: none new expected.",
    "start_after": [
     "F-03a"
    ],
@@ -585,9 +633,10 @@
    "issues": [
     242
    ],
-   "figma": "6290:40949, 6290:44048",
+   "figma": "6290:44048, 6290:43883",
    "test_steps": [
-    "Open a passed run and its artifacts.",
+    "Open an artifact: its contract, commit, run and SHA-256 are shown.",
+    "Open the project artifact list: every passed run's artifacts are there.",
     "An outsider gets not found."
    ],
    "acceptance": [
@@ -605,6 +654,9 @@
    "owner": "M4",
    "size": "M",
    "outcome": "As a member, I can read what Slither found.",
+   "kind": "slice",
+   "see": "The scans page lists scans, and a finding opens with its code location.",
+   "build": "Screen: scans list, scan detail, finding. API: scans and findings reads. Data: seeded findings.",
    "start_after": [
     "S-02"
    ],
@@ -641,6 +693,9 @@
    "owner": "M4",
    "size": "L",
    "outcome": "As a member, each run is scanned and shows counts by severity.",
+   "kind": "slice",
+   "see": "A real run shows finding counts by severity.",
+   "build": "Screen: security stage on run detail. API: run detail and scans. Data: scan and findings.",
    "start_after": [
     "S-02"
    ],
@@ -688,6 +743,9 @@
    "owner": "M4",
    "size": "M",
    "outcome": "As a member, a risky run is blocked by policy.",
+   "kind": "slice",
+   "see": "A risky run ends Policy blocked and shows the rule that blocked it.",
+   "build": "Screen: policy stage and blocked state. API: policy result. Data: policy version and evaluation.",
    "start_after": [
     "S-02"
    ],
@@ -721,6 +779,9 @@
    "owner": "M4",
    "size": "M",
    "outcome": "As an approver, I see runs waiting for me.",
+   "kind": "slice",
+   "see": "A passed run appears in Approvals as Pending.",
+   "build": "Screen: approvals list. API: approvals read. Data: approval entry.",
    "start_after": [
     "S-02"
    ],
@@ -767,6 +828,9 @@
    "owner": "M4",
    "size": "M",
    "outcome": "As an approver, I decide with a reason, once.",
+   "kind": "slice",
+   "see": "The review page has Approve and Reject, and shows who decided.",
+   "build": "Screen: review, approved and rejected. API: decide. Data: one decision and its audit event.",
    "start_after": [
     "S-02"
    ],
@@ -818,6 +882,9 @@
    "owner": "M5",
    "size": "M",
    "outcome": "As the project PM, I can allow self-approval so the demo has a valid approver.",
+   "kind": "slice",
+   "see": "The Governance tab has a self-approval switch that stays on after a refresh.",
+   "build": "Screen: governance tab. API: self-approval setting. Data: project option and audit event.",
    "start_after": [
     "S-02"
    ],
@@ -845,6 +912,9 @@
    "owner": "M5",
    "size": "M",
    "outcome": "As the PM, I can add Local and Sepolia environments.",
+   "kind": "slice",
+   "see": "A new environment appears in the list with its connection state.",
+   "build": "Screen: environments list and form. API: create exists, list is new. Data: environment, RPC URL encrypted.",
    "start_after": [
     "S-02"
    ],
@@ -877,6 +947,9 @@
    "owner": "M2",
    "size": "M",
    "outcome": "As a member, I can follow deployments.",
+   "kind": "slice",
+   "see": "The deployments list and page show every status.",
+   "build": "Screen: deployments list and detail. API: deployments reads exist. Data: seeded deployments.",
    "start_after": [
     "S-01",
     "S-02"
@@ -910,6 +983,9 @@
    "owner": "M2",
    "size": "M",
    "outcome": "As a member, I can only pick runs that are allowed to deploy.",
+   "kind": "slice",
+   "see": "The wizard offers only approved runs and says why others are blocked.",
+   "build": "Screen: wizard steps 1 and 2. API: eligible runs. Data: none new expected.",
    "start_after": [
     "S-02"
    ],
@@ -956,6 +1032,9 @@
    "owner": "M2",
    "size": "M",
    "outcome": "As a member, I see arguments and cost before deploying.",
+   "kind": "slice",
+   "see": "The review step shows my arguments and the cost before I deploy.",
+   "build": "Screen: arguments, estimate, review. API: preflight exists, estimate is new. Data: none new expected.",
    "start_after": [
     "F-08"
    ],
@@ -994,6 +1073,9 @@
    "owner": "M2",
    "size": "L",
    "outcome": "As a member, my approved contract is sent and shows Pending.",
+   "kind": "slice",
+   "see": "Deploy now opens a Pending page with a transaction hash.",
+   "build": "Screen: pending state. API: request exists, sending is new. Data: attempt and signed transaction.",
    "start_after": [
     "S-02"
    ],
@@ -1043,6 +1125,9 @@
    "owner": "M2",
    "size": "M",
    "outcome": "As the requester, I see Confirmed or Failed and get a notification.",
+   "kind": "slice",
+   "see": "The page changes to Confirmed or Failed, and the bell tells me.",
+   "build": "Screen: confirmed and failed states. API: deployment detail. Data: receipt, notification, audit event.",
    "start_after": [
     "F-10a"
    ],
@@ -1081,6 +1166,9 @@
    "owner": "M2",
    "size": "L",
    "outcome": "As a member, I find the deployed contract.",
+   "kind": "slice",
+   "see": "The deployed contract appears in the registry with its address and ABI.",
+   "build": "Screen: registry list and contract page. API: registry reads. Data: registry entry.",
    "start_after": [
     "S-02"
    ],
@@ -1140,6 +1228,9 @@
    "owner": "M2",
    "size": "S",
    "outcome": "As the team, we show one real testnet deployment if time allows.",
+   "kind": "slice",
+   "see": "A deployment on Sepolia shows Confirmed with an explorer link.",
+   "build": "Screen: existing wizard and detail. API: existing. Data: Sepolia environment.",
    "start_after": [
     "F-11"
    ],
@@ -1173,12 +1264,14 @@
    "owner": "M3",
    "size": "L",
    "outcome": "As a member, my registered contract is watched.",
+   "kind": "slice",
+   "see": "The watchers page shows my contract as Healthy.",
+   "build": "Screen: watchers list and detail. API: watchers reads. Data: watcher and checkpoint.",
    "start_after": [
     "S-02"
    ],
    "accept_after": [
-    "F-11",
-    "F-13"
+    "F-11"
    ],
    "issues": [
     205,
@@ -1232,6 +1325,9 @@
    "owner": "M3",
    "size": "M",
    "outcome": "As a member, I see decoded events.",
+   "kind": "slice",
+   "see": "An event I send from the contract appears in the events list.",
+   "build": "Screen: events list and decoded event. API: events reads. Data: indexed events.",
    "start_after": [
     "F-12"
    ],
@@ -1270,6 +1366,9 @@
    "owner": "M3",
    "size": "M",
    "outcome": "As a member, I can define what raises an alert.",
+   "kind": "slice",
+   "see": "My new rule appears in the rules list.",
+   "build": "Screen: rules list and create form. API: rules. Data: alert rule.",
    "start_after": [
     "S-02"
    ],
@@ -1306,6 +1405,9 @@
    "owner": "M3",
    "size": "L",
    "outcome": "As a member, a matching event alerts me.",
+   "kind": "slice",
+   "see": "A matching event raises an alert, and the bell tells me.",
+   "build": "Screen: alerts list and alert page. API: alerts reads. Data: alert and notification.",
    "start_after": [
     "F-14"
    ],
@@ -1349,6 +1451,9 @@
    "owner": "M5",
    "size": "M",
    "outcome": "As the PM or org admin, I can read what happened.",
+   "kind": "slice",
+   "see": "The audit page lists who did what and when.",
+   "build": "Screen: audit log. API: audit list is new. Data: existing audit events.",
    "start_after": [
     "S-01"
    ],
@@ -1379,6 +1484,9 @@
    "owner": "M1",
    "size": "L",
    "outcome": "As the team, the whole flow works with no seeded shortcuts.",
+   "kind": "enabler",
+   "see": "A non-author runs the whole demo from sign-up to alert on real data.",
+   "build": "No new screen: every demo screen together, plus the demo script and the tag.",
    "start_after": [
     "F-07"
    ],

@@ -4,14 +4,20 @@ Demo: Mon 21 Dec. Build in parallel; test and sign off modules in order, TM0 to 
 
 **Start after** = needed before work begins (seed data is enough otherwise). **Accept after** = must be real before this ticket is accepted.
 
+Part 1 of one plan (`ChainOps-Working-Plan.md`); part 2, TM10 to TM19, is `ChainOps-Post-Demo-Tickets.md`. Every ticket ends in something a person can see and test: **Visible result** is what the tester looks for. **Build** names the parts. An **Enabler** has no product screen but has a check a person can run.
+
 Sizes: S, M, L. Test steps are proposals. Lines under "Original acceptance" are copied from `tickets.json`.
 
 ## TM0 — Setup (sign-off target Sat 12 Dec)
 
 ### S-01 · fix(m5): project-scoped routes resolve the organization
-**Owner:** Fazreen (M5) · **Size:** S · **Start after:** now · **Accept after:** —
+**Owner:** Fazreen (M5) · **Size:** S · **Start after:** now · **Accept after:** — · **Enabler**
 
 As a project member, the runs and deployments APIs answer instead of returning 500.
+
+**Visible result:** The runs and deployments addresses answer with data instead of error 500.
+
+**Build:** API: project routes find their organization. The screens come in C-05 and C-07.
 
 How to test:
 1. Call the runs and deployments list for your project: 200.
@@ -19,9 +25,13 @@ How to test:
 3. Int specs for both use the real context factory.
 
 ### S-02 · chore(platform): demo seed with test users and a project
-**Owner:** Fazreen (M5) · **Size:** M · **Start after:** now · **Accept after:** S-01
+**Owner:** Fazreen (M5) · **Size:** M · **Start after:** now · **Accept after:** S-01 · **Enabler**
 
 As a tester, one command gives me an organization, test users and a project without GitHub.
+
+**Visible result:** I can sign in as five test users and see a ready organization and project.
+
+**Build:** Data: demo seed command. Screens: existing sign-in and projects list.
 
 How to test:
 1. Run `pnpm db:seed:demo` twice: no duplicates.
@@ -41,9 +51,13 @@ Proposed change to #193: refuse on the hosted install profile (the original says
 Serves: M5.4.F01, TST-06
 
 ### S-03 · docs(platform): serve API docs in dev only
-**Owner:** Dulmina (M2) · **Size:** S · **Start after:** now · **Accept after:** —
+**Owner:** Dulmina (M2) · **Size:** S · **Start after:** now · **Accept after:** — · **Enabler**
 
 As a developer, I can read and try the API at /api/docs.
+
+**Visible result:** /api/docs opens in the browser and I can try an endpoint.
+
+**Build:** API: generated docs page, dev only.
 
 How to test:
 1. Open /api/docs in dev.
@@ -51,9 +65,13 @@ How to test:
 3. The guide explains Origin, cookie session and Idempotency-Key.
 
 ### S-04 · ci(platform): restore required checks and add smoke e2e
-**Owner:** Dulmina (M2) · **Size:** S · **Start after:** now · **Accept after:** —
+**Owner:** Dulmina (M2) · **Size:** S · **Start after:** now · **Accept after:** — · **Enabler**
 
 As the lead, a broken PR cannot be merged.
+
+**Visible result:** A test PR with a failing check shows that merging is blocked.
+
+**Build:** CI: required checks and a smoke browser test.
 
 How to test:
 1. A PR with a failing integration test cannot be merged.
@@ -70,9 +88,13 @@ Original acceptance:
 Serves: ADR-030 r7.3, ADR-030 r7.5, TST-15
 
 ### S-05 · chore(m1): shared test GitHub App and sample contracts repo
-**Owner:** Trishan (M1) · **Size:** M · **Start after:** now · **Accept after:** —
+**Owner:** Trishan (M1) · **Size:** M · **Start after:** now · **Accept after:** — · **Enabler**
 
 As a member, I can connect GitHub on my laptop in about 10 minutes.
+
+**Visible result:** A push from a laptop reaches ChainOps through the shared test app.
+
+**Build:** Setup: GitHub App, sample repository, guide.
 
 How to test:
 1. Follow the guide on a second laptop.
@@ -88,9 +110,13 @@ Original acceptance:
 Serves: ADR-015 r7, R-09, SP-08
 
 ### W-01 · docs(platform): adopt the module sign-off workflow
-**Owner:** Trishan (M1) · **Size:** S · **Start after:** now · **Accept after:** —
+**Owner:** Trishan (M1) · **Size:** S · **Start after:** now · **Accept after:** — · **Enabler**
 
 As the team, our rules and agent files describe how we now work.
+
+**Visible result:** The rules on `main` describe this workflow.
+
+**Build:** Docs only.
 
 How to test:
 1. AGENTS.md, Definition of Done, templates and the three skill copies say the same thing.
@@ -110,6 +136,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 **Owner:** Fazreen (M5) · **Size:** S · **Start after:** now · **Accept after:** —
 
 As a signed-in user, I can sign out from the header.
+
+**Visible result:** The profile menu has Sign out, and it ends my session.
+
+**Build:** Screen: profile menu. API: sign-out exists. Data: session ends.
 
 Figma: Profile popup 6290:44560
 
@@ -141,6 +171,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 **Owner:** Fazreen (M5) · **Size:** M · **Start after:** now · **Accept after:** S-02
 
 As a member, I can see my notifications and mark them read.
+
+**Visible result:** The bell shows my unread count, and the inbox opens the notification.
+
+**Build:** Screen: bell, popup and inbox. API: inbox endpoints exist. Data: seeded notifications.
 
 Figma: 6290:40484, popup 6290:44563
 
@@ -175,6 +209,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As an org owner or admin, I can connect GitHub and see its status.
 
+**Visible result:** Integrations shows Connected with the GitHub account name.
+
+**Build:** Screen: /setup and organization integrations. API: setup and connect exist, reading the status is new. Data: installation.
+
 Figma: 6290:43516, 6290:46202; /setup has no frame: use the existing UI components, Kaveesha checks it
 
 How to test:
@@ -195,6 +233,10 @@ Serves: M1.1.F01, M1.1.F02
 **Owner:** Trishan (M1) · **Size:** M · **Start after:** C-03 · **Accept after:** C-03
 
 As an org owner or admin, I can create a project and get Run #1.
+
+**Visible result:** After the wizard, the project opens with Run #1 in its list.
+
+**Build:** Screen: project wizard. API: create project with its first run. Data: project, configuration, run.
 
 Figma: 6290:40083, 6290:40609, 6290:45929, 6290:40652, 6290:40172, 6290:45972
 
@@ -227,6 +269,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As a project member, I can see runs and open one.
 
+**Visible result:** The runs list and run page change status without a refresh.
+
+**Build:** Screen: runs list and run detail. API: runs reads exist. Data: seeded runs.
+
 Figma: 6290:40704, 6290:40785, 6290:46007, 6290:40820, 6290:40995
 
 How to test:
@@ -247,6 +293,10 @@ Serves: LATER-M1-007, M1.4.F02
 **Owner:** Trishan (M1) · **Size:** L · **Start after:** S-05 · **Accept after:** C-04, C-05
 
 As a member, a push checks out my code and I can read the log.
+
+**Visible result:** After a push, the run page shows the Checkout stage and its log.
+
+**Build:** Screen: stage and log view. API: log read. Data: stage result and stored log, secrets masked.
 
 Figma: 6290:40863
 
@@ -270,6 +320,10 @@ Serves: ADR-015 r10, ADR-015 r8, ADR-015 r9, ADR-018, LATER-M1-008, LATER-M1-012
 
 As a member, my contracts compile and I see failures.
 
+**Visible result:** The run page shows the Build stage passing or Compile failed.
+
+**Build:** Screen: build stage and failed state. API: run detail. Data: stage result.
+
 Figma: 6290:40863, 6290:46042
 
 How to test:
@@ -290,6 +344,10 @@ Serves: ADR-015 r4, ADR-015 r7, ADR-026 r3, IMP-M1-003, M1.4.F01
 
 As a member, my tests run and the run ends Passed or Failed.
 
+**Visible result:** The run page ends in Passed or Test failed and stays that way.
+
+**Build:** Screen: test log and final state. API: run detail. Data: run outcome, set once.
+
 Figma: 6290:40906, 6290:40995
 
 How to test:
@@ -307,17 +365,21 @@ Original acceptance:
 
 Serves: ADR-015 r10, ADR-015 r6, ADR-026 r12, ADR-026 r2, ADR-026 r5, C-010, IMP-M1-002, IMP-M1-009, M1.4.F01, run.failed
 
-### F-03a · feat(m1): extract and store build artifacts
+### F-03a · feat(m1): store build artifacts and show them on the run
 **Owner:** Fazreen (M5) · **Size:** M · **Start after:** F-01b · **Accept after:** F-01b
 
-As the scanner and deployer, I read an immutable artifact with a fingerprint.
+As a member, I can see what a passed build produced.
+
+**Visible result:** The Artifacts tab of a passed run lists each contract with its SHA-256.
+
+**Build:** Screen: Artifacts tab on run detail. API: artifact read. Data: stored ABI, bytecode and fingerprint.
 
 Figma: 6290:40949
 
 How to test:
-1. A passed build stores ABI and bytecode with SHA-256.
-2. Changing the stored file is detected.
-3. Mocks are marked Test only.
+1. Open the Artifacts tab of a passed run: each contract shows its SHA-256.
+2. Change a stored file on disk: the change is detected and the artifact is refused.
+3. Test contracts and mocks are marked Test only.
 
 Replaces: #225 (T-M1-019)
 
@@ -328,16 +390,21 @@ Original acceptance:
 
 Serves: ADR-015 r11, ADR-026 r6, ADR-026 r9, C-017, C-036, IMP-M1-006, M1.5.F01
 
-### F-03b · feat(m1): artifacts screen
+### F-03b · feat(m1): artifact summary and project artifacts
 **Owner:** Fazreen (M5) · **Size:** M · **Start after:** F-03a · **Accept after:** F-03a
 
-As a member, I can see the artifacts of a run. First to cut after Sepolia and audit.
+As a member, I can open an artifact and find every artifact of the project. Can be cut; the Artifacts tab in F-03a stays.
 
-Figma: 6290:40949, 6290:44048
+**Visible result:** I can open one artifact, and see every artifact of the project in one list.
+
+**Build:** Screen: artifact summary and project artifact list. API: artifact detail and list. Data: none new expected.
+
+Figma: 6290:44048, 6290:43883
 
 How to test:
-1. Open a passed run and its artifacts.
-2. An outsider gets not found.
+1. Open an artifact: its contract, commit, run and SHA-256 are shown.
+2. Open the project artifact list: every passed run's artifacts are there.
+3. An outsider gets not found.
 
 Replaces: #242 (T-M1-037)
 
@@ -363,6 +430,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As a member, I can read what Slither found.
 
+**Visible result:** The scans page lists scans, and a finding opens with its code location.
+
+**Build:** Screen: scans list, scan detail, finding. API: scans and findings reads. Data: seeded findings.
+
 Figma: 6290:44645, 6290:44687, 6290:41393
 
 How to test:
@@ -385,6 +456,10 @@ Serves: C-016, M4.1.F02, M4.2.F01
 **Owner:** Kaveesha (M4) · **Size:** L · **Start after:** S-02 · **Accept after:** F-01b, F-03a, C-05
 
 As a member, each run is scanned and shows counts by severity.
+
+**Visible result:** A real run shows finding counts by severity.
+
+**Build:** Screen: security stage on run detail. API: run detail and scans. Data: scan and findings.
 
 Figma: 6290:41116
 
@@ -409,6 +484,10 @@ Serves: ADR-021, ADR-022 r6, ADR-026 r13, C-008, C-009, LATER-M4-001, M1.4.F01, 
 **Owner:** Kaveesha (M4) · **Size:** M · **Start after:** S-02 · **Accept after:** F-04a, F-02
 
 As a member, a risky run is blocked by policy.
+
+**Visible result:** A risky run ends Policy blocked and shows the rule that blocked it.
+
+**Build:** Screen: policy stage and blocked state. API: policy result. Data: policy version and evaluation.
 
 Figma: 6290:44565, 6290:46159
 
@@ -438,6 +517,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As an approver, I see runs waiting for me.
 
+**Visible result:** A passed run appears in Approvals as Pending.
+
+**Build:** Screen: approvals list. API: approvals read. Data: approval entry.
+
 Figma: 6290:41539
 
 How to test:
@@ -460,6 +543,10 @@ Serves: ADR-022 r2, ADR-022 r3, ADR-022 r9, C-010, IMP-M4-001, LATER-M4-009, M4.
 **Owner:** Kaveesha (M4) · **Size:** M · **Start after:** S-02 · **Accept after:** F-06
 
 As an approver, I decide with a reason, once.
+
+**Visible result:** The review page has Approve and Reject, and shows who decided.
+
+**Build:** Screen: review, approved and rejected. API: decide. Data: one decision and its audit event.
 
 Figma: 6290:41579, 6290:41659, 6290:41693, 6801:23125
 
@@ -487,6 +574,10 @@ Serves: ADR-022 r4, C-010, C-012, IMP-M4-002, LATER-M4-011, M4.4.F01, M4.4.F02, 
 
 As the project PM, I can allow self-approval so the demo has a valid approver.
 
+**Visible result:** The Governance tab has a self-approval switch that stays on after a refresh.
+
+**Build:** Screen: governance tab. API: self-approval setting. Data: project option and audit event.
+
 Figma: 6800:22578, 6800:22935, 6800:23199
 
 New ticket: needs a new GitHub issue. Takes only the self-approval switch from #151 and #255.
@@ -511,6 +602,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As the PM, I can add Local and Sepolia environments.
 
+**Visible result:** A new environment appears in the list with its connection state.
+
+**Build:** Screen: environments list and form. API: create exists, list is new. Data: environment, RPC URL encrypted.
+
 Figma: 6290:40353, 6290:44770, 6290:46324, 6290:46591
 
 How to test:
@@ -532,6 +627,10 @@ Serves: M1.6.F01, M1.6.F02
 
 As a member, I can follow deployments.
 
+**Visible result:** The deployments list and page show every status.
+
+**Build:** Screen: deployments list and detail. API: deployments reads exist. Data: seeded deployments.
+
 Figma: 6290:41811, 6290:41983, 6290:42019, 6290:42053, 6290:42087, 6290:42121
 
 How to test:
@@ -551,6 +650,10 @@ Serves: M2.2.F02, M2.3.F01
 **Owner:** Dulmina (M2) · **Size:** M · **Start after:** S-02 · **Accept after:** F-07, F-03a, C-06
 
 As a member, I can only pick runs that are allowed to deploy.
+
+**Visible result:** The wizard offers only approved runs and says why others are blocked.
+
+**Build:** Screen: wizard steps 1 and 2. API: eligible runs. Data: none new expected.
 
 Figma: 6290:45224, 6290:45274, 6290:41891
 
@@ -574,6 +677,10 @@ Serves: ADR-022 r1.2, ADR-022 r8, C-011, C-013, DEC-M2-002, LATER-M2-002, LATER-
 
 As a member, I see arguments and cost before deploying.
 
+**Visible result:** The review step shows my arguments and the cost before I deploy.
+
+**Build:** Screen: arguments, estimate, review. API: preflight exists, estimate is new. Data: none new expected.
+
 Figma: 6290:45319, 6290:41847, 6290:45386
 
 How to test:
@@ -595,6 +702,10 @@ Serves: ADR-014, ADR-025 r8, IMP-M2-008, LATER-M2-003, M2.1.F02, M2.1.F03
 **Owner:** Dulmina (M2) · **Size:** L · **Start after:** S-02 · **Accept after:** F-09
 
 As a member, my approved contract is sent and shows Pending.
+
+**Visible result:** Deploy now opens a Pending page with a transaction hash.
+
+**Build:** Screen: pending state. API: request exists, sending is new. Data: attempt and signed transaction.
 
 Figma: 6290:41983, 6290:44862
 
@@ -621,6 +732,10 @@ Serves: ADR-017 r1, ADR-017 r2, ADR-017 r3, ADR-017 r4, ADR-025 r4, BR-019, C-02
 
 As the requester, I see Confirmed or Failed and get a notification.
 
+**Visible result:** The page changes to Confirmed or Failed, and the bell tells me.
+
+**Build:** Screen: confirmed and failed states. API: deployment detail. Data: receipt, notification, audit event.
+
 Figma: 6290:42019, 6290:42053
 
 How to test:
@@ -640,6 +755,10 @@ Serves: ADR-025 r3, C-036, M2.2.F02, deployment.confirmed, deployment.failed, m2
 **Owner:** Dulmina (M2) · **Size:** L · **Start after:** S-02 · **Accept after:** F-10b
 
 As a member, I find the deployed contract.
+
+**Visible result:** The deployed contract appears in the registry with its address and ABI.
+
+**Build:** Screen: registry list and contract page. API: registry reads. Data: registry entry.
 
 Figma: 6290:42209, 6290:42244, 6290:43427
 
@@ -669,6 +788,10 @@ Serves: ADR-025 r6, ADR-025 r7, C-013, C-020, C-021, C-022, C-023, C-025, C-026,
 
 As the team, we show one real testnet deployment if time allows.
 
+**Visible result:** A deployment on Sepolia shows Confirmed with an explorer link.
+
+**Build:** Screen: existing wizard and detail. API: existing. Data: Sepolia environment.
+
 Figma: 6290:45274
 
 How to test:
@@ -695,9 +818,13 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 ## TM8 — Monitoring and alerts (sign-off target Sat 19 Dec)
 
 ### F-12 · feat(m3): watcher starts and shows health
-**Owner:** Achintha (M3) · **Size:** L · **Start after:** S-02 · **Accept after:** F-11, F-13
+**Owner:** Achintha (M3) · **Size:** L · **Start after:** S-02 · **Accept after:** F-11
 
 As a member, my registered contract is watched.
+
+**Visible result:** The watchers page shows my contract as Healthy.
+
+**Build:** Screen: watchers list and detail. API: watchers reads. Data: watcher and checkpoint.
 
 Figma: 6290:42641, 6290:42680
 
@@ -727,6 +854,10 @@ Serves: ADR-023 r1, ADR-023 r10, ADR-023 r2, ADR-023 r3, ADR-023 r9, C-023, C-02
 
 As a member, I see decoded events.
 
+**Visible result:** An event I send from the contract appears in the events list.
+
+**Build:** Screen: events list and decoded event. API: events reads. Data: indexed events.
+
 Figma: 6290:42510, 6290:42567
 
 How to test:
@@ -748,6 +879,10 @@ Serves: ADR-021, ADR-023 r4, C-036, IMP-M3-004, M3.2.F01, M3.2.F02, M3.4.F01
 
 As a member, I can define what raises an alert.
 
+**Visible result:** My new rule appears in the rules list.
+
+**Build:** Screen: rules list and create form. API: rules. Data: alert rule.
+
 Figma: 6290:43079, 6290:43233
 
 How to test:
@@ -768,6 +903,10 @@ Serves: LATER-M3-003, LATER-M3-013, M3.6.F01, M3.6.F02, m3.alert_rule.changed
 **Owner:** Achintha (M3) · **Size:** L · **Start after:** F-14 · **Accept after:** F-14, C-01
 
 As a member, a matching event alerts me.
+
+**Visible result:** A matching event raises an alert, and the bell tells me.
+
+**Build:** Screen: alerts list and alert page. API: alerts reads. Data: alert and notification.
 
 Figma: 6290:43049, 6290:43323
 
@@ -799,6 +938,10 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 
 As the PM or org admin, I can read what happened.
 
+**Visible result:** The audit page lists who did what and when.
+
+**Build:** Screen: audit log. API: audit list is new. Data: existing audit events.
+
 Figma: 6290:41726
 
 How to test:
@@ -814,9 +957,13 @@ Original acceptance:
 Serves: M5.8.F01, M5.8.F02
 
 ### F-17 · test(platform): full core flow, demo script and v0.1.0
-**Owner:** Trishan (M1) · **Size:** L · **Start after:** F-07 · **Accept after:** F-15, F-11, G-01
+**Owner:** Trishan (M1) · **Size:** L · **Start after:** F-07 · **Accept after:** F-15, F-11, G-01 · **Enabler**
 
 As the team, the whole flow works with no seeded shortcuts.
+
+**Visible result:** A non-author runs the whole demo from sign-up to alert on real data.
+
+**Build:** No new screen: every demo screen together, plus the demo script and the tag.
 
 How to test:
 1. Clean clone: sign up to alert.
@@ -847,46 +994,6 @@ Tester: someone who did not build it. Record commit, tester, date and result.
 - [ ] Run the full flow on a clean clone with no seeded shortcuts.
 - [ ] Someone who built none of it follows the demo script to the end.
 
-## Not in the demo path (101 open issues)
+## Not in the demo path
 
-Not rewritten yet. Groups come from the migration register.
-
-| Group | Issues |
-|---|---|
-| Core manual run / post-demo | #176 |
-| INFRA-HOST | #73, #74, #78, #84, #92, #106, #121, #122, #137, #152, #262 |
-| INFRA-TOKEN | #406 |
-| Legacy cleanup | #24, #49, #58 |
-| P-RELEASE | #298 |
-| P1-CONFIG | #142, #211, #227 |
-| P1-ENV | #200, #201 |
-| P1-GITHUB | #159, #179, #180 |
-| P1-RECOVERY | #240, #258, #264 |
-| P1-RUN | #198, #199, #241, #243 |
-| P1-RUNNER | #110, #123 |
-| P2-HISTORY | #215, #283 |
-| P2-RECOVERY | #245, #266, #267, #268 |
-| P2-WIZARD | #246, #247 |
-| P3-ALERTS | #275, #285, #290 |
-| P3-EVENTS | #251, #277 |
-| P3-METRICS | #276, #287 |
-| P3-TX-RULE | #252, #278 |
-| P3-WATCHER | #272, #273, #274, #284, #288 |
-| P4-APPROVAL | #235 |
-| P4-FINDINGS | #222, #233, #236, #256, #257 |
-| P4-POLICY | #234, #253, #254 |
-| P5-AUDIT | #171 |
-| P5-AUTH | #165, #166, #186 |
-| P5-DASH | #178, #204, #223, #289, #294 |
-| P5-GOVSET | #151, #255 |
-| P5-INVITE | #167, #187, #188 |
-| P5-LIFECYCLE | #169, #189, #190, #191, #263, #286, #293 |
-| P5-NOTIFY | #172 |
-| P5-PEOPLE | #150, #168, #218, #261 |
-| P5-PUBLIC | #98 |
-| P5-REPORT | #291, #295, #296 |
-| P5-SETTINGS | #170, #192 |
-| TOOLING | #407 |
-| UI-FOLLOWUPS | #341, #342, #349 |
-
-Check before the demo: #176 (manual run, needs your approval to defer), the recovery groups (#240, #245, #264, #266 to #268), #151 and #255 (G-01 takes only the self-approval switch).
+The other 101 open issues are regrouped in `ChainOps-Post-Demo-Tickets.md` (TM10 to TM19).
