@@ -1,7 +1,7 @@
 <!-- Repo path: apps/api/src/modules/m4-governance/AGENTS.md -->
 # M4 Security & Governance — agent instructions
 
-Owner: Kaveesha (design lead) `<GITHUB_USER_M4>` · Backup: `<GITHUB_USER_BACKUP_M4>` · Nest module `GovernanceModule` · DB schema `governance`.
+Owner: Kaveesha (design lead) `@kaveesha-neth` · Backup: `@Trishan0` · Nest module `GovernanceModule` · DB schema `governance`.
 UI code: `apps/web/src/features/m4-governance/` (its `AGENTS.md` points here); M4 also supplies the content of the project Settings → Governance tab (route owned by M5). Root rules in `/AGENTS.md` always apply. Paths are from the repo root.
 
 ## Scope

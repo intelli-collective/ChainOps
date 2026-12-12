@@ -1,7 +1,7 @@
 <!-- Repo path: apps/api/src/modules/m1-pipeline/AGENTS.md -->
 # M1 Pipeline & Execution — agent instructions
 
-Owner: Trishan (team lead) `<GITHUB_USER_M1>` · Backup: `<GITHUB_USER_BACKUP_M1>` · Nest module `PipelineModule` · DB schema `pipeline`.
+Owner: Trishan (team lead) `@Trishan0` · Backup: `@kaveesha-neth, @Dulmina03, @achinthailusha` · Nest module `PipelineModule` · DB schema `pipeline`.
 UI code: `apps/web/src/features/m1-pipeline/` (its `AGENTS.md` points here). Root rules in `/AGENTS.md` always apply. Paths are from the repo root.
 
 ## Scope

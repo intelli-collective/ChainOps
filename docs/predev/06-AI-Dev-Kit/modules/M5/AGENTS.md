@@ -1,7 +1,7 @@
 <!-- Repo path: apps/api/src/modules/m5-platform/AGENTS.md -->
 # M5 Platform & Access — agent instructions
 
-Owner: Member 5 `<GITHUB_USER_M5>` · Backup: `<GITHUB_USER_BACKUP_M5>` · Nest module `PlatformAccessModule` · DB schema `platform`.
+Owner: Fazreen `@Fazreen11` · Backup: `@Trishan0` · Nest module `PlatformAccessModule` · DB schema `platform`.
 UI code: `apps/web/src/features/m5-platform/` and the shell `apps/web/src/shell/` (sidebar, header, switchers, notification bell). Root rules in `/AGENTS.md` always apply. Paths are from the repo root.
 **Name warning:** this is the M5 business module. `apps/api/src/platform/` is shared infrastructure owned by the lead (BE-4).
 
