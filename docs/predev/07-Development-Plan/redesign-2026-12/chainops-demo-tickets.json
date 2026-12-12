@@ -332,7 +332,7 @@
    "issues": [
     153
    ],
-   "figma": "6290:43516, 6290:46202; /setup has no frame",
+   "figma": "6290:43516, 6290:46202; /setup has no frame: use the existing UI components, Kaveesha checks it",
    "test_steps": [
     "Run /setup with the shared test app.",
     "Integrations page shows Connected.",
