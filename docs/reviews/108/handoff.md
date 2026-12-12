@@ -1,0 +1,86 @@
+# Review Handoff - #108 shared test GitHub App and sample contracts repo
+
+## 1. Phase
+
+- Ticket: #108 / S-05 (TM0, enabler, size M)
+- Module: M1, with platform files (`infra/`, `docs/predev`)
+- Developer: Trishan
+- Development tool: Claude Code
+- Date: 2026-12-12
+
+## 2. Objective
+
+Let a member receive a GitHub push on a laptop through one shared test App, and record what a laptop Build container can reach (SP-08).
+
+## 3. Implemented
+
+- The smee relay posts to `/api/v1/github/webhook`, the route the API serves. ADR-007 rule 2 and the guides are corrected.
+- Guide for the shared App: Local-Setup section 3.1. SET-04 allows this one App, on `chainvault-demo` only.
+- SP-08 result for Linux Docker Engine. C-1 fixed with a doc note; dev ports unchanged.
+- Public repository `intelli-collective/chainvault-demo` created. Its first push is still to be made.
+
+## 4. Changed files
+
+- M `.env.example`
+- M `README.md`
+- M `docs/predev/01-Decisions/ADR/ADR-007-api-conventions.md`
+- M `docs/predev/02-Platform/Configuration-List.md`
+- M `docs/predev/02-Platform/Hosting-Outline.md`
+- M `docs/predev/02-Platform/Local-Setup-and-CI-Outline.md`
+- M `docs/predev/05-Security/Security-Decisions.md`
+- A `docs/predev/07-Development-Plan/Spike-Results/SP-08.md`
+- M `infra/compose/compose.dev.yaml`
+
+## 5. Approved references
+
+- ADR-015 rules 3.3 and 7, ADR-016 rule 6.3, ADR-018 rules 1.1, 2 and 3.7
+- Risk R-09, Security-Decisions conflict C-1, `Spikes.md` SP-08
+- Lead decisions in the development session, 2026-12-12: keep the API's webhook path, allow one shared test App in SET-04, create the public sample repository, fix C-1 with a doc note.
+
+## 6. Acceptance criteria
+
+| AC | Status | Evidence |
+| --- | --- | --- |
+| Result table per platform | Partially met | `SP-08.md`: Linux measured, Docker Desktop NOT VERIFIED |
+| C-1 fix chosen | Met | `Security-Decisions.md` C-1, SET-03a |
+| Follow the guide on a second laptop | Not verified | Needs the App and a second person |
+| Record the runner check on a real laptop | Not verified | Docker Desktop amd64, #387 |
+| No credentials in chat or in the repo | Met for this diff | Placeholders only |
+
+## 7. Verification
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| Signed synthetic push through a temporary smee channel | Relay to API | PASS | 404 before the fix, 200 after; row `unknown_repository` |
+| Same push, wrong secret | Signature check | PASS | 401; row `invalid_signature` |
+| Throwaway PEM through `docker compose config` | `.env` format | PASS | Quoted key is intact; unquoted `\n` key is broken |
+| App ID and PEM set, `GET /api/v1/setup/status` | Override | PASS | `{"configured":true}`; key parses in api and worker |
+| SP-08 probe | Reachability | PASS | See `SP-08.md` |
+| `pnpm lint`, `pnpm typecheck` | Workspace | PASS | |
+
+- Not run: `pnpm test`, `pnpm test:int`, `pnpm test:e2e`. No application code changed.
+- Not run: a real GitHub delivery. The shared App does not exist yet.
+
+## 8. Known limitations and unfinished items
+
+- OPEN: create the App, push the sample repository, then test one real push.
+- OPEN: Docker Desktop column of `SP-08.md` (scratch branch `108-sp08-probe`).
+- ASSUMPTION: callback URL `http://localhost:3000/setup`. C-03 may change it.
+- C-03 says "Run /setup with the shared test app". With the App in `.env`, setup is already complete, so that test step needs new wording.
+- Every running laptop receives every push. Two laptops that both use the sample repository both start a run.
+
+## 9. Git
+
+- Base branch: main
+- Base commit SHA: `359b8749784f321fb270ef4fea38eb9818cfdb3e`
+- Implementation branch: `108-shared-test-github-app`
+- Reviewed implementation commit SHA: `fb2801add5541940659ffe87b39ceff8309e3070`
+- Pushed to origin: yes
+- Working tree at handoff: one uncommitted local change, the developer's own Postgres port in `compose.dev.yaml`. It is not part of this PR.
+- PR: [#442](https://github.com/intelli-collective/ChainOps/pull/442), draft
+
+## 10. Instructions for Claude's review
+
+- Review range: `359b8749784f321fb270ef4fea38eb9818cfdb3e...fb2801add5541940659ffe87b39ceff8309e3070`
+- Focus first on: the SET-04 exception, App permissions and rotation in section 3.1, and whether SP-08 claims more than it measured.
+- Documentation consistency check needed: yes, webhook path across ADR-007, Hosting-Outline and Local-Setup.
