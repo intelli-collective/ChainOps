@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { DeploymentsListScreen } from "#m2/deployments";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ReleaseCdPipelinesPage() {
-  return <PlaceholderPage title="Release (CD) Pipelines" />;
+export default async function DeploymentsPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <DeploymentsListScreen orgSlug={orgSlug} projectId={projectId} />;
 }

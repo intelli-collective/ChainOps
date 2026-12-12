@@ -1,0 +1,130 @@
+/* Layout from finalized Figma 6290:41811 (list) and 6290:41983–42121 (detail). */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.screen h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.intro {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-link);
+}
+.link,
+.breadcrumbs a {
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+.link:hover,
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.link:focus-visible,
+.breadcrumbs a:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
+.steps {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  text-align: center;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.steps li {
+  display: grid;
+  justify-items: center;
+  gap: 8px;
+}
+.marker {
+  display: grid;
+  place-items: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 2px solid var(--co-border-divider);
+  border-radius: 50%;
+}
+.steps [data-state="done"] .marker,
+.steps [data-state="current"] .marker {
+  border-color: var(--co-text-link);
+  color: var(--co-text-link);
+}
+.steps [data-state="failed"] {
+  color: var(--co-status-error-fg);
+}
+.steps [data-state="failed"] .marker {
+  border-color: var(--co-status-error-fg);
+}
+.release {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+  padding-block-end: 8px;
+  border-block-end: 1px solid var(--co-border-divider);
+  color: var(--co-text-secondary);
+}
+.release strong {
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+  overflow-wrap: anywhere;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: 8px;
+  padding: 24px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-shell-content-bg);
+  color: var(--co-text-secondary);
+  overflow-wrap: anywhere;
+}
+.card h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+}
+.card[data-status="failed"] h2 {
+  color: var(--co-status-error-fg);
+}
+.card p {
+  margin: 0;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+}
+.panels {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr));
+  align-items: start;
+  gap: 18px;
+}
+.visuallyHidden {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
