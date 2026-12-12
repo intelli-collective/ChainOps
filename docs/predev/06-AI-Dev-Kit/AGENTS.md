@@ -100,6 +100,7 @@ pnpm test:int                          # integration tests (Docker, Testcontaine
 pnpm test:e2e                          # Playwright, stack must be running
 pnpm db:generate --name m4_add_run_approvals   # new migration (one per PR, DB-29)
 pnpm db:migrate                        # apply migrations
+pnpm db:seed:demo                      # provision offline demo accounts and a project on local Compose
 pnpm openapi:generate                  # regenerate openapi.json + api-client
 ```
 Run one workspace: `pnpm --filter @chainops/api test` (package names PROPOSED in `Repository-Scaffold-Spec.md`).

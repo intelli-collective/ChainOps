@@ -104,7 +104,31 @@ services:
       deps:
         condition: service_completed_successfully
 
+  # Explicit one-shot command. This network can only reach the dev PostgreSQL
+  # service and is absent from the hosted overlays.
+  demo-seed:
+    <<: *dev
+    working_dir: /repo/apps/api
+    profiles: [demo-seed]
+    networks: [demo-seed]
+    environment:
+      NODE_ENV: ${NODE_ENV-}
+      CHAINOPS_INSTALL_PROFILE: ${CHAINOPS_INSTALL_PROFILE-}
+      DB_PROFILE: ${DB_PROFILE-}
+      DATABASE_URL:
+      CHAINOPS_SIGNUP_MODE:
+      CHAINOPS_EMAIL_VERIFICATION:
+    command:
+      - sh
+      - -ec
+      - |
+        build_dir=$$(mktemp -d node_modules/.demo-seed.XXXXXX)
+        trap 'rm -rf "$$build_dir"' EXIT
+        ../../node_modules/.bin/tsc -p tsconfig.seed-demo.json --outDir "$$build_dir"
+        node "$$build_dir/scripts/demo-seed/main.js"
+
   postgres:
+    networks: [default, demo-seed]
     ports:
       - "127.0.0.1:5432:5432"
 
@@ -128,6 +152,10 @@ services:
     depends_on:
       api:
         condition: service_started
+
+networks:
+  demo-seed:
+    internal: true
 
 volumes:
   dev-node-modules:

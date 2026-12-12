@@ -1,3 +1,5 @@
+import { spawnSync } from "node:child_process";
+import { fileURLToPath } from "node:url";
 import { describe, expect, it } from "vitest";
 import { loadDemoSeedConfig } from "../scripts/demo-seed/config.js";
 
@@ -47,5 +49,30 @@ describe("[S-02] demo seed configuration", () => {
     expect(() => loadDemoSeedConfig({ ...local, DATABASE_URL: databaseUrl })).toThrow(
       /^Invalid demo seed config: DATABASE_URL$/,
     );
+  });
+});
+
+describe("[#193] demo seed launcher", () => {
+  const launcher = fileURLToPath(
+    new URL("../../../infra/compose/scripts/seed-demo.mjs", import.meta.url),
+  );
+
+  it.each([
+    ["NODE_ENV", "production"],
+    ["CHAINOPS_INSTALL_PROFILE", "hosted"],
+  ])("refuses %s before starting Docker", (name, value) => {
+    const result = spawnSync(process.execPath, [launcher], {
+      encoding: "utf8",
+      env: { [name]: value },
+    });
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe(`Invalid demo seed config: ${name}`);
+    expect(result.stdout).toBe("");
+  });
+
+  it("does not accept command-line configuration or password arguments", () => {
+    const result = spawnSync(process.execPath, [launcher, "--profile=local"], { encoding: "utf8" });
+    expect(result.status).toBe(1);
+    expect(result.stderr.trim()).toBe("The demo seed accepts no arguments.");
   });
 });
