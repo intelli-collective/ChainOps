@@ -1,0 +1,362 @@
+"use client";
+import { useState } from "react";
+import Link from "next/link";
+import Image from "next/image";
+import {
+  links,
+  WATCHER_STATE_VALUES,
+  type ProjectId,
+  type RegistryEntryId,
+  type WatcherId,
+} from "@chainops/contracts";
+import { DataTable, type TableColumn } from "#ui/data-table";
+import { Pagination } from "#ui/pagination";
+import { StatusBadge } from "#ui/status-badge";
+import { Empty, Loading, ErrorPanel } from "#ui/screen-states";
+import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
+import { ApiResponseError } from "#api/response-error";
+import { Button } from "#ui/button";
+import { CopyButton } from "#ui/copy-button";
+import { useWatchers, useWatcher } from "./use-watchers";
+import {
+  filterWatchers,
+  healthSummary,
+  networkName,
+  pauseLabels,
+  shortAddress,
+  type WatcherView,
+} from "./watchers";
+import styles from "./watchers.module.css";
+
+type Scope = { readonly orgSlug: string; readonly projectId: string };
+function WatcherError({ error, retry }: { readonly error: unknown; readonly retry: () => void }) {
+  const action = (
+    <Button variant="secondary" onClick={retry}>
+      Try again
+    </Button>
+  );
+  if (
+    error instanceof ApiResponseError &&
+    error.problem &&
+    typeof error.problem === "object" &&
+    "code" in error.problem
+  )
+    return (
+      <ErrorDisplay
+        problem={error.problem as ProblemDetails}
+        action={error.response.status === 403 || error.response.status === 404 ? undefined : action}
+      />
+    );
+  return (
+    <ErrorPanel title="Watchers could not be loaded" message="Try again shortly." action={action} />
+  );
+}
+function Breadcrumb({ orgSlug, projectId }: Scope) {
+  return (
+    <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+      <Link href={links.projectOverview(orgSlug, projectId as ProjectId)}>Operate</Link>
+      <span aria-hidden="true">›</span>
+      <Link href={links.monitoring(orgSlug, projectId as ProjectId)}>Monitoring</Link>
+    </nav>
+  );
+}
+function Health({ items }: { readonly items: readonly WatcherView[] }) {
+  const label = healthSummary(items);
+  const networks = [...new Set(items.map((item) => item.chainId))];
+  const blocks = items.map((item) => item.lastIndexedBlock);
+  const minimum =
+    blocks.length && blocks.every((block) => block !== null) && networks.length === 1
+      ? blocks.reduce((a, b) => (BigInt(a) < BigInt(b) ? a : b))
+      : null;
+  const intervals = [...new Set(items.map((item) => item.pollIntervalMs))];
+  return (
+    <section className={styles.health} aria-label="Watcher health">
+      <div className={styles.connection} role="status">
+        {label === "Connected" && (
+          <Image src="/monitoring/connected.svg" alt="" width={19} height={19} />
+        )}
+        {label}
+      </div>
+      <dl className={styles.facts}>
+        <div>
+          <dt>Network</dt>
+          <dd>
+            {networks.length === 1
+              ? networkName(networks[0]!)
+              : networks.length
+                ? "Multiple networks"
+                : "—"}
+          </dd>
+        </div>
+        <div>
+          <dt>Last indexed block</dt>
+          <dd>{minimum === null ? "Not available" : BigInt(minimum).toLocaleString()}</dd>
+        </div>
+        <div>
+          <dt>Poll interval</dt>
+          <dd>
+            {intervals.length === 1
+              ? `${intervals[0]! / 1000} seconds`
+              : intervals.length
+                ? "Varies by watcher"
+                : "—"}
+          </dd>
+        </div>
+      </dl>
+    </section>
+  );
+}
+function Badge({ row }: { readonly row: WatcherView }) {
+  return (
+    <span className={styles.state}>
+      <StatusBadge domain="watcherState" value={row.state} />
+      {row.pauseReason && <small>{pauseLabels[row.pauseReason]}</small>}
+    </span>
+  );
+}
+export function WatchersScreen({ orgSlug, projectId }: Scope) {
+  const [cursors, setCursors] = useState<readonly (string | null)[]>([null]);
+  const [limit, setLimit] = useState(15);
+  const [search, setSearch] = useState("");
+  const [state, setState] = useState("all");
+  const [network, setNetwork] = useState("all");
+  const query = useWatchers(orgSlug, projectId, cursors.at(-1) ?? null, limit);
+  const items = query.data?.items ?? [];
+  const visible = filterWatchers(items, search, state, network);
+  const columns: readonly [TableColumn<WatcherView>, ...TableColumn<WatcherView>[]] = [
+    {
+      id: "contract",
+      header: "Contract",
+      cell: (row) => (
+        <Link
+          href={links.registryEntry(
+            orgSlug,
+            projectId as ProjectId,
+            row.registryEntryId as RegistryEntryId,
+          )}
+        >
+          {row.contractName ?? `Entry …${row.registryEntryId.slice(-8)}`}
+        </Link>
+      ),
+    },
+    {
+      id: "events",
+      header: "Events",
+      cell: (row) => `${row.eventCount} ${row.eventCount === 1 ? "event" : "events"}`,
+    },
+    {
+      id: "address",
+      header: "Address",
+      cell: (row) => <code title={row.contractAddress}>{shortAddress(row.contractAddress)}</code>,
+    },
+    { id: "network", header: "Network", cell: (row) => networkName(row.chainId) },
+    {
+      id: "block",
+      header: "Last indexed block",
+      cell: (row) =>
+        row.lastIndexedBlock === null
+          ? "Not indexed yet"
+          : BigInt(row.lastIndexedBlock).toLocaleString(),
+    },
+    { id: "state", header: "Status", cell: (row) => <Badge row={row} /> },
+    {
+      id: "action",
+      header: "Action",
+      cell: (row) => (
+        <Link href={links.watcher(orgSlug, projectId as ProjectId, row.id as WatcherId)}>
+          View details →
+        </Link>
+      ),
+    },
+  ];
+  return (
+    <section className={styles.screen}>
+      <Breadcrumb orgSlug={orgSlug} projectId={projectId} />
+      <h1>Watchers</h1>
+      <p className={styles.intro}>
+        Contracts ChainOps is watching on each network, and how far indexing has reached.
+      </p>
+      {query.isPending ? (
+        <Loading message="Loading watchers…" />
+      ) : query.isError && !query.data ? (
+        <WatcherError error={query.error} retry={() => void query.refetch()} />
+      ) : (
+        <>
+          {query.isError && <WatcherError error={query.error} retry={() => void query.refetch()} />}
+          <Health items={visible} />
+          <div className={styles.filters}>
+            <label className={styles.search}>
+              <Image src="/monitoring/search.svg" width={19.6} height={19.6} alt="" />
+              <input
+                aria-label="Search contracts or addresses on this page"
+                placeholder="Search contracts or addresses…"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+              />
+            </label>
+            <select
+              aria-label="Network on this page"
+              value={network}
+              onChange={(event) => setNetwork(event.target.value)}
+            >
+              <option value="all">All networks</option>
+              {[...new Set(items.map((item) => item.chainId))].map((chain) => (
+                <option key={chain} value={chain}>
+                  {networkName(chain)}
+                </option>
+              ))}
+            </select>
+            <select
+              aria-label="Status on this page"
+              value={state}
+              onChange={(event) => setState(event.target.value)}
+            >
+              <option value="all">All statuses</option>
+              {WATCHER_STATE_VALUES.map((value) => (
+                <option key={value} value={value}>
+                  {value[0]!.toUpperCase() + value.slice(1)}
+                </option>
+              ))}
+            </select>
+          </div>
+          <DataTable
+            caption="Watchers"
+            rows={visible}
+            getRowId={(row) => row.id}
+            columns={columns}
+            empty={
+              <Empty
+                title={items.length ? "No matching watchers on this page" : "No watchers yet"}
+                message={
+                  items.length
+                    ? "Change the filters or move to another page."
+                    : "A watcher starts after a contract is registered in an environment with automatic monitoring enabled."
+                }
+              />
+            }
+          />
+          <footer className={styles.footer}>
+            <span>
+              {visible.length} of {items.length} watchers on this page
+            </span>
+            <label>
+              Results per page{" "}
+              <select
+                value={limit}
+                onChange={(event) => {
+                  setLimit(Number(event.target.value));
+                  setCursors([null]);
+                }}
+              >
+                <option>15</option>
+                <option>30</option>
+                <option>50</option>
+              </select>
+            </label>
+            <Pagination
+              label="Watcher pages"
+              busy={query.isFetching}
+              positionLabel={`Page ${cursors.length}`}
+              previous={cursors.length > 1 ? () => setCursors(cursors.slice(0, -1)) : undefined}
+              next={
+                query.data?.nextCursor
+                  ? () => setCursors([...cursors, query.data.nextCursor])
+                  : undefined
+              }
+            />
+          </footer>
+        </>
+      )}
+    </section>
+  );
+}
+export function WatcherScreen({
+  orgSlug,
+  projectId,
+  watcherId,
+}: Scope & { readonly watcherId: string }) {
+  const query = useWatcher(orgSlug, projectId, watcherId);
+  const row = query.data;
+  return (
+    <section className={styles.screen}>
+      <Breadcrumb orgSlug={orgSlug} projectId={projectId} />
+      <h1>Watcher{row?.contractName ? ` · ${row.contractName}` : ""}</h1>
+      <p className={styles.intro}>
+        Connection health and event subscriptions for this registered contract.
+      </p>
+      {query.isPending ? (
+        <Loading message="Loading watcher…" />
+      ) : query.isError && !row ? (
+        <WatcherError error={query.error} retry={() => void query.refetch()} />
+      ) : (
+        row && (
+          <>
+            {query.isError && (
+              <WatcherError error={query.error} retry={() => void query.refetch()} />
+            )}
+            <Health items={[row]} />
+            <section className={styles.contract} aria-label="Contract">
+              <div className={styles.sectionHead}>
+                <h2>Contract</h2>
+                <Badge row={row} />
+              </div>
+              <dl className={styles.facts}>
+                <div>
+                  <dt>Registry entry</dt>
+                  <dd>
+                    <Link
+                      href={links.registryEntry(
+                        orgSlug,
+                        projectId as ProjectId,
+                        row.registryEntryId as RegistryEntryId,
+                      )}
+                    >
+                      …{row.registryEntryId.slice(-8)}
+                    </Link>
+                  </dd>
+                </div>
+                <div>
+                  <dt>Address</dt>
+                  <dd>
+                    <code title={row.contractAddress}>{shortAddress(row.contractAddress)}</code>{" "}
+                    <CopyButton value={row.contractAddress} label="Copy contract address" />
+                  </dd>
+                </div>
+                <div>
+                  <dt>Network</dt>
+                  <dd>{networkName(row.chainId)}</dd>
+                </div>
+              </dl>
+              <div className={styles.sectionHead}>
+                <h2>Subscribed events</h2>
+                <span>{row.confirmations} confirmations</span>
+              </div>
+              {row.subscriptions.length ? (
+                <ul className={styles.events}>
+                  {row.subscriptions.map((event) => (
+                    <li key={event.signature}>
+                      <span>{event.signature}</span>
+                      <span>{event.enabled ? "Enabled" : "Disabled"}</span>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p>No event subscriptions.</p>
+              )}
+              {row.lastErrorCode && <p role="status">Last connection error: {row.lastErrorCode}</p>}
+              <p className={styles.intro}>
+                Start block: {row.startBlock} · Checkpoint saved:{" "}
+                {row.checkpointSavedAt
+                  ? new Date(row.checkpointSavedAt).toLocaleString()
+                  : "Not indexed yet"}
+              </p>
+            </section>
+            <Link className={styles.back} href={links.monitoring(orgSlug, projectId as ProjectId)}>
+              ← All watchers
+            </Link>
+          </>
+        )
+      )}
+    </section>
+  );
+}
