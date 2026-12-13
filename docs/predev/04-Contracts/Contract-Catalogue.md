@@ -356,7 +356,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 ### Contract C-026 — Registry reads and release evidence
 **Provider:** M2 **Consumers:** M5 (dashboard, release report), M3 (Add Contract entry lookup; watcher recovery) **Kind:** in-process
 **Interface:** `RegistryReadService.getReleaseEvidence`, `listLatestReleases`, `getLatestDeployments`; `ReleaseEvidence`, `LatestRelease`, `DeploymentSummary`; token `REGISTRY_READ_SERVICE`.
-**Authorization:** `project.view` scope. **Idempotency:** read. **Sync/async:** sync.
+**Authorization:** `project.view` scope for user reads and all list/dashboard methods. For `getReleaseEvidence` only, `system: m3.watcher` may read under `system.watcher.lifecycle` with an explicit project context matching the entry and C-002 verifying that the actual project belongs to the context organization and is not deleted. Archived evidence remains readable for paused handoffs. Other system components and unscoped or cross-tenant watcher reads are refused. This narrow #205 integration extension was authorized by the developer on 17 Dec 2026; M2/lead review of the implementation remains required. **Idempotency:** read. **Sync/async:** sync.
 **Errors:** `PLATFORM_NOT_FOUND`.
 **Rules:** one release = one Registry entry; version vN per family (project, environment, contract name), system-assigned; "latest release" = newest **Active** entry per environment (Superseded and Local network reset never) (Gate1 OQ-26, OQ-37).
 **Failure behaviour:** `UnavailableError` → section unavailable.

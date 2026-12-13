@@ -1,0 +1,30 @@
+import type { WatcherState, WatcherPauseReason } from "@chainops/contracts";
+export interface WatcherView {
+  readonly id: string;
+  readonly registryEntryId: string;
+  readonly environmentId: string;
+  readonly contractName: string | null;
+  readonly eventCount: number;
+  readonly contractAddress: string;
+  readonly chainId: string;
+  readonly state: WatcherState;
+  readonly pauseReason: WatcherPauseReason | null;
+  readonly startBlock: string;
+  readonly lastIndexedBlock: string | null;
+  readonly pollIntervalMs: number;
+  readonly confirmations: number;
+  readonly lastErrorCode: string | null;
+  readonly updatedAt: string;
+  readonly checkpointSavedAt: string | null;
+}
+export interface WatchersPage {
+  readonly items: readonly WatcherView[];
+  readonly nextCursor: string | null;
+}
+export interface SubscriptionView {
+  readonly signature: string;
+  readonly enabled: boolean;
+}
+export interface WatcherDetail extends WatcherView {
+  readonly subscriptions: readonly SubscriptionView[];
+}

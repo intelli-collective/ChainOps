@@ -20,6 +20,7 @@ import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { demoAccounts, fx } from "../../../../test/support/fixtures/index.js";
+import { realLifecycle } from "../../../../test/support/m5/lifecycle-real.js";
 import {
   openRollbackTx,
   realPermissions,
@@ -282,7 +283,7 @@ describe("RegistryReadFacade (real)", () => {
     }
 
     const perms = realPermissions(tx);
-    facade = new RegistryReadFacade(database, new RegistryRepository(), perms);
+    facade = new RegistryReadFacade(database, new RegistryRepository(), perms, realLifecycle(tx));
   });
 
   afterAll(async () => {
@@ -290,6 +291,59 @@ describe("RegistryReadFacade (real)", () => {
   });
 
   registryReadContract("real", () => facade);
+
+  const watcherCtx: CallContext = {
+    ...ctx,
+    actor: { kind: "system", component: "m3.watcher" },
+  };
+
+  it("[AC-M3.1.F01-01] a scoped watcher reads release evidence through real lifecycle authorization", async () => {
+    expect(await facade.getReleaseEvidence(watcherCtx, activeV2.registryEntryId)).toEqual({
+      ok: true,
+      value: activeV2,
+    });
+    expect(await facade.listLatestReleases(watcherCtx, projectId)).toEqual([]);
+    expect(await facade.getLatestDeployments(watcherCtx, projectId)).toEqual([]);
+  });
+
+  it.each([
+    { ...watcherCtx, projectId: undefined },
+    { ...watcherCtx, projectId: emptyProjectId },
+    { ...watcherCtx, organizationId: randomUUID() as CallContext["organizationId"] },
+    { ...watcherCtx, actor: { kind: "system", component: "m2.registry-sync" } as const },
+    { ...watcherCtx, actor: { kind: "system", component: "m5.archive" } as const },
+  ])(
+    "[AC-M3.1.F01-01] wrong tenant, missing project or unrelated component cannot read evidence: %j",
+    async (context) => {
+      expect(await facade.getReleaseEvidence(context, activeV2.registryEntryId)).toMatchObject({
+        ok: false,
+        error: { code: "PLATFORM_NOT_FOUND" },
+      });
+    },
+  );
+
+  it("[AC-M3.1.F01-01] archived evidence remains readable but deleted projects are hidden from watchers", async () => {
+    const tx = rollbackFixture!.tx;
+    try {
+      await tx.execute(
+        sql`UPDATE platform.projects SET archived_at = now() WHERE id = ${projectId}`,
+      );
+      expect(await facade.getReleaseEvidence(watcherCtx, activeV2.registryEntryId)).toMatchObject({
+        ok: true,
+      });
+      await tx.execute(
+        sql`UPDATE platform.projects SET deleted_at = now() WHERE id = ${projectId}`,
+      );
+      expect(await facade.getReleaseEvidence(watcherCtx, activeV2.registryEntryId)).toMatchObject({
+        ok: false,
+        error: { code: "PLATFORM_NOT_FOUND" },
+      });
+    } finally {
+      await tx.execute(
+        sql`UPDATE platform.projects SET archived_at = NULL, deleted_at = NULL WHERE id = ${projectId}`,
+      );
+    }
+  });
 
   it("[AC-#244] getReleaseEvidence checks access against the entry's own project and returns PLATFORM_NOT_FOUND for an outsider", async () => {
     const outsiderCtx: CallContext = {
