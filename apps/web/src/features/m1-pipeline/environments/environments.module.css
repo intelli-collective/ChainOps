@@ -1,0 +1,178 @@
+/* Layout from finalized Figma 6290:40353 (list, states 6290:46591) and 6290:44770, 6290:46324 (add). */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+.screen h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.intro {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-link);
+}
+.breadcrumbs a,
+.link {
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+.breadcrumbs a:hover,
+.link:hover {
+  text-decoration: underline;
+}
+.breadcrumbs a:focus-visible,
+.link:focus-visible,
+.primaryLink:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: var(--co-button-height);
+  padding: 0 var(--co-button-padding-inline);
+  border-radius: var(--co-radius-md);
+  background: var(--co-action-primary-bg);
+  color: var(--co-action-primary-fg);
+  font-size: var(--co-type-description-size);
+  font-weight: var(--co-type-label-weight);
+  text-decoration: none;
+  white-space: nowrap;
+}
+.list {
+  display: grid;
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.cardHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.cardHead h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 700;
+}
+.sub {
+  margin: 4px 0 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.checked {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12px;
+  margin: 0;
+}
+.fact {
+  display: grid;
+  align-content: start;
+  gap: 6px;
+  padding: 14px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-shell-content-bg);
+}
+.fact dt {
+  color: var(--co-text-muted);
+  font-size: var(--co-type-small-size);
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.fact dd {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-description-size);
+  overflow-wrap: anywhere;
+}
+.fact dd + dd {
+  color: var(--co-text-muted);
+  font-size: var(--co-type-small-size);
+}
+.address {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+.denied {
+  margin: 0;
+  color: var(--co-text-muted);
+  font-size: var(--co-type-small-size);
+}
+.form {
+  display: grid;
+  gap: 18px;
+  max-inline-size: 720px;
+}
+.panel {
+  display: grid;
+  gap: 14px;
+  margin: 0;
+  padding: 20px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.panel legend,
+.panel h2 {
+  padding: 0;
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 700;
+}
+.note {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.readonly {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 12px;
+}
+.actions {
+  display: flex;
+  gap: 12px;
+}
+.formError {
+  margin: 0;
+  color: var(--co-status-error-fg);
+  font-size: var(--co-type-description-size);
+}

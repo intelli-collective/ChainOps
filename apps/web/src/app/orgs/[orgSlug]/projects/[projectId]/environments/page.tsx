@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { EnvironmentsListScreen } from "#m1/environments";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function EnvironmentsPage() {
-  return <PlaceholderPage title="Environments" />;
+export default async function EnvironmentsPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <EnvironmentsListScreen orgSlug={orgSlug} projectId={projectId} />;
 }
