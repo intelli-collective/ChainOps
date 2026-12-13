@@ -6,6 +6,7 @@ import { eq } from "drizzle-orm";
 import { describe, expect, it, vi } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
+import { setGovernanceFixtureArchived } from "../../../../test/support/m1/governance-runs.js";
 import { realAudit } from "../../../../test/support/m5/audit-real.js";
 import { realPermissions, seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
@@ -260,6 +261,50 @@ describe("EnvironmentsService (T-M1-025)", () => {
           network: "local_hardhat",
         }),
       ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
+    }));
+
+  it("[AC-177-03] lists environments for the PM and a developer, hides nothing on an archived project, and still refuses create", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { service } = makeService(tx, 31337n);
+      const created = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Local",
+        network: "local_hardhat",
+      });
+      expect(created.ok).toBe(true);
+
+      for (const ctx of [PM_CTX, DEV_CTX]) {
+        const listed = await service.listEnvironments(ctx, ORG_ID, PROJECT_ID);
+        expect(listed.map((env) => env.name)).toEqual(["Local"]);
+        expect(listed[0]).toMatchObject({
+          walletAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+          rpcUrlStored: false,
+        });
+      }
+
+      // Archive is read-only (Permission-Catalogue K5/K6): reads stay open, writes are refused.
+      await setGovernanceFixtureArchived(tx, PROJECT_ID, new Date("2026-12-05T10:00:00.000Z"));
+      expect(await service.listEnvironments(PM_CTX, ORG_ID, PROJECT_ID)).toHaveLength(1);
+      await expect(
+        service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+          name: "Another",
+          network: "local_hardhat",
+        }),
+      ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
+    }));
+
+  it("[AC-177-04] refuses a list from a user who is an org member without a project role", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { service } = makeService(tx, 31337n);
+      const member = {
+        ...userCtx(fx.user.member.id),
+        organizationId: ORG_ID,
+        projectId: PROJECT_ID,
+      };
+      await expect(service.listEnvironments(member, ORG_ID, PROJECT_ID)).rejects.toMatchObject({
+        reason: "NOT_PROJECT_MEMBER",
+      });
     }));
 
   it("[AC-T-M1-025] refuses duplicate environment name with M1_ENVIRONMENT_NAME_TAKEN and writes one audit row", () =>
