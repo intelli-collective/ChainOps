@@ -1,0 +1,118 @@
+/* Layout from finalized Figma 6290:43516 (connected) and 6290:46202 (not connected). */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-link);
+}
+.breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
+}
+.breadcrumbs a:hover {
+  text-decoration: underline;
+}
+.screen h1,
+.card h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.text {
+  max-inline-size: 800px;
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+.card {
+  display: grid;
+  justify-items: start;
+  gap: 18px;
+  padding: 24px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.statusRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 20px;
+}
+.account {
+  color: var(--co-text-link);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.problem {
+  margin: 0;
+  color: var(--co-status-warning-fg);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+/* Figma "Button / Utility": 30px high, 12px label. */
+.card .utility,
+.utilityLink {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 12px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-control);
+  color: var(--co-text-primary);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.utilityLink:hover {
+  text-decoration: underline;
+}
+.utilityLink:focus-visible,
+.link:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
+
+.page {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 48px 16px;
+  background: var(--co-bg-shell);
+}
+.setupCard {
+  box-sizing: border-box;
+  inline-size: min(640px, 100%);
+  display: grid;
+  gap: 18px;
+  padding: 24px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-shell-content-bg);
+}
+.setupCard h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: 28px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+.form {
+  display: grid;
+  gap: 18px;
+}
+.link {
+  justify-self: start;
+  color: var(--co-text-link);
+  font-size: var(--co-type-small-size);
+}

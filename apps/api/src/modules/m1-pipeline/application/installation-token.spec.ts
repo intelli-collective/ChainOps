@@ -2,7 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { createVerify, generateKeyPairSync, randomBytes } from "node:crypto";
 import { Writable } from "node:stream";
 import pino from "pino";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
 import { loggerOptions } from "../../../platform/logging/logger.options.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
@@ -80,12 +80,53 @@ describe("InstallationTokenService (T-M1-004)", () => {
     };
 
     const service = new InstallationTokenService(setup, tokenClient);
-    const result = await service.mintToken(9009n);
+    const result = await service.getApiToken(9009n);
     logger.info({ githubInstallationId: "9009" }, "Minted installation token");
 
     expect(result).toEqual({ token: mintedToken, expiresAt: "2026-12-06T15:00:00Z" });
     expect(logs).not.toContain(mintedToken);
     expect(logs).not.toContain(privateKey);
     expect(logs).not.toContain(jwt);
+  });
+
+  describe("API token cache (ADR-018 rule 4.2, #153)", () => {
+    afterEach(() => vi.useRealTimers());
+
+    function cachedService() {
+      vi.useFakeTimers({ now: new Date("2026-12-13T10:00:00Z") });
+      const minted: bigint[] = [];
+      const setup = {
+        getCredentials: () => Promise.resolve({ appId: 12345, privateKey }),
+      } as unknown as GithubSetupService;
+      const service = new InstallationTokenService(setup, {
+        createInstallationToken: (_jwt, id) => {
+          minted.push(id);
+          return Promise.resolve({
+            token: `ghs_placeholder_${minted.length}`,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          });
+        },
+      });
+      return { service, minted };
+    }
+
+    it("[AC-M1.1.F01] reuses a token until 5 minutes before it expires", async () => {
+      const { service, minted } = cachedService();
+      const first = await service.getApiToken(1n);
+      vi.setSystemTime(new Date("2026-12-13T10:54:59Z"));
+      expect(await service.getApiToken(1n)).toEqual(first);
+      vi.setSystemTime(new Date("2026-12-13T10:55:00Z"));
+      expect(await service.getApiToken(1n)).not.toEqual(first);
+      expect(minted).toEqual([1n, 1n]);
+    });
+
+    it("[AC-M1.1.F01] never shares a token between installations, and mints again after a refusal", async () => {
+      const { service, minted } = cachedService();
+      const first = await service.getApiToken(1n);
+      expect(await service.getApiToken(2n)).not.toEqual(first);
+      service.forgetApiToken(1n);
+      expect(await service.getApiToken(1n)).not.toEqual(first);
+      expect(minted).toEqual([1n, 2n, 1n]);
+    });
   });
 });

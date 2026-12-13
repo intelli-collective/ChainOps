@@ -64,7 +64,9 @@ export class GithubInstallController {
     });
     const result = await this.installations.handleCallback(ctx, session.sessionId, orgId, {
       code: body.code,
-      githubInstallationId: BigInt(body.installationId),
+      ...(body.installationId === undefined
+        ? {}
+        : { githubInstallationId: BigInt(body.installationId) }),
       state: body.state,
     });
     if (!result.ok) throw toProblem(result.error);

@@ -30,8 +30,10 @@ const permissions = new PermissionStandIn({ allow: ["org.github.manage"] });
 const audit = new AuditStandIn();
 const oauthClient: GitHubOAuthClient = {
   exchangeOAuthCode: () => Promise.resolve("ghu_http_test_token"),
-  checkInstallationAccess: () =>
-    Promise.resolve({ accountLogin: "chainops-org", repoAccess: "all" }),
+  listInstallations: () =>
+    Promise.resolve([
+      { githubInstallationId: 5005n, accountLogin: "chainops-org", repoAccess: "all" },
+    ]),
 };
 
 @Global()
@@ -107,14 +109,14 @@ describe("/api/v1/orgs/:orgId/github/install HTTP routes (T-M1-004)", () => {
     }
   });
 
-  it("[AC-T-M1-004] POST /start returns installUrl and POST /callback links installation", async () => {
+  it("[AC-T-M1-004] POST /start returns the authorize URL and POST /callback links installation", async () => {
     const startRes = await postJson("/start");
     expect(startRes.status).toBe(201);
-    const startBody = (await startRes.json()) as { installUrl: string; expiresAt: string };
-    expect(startBody.installUrl).toContain(
-      "https://github.com/apps/chainops-http-app/installations/new?state=",
+    const startBody = (await startRes.json()) as { githubUrl: string; expiresAt: string };
+    expect(startBody.githubUrl).toContain(
+      "https://github.com/login/oauth/authorize?client_id=Iv1.httpclient&state=",
     );
-    const state = new URL(startBody.installUrl).searchParams.get("state")!;
+    const state = new URL(startBody.githubUrl).searchParams.get("state")!;
 
     // Unknown field rejected by strict Zod schema
     const badBody = await postJson("/callback", {
@@ -125,12 +127,8 @@ describe("/api/v1/orgs/:orgId/github/install HTTP routes (T-M1-004)", () => {
     });
     expect(badBody.status).toBe(400);
 
-    // Valid callback links installation and records audit
-    const okRes = await postJson("/callback", {
-      code: "c1",
-      installationId: "5005",
-      state,
-    });
+    // Valid callback without an installation ID links the only one and records audit
+    const okRes = await postJson("/callback", { code: "c1", state });
     expect(okRes.status).toBe(201);
     const okBody = (await okRes.json()) as {
       installationId: string;

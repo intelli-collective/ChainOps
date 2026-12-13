@@ -7,6 +7,7 @@ import {
   m5,
   type OrganizationId,
   type Result,
+  type UserId,
 } from "@chainops/contracts";
 import { createHash, randomBytes } from "node:crypto";
 import { DatabaseService } from "../../../platform/db/database.service.js";
@@ -19,6 +20,7 @@ const INSTALL_STATE_BYTES = 32;
 const INSTALL_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes (ADR-018 rule 1.2)
 
 export interface GitHubInstallationAccess {
+  readonly githubInstallationId: bigint;
   readonly accountLogin: string;
   readonly repoAccess: GithubRepoAccess;
 }
@@ -29,10 +31,8 @@ export interface GitHubOAuthClient {
     readonly clientSecret: string;
     readonly code: string;
   }): Promise<string>;
-  checkInstallationAccess(
-    userAccessToken: string,
-    githubInstallationId: bigint,
-  ): Promise<GitHubInstallationAccess | null>;
+  /** This App's installations that the GitHub user can access. */
+  listInstallations(userAccessToken: string): Promise<ReadonlyArray<GitHubInstallationAccess>>;
 }
 
 export const GITHUB_OAUTH_CLIENT: unique symbol = Symbol.for("chainops.m1.GITHUB_OAUTH_CLIENT");
@@ -69,10 +69,9 @@ export class FetchGitHubOAuthClient implements GitHubOAuthClient {
     return data.access_token;
   }
 
-  async checkInstallationAccess(
+  async listInstallations(
     userAccessToken: string,
-    githubInstallationId: bigint,
-  ): Promise<GitHubInstallationAccess | null> {
+  ): Promise<ReadonlyArray<GitHubInstallationAccess>> {
     // ASSUMPTION: GitHub REST endpoint GET /user/installations lists installations accessible to
     // the OAuth user; for >100 installations, add pagination if needed.
     let response: Response;
@@ -95,26 +94,40 @@ export class FetchGitHubOAuthClient implements GitHubOAuthClient {
         repository_selection?: string;
       }>;
     };
-    const match = data.installations?.find((item) => BigInt(item.id) === githubInstallationId);
-    if (!match) return null;
-    return {
-      accountLogin: match.account?.login ?? "unknown",
-      repoAccess: match.repository_selection === "all" ? "all" : "selected",
-    };
+    return (data.installations ?? []).map((item) => ({
+      githubInstallationId: BigInt(item.id),
+      accountLogin: item.account?.login ?? "unknown",
+      repoAccess: item.repository_selection === "all" ? "all" : "selected",
+    }));
   }
 }
 
 export interface InstallStartResult {
-  readonly installUrl: string;
+  /** GitHub's authorize page. It returns to ChainOps even when the App is already installed. */
+  readonly githubUrl: string;
   readonly expiresAt: string;
 }
 
-export interface InstallCallbackResult {
+export interface InstallConnected {
+  readonly outcome: "connected";
   readonly installationId: string;
   readonly githubInstallationId: string;
   readonly accountLogin: string;
   readonly repoAccess: GithubRepoAccess;
 }
+
+export type InstallCallbackResult =
+  | InstallConnected
+  /** The App is on none of the user's GitHub accounts: send the browser to its install page. */
+  | { readonly outcome: "install_required"; readonly githubUrl: string }
+  /** Nothing is linked yet. The user picks one and starts again with its ID. */
+  | {
+      readonly outcome: "choose";
+      readonly installations: ReadonlyArray<{
+        readonly githubInstallationId: string;
+        readonly accountLogin: string;
+      }>;
+    };
 
 function sha256Hex(value: string): string {
   return createHash("sha256").update(value, "utf8").digest("hex");
@@ -148,11 +161,29 @@ export class InstallationService {
     });
 
     const creds = await this.setup.getCredentials();
-    if (!creds?.appSlug) {
+    if (!creds?.appSlug || !creds.clientId) {
       return fail("ineligible", "M1_GITHUB_NOT_CONNECTED", "GitHub App is not configured yet.");
     }
 
-    const userId = ctx.actor.userId;
+    const { state, expiresAt } = await this.createState(
+      ctx.actor.userId,
+      sessionId,
+      organizationId,
+    );
+    // No redirect_uri: GitHub uses the App's first callback URL, which is /setup.
+    const query = new URLSearchParams({ client_id: creds.clientId, state });
+    return ok({
+      githubUrl: `https://github.com/login/oauth/authorize?${query.toString()}`,
+      expiresAt: expiresAt.toISOString(),
+    });
+  }
+
+  /** Single-use, bound to this user, session and organization, 10 minutes (ADR-018 rule 1.2). */
+  private async createState(
+    userId: UserId,
+    sessionId: string,
+    organizationId: OrganizationId,
+  ): Promise<{ readonly state: string; readonly expiresAt: Date }> {
     const state = randomBytes(INSTALL_STATE_BYTES).toString("base64url");
     const stateHash = sha256Hex(state);
     const expiresAt = new Date(Date.now() + INSTALL_STATE_TTL_MS);
@@ -167,10 +198,7 @@ export class InstallationService {
       }),
     );
 
-    return ok({
-      installUrl: `https://github.com/apps/${encodeURIComponent(creds.appSlug)}/installations/new?state=${encodeURIComponent(state)}`,
-      expiresAt: expiresAt.toISOString(),
-    });
+    return { state, expiresAt };
   }
 
   async handleCallback(
@@ -179,7 +207,8 @@ export class InstallationService {
     organizationId: OrganizationId,
     input: {
       readonly code: string;
-      readonly githubInstallationId: bigint;
+      /** Absent when the user authorized without choosing an installation. */
+      readonly githubInstallationId?: bigint;
       readonly state: string;
     },
   ): Promise<Result<InstallCallbackResult>> {
@@ -216,7 +245,7 @@ export class InstallationService {
     }
 
     const creds = await this.setup.getCredentials();
-    if (!creds?.clientId || !creds.clientSecret) {
+    if (!creds?.clientId || !creds.clientSecret || !creds.appSlug) {
       return fail("ineligible", "M1_GITHUB_NOT_CONNECTED", "GitHub App is not configured yet.");
     }
 
@@ -227,10 +256,28 @@ export class InstallationService {
       clientSecret: creds.clientSecret,
       code: input.code,
     });
-    const access = await this.oauthClient.checkInstallationAccess(
-      userAccessToken,
-      input.githubInstallationId,
-    );
+    const installations = await this.oauthClient.listInstallations(userAccessToken);
+    if (input.githubInstallationId === undefined && installations.length === 0) {
+      const next = await this.createState(userId, sessionId, organizationId);
+      return ok({
+        outcome: "install_required",
+        githubUrl: `https://github.com/apps/${encodeURIComponent(creds.appSlug)}/installations/new?state=${encodeURIComponent(next.state)}`,
+      });
+    }
+    if (input.githubInstallationId === undefined && installations.length > 1) {
+      return ok({
+        outcome: "choose",
+        installations: installations.map((item) => ({
+          githubInstallationId: String(item.githubInstallationId),
+          accountLogin: item.accountLogin,
+        })),
+      });
+    }
+    // An ID from the browser counts only if GitHub lists it for this user (ADR-018 rule 1.1).
+    const access =
+      input.githubInstallationId === undefined
+        ? installations[0]
+        : installations.find((item) => item.githubInstallationId === input.githubInstallationId);
     if (!access) {
       return fail(
         "denied",
@@ -240,14 +287,14 @@ export class InstallationService {
     }
 
     const txResult = await this.db.withTransaction(async (tx) => {
-      const existing = await this.repo.findActiveByGithubIdInTx(tx, input.githubInstallationId);
+      const existing = await this.repo.findActiveByGithubIdInTx(tx, access.githubInstallationId);
       if (existing && existing.organizationId !== organizationId) {
         return { kind: "already_linked" as const };
       }
 
       const row = await this.repo.linkForOrgInTx(tx, {
         organizationId,
-        githubInstallationId: input.githubInstallationId,
+        githubInstallationId: access.githubInstallationId,
         githubAccountLogin: access.accountLogin,
         repoAccess: access.repoAccess,
         connectedByUserId: userId,
@@ -261,7 +308,7 @@ export class InstallationService {
         resource: { type: "github_installation", id: row.id },
         organizationId,
         details: {
-          installationId: String(input.githubInstallationId) as GitHubInstallationId,
+          installationId: String(access.githubInstallationId) as GitHubInstallationId,
           accountLogin: access.accountLogin,
           repositoryIds: [],
         },
@@ -280,6 +327,7 @@ export class InstallationService {
     }
 
     return ok({
+      outcome: "connected",
       installationId: txResult.row.id,
       githubInstallationId: String(txResult.row.githubInstallationId),
       accountLogin: txResult.row.githubAccountLogin,
