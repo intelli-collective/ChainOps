@@ -1,11 +1,13 @@
 // Filesystem adapter of the ArtifactStore on the storage volume (ADR-012 rule 11).
-// Files are `<CHAINOPS_STORAGE_DIR>/artifacts/<projectId>/<sha256>`, written once with the `wx`
-// flag, so a second writer can never replace a stored file. Reads use lstat first and refuse a
+// Files are `<CHAINOPS_STORAGE_DIR>/artifacts/<projectId>/<sha256>`. A file is written under a
+// private name and then hard-linked into place; `link` fails if the name exists, so a stored file
+// is never replaced. Reads use lstat first and refuse a
 // symlink at the file or at the project folder (ADR-015 rule 11.2, "Symlinked artifact refused").
 import { type ProjectId, sha256OfStoredBytes } from "@chainops/contracts";
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
-import { lstat, mkdir, open, readFile, rename, rm } from "node:fs/promises";
+import { randomUUID } from "node:crypto";
+import { link, lstat, mkdir, open, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import {
   type ArtifactStorageKey,
@@ -41,8 +43,8 @@ export class FilesystemArtifactStore implements ArtifactStore {
         }
         return { storageKey, sha256, sizeBytes: bytes.length };
       }
-      // Write to a private name first, then move into place: a reader never sees half a file.
-      const temporary = `${path}.${process.pid}.${Date.now()}.tmp`;
+      // Write to a private name first, then link it into place: a reader never sees half a file.
+      const temporary = `${path}.${randomUUID()}.tmp`;
       const handle = await open(temporary, "wx", 0o444);
       try {
         await handle.writeFile(bytes);
@@ -51,10 +53,12 @@ export class FilesystemArtifactStore implements ArtifactStore {
         await handle.close();
       }
       try {
-        await rename(temporary, path);
+        await link(temporary, path);
       } catch (error) {
+        // Another writer stored the same content first (EEXIST): the same bytes, so that is fine.
+        if ((error as NodeJS.ErrnoException).code !== "EEXIST") throw error;
+      } finally {
         await rm(temporary, { force: true });
-        throw error;
       }
       return { storageKey, sha256, sizeBytes: bytes.length };
     } catch (error) {

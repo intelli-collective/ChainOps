@@ -2,7 +2,7 @@
 // Every read is scoped by project ID in the WHERE clause (API-05, ADR-007 rule 4).
 import type { ArtifactId, ProjectId, RunId } from "@chainops/contracts";
 import { Injectable } from "@nestjs/common";
-import { and, eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { artifacts } from "./tables/artifacts.table.js";
 
@@ -18,6 +18,23 @@ export class ArtifactsRepository {
       .insert(artifacts)
       .values([...rows])
       .returning();
+  }
+
+  /**
+   * Inserts the run's rows unless the run already has some. A per-run lock makes two simultaneous
+   * ingests of the same run take turns: the second finds the first one's rows and reuses them.
+   */
+  async insertOnceInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    runId: RunId,
+    rows: ReadonlyArray<NewArtifactRow>,
+  ): Promise<{ readonly rows: ArtifactRow[]; readonly reused: boolean }> {
+    const lockKey = `chainops.pipeline.artifacts:${runId}`;
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${lockKey}, 0))`);
+    const existing = await this.listForRunInTx(tx, projectId, runId);
+    if (existing.length > 0) return { rows: existing, reused: true };
+    return { rows: await this.insertManyInTx(tx, rows), reused: false };
   }
 
   async findByIdInTx(

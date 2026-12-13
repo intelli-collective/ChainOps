@@ -9,6 +9,7 @@ import { join } from "node:path";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
+import { setGovernanceFixtureArchived } from "../../../../test/support/m1/governance-runs.js";
 import { seedStoredRun128Artifacts } from "../../../../test/support/m1/artifacts.js";
 import { seedRun128, seedRun129 } from "../../../../test/support/m1/runs.js";
 import {
@@ -187,8 +188,19 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
   });
 
   it("[TST-09] an archived project still answers: the route only reads (ADR-024)", async () => {
-    expect((await artifactsOf(128)).status).toBe(200);
-    expect(permissions.checks.map((check) => check.action)).toEqual(["project.view"]);
+    const db = app?.get(DatabaseService);
+    if (!db) throw new Error("app not ready");
+    await db.withTransaction((tx) =>
+      setGovernanceFixtureArchived(tx, PROJECT_ID, new Date("2026-12-05T10:00:00.000Z")),
+    );
+    try {
+      const response = await artifactsOf(128);
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as { items: unknown[] }).items).toHaveLength(2);
+      expect(permissions.checks.map((check) => check.action)).toEqual(["project.view"]);
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, PROJECT_ID, null));
+    }
   });
 
   it("[AC-T-M1-022-02] another project's run is 404", async () => {
