@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { NotificationInboxScreen } from "#m5/notifications";
+
 export default function NotificationsPage() {
-  return <h1>Notifications</h1>;
+  return <NotificationInboxScreen />;
 }

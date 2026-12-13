@@ -15,7 +15,7 @@
     "lint": "pnpm tokens:check && eslint .",
     "tokens:generate": "node src/styles/generate-tokens.mjs",
     "tokens:check": "node src/styles/generate-tokens.mjs --check",
-    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m1-pipeline/github/github.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m1-pipeline/github/github-dom.spec.mjs src/features/m5-platform/auth/profile.spec.mjs src/features/m5-platform/auth/profile-menu.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/features/m2-deployment/deployments/*.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
+    "test": "pnpm tokens:check && node --test src/styles/tokens.spec.mjs src/shell/*.spec.mjs src/features/m1-pipeline/github/github.spec.mjs src/features/m5-platform/notifications/notifications.spec.mjs src/features/m5-platform/orgs/orgs.spec.mjs src/features/m5-platform/project-wizard/wizard.spec.mjs && node --import ./src/components/register-test-modules.mjs --test src/components/*.spec.mjs src/features/m1-pipeline/github/github-dom.spec.mjs src/features/m5-platform/notifications/notifications-dom.spec.mjs src/features/m5-platform/auth/profile.spec.mjs src/features/m5-platform/auth/profile-menu.spec.mjs src/features/m5-platform/orgs/orgs-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-screens.spec.mjs src/features/m5-platform/project-wizard/wizard-dom.spec.mjs src/features/m2-deployment/deployments/*.spec.mjs src/lib/format/*.spec.mjs src/lib/api/*.spec.mjs src/lib/polling/*.spec.mjs",
     "test:e2e": "playwright test"
   },
   "dependencies": {
@@ -62,6 +62,7 @@
     "#m1/github": "./src/features/m1-pipeline/github/index.ts",
     "#m2/deployments": "./src/features/m2-deployment/deployments/index.ts",
     "#m5/auth": "./src/features/m5-platform/auth/index.ts",
+    "#m5/notifications": "./src/features/m5-platform/notifications/index.ts",
     "#m5/orgs": "./src/features/m5-platform/orgs/index.ts",
     "#m5/project-wizard": "./src/features/m5-platform/project-wizard/index.ts",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
@@ -73,6 +74,7 @@
     "#shell/org-shell": "./src/shell/org-shell.tsx",
     "#shell/sidebar": "./src/shell/sidebar.tsx",
     "#shell/header": "./src/shell/header.tsx",
+    "#shell/account-shell": "./src/shell/account-shell.tsx",
     "#shell/profile-menu": "./src/shell/profile-menu.tsx",
     "#shell/context-switcher": "./src/shell/context-switcher.tsx",
     "#shell/placeholder-page": "./src/shell/placeholder-page.tsx",

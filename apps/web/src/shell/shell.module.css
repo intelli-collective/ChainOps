@@ -292,7 +292,6 @@
   min-height: 32px;
   margin-bottom: 16px;
 }
-.bell,
 .mobileMenu {
   display: inline-flex;
   align-items: center;
@@ -303,9 +302,6 @@
   border: 0;
   background: transparent;
   color: var(--co-text-secondary);
-}
-.bell {
-  cursor: not-allowed;
 }
 .previewToggle,
 .closeDrawer {
@@ -475,4 +471,38 @@
 
 .navSection {
   max-width: 206px;
+}
+
+.accountWorkspace {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 40px;
+}
+.accountBar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+.accountBar .header {
+  margin-bottom: 0;
+}
+.backButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 8px;
+  border: 0;
+  background: transparent;
+  color: var(--co-text-link);
+  font: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+@media (max-width: 767px) {
+  .accountWorkspace {
+    padding: 16px;
+  }
 }
