@@ -51,7 +51,19 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
             },
           ],
         }
-      : {}),
+      : id === "monitoring"
+        ? {
+            children: [
+              {
+                id: "monitoring-watchers",
+                label: "Watchers",
+                section,
+                icon: "monitoring",
+                href: `${links.monitoring(org, project)}/watchers`,
+              },
+            ],
+          }
+        : {}),
   }));
 }
 
