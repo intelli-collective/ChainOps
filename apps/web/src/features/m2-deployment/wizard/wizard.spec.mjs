@@ -3,8 +3,9 @@ import assert from "node:assert/strict";
 import {
   artifactRowState,
   environmentRowState,
-  filterCandidateRuns,
   formatEnvironmentBalance,
+  isEligibilityCandidate,
+  parseRunsPage,
   runRowState,
 } from "./wizard.ts";
 
@@ -34,7 +35,7 @@ const makeElig = (over = {}) => ({
   ...over,
 });
 
-test("[AC-209] filterCandidateRuns keeps only finished passed runs on main", () => {
+test("[AC-209] isEligibilityCandidate selects only finished passed runs on main while keeping nextCursor in parseRunsPage", () => {
   const runs = [
     makeRun({ runId: "ok" }),
     makeRun({ runId: "feat", branch: "feat/x" }),
@@ -42,12 +43,15 @@ test("[AC-209] filterCandidateRuns keeps only finished passed runs on main", () 
     makeRun({ runId: "running", status: "running", outcome: null }),
   ];
   assert.deepEqual(
-    filterCandidateRuns(runs).map((r) => r.runId),
+    runs.filter(isEligibilityCandidate).map((r) => r.runId),
     ["ok"],
   );
+  const page = parseRunsPage({ items: runs, nextCursor: "cursor-120" });
+  assert.equal(page.nextCursor, "cursor-120");
+  assert.equal(page.items.length, 4);
 });
 
-test("[AC-209] runRowState allows approved runs and disables rejected or non-main runs with reason", () => {
+test("[AC-M4.5.F03-02] runRowState allows approved runs and disables rejected, non-main, failed, or unfinished runs with reason", () => {
   assert.deepEqual(runRowState(makeRun(), makeElig()), { selectable: true, reason: null });
 
   const rejected = runRowState(
@@ -69,19 +73,27 @@ test("[AC-209] runRowState allows approved runs and disables rejected or non-mai
   assert.equal(rejected.selectable, false);
   assert.match(rejected.reason ?? "", /APPROVAL_REJECTED/);
 
-  const nonMain = runRowState(makeRun({ branch: "feat/x" }), makeElig());
+  const nonMain = runRowState(makeRun({ branch: "feat/x" }), undefined);
   assert.equal(nonMain.selectable, false);
-  assert.match(nonMain.reason ?? "", /NOT_RELEASE_BRANCH/);
+  assert.equal(nonMain.reason, "Not a release branch (NOT_RELEASE_BRANCH)");
+
+  const unfinished = runRowState(makeRun({ status: "running", outcome: null }), undefined);
+  assert.equal(unfinished.selectable, false);
+  assert.equal(unfinished.reason, "Run not finished");
+
+  const failed = runRowState(makeRun({ outcome: "test_failed" }), undefined);
+  assert.equal(failed.selectable, false);
+  assert.equal(failed.reason, "Run not passed");
 });
 
-test("[AC-209] artifactRowState disables test_only contracts", () => {
+test("[AC-M4.5.F03-06] artifactRowState disables test_only contracts", () => {
   assert.equal(artifactRowState({ kind: "deployable" }).selectable, true);
   const testOnly = artifactRowState({ kind: "test_only" });
   assert.equal(testOnly.selectable, false);
   assert.equal(testOnly.reason, "Test only");
 });
 
-test("[AC-209] environmentRowState disables Sepolia with Needs human approval for System-approved run", () => {
+test("[AC-M4.5.F03-03] environmentRowState disables Sepolia with Needs human approval for System-approved run", () => {
   const systemElig = makeElig({
     approvalSource: "system",
     targets: {

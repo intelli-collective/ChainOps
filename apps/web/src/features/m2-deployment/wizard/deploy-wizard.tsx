@@ -15,13 +15,12 @@ import { ApiResponseError } from "#api/response-error";
 import { Empty, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import styles from "./deploy-wizard.module.css";
-import { useDeploymentOptions, useProjectRuns, useRunEligibility } from "./use-deploy-wizard";
+import { useDeploymentOptions, useProjectRuns, useRunEligibilityByPage } from "./use-deploy-wizard";
 import {
   WIZARD_ERROR_MESSAGES,
   type WizardStep,
   artifactRowState,
   environmentRowState,
-  filterCandidateRuns,
   formatEnvironmentBalance,
   formatUtcTimestamp,
   runRowState,
@@ -61,23 +60,21 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
 
   const runsQuery = useProjectRuns(projectId);
-  const candidateRuns = runsQuery.data ? filterCandidateRuns(runsQuery.data) : [];
-  const candidateIds = candidateRuns.map((r) => r.runId);
-  const eligibilityQuery = useRunEligibility(projectId, candidateIds);
+  const pages = runsQuery.data?.pages ?? [];
+  const allRuns = pages.flatMap((p) => p.items);
+  const eligibility = useRunEligibilityByPage(projectId, pages);
   const optionsQuery = useDeploymentOptions(projectId, selectedRunId);
 
-  const eligibilityMap = new Map((eligibilityQuery.data ?? []).map((e) => [e.runId, e]));
-  const selectedRun = candidateRuns.find((r) => r.runId === selectedRunId) ?? null;
+  const eligibilityMap = eligibility.eligibilityMap;
+  const selectedRun = allRuns.find((r) => r.runId === selectedRunId) ?? null;
   const selectedEligibility = selectedRunId ? eligibilityMap.get(selectedRunId) : undefined;
   const selectedArtifact =
     optionsQuery.data?.artifacts.find((a) => a.artifactId === selectedArtifactId) ?? null;
   const selectedEnvironment =
     optionsQuery.data?.environments.find((e) => e.id === selectedEnvironmentId) ?? null;
 
-  const queryError =
-    asProblemError(runsQuery.error) ??
-    asProblemError(eligibilityQuery.error) ??
-    asProblemError(optionsQuery.error);
+  const runsError = asProblemError(runsQuery.error) ?? asProblemError(eligibility.error);
+  const optionsError = asProblemError(optionsQuery.error);
 
   const canContinueToNetwork = selectedRun !== null && selectedArtifact !== null;
 
@@ -154,11 +151,11 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
         </div>
       )}
 
-      {queryError ? (
+      {runsError ? (
         <ErrorDisplay
-          problem={queryError.problem}
+          problem={runsError.problem}
           tables={[WIZARD_ERROR_MESSAGES]}
-          retryAfter={queryError.retryAfter}
+          retryAfter={runsError.retryAfter}
         />
       ) : runsQuery.isLoading ? (
         <Loading message="Loading approved runs…" />
@@ -169,8 +166,7 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
               <div>
                 <h2>1. Select an approved run</h2>
                 <p className={styles.sectionHint}>
-                  Only runs approved for deployment are listed. Approval is recorded on the run in
-                  Approvals.
+                  Only approved runs can be selected. Approval is recorded on the run in Approvals.
                 </p>
               </div>
               <Link href={links.approvals(orgSlug, projectId)} className={styles.link}>
@@ -178,85 +174,102 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
               </Link>
             </div>
 
-            {candidateRuns.length === 0 ? (
+            {allRuns.length === 0 ? (
               <Empty
-                title="No eligible main-branch runs"
-                message="A run must finish with outcome Passed on main before it can be deployed."
+                title="No pipeline runs found"
+                message="Run the pipeline on main and approve it before deploying."
               />
             ) : (
-              <div className={styles.tableWrap}>
-                <table className={styles.table}>
-                  <thead>
-                    <tr>
-                      <th>Run</th>
-                      <th>Commit</th>
-                      <th>Approval</th>
-                      <th>Policy</th>
-                      <th>Approved (UTC)</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {candidateRuns.map((run) => {
-                      const elig = eligibilityMap.get(run.runId);
-                      const state = runRowState(run, elig);
-                      const checked = selectedRunId === run.runId;
-                      return (
-                        <tr
-                          key={run.runId}
-                          className={`${checked ? styles.rowSelected : ""} ${
-                            !state.selectable ? styles.rowDisabled : ""
-                          }`}
-                        >
-                          <td>
-                            <label className={styles.radioLabel}>
-                              <input
-                                type="radio"
-                                name="deploy-run"
-                                value={run.runId}
-                                checked={checked}
-                                disabled={!state.selectable}
-                                onChange={() => {
-                                  setSelectedRunId(run.runId);
-                                  setSelectedArtifactId(null);
-                                  setSelectedEnvironmentId(null);
-                                }}
-                              />
-                              <span>Run #{run.runNumber}</span>
-                            </label>
-                          </td>
-                          <td>
-                            {shortSha(run.commitSha)} · {run.branch}
-                          </td>
-                          <td>
-                            {elig?.approvalStatus ? (
-                              <StatusBadge domain="approvalStatus" value={elig.approvalStatus} />
-                            ) : (
-                              "—"
-                            )}
-                            {!state.selectable && state.reason && (
-                              <div className={styles.blockedReason}>
-                                <CircleX size={13} aria-hidden="true" />
-                                <span>{state.reason}</span>
-                              </div>
-                            )}
-                          </td>
-                          <td>
-                            {elig?.policyDecision ? (
-                              <>
-                                <StatusBadge domain="policyDecision" value={elig.policyDecision} />
-                                {elig.policyVersion !== null ? ` (v${elig.policyVersion})` : ""}
-                              </>
-                            ) : (
-                              "—"
-                            )}
-                          </td>
-                          <td>{formatUtcTimestamp(elig?.approvedAt ?? null)}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <>
+                <div className={styles.tableWrap}>
+                  <table className={styles.table}>
+                    <thead>
+                      <tr>
+                        <th>Run</th>
+                        <th>Commit</th>
+                        <th>Approval</th>
+                        <th>Policy</th>
+                        <th>Approved (UTC)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {allRuns.map((run) => {
+                        const elig = eligibilityMap.get(run.runId);
+                        const state = runRowState(run, elig);
+                        const checked = selectedRunId === run.runId;
+                        return (
+                          <tr
+                            key={run.runId}
+                            className={`${checked ? styles.rowSelected : ""} ${
+                              !state.selectable ? styles.rowDisabled : ""
+                            }`}
+                          >
+                            <td>
+                              <label className={styles.radioLabel}>
+                                <input
+                                  type="radio"
+                                  name="deploy-run"
+                                  value={run.runId}
+                                  checked={checked}
+                                  disabled={!state.selectable}
+                                  onChange={() => {
+                                    setSelectedRunId(run.runId);
+                                    setSelectedArtifactId(null);
+                                    setSelectedEnvironmentId(null);
+                                  }}
+                                />
+                                <span>Run #{run.runNumber}</span>
+                              </label>
+                            </td>
+                            <td>
+                              {shortSha(run.commitSha)} · {run.branch}
+                            </td>
+                            <td>
+                              {elig?.approvalStatus ? (
+                                <StatusBadge domain="approvalStatus" value={elig.approvalStatus} />
+                              ) : (
+                                "—"
+                              )}
+                              {!state.selectable && state.reason && (
+                                <div className={styles.blockedReason}>
+                                  <CircleX size={13} aria-hidden="true" />
+                                  <span>{state.reason}</span>
+                                </div>
+                              )}
+                            </td>
+                            <td>
+                              {elig?.policyDecision ? (
+                                <>
+                                  <StatusBadge
+                                    domain="policyDecision"
+                                    value={elig.policyDecision}
+                                  />
+                                  {elig.policyVersion !== null ? ` (v${elig.policyVersion})` : ""}
+                                </>
+                              ) : (
+                                "—"
+                              )}
+                            </td>
+                            <td>{formatUtcTimestamp(elig?.approvedAt ?? null)}</td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+                {runsQuery.hasNextPage && (
+                  <div>
+                    <button
+                      type="button"
+                      className={styles.secondaryButton}
+                      disabled={runsQuery.isFetchingNextPage}
+                      onClick={() => void runsQuery.fetchNextPage()}
+                    >
+                      {runsQuery.isFetchingNextPage ? "Loading…" : "Load more"}
+                    </button>
+                  </div>
+                )}
+              </>
             )}
           </section>
 
@@ -277,6 +290,12 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
               <Empty
                 title="Select a run first"
                 message="Choose an approved run above to view its compiled contracts."
+              />
+            ) : optionsError ? (
+              <ErrorDisplay
+                problem={optionsError.problem}
+                tables={[WIZARD_ERROR_MESSAGES]}
+                retryAfter={optionsError.retryAfter}
               />
             ) : optionsQuery.isLoading ? (
               <Loading message="Loading artifacts…" />
@@ -377,7 +396,13 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
               </Link>
             </div>
 
-            {optionsQuery.isLoading ? (
+            {optionsError ? (
+              <ErrorDisplay
+                problem={optionsError.problem}
+                tables={[WIZARD_ERROR_MESSAGES]}
+                retryAfter={optionsError.retryAfter}
+              />
+            ) : optionsQuery.isLoading ? (
               <Loading message="Loading environments…" />
             ) : (optionsQuery.data?.environments.length ?? 0) === 0 ? (
               <Empty

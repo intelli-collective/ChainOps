@@ -102,12 +102,8 @@ export const WIZARD_ERROR_MESSAGES: ErrorMessageTable = {
   M1_RPC_ERROR: "Environment RPC is unavailable.",
 };
 
-export function filterCandidateRuns(
-  runs: ReadonlyArray<CandidateRun>,
-): ReadonlyArray<CandidateRun> {
-  return runs.filter(
-    (run) => run.status === "finished" && run.outcome === "passed" && run.branch === "main",
-  );
+export function isEligibilityCandidate(run: CandidateRun): boolean {
+  return run.status === "finished" && run.outcome === "passed" && run.branch === "main";
 }
 
 export function formatDenialReasons(reasons: ReadonlyArray<Reason<GateDenialReason>>): string {
@@ -129,6 +125,12 @@ export function runRowState(
       selectable: false,
       reason: `${GATE_REASON_LABELS.NOT_RELEASE_BRANCH} (NOT_RELEASE_BRANCH)`,
     };
+  }
+  if (run.status !== "finished") {
+    return { selectable: false, reason: "Run not finished" };
+  }
+  if (run.outcome !== "passed") {
+    return { selectable: false, reason: "Run not passed" };
   }
   if (!eligibility) {
     return { selectable: false, reason: "Checking eligibility…" };
@@ -212,10 +214,16 @@ export function formatEnvironmentBalance(balanceWei: WeiString | null, network: 
   return network === "sepolia" ? `${numeric} SepoliaETH` : `${numeric} ETH (test)`;
 }
 
-export function parseRunsPage(raw: unknown): ReadonlyArray<CandidateRun> {
-  if (!raw || typeof raw !== "object") return [];
-  const items = (raw as { items?: unknown }).items;
-  return Array.isArray(items) ? (items as ReadonlyArray<CandidateRun>) : [];
+export function parseRunsPage(raw: unknown): {
+  readonly items: ReadonlyArray<CandidateRun>;
+  readonly nextCursor: string | null;
+} {
+  if (!raw || typeof raw !== "object") return { items: [], nextCursor: null };
+  const obj = raw as { items?: unknown; nextCursor?: unknown };
+  return {
+    items: Array.isArray(obj.items) ? (obj.items as ReadonlyArray<CandidateRun>) : [],
+    nextCursor: typeof obj.nextCursor === "string" ? obj.nextCursor : null,
+  };
 }
 
 export function parseEligibility(raw: unknown): ReadonlyArray<RunEligibility> {
