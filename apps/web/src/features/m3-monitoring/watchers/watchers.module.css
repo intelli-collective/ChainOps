@@ -1,0 +1,167 @@
+/* Approved frames 6290:42641 and 6290:42680; reuse the existing project shell and Atlas tokens. */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.screen h1 {
+  margin: 0;
+  font-size: var(--co-type-heading-size);
+  line-height: 1.4;
+}
+.screen h2 {
+  margin: 0;
+  font-size: var(--co-type-label-size);
+}
+.intro {
+  margin: 0;
+  color: var(--co-text-secondary);
+}
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: var(--co-type-small-size);
+}
+.screen a {
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+.screen a:hover {
+  text-decoration: underline;
+}
+.health {
+  background: var(--co-bg-input);
+  padding: 20px;
+  border-radius: var(--co-radius-md);
+  display: grid;
+  gap: 16px;
+}
+.connection {
+  color: var(--co-text-link);
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  font-weight: 600;
+}
+.facts {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+  margin: 0;
+}
+.facts > div {
+  background: var(--co-bg-card);
+  padding: 10px 14px;
+  border-radius: var(--co-radius-md);
+  min-width: 0;
+}
+.facts dt {
+  text-transform: uppercase;
+  color: var(--co-text-secondary);
+  font-size: 10px;
+  margin-bottom: 5px;
+}
+.facts dd {
+  margin: 0;
+  font-size: var(--co-type-small-size);
+  overflow-wrap: anywhere;
+}
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.search {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  flex: 1;
+  min-width: min(100%, 260px);
+  padding-left: 12px;
+  background: var(--co-bg-section);
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+}
+.search input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  padding: 10px 12px 10px 0;
+  background: transparent;
+  color: var(--co-text-primary);
+  font: inherit;
+}
+.screen select {
+  padding: 10px 12px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-input);
+  color: var(--co-text-primary);
+  font: inherit;
+}
+.footer,
+.sectionHead {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+.footer {
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.footer label {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.contract {
+  background: var(--co-bg-card);
+  border-radius: var(--co-radius-md);
+  padding: 20px;
+  display: grid;
+  gap: 20px;
+}
+.contract .facts > div,
+.events li {
+  background: var(--co-bg-nested);
+}
+.events {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 12px;
+}
+.events li {
+  padding: 14px;
+  border-radius: var(--co-radius-md);
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 12px;
+  overflow-wrap: anywhere;
+}
+.state {
+  display: inline-flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.back {
+  width: fit-content;
+}
+@media (max-width: 720px) {
+  .facts {
+    grid-template-columns: 1fr;
+  }
+  .filters select {
+    flex: 1;
+  }
+}
