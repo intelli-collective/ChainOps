@@ -68,8 +68,8 @@ An Org Owner or Admin finishes the wizard with a real GitHub repository and gets
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| Run the wizard with the sample repo | Not verified | No run against real GitHub or in a browser. Automated with GitHub stubbed: `create-project.int.spec.ts`, `wizard-dom.spec.mjs` |
-| Run #1 is listed | Partially met | `GET /projects/{id}/runs` returns it (`create-project.int.spec.ts`). The runs screen is #449, still a draft; the page is a placeholder until then |
+| Run the wizard with the sample repo | Met | Run by the developer in the browser on 2026-12-13 with the sample repository and a real GitHub installation; the local database shows the project, its linked repository and config v1. Automated with GitHub stubbed: `create-project.int.spec.ts`, `wizard-dom.spec.mjs` |
+| Run #1 is listed | Partially met | `GET /projects/{id}/runs` returns it (`create-project.int.spec.ts`). In the developer's run the database shows Run #1: manual, `main`, finished as `execution_error` ("Stage unavailable"), because the stages are later tickets. The runs screen is #449, still a draft; the page is a placeholder until then |
 | A repo without `main` is refused | Met | `create-project.int.spec.ts`, `repositories.service.spec.ts` (GitHub stubbed) |
 | Force a failure: no half-made project remains | Met | `create-project.int.spec.ts`: the last step fails after Run #1; nine row counts unchanged, including policy and job |
 | [#156] Contract suite passes | Met | `project-setup.int.spec.ts`, real and stand-in |
@@ -86,7 +86,7 @@ An Org Owner or Admin finishes the wizard with a real GitHub repository and gets
 | `pnpm --filter @chainops/contracts test` | contracts | PASS, 613 | Run before the rebase; the package did not change after it |
 | `pnpm openapi:generate` | API client | PASS, no change | Run before the rebase |
 - Coverage: UNAVAILABLE - not measured
-- Not run, and why: E2E (needs the migrated stack); a visual comparison in a browser
+- Not run, and why: E2E; a side-by-side comparison with Figma; the test steps by a non-author (DoD A19)
 - Test limitations: GitHub is stubbed in every automated test
 
 ## 8. Known limitations and unfinished items
@@ -103,9 +103,9 @@ An Org Owner or Admin finishes the wizard with a real GitHub repository and gets
 - Base commit SHA: 40397386513b24ccf65a504068ec20956a97feab
 - Implementation branch: 156-create-project-real-repo
 - Reviewed implementation commit SHA: 5a18c4075633a68d1b6a72cfcd1d382ce70ce6cb
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: `infra/compose/compose.dev.yaml` (the developer's local Postgres port, not part of this ticket)
-- PR: UNAVAILABLE - not opened yet
+- PR: UNAVAILABLE - the draft is opened right after this commit; find it from the branch name
 
 ## 10. Instructions for Claude's review
 - Review range: `40397386513b24ccf65a504068ec20956a97feab...5a18c4075633a68d1b6a72cfcd1d382ce70ce6cb`
