@@ -23,6 +23,7 @@ import {
 import { links } from "@chainops/contracts";
 import { isCurrent, type NavigationItem, type ProjectContext } from "#shell/navigation";
 import { ContextSwitcher } from "#shell/context-switcher";
+import { ProfileMenu } from "#shell/profile-menu";
 import styles from "./shell.module.css";
 
 const icons = {
@@ -165,7 +166,7 @@ export function Sidebar({
           </p>
         )}
       </nav>
-      <div className={styles.profile}>Account integration unavailable</div>
+      <ProfileMenu />
     </div>
   );
 }

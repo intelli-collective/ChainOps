@@ -3,6 +3,7 @@ import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import { links } from "@chainops/contracts";
 import { parseOrgSlugs, type AuthDeps, type SignUpDraft } from "./auth";
+import { parseMe, type Me } from "./profile";
 
 type Result = { readonly data?: unknown; readonly error?: unknown; readonly response: Response };
 
@@ -17,6 +18,14 @@ export async function signIn(input: { email: string; password: string }): Promis
 
 export async function signUp(input: SignUpDraft & { termsAccepted: true }): Promise<void> {
   check(await api.POST("/api/v1/auth/sign-up", { body: input }));
+}
+
+export async function signOut(): Promise<void> {
+  check(await api.POST("/api/v1/auth/sign-out"));
+}
+
+export async function fetchMe(signal?: AbortSignal): Promise<Me> {
+  return parseMe(check(await api.GET("/api/v1/auth/me", { signal })));
 }
 
 export async function fetchOrgSlugs(): Promise<readonly string[]> {

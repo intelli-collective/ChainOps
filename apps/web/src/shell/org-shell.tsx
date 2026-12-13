@@ -7,6 +7,7 @@ import { usePathname } from "next/navigation";
 import { LayoutGrid, Plug, Settings, Users } from "lucide-react";
 import { isCurrent, orgNavigation } from "#shell/navigation";
 import { ContextSwitcher } from "#shell/context-switcher";
+import { ProfileMenu } from "#shell/profile-menu";
 import { Header } from "#shell/header";
 import styles from "./shell.module.css";
 
@@ -65,7 +66,7 @@ export function OrgShell({
           })}
         </ul>
       </nav>
-      <div className={styles.profile}>Account integration unavailable</div>
+      <ProfileMenu />
     </div>
   );
   return (
