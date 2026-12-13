@@ -111,6 +111,18 @@ services:
     working_dir: /repo/apps/api
     profiles: [demo-seed]
     networks: [demo-seed]
+    # A `volumes` key replaces the dev list, so it is repeated here, plus the artifact storage the
+    # api and worker use: the seed writes run #128's artifact files there (#225).
+    volumes:
+      - ../..:/repo
+      - ./dev-empty.env:/repo/.env:ro
+      - dev-node-modules:/repo/node_modules
+      - dev-node-modules-api:/repo/apps/api/node_modules
+      - dev-node-modules-web:/repo/apps/web/node_modules
+      - dev-node-modules-config:/repo/packages/config/node_modules
+      - dev-node-modules-contracts:/repo/packages/contracts/node_modules
+      - dev-node-modules-api-client:/repo/packages/api-client/node_modules
+      - storage:/var/lib/chainops/storage
     environment:
       NODE_ENV: ${NODE_ENV-}
       CHAINOPS_INSTALL_PROFILE: ${CHAINOPS_INSTALL_PROFILE-}
@@ -118,6 +130,7 @@ services:
       DATABASE_URL:
       CHAINOPS_SIGNUP_MODE:
       CHAINOPS_EMAIL_VERIFICATION:
+      CHAINOPS_STORAGE_DIR:
     command:
       - sh
       - -ec

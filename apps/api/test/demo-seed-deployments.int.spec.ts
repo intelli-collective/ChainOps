@@ -1,4 +1,7 @@
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { INestApplication } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { demoSeedExtensions } from "../scripts/demo-seed/extensions.js";
@@ -13,9 +16,16 @@ describe("[#203] demo deployments on PostgreSQL", () => {
   let postgres: Awaited<ReturnType<typeof startTestDatabase>>;
   let app: INestApplication;
   let base: string;
+  let storageDir: string;
 
   beforeAll(async () => {
     postgres = await startTestDatabase();
+    // The release step writes run #128's artifact files here.
+    // The api config wants a path that starts with "/"; on Windows that means the current drive.
+    storageDir = (await mkdtemp(join(tmpdir(), "chainops-demo-storage-")))
+      .replace(/^[A-Za-z]:/, "")
+      .replaceAll("\\", "/");
+    vi.stubEnv("CHAINOPS_STORAGE_DIR", storageDir);
     vi.stubEnv("DATABASE_URL", postgres.databaseUrl);
     vi.stubEnv("CHAINOPS_COOKIE_SECURE", "false");
     app = await createApi();
@@ -27,6 +37,7 @@ describe("[#203] demo deployments on PostgreSQL", () => {
     await app?.close();
     await postgres?.stop();
     vi.unstubAllEnvs();
+    await rm(storageDir, { recursive: true, force: true });
   });
 
   async function signIn(email: string) {

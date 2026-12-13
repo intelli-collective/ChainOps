@@ -7,6 +7,7 @@ import { deployments } from "../../../src/modules/m2-deployment/infra/tables/dep
 import { registryEntries } from "../../../src/modules/m2-deployment/infra/tables/registry-entries.table.js";
 import { transactions } from "../../../src/modules/m2-deployment/infra/tables/transactions.table.js";
 import { fx } from "../fixtures/index.js";
+import { run128Sha256 } from "../m1/artifacts.js";
 import { demoEnvironments } from "../m1/demo-release.js";
 import { m1Ids } from "../stand-ins/m1/ids.js";
 
@@ -132,7 +133,7 @@ export const demoDeploymentsStep: DemoSeedStep = {
         projectId,
         runId: m1Ids.run128,
         artifactId: m1Ids.escrowArtifact,
-        artifactSha256: "e5".repeat(32),
+        artifactSha256: run128Sha256.escrow,
         environmentId: target.id,
         network: target.network,
         chainId: target.chainId,
