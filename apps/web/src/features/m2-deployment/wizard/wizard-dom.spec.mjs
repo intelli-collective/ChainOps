@@ -228,3 +228,109 @@ test("[AC-209] wizard displays ProblemDetails error state cleanly instead of cra
     assert.ok(screen.getByText("You do not have permission to request deployments."));
   });
 });
+
+test("[AC-209] Load more pages runs per cursor, shows disabled non-main/failed rows, and keeps run table visible on options error", async () => {
+  const NON_MAIN_ID = "019ae000-0000-7000-8000-000000000903";
+  const FAILED_ID = "019ae000-0000-7000-8000-000000000904";
+  const OLDER_ID = "019ae000-0000-7000-8000-000000000905";
+
+  handlers["GET /api/v1/projects/{projectId}/runs"] = (init) => {
+    const cursor = init?.params?.query?.cursor;
+    if (!cursor) {
+      return reply(200, {
+        items: [
+          {
+            runId: NON_MAIN_ID,
+            projectId: PROJECT_ID,
+            runNumber: 130,
+            status: "finished",
+            outcome: "passed",
+            branch: "feat/wip",
+            commitSha: "1111111111111111111111111111111111111111",
+            createdAt: "2026-10-27T10:00:00.000Z",
+          },
+          {
+            runId: FAILED_ID,
+            projectId: PROJECT_ID,
+            runNumber: 129,
+            status: "finished",
+            outcome: "test_failed",
+            branch: "main",
+            commitSha: "2222222222222222222222222222222222222222",
+            createdAt: "2026-10-27T09:00:00.000Z",
+          },
+        ],
+        nextCursor: "cursor-129",
+      });
+    }
+    return reply(200, {
+      items: [
+        {
+          runId: OLDER_ID,
+          projectId: PROJECT_ID,
+          runNumber: 120,
+          status: "finished",
+          outcome: "passed",
+          branch: "main",
+          commitSha: "3333333333333333333333333333333333333333",
+          createdAt: "2026-10-20T09:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
+  };
+
+  handlers["GET /api/v1/projects/{projectId}/deployments/eligibility"] = () =>
+    reply(200, {
+      runs: [
+        {
+          runId: OLDER_ID,
+          approvalStatus: "approved",
+          approvalSource: "human",
+          approvedAt: "2026-10-20T09:05:00.000Z",
+          policyDecision: "allowed",
+          policyVersion: 3,
+          targets: {
+            local_hardhat: { allowed: true, denialReasons: [] },
+            sepolia: { allowed: true, denialReasons: [] },
+          },
+        },
+      ],
+    });
+
+  handlers["GET /api/v1/projects/{projectId}/deployments/options"] = () =>
+    reply(503, {
+      status: 503,
+      code: "PLATFORM_UNAVAILABLE",
+      detail: "Artifact service unavailable",
+      correlationId: "corr-opt",
+    });
+
+  const user = userEvent.setup();
+  mount();
+
+  await waitFor(() => {
+    assert.ok(screen.getByText("Run #130"));
+    assert.ok(screen.getByText("Not a release branch (NOT_RELEASE_BRANCH)"));
+    assert.ok(screen.getByText("Run not passed"));
+  });
+  assert.equal(screen.getByRole("radio", { name: "Run #130" }).disabled, true);
+  assert.equal(screen.getByRole("radio", { name: "Run #129" }).disabled, true);
+
+  const loadMore = screen.getByRole("button", { name: "Load more" });
+  await user.click(loadMore);
+
+  await waitFor(() => {
+    assert.ok(screen.getByText("Run #120"));
+    assert.equal(screen.getByRole("radio", { name: "Run #120" }).disabled, false);
+  });
+
+  await user.click(screen.getByRole("radio", { name: "Run #120" }));
+
+  await waitFor(() => {
+    assert.ok(screen.getByText("ChainOps is temporarily unavailable. Try again shortly."));
+  });
+  // Run table and Back button stay visible and usable (R209-06).
+  assert.ok(screen.getByRole("radio", { name: "Run #120" }));
+  assert.ok(screen.getByRole("link", { name: "Back" }));
+});

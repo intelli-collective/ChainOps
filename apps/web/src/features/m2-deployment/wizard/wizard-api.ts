@@ -20,12 +20,16 @@ function body(result: Result): unknown {
 
 export async function fetchProjectRuns(
   projectId: ProjectId,
+  cursor?: string | null,
   signal?: AbortSignal,
-): Promise<ReadonlyArray<CandidateRun>> {
+): Promise<{ readonly items: ReadonlyArray<CandidateRun>; readonly nextCursor: string | null }> {
   return parseRunsPage(
     body(
       await api.GET("/api/v1/projects/{projectId}/runs", {
-        params: { path: { projectId }, query: { limit: 25 } },
+        params: {
+          path: { projectId },
+          query: cursor ? { limit: 25, cursor } : { limit: 25 },
+        },
         signal,
       }),
     ),
