@@ -12,7 +12,7 @@ const implemented = {
   alerts: false,
   environments: true,
   variables: false,
-  audit: false,
+  audit: true,
   team: false,
   settings: false,
 } as const;
