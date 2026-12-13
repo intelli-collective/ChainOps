@@ -1,0 +1,202 @@
+{
+  "revision": "cc4ab8c4df1c89058f8833f472daff928e8b667f",
+  "date": "2026-12-13T09:10:55.417Z",
+  "project": "chainops-acceptance-175-final4",
+  "origin": "http://localhost:3002",
+  "checks": [
+    {
+      "name": "actual Docker seed inserts baseline and eight runs",
+      "result": "PASS"
+    },
+    {
+      "name": "actual Docker reseed is idempotent",
+      "result": "PASS"
+    },
+    {
+      "name": "real browser owner sign-in",
+      "result": "PASS"
+    },
+    {
+      "name": "real list screen plus API show eight runs and all statuses/outcomes",
+      "result": "PASS"
+    },
+    {
+      "name": "connected stage markers, Passed summary, stage switching, queued message and mobile containment",
+      "result": "PASS"
+    },
+    {
+      "name": "initial real detail shows Build running",
+      "result": "PASS"
+    },
+    {
+      "name": "Test appears automatically without a document navigation",
+      "result": "PASS"
+    },
+    {
+      "name": "Cleanup stays Running with Passed outcome and continues polling",
+      "result": "PASS",
+      "pollsObserved": 2,
+      "windowMs": 7500
+    },
+    {
+      "name": "Finished is delivered by real API and detail requests stop",
+      "result": "PASS",
+      "requestsDuringTerminalWindow": 0,
+      "windowMs": 10000,
+      "documentNavigations": 0
+    },
+    {
+      "name": "finished fixture is preserved by repeated advance and reseed",
+      "result": "PASS"
+    },
+    {
+      "name": "outsider receives 404 for populated run list and detail",
+      "result": "PASS"
+    }
+  ],
+  "detailRequests": [
+    {
+      "at": "2026-12-13T09:12:04.961Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.577Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.578Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.579Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.580Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.581Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.582Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.583Z"
+    },
+    {
+      "at": "2026-12-13T09:12:31.584Z"
+    },
+    {
+      "at": "2026-12-13T09:12:32.739Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.086Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.087Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.088Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.089Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.090Z"
+    },
+    {
+      "at": "2026-12-13T09:12:53.091Z"
+    },
+    {
+      "at": "2026-12-13T09:12:54.320Z"
+    },
+    {
+      "at": "2026-12-13T09:12:57.358Z"
+    },
+    {
+      "at": "2026-12-13T09:13:00.497Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.784Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.785Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.786Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.787Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.787Z"
+    },
+    {
+      "at": "2026-12-13T09:13:18.797Z"
+    }
+  ],
+  "mobile": {
+    "viewport": 390,
+    "document": 390,
+    "overflowing": [
+      {
+        "tag": "LI",
+        "className": "",
+        "right": 441
+      },
+      {
+        "tag": "BUTTON",
+        "className": "",
+        "right": 441
+      },
+      {
+        "tag": "SPAN",
+        "className": "runs-module__5uCTkq__marker",
+        "right": 403
+      },
+      {
+        "tag": "STRONG",
+        "className": "",
+        "right": 411.75
+      },
+      {
+        "tag": "SPAN",
+        "className": "display-module__-J6GXG__badge",
+        "right": 421.4375
+      },
+      {
+        "tag": "LI",
+        "className": "",
+        "right": 541
+      },
+      {
+        "tag": "BUTTON",
+        "className": "",
+        "right": 541
+      },
+      {
+        "tag": "SPAN",
+        "className": "runs-module__5uCTkq__marker",
+        "right": 503
+      },
+      {
+        "tag": "STRONG",
+        "className": "",
+        "right": 510.28125
+      },
+      {
+        "tag": "SPAN",
+        "className": "display-module__-J6GXG__badge",
+        "right": 521.4375
+      },
+      {
+        "tag": "svg",
+        "className": {},
+        "right": 472.5625
+      },
+      {
+        "tag": "path",
+        "className": {},
+        "right": 470.5625
+      }
+    ]
+  },
+  "outsiderUiPath": "/orgs/chainops-team/projects/019ae000-0000-7000-8000-000000000301/build/runs/130",
+  "result": "PASS"
+}

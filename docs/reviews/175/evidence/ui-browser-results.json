@@ -1,0 +1,205 @@
+{
+  "revision": "71f3a1fb53b77b32c0e0c46c61bf0b9bbf4a80cc",
+  "date": "2026-12-13T10:35:28.965Z",
+  "project": "chainops-acceptance-175-ui8",
+  "origin": "http://localhost:3002",
+  "checks": [
+    {
+      "name": "real browser owner sign-in",
+      "result": "PASS"
+    },
+    {
+      "name": "runs list renders all eight fixtures",
+      "result": "PASS"
+    },
+    {
+      "name": "connected stage markers, Passed summary, stage switching, queued message and mobile containment",
+      "result": "PASS"
+    }
+  ],
+  "scope": "UI only; fixture provisioning is setup, backend and progression suites are not rerun",
+  "desktop": {
+    "width": 1440,
+    "height": 1184
+  },
+  "selectorFix": {
+    "expected": "U+2192",
+    "corrupted": [
+      "U+00E2",
+      "U+2020",
+      "U+2019"
+    ],
+    "fix": "ASCII Unicode escape in the exact sign-in button selector"
+  },
+  "connectorGeometry": {
+    "markerCenter": 375.15625,
+    "lineCenter": 376.15625
+  },
+  "assets": {
+    "passed": [
+      {
+        "src": "/pipeline/back.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      }
+    ],
+    "queued": [
+      {
+        "src": "/pipeline/back.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      }
+    ],
+    "failed": [
+      {
+        "src": "/pipeline/back.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/failed.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      }
+    ],
+    "running": [
+      {
+        "src": "/pipeline/back.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      },
+      {
+        "src": "/pipeline/complete.svg",
+        "loaded": true,
+        "width": 30,
+        "height": 30
+      }
+    ]
+  },
+  "mobile": {
+    "viewport": 390,
+    "document": 390,
+    "overflowing": [
+      {
+        "tag": "LI",
+        "className": "",
+        "right": 416
+      },
+      {
+        "tag": "BUTTON",
+        "className": "",
+        "right": 416
+      },
+      {
+        "tag": "LI",
+        "className": "",
+        "right": 516
+      },
+      {
+        "tag": "BUTTON",
+        "className": "",
+        "right": 516
+      },
+      {
+        "tag": "SPAN",
+        "className": "runs-module__5uCTkq__marker",
+        "right": 481
+      },
+      {
+        "tag": "IMG",
+        "className": "",
+        "right": 481
+      },
+      {
+        "tag": "STRONG",
+        "className": "",
+        "right": 486.453125
+      },
+      {
+        "tag": "SPAN",
+        "className": "runs-module__5uCTkq__stageTiming",
+        "right": 472.078125
+      },
+      {
+        "tag": "LI",
+        "className": "",
+        "right": 616
+      },
+      {
+        "tag": "BUTTON",
+        "className": "",
+        "right": 616
+      },
+      {
+        "tag": "SPAN",
+        "className": "runs-module__5uCTkq__marker",
+        "right": 581
+      },
+      {
+        "tag": "IMG",
+        "className": "",
+        "right": 581
+      }
+    ]
+  },
+  "result": "PASS"
+}
