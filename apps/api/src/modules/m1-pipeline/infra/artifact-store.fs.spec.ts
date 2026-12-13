@@ -1,6 +1,6 @@
 import { type ProjectId, sha256OfStoredBytes } from "@chainops/contracts";
 import { ConfigService } from "@nestjs/config";
-import { chmod, mkdtemp, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
+import { chmod, mkdtemp, readdir, readFile, rm, stat, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
@@ -60,6 +60,16 @@ describe("FilesystemArtifactStore (ADR-012 rule 11)", () => {
     const second = await store.put(PROJECT, bytes("same"));
     expect(second).toEqual(first);
     expect((await stat(join(root, second.storageKey))).mtimeMs).toBe(before);
+  });
+
+  it("[AC-M1.5.F01-03] two writers of the same bytes at once both succeed and leave no temporary file", async () => {
+    const [a, b] = await Promise.all([
+      store.put(PROJECT, bytes("racing")),
+      store.put(PROJECT, bytes("racing")),
+    ]);
+    expect(a).toEqual(b);
+    const names = await readdir(join(root, "artifacts", PROJECT));
+    expect(names.filter((name) => name.endsWith(".tmp"))).toEqual([]);
   });
 
   it("[AC-M1.5.F01-03] refuses to keep a file whose bytes no longer match its key", async () => {

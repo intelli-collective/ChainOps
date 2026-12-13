@@ -101,9 +101,11 @@ export class ArtifactIngestService {
       for (const artifact of extracted) {
         stored.push({ artifact, file: await this.store.put(projectId, artifact.bytes) });
       }
-      const rows = await this.database.withTransaction((tx) =>
-        this.artifacts.insertManyInTx(
+      const inserted = await this.database.withTransaction((tx) =>
+        this.artifacts.insertOnceInTx(
           tx,
+          projectId,
+          runId,
           stored.map(({ artifact, file }) => ({
             runId,
             projectId,
@@ -118,7 +120,7 @@ export class ArtifactIngestService {
           })),
         ),
       );
-      return { ok: true, artifacts: rows.map(toArtifactRef), reused: false };
+      return { ok: true, artifacts: inserted.rows.map(toArtifactRef), reused: inserted.reused };
     } catch (error) {
       if (error instanceof ArtifactStoreError) {
         return { ok: false, reason: "storage_failed", message: error.message };

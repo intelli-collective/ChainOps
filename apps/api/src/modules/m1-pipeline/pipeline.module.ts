@@ -60,8 +60,6 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     PipelineConfigRepository,
     m1.GITHUB_STATUS_SERVICE,
     RunsRepository,
-    ArtifactsRepository,
-    ARTIFACT_STORE,
     ArtifactIngestService,
     m1.ARTIFACT_READ_SERVICE,
     m1.RUN_READ_SERVICE,

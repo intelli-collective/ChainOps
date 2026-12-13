@@ -19,8 +19,11 @@ import { GithubRepositoriesController } from "./http/github-repositories.control
 import { GithubSetupController } from "./http/github-setup.controller.js";
 import { RunsController } from "./http/runs.controller.js";
 import { WebhookController } from "./http/webhook.controller.js";
+import { ArtifactsRepository } from "./infra/artifacts.repository.js";
+import { FilesystemArtifactStore } from "./infra/artifact-store.fs.js";
 import { GithubInstallationsRepository } from "./infra/github-installations.repository.js";
 import { WebhookDeliveriesRepository } from "./infra/webhook-deliveries.repository.js";
+import { ARTIFACT_STORE } from "./public/artifact-store.js";
 import { PipelineModule } from "./pipeline.module.js";
 
 @Module({
@@ -41,6 +44,9 @@ import { PipelineModule } from "./pipeline.module.js";
     InstallationStatusService,
     RunsQueryService,
     ArtifactsQueryService,
+    // Stateless; the store and repository stay private to M1, so PipelineModule does not export them.
+    ArtifactsRepository,
+    { provide: ARTIFACT_STORE, useClass: FilesystemArtifactStore },
     WebhookDeliveriesRepository,
     WebhookService,
     TriggerRunService,

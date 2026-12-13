@@ -95,14 +95,16 @@ describe("ArtifactIngestService (real, own database)", () => {
     expect(await reads.listForRun(ctx, RUN_ID)).toMatchObject({ ok: true, value: [] });
   });
 
-  it("[AC-M1.5.F01-01] stores each contract with its SHA-256 and Kind", async () => {
-    const result = await ingest.ingestFromTar(
-      PROJECT_ID,
-      RUN_ID,
-      makeTar(hardhatArtifactEntries(contracts)),
-    );
-    expect(result).toMatchObject({ ok: true, reused: false });
-    if (!result.ok) return;
+  it("[AC-M1.5.F01-01] stores each contract with its SHA-256 and Kind, even when ingested twice at once", async () => {
+    const tar = makeTar(hardhatArtifactEntries(contracts));
+    const both = await Promise.all([
+      ingest.ingestFromTar(PROJECT_ID, RUN_ID, tar),
+      ingest.ingestFromTar(PROJECT_ID, RUN_ID, tar),
+    ]);
+    // One call inserted, the other found its rows: no unique-key error, one set of rows.
+    expect(both.map((r) => r.ok && r.reused).sort()).toEqual([false, true]);
+    const result = both.find((r) => r.ok && !r.reused);
+    if (!result?.ok) throw new Error("expected one inserting call");
     expect(result.artifacts.map((a) => [a.contractName, a.kind])).toEqual(
       expect.arrayContaining([
         ["Escrow", "deployable"],
