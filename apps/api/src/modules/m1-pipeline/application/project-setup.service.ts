@@ -30,6 +30,24 @@ import { notGranted, RepositoriesService } from "./repositories.service.js";
 /** ASSUMPTION: 500 characters per command (LATER-M1-001 recommended option). */
 export const COMMAND_MAX_LENGTH = 500;
 
+/**
+ * The one key M1 reads from the draft's `settings`. ASSUMPTION (LATER-M1-001): a relative path of
+ * plain folder names, at most 200 characters; widen the pattern if a real repository needs more.
+ */
+const ROOT_DIRECTORY = /^(?:\.\/?|(?:\.\/)?[\w.][\w.-]*(?:\/[\w.][\w.-]*)*\/?)$/;
+const ROOT_DIRECTORY_MAX_LENGTH = 200;
+
+function rootDirectoryProblem(value: unknown): string | undefined {
+  const path = typeof value === "string" ? value.trim() : undefined;
+  if (path === "") return undefined;
+  return path !== undefined &&
+    path.length <= ROOT_DIRECTORY_MAX_LENGTH &&
+    ROOT_DIRECTORY.test(path) &&
+    !path.split("/").includes("..")
+    ? undefined
+    : "Root directory: use a folder inside the repository, for example ./contracts.";
+}
+
 const COMMANDS = [
   ["installCommand", "Install command"],
   ["compileCommand", "Compile command"],
@@ -101,8 +119,12 @@ export class ProjectSetupServiceImpl implements m1.ProjectSetupService {
         reasons.push({ code: field, message: `${label}: use one line of plain text.` });
       }
     }
-    // M1 defines no extra settings yet. Refuse them, so nothing the user sent is dropped silently.
-    if (Object.keys(draft.settings).length > 0) {
+    const { rootDirectory, ...unknownSettings } = draft.settings;
+    const rootProblem =
+      rootDirectory === undefined ? undefined : rootDirectoryProblem(rootDirectory);
+    if (rootProblem) reasons.push({ code: "rootDirectory", message: rootProblem });
+    // Refuse keys M1 does not know, so nothing the user sent is dropped silently.
+    if (Object.keys(unknownSettings).length > 0) {
       reasons.push({ code: "settings", message: "Extra pipeline settings are not supported yet." });
     }
     return Promise.resolve(
@@ -148,11 +170,14 @@ export class ProjectSetupServiceImpl implements m1.ProjectSetupService {
     const install = installCommand?.trim();
     const build = compileCommand?.trim();
     const test = testCommand?.trim();
+    const { rootDirectory } = input.draft.settings;
+    const root = typeof rootDirectory === "string" ? rootDirectory.trim() : undefined;
     const saved = await this.configurations.createDefaultInTx(
       tx as Tx,
       asProjectUser(ctx, input.projectId),
       {
         nodeVersion,
+        ...(root ? { rootDirectory: root } : {}),
         ...(install ? { installCommand: install } : {}),
         ...(build ? { buildCommand: build } : {}),
         ...(test ? { testCommand: test } : {}),

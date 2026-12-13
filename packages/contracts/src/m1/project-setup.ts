@@ -22,7 +22,7 @@ export interface GrantedRepository {
   readonly mainExists: boolean;
   readonly alreadyLinkedProjectId: ProjectId | null;
 }
-/** Draft pipeline settings collected by the wizard (fields are LATER per M1 backlog; opaque here). */
+/** Draft pipeline settings collected by the wizard. `settings` is opaque here; M1 reads `rootDirectory` (#156). */
 export interface PipelineConfigDraft {
   readonly nodeVersion: RunnerNodeVersion;
   readonly installCommand?: string;
