@@ -5,8 +5,8 @@
 - Module: M2 Deployment & Registry
 - Developer: Dulmina Sithara Jayasiri / Dulmina03
 - Development tool: Claude Code
-- Date: 2026-12-12
-- Base: `20f0a13`. Reviewed code head: `ac26334`.
+- Date: 2026-12-13
+- Base: `2f240ae`. Reviewed code head: `2b6242b`.
 
 ## 2. Objective
 A member can see every deployment of a project and one attempt in detail, in every status. An outsider gets not found.
@@ -14,9 +14,15 @@ A member can see every deployment of a project and one attempt in detail, in eve
 ## 3. Implemented
 - Response parsing, polling hooks, list screen and detail screen in `features/m2-deployment/deployments/`.
 - Detail polls until the result is final; `unknown` is not final. Buttons only re-read status, never resend.
+- Demo seed steps: run #128, two history environments with fake wallets (no key, no RPC URL), five attempts and one registry entry.
 - No API, contract, migration or dependency change.
 
 ## 4. Changed files
+- A apps/api/scripts/demo-seed/extensions.ts
+- M apps/api/scripts/demo-seed/main.ts
+- A apps/api/test/demo-seed-deployments.int.spec.ts
+- A apps/api/test/support/m1/demo-release.ts
+- A apps/api/test/support/m2/demo-deployments.ts
 - M apps/web/package.json
 - M apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/deployments/[deploymentId]/page.tsx
 - M apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/deployments/page.tsx
@@ -38,25 +44,32 @@ A member can see every deployment of a project and one attempt in detail, in eve
 ## 6. Checks run
 | Command | Result |
 |---|---|
-| `pnpm --filter @chainops/web test` | 45 + 89 passed, 0 failed (10 new `AC-M2.*` tests) |
-| `pnpm test` | 7/7 tasks passed |
+| `pnpm --filter @chainops/web test` | 45 + 89 passed, 0 failed |
+| `vitest run test/demo-seed` | 3 files, 60 passed, including `[AC-M2.3.F01-06]` every status and `[-07]` outsider 404 |
+| seed compile with `tsconfig.seed-demo.json` | builds, 3 extension steps |
 | `pnpm typecheck` | 7/7 tasks passed |
-| `pnpm build` | 4/4 tasks passed |
-| `pnpm lint` | Workspace lint passed. `lint:root` fails on one git-ignored local file, `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` |
-| `vitest run .../deployments.controller.int.spec.ts` | 2/2 passed, including `[S-01]` outsider gets 404 for list and detail |
+| `pnpm lint` | Workspace lint passed. `lint:root` fails on one git-ignored local file |
+
+`pnpm test` (7/7 tasks) and `pnpm build` (4/4 tasks) also passed after the rebase.
 
 ## 7. Not done
-- **Seed data.** S-02 (#193, PR #447) is not merged, and seeded deployments need M1 rows (run, artifact, environments, wallets). Ticket test step 1 cannot be run yet.
-- **Not checked in a browser**, neither layout nor live API.
-- Full `pnpm test:int` and `pnpm test:e2e` not run.
+- `pnpm db:seed:demo` not run against a local database, so the screens were **not checked in a browser**.
+- The ticket's "How to test" steps have not been run by a non-author.
+- Full `pnpm test:int` and `pnpm test:e2e` not run locally.
 
 ## 8. ASSUMPTION
 - Response shapes mirror `deployments-query.service.ts`; the generated client has no response types.
-- Frames 6290:41811, 41983, 42019 and 42087 were built from the Nov-18 frame text in `figma-nodes.json`; 42053 and 42121 also had screenshots. Current Figma was not opened.
+- Screens were compared with Figma frames 6290:41811, 41983, 42019, 42087 (13 Dec) and the saved 42053 and 42121 screenshots.
+- Demo environments have their own names so real ChainVault environments and wallets are not affected.
 - Text for queued, confirming, blocked before signing, signing failed and dropped or replaced is new.
 - `unknown` is shown to users as "Unknown / Reconciliation Needed" (ADR-025 3.1, ticket).
 
 ## 9. OPEN
+- **Demo project side effects, for the lead to decide** (S-02's fixture exceptions covered the baseline only). After seeding, ChainVault has:
+  - a permanent Unknown and a permanent pending attempt (ADR-025: an unresolved attempt blocks archive, which affects TM16);
+  - run #128 in the runs list (C-05) and two more environments in the F-08 chooser;
+  - a confirmed Sepolia deployment with no M4 approval, and no `m2.deployment.*` audit events.
+- M1 owner to review the M1 fixture rows in `test/support/m1/demo-release.ts`.
 - **Sources disagree on Unknown.** `M2.2.F02.md`, `Functional-Architecture.md` and `Data-Contracts.md` list only Pending, Confirmed and Failed for users and call Unknown an internal recovery condition. ADR-025 3.1 and the ticket show it. This follows ADR-025.
 
 ## 10. Differences from Figma
