@@ -112,8 +112,18 @@ export function DeploymentsView({
       <p className={styles.breadcrumbs}>
         Deploy <ChevronRight size={16} aria-hidden="true" /> Deployments
       </p>
-      <h1 id="deployments-heading">Deployments</h1>
-      <p className={styles.intro}>View and manage contract deployments for this project.</p>
+      <div className={styles.headerRow}>
+        <div>
+          <h1 id="deployments-heading">Deployments</h1>
+          <p className={styles.intro}>View and manage contract deployments for this project.</p>
+        </div>
+        <Link
+          className={styles.primaryLink}
+          href={`${links.deployments(orgSlug, projectId as ProjectId)}/new`}
+        >
+          New deployment
+        </Link>
+      </div>
       {error ? <p role="status">Could not refresh. Showing the last result.</p> : null}
       {!data ? (
         <>

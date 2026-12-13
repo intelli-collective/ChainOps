@@ -86,7 +86,7 @@ test("[AC-M4.5.F03-02] runRowState allows approved runs and disables rejected, n
   assert.equal(failed.reason, "Run not passed");
 });
 
-test("[AC-M4.5.F03-06] artifactRowState disables test_only contracts", () => {
+test("[AC-209] artifactRowState disables test_only contracts", () => {
   assert.equal(artifactRowState({ kind: "deployable" }).selectable, true);
   const testOnly = artifactRowState({ kind: "test_only" });
   assert.equal(testOnly.selectable, false);

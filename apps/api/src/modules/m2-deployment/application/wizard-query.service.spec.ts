@@ -155,7 +155,7 @@ describe("WizardQueryService (#209)", () => {
     );
   });
 
-  it("[AC-M4.5.F03-03] returns gate failure Result instead of masking it as POLICY_BLOCKED (R209-03)", async () => {
+  it("[AC-209] returns gate failure Result instead of masking it as POLICY_BLOCKED (R209-03)", async () => {
     const { service, ctx } = makeService({ gateError: true });
     const res = await service.getEligibility(ctx, fx.project.chainVault.id, [m1Ids.run128]);
     expect(res.ok).toBe(false);

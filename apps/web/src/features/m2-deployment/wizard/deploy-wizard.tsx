@@ -74,6 +74,8 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
     optionsQuery.data?.environments.find((e) => e.id === selectedEnvironmentId) ?? null;
 
   const runsError = asProblemError(runsQuery.error) ?? asProblemError(eligibility.error);
+  const initialLoadError = allRuns.length === 0 ? runsError : null;
+  const pageLoadError = allRuns.length > 0 ? runsError : null;
   const optionsError = asProblemError(optionsQuery.error);
 
   const canContinueToNetwork = selectedRun !== null && selectedArtifact !== null;
@@ -151,11 +153,11 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
         </div>
       )}
 
-      {runsError ? (
+      {initialLoadError ? (
         <ErrorDisplay
-          problem={runsError.problem}
+          problem={initialLoadError.problem}
           tables={[WIZARD_ERROR_MESSAGES]}
-          retryAfter={runsError.retryAfter}
+          retryAfter={initialLoadError.retryAfter}
         />
       ) : runsQuery.isLoading ? (
         <Loading message="Loading approved runs…" />
@@ -268,6 +270,13 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
                       {runsQuery.isFetchingNextPage ? "Loading…" : "Load more"}
                     </button>
                   </div>
+                )}
+                {pageLoadError && (
+                  <ErrorDisplay
+                    problem={pageLoadError.problem}
+                    tables={[WIZARD_ERROR_MESSAGES]}
+                    retryAfter={pageLoadError.retryAfter}
+                  />
                 )}
               </>
             )}

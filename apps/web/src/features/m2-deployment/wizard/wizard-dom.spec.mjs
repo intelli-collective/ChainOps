@@ -334,3 +334,90 @@ test("[AC-209] Load more pages runs per cursor, shows disabled non-main/failed r
   assert.ok(screen.getByRole("radio", { name: "Run #120" }));
   assert.ok(screen.getByRole("link", { name: "Back" }));
 });
+
+test("[AC-209] failed Load more or later eligibility keeps loaded runs on screen and shows error below table", async () => {
+  const FIRST_ID = "019ae000-0000-7000-8000-000000000906";
+  const SECOND_ID = "019ae000-0000-7000-8000-000000000907";
+
+  handlers["GET /api/v1/projects/{projectId}/runs"] = (init) => {
+    const cursor = init?.params?.query?.cursor;
+    if (!cursor) {
+      return reply(200, {
+        items: [
+          {
+            runId: FIRST_ID,
+            projectId: PROJECT_ID,
+            runNumber: 135,
+            status: "finished",
+            outcome: "passed",
+            branch: "main",
+            commitSha: "4444444444444444444444444444444444444444",
+            createdAt: "2026-10-28T10:00:00.000Z",
+          },
+        ],
+        nextCursor: "cursor-135",
+      });
+    }
+    return reply(200, {
+      items: [
+        {
+          runId: SECOND_ID,
+          projectId: PROJECT_ID,
+          runNumber: 134,
+          status: "finished",
+          outcome: "passed",
+          branch: "main",
+          commitSha: "5555555555555555555555555555555555555555",
+          createdAt: "2026-10-28T09:00:00.000Z",
+        },
+      ],
+      nextCursor: null,
+    });
+  };
+
+  let eligCalls = 0;
+  handlers["GET /api/v1/projects/{projectId}/deployments/eligibility"] = () => {
+    eligCalls += 1;
+    if (eligCalls === 1) {
+      return reply(200, {
+        runs: [
+          {
+            runId: FIRST_ID,
+            approvalStatus: "approved",
+            approvalSource: "human",
+            approvedAt: "2026-10-28T10:05:00.000Z",
+            policyDecision: "allowed",
+            policyVersion: 3,
+            targets: {
+              local_hardhat: { allowed: true, denialReasons: [] },
+              sepolia: { allowed: true, denialReasons: [] },
+            },
+          },
+        ],
+      });
+    }
+    return reply(503, {
+      status: 503,
+      code: "PLATFORM_UNAVAILABLE",
+      detail: "Gate unavailable",
+      correlationId: "corr-page2",
+    });
+  };
+
+  const user = userEvent.setup();
+  mount();
+
+  await waitFor(() => {
+    assert.ok(screen.getByRole("radio", { name: "Run #135" }));
+    assert.equal(screen.getByRole("radio", { name: "Run #135" }).disabled, false);
+  });
+
+  await user.click(screen.getByRole("button", { name: "Load more" }));
+
+  await waitFor(() => {
+    assert.ok(screen.getByText("ChainOps is temporarily unavailable. Try again shortly."));
+  });
+  // First-page runs remain visible and selectable!
+  assert.ok(screen.getByRole("radio", { name: "Run #135" }));
+  assert.equal(screen.getByRole("radio", { name: "Run #135" }).disabled, false);
+});
