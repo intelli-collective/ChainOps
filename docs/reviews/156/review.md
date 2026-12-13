@@ -76,3 +76,57 @@ Decisions needed: lead - confirm that a disabled runner or a used-up quota refus
 - The developer's run with a real GitHub installation: reported only; the A19 run would confirm it.
 - Match with the six Figma frames: not compared side by side here or in the handoff. The PR body leaves out `6290:45972`, and no code comment mentions it. Screenshots are still missing from the PR.
 - Approvals for the C-031 change (new error code): the handoff records the lead's decision; M5's approval (Fazreen) is not on the PR yet.
+
+## Review round 2
+- Reviewer: Claude (Opus 5.5), 2026-12-13
+- New reviewed SHA: 03286eaca293b14de317748fcefdfa22a2f76fa7 (previous: 5a18c4075633a68d1b6a72cfcd1d382ce70ce6cb)
+- Range reviewed: `54e922fc..03286eac`, 8 files
+- Revision check: matches the handoff. The merge base with `origin/main` is 8d90de90. `git range-diff` shows all eight earlier commits unchanged by the rebase. The only commit after the reviewed SHA changes the handoff. No AI trailers.
+
+### Decision
+**PASS WITH WARNINGS** - every acceptance criterion is met and no Critical or High finding is open. This does not replace the non-author run of the test steps (DoD A19), which is still needed before the ticket is done.
+
+### Earlier findings
+| ID | Severity | Outcome | Evidence |
+|---|---|---|---|
+| R156-01 | High | Fixed and verified | #449 is merged; `build/page.tsx` now renders `RunsScreen`. The local API log shows the wizard's `POST .../projects` (201), then the new project's Build page reading `/runs?limit=10` (200), then the Run #1 page. The database row is Run #1, manual, `main`, `execution_error`, no commit. `parseRunsPage` and the table accept those values, including the empty commit. |
+| R156-02 | Low | Fixed and verified | The three fields name the default; the texts equal the server defaults in `pipeline-config.service.ts:41-43`. New test re-run. |
+| R156-03 | Low | Accepted by Trishan (lead, M1 owner), 2026-12-13 | Recorded under LATER-M1-019. The server still refuses the creation. |
+| R156-04 | Low | Fixed and verified | Continue also checks `repositories.isError`. The new DOM test covers a disconnect after a repository was chosen; re-run. |
+| R156-05 | Low | Fixed and verified | Both items are marked DECIDED in `Deferred-Decisions/M1.md`, and the text matches the code. |
+| R156-06 | Low | Fixed and verified | The comment is corrected. The bound stays 1000, and M1 refuses more than 500. |
+| R156-07 | Low | Fixed and verified | Lead decision recorded. `contracts.d.ts`, the contracts package and the catalogue now list the same two errors. |
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R156-08 | Low | commits `0e080d29`, `03286eac`; PR #455 body | ADR-030 rule 2.4 asks for review fixes as `--fixup` commits, squashed before review is requested again. These two are separate commits that correct code added earlier in the same PR, while the PR body ticks "fix-ups squashed". Both messages are valid and describe coherent steps. | Squash them into the commits they correct, or accept them and correct the PR checkbox. After a squash, record the new SHA and a range-diff in the handoff. | CONFIRMED | Open (Trishan) |
+
+### Acceptance criteria that changed
+| AC | Round 1 | Round 2 |
+|---|---|---|
+| Visible result: the project opens with Run #1 in its list | Not met | Met; rendering traced in the code, not seen (R156-01) |
+| Run #1 is listed | Not met on screen | Met (R156-01) |
+
+The other criteria stay Met; their specs were re-run on the rebased code.
+
+### Security
+The delta changes no permission check, query, validation rule or job. No new finding.
+
+### Tests
+| Command | Handoff result | Re-run by reviewer |
+|---|---|---|
+| API integration: `create-project`, `project-setup`, `github-repositories.controller`, `projects` | PASS, 41 | PASS, 41 |
+| API unit: M1 and M5 modules | PASS (539, full suite) | PASS, 374 (subset) |
+| `wizard.spec.mjs` | in the first half | PASS, 21 |
+| Web test script, second half | PASS, 157 | PASS, 157 |
+| `tsc --noEmit` in `apps/api` and `apps/web` | PASS | PASS |
+| Full integration suite | not run locally | not re-run; CI `test-integration` passes |
+| `tokens.spec.mjs` with spaces in the path | FAIL, disclosed | not re-run; CI `test-unit` passes |
+- All 14 CI checks on PR #455 pass at 7c634a92, including `e2e`.
+
+### Still unverified or open before merge
+- DoD A19: someone other than Trishan runs the test steps; no record yet (Trishan to arrange). The round 1 "Not verified" row carries forward. It is a Definition of Done gate, not one of the ticket's acceptance criteria, so it does not decide this review's outcome.
+- I did not see the runs list in a browser: the Chrome extension was not connected. R156-01 rests on the code, the request log and the database row. The A19 run closes this gap.
+- Figma: no side-by-side comparison. The PR body still leaves out `6290:45972`, and its screenshots are missing (Trishan).
+- Fazreen's approval (M5 wizard, C-031) is not on the PR, which is still a draft with no reviewer requested.
