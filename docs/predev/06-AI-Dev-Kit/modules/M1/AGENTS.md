@@ -10,7 +10,7 @@ The lead also owns `apps/api/src/platform/` (queue, db, config, logging, health)
 
 ## Owned shared tables (Shared-Tables §5)
 `pipeline.github_installations` (T-13), `pipeline.repositories` (T-14), `pipeline.webhook_deliveries` (T-15), `pipeline.pipeline_configs` (T-16), `pipeline.pipeline_runs` (T-17), `pipeline.pipeline_stages` (T-18), `pipeline.artifacts` (T-19), `pipeline.environments` (T-20), `pipeline.deployer_wallets` (T-21).
-Module-private (not shared): build variables table (IMP-D-014, LATER-M1 in Deferred-Decisions), log files on disk (`CHAINOPS_STORAGE_DIR`).
+Module-private (not shared): `pipeline.granted_repositories` (repository IDs for the project wizard before a project exists, #156), build variables table (IMP-D-014, LATER-M1 in Deferred-Decisions), log files on disk (`CHAINOPS_STORAGE_DIR`).
 
 ## Interfaces (Contract-Catalogue §2; types in `packages/contracts/src/m1/`)
 Provides:
