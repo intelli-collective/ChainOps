@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Check, ChevronRight, Minus, X, Circle } from "lucide-react";
+import { Check, ChevronRight, Minus, X } from "lucide-react";
 import { links, type ProjectId } from "@chainops/contracts";
 import { formatEth } from "#format/eth-wei";
 import { Button } from "#ui/button";
@@ -23,7 +23,7 @@ import { LoadError, losesAccess } from "./load-error";
 import { useDeployment } from "./use-deployments";
 import styles from "./deployments.module.css";
 
-const stepIcons = { done: Check, current: Circle, failed: X, todo: Minus };
+const stepIcons = { done: Check, current: Minus, failed: X, todo: Minus };
 const stepWords: Record<StepState, string> = {
   done: "done",
   current: "in progress",
@@ -33,7 +33,7 @@ const stepWords: Record<StepState, string> = {
 
 function Progress({ deployment }: { readonly deployment: DeploymentDetail }) {
   return (
-    <ol className={styles.steps} aria-label="Deployment progress">
+    <ol className={styles.steps} data-status={deployment.status} aria-label="Deployment progress">
       {progressSteps(deployment).map(({ label, state }) => {
         const Icon = stepIcons[state];
         return (
@@ -141,7 +141,7 @@ export function DeploymentDetailView({
 
   const project = projectId as ProjectId;
   const history = links.deployments(orgSlug, project);
-  const { title, heading, lines } = outcome(data);
+  const { title, intro, heading, lines, checklist } = outcome(data);
   const waiting = data.status === "pending" || data.status === "unknown";
 
   return (
@@ -152,16 +152,34 @@ export function DeploymentDetailView({
         <span aria-current="page">{data.contractName} deployment</span>
       </nav>
       <h1 id="deployment-heading">{title}</h1>
+      <p className={styles.intro}>{intro}</p>
       {error ? <p role="status">Could not refresh. Showing the last result.</p> : null}
       <Progress deployment={data} />
       <div className={styles.release}>
-        <strong>{data.contractName}</strong>
+        <p>
+          <small>Pinned release</small>
+          <strong>{data.contractName}</strong>
+        </p>
         <span>{networkNames[data.network]}</span>
       </div>
       <section className={styles.card} data-status={data.status} aria-label="Deployment status">
         <StatusBadge domain="deploymentStatus" value={data.status} />
         {data.stage && <StatusBadge domain="deploymentStage" value={data.stage} />}
         <h2>{heading}</h2>
+        {checklist && (
+          <ul className={styles.checklist}>
+            {checklist.map((item) => (
+              <li key={item.label}>
+                <span aria-hidden="true">{item.done ? "✓" : "◉"}</span> {item.label}
+              </li>
+            ))}
+          </ul>
+        )}
+        {checklist && data.txHash && (
+          <p>
+            Transaction: <code>{shortHex(data.txHash)}</code>
+          </p>
+        )}
         {lines.map((line) => (
           <p key={line}>{line}</p>
         ))}

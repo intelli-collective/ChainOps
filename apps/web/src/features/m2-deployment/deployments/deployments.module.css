@@ -37,10 +37,12 @@
   outline: var(--co-focus-width) solid var(--co-border-focus);
   outline-offset: var(--co-focus-width);
 }
+.breadcrumbs {
+  margin: 0;
+}
 .steps {
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 8px;
   margin: 0;
   padding: 0;
   list-style: none;
@@ -49,37 +51,71 @@
   font-size: var(--co-type-small-size);
 }
 .steps li {
+  position: relative;
   display: grid;
   justify-items: center;
+  align-content: start;
   gap: 8px;
 }
+/* Connector from this marker to the next one. */
+.steps li:not(:last-child)::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 19px;
+  inset-inline: calc(50% + 20px) calc(-50% + 20px);
+  block-size: 2px;
+  background: var(--co-border-divider);
+}
+.steps li[data-state="done"]:not(:last-child)::after {
+  background: var(--co-status-success-fg);
+}
 .marker {
+  box-sizing: border-box;
   display: grid;
   place-items: center;
-  inline-size: 28px;
-  block-size: 28px;
+  inline-size: 40px;
+  block-size: 40px;
   border: 2px solid var(--co-border-divider);
   border-radius: 50%;
 }
-.steps [data-state="done"] .marker,
-.steps [data-state="current"] .marker {
-  border-color: var(--co-text-link);
-  color: var(--co-text-link);
+.steps [data-state="todo"] .marker {
+  background: var(--co-border-divider);
+}
+.steps [data-state="done"] .marker {
+  border-color: var(--co-status-success-fg);
+  background: var(--co-status-success-fg);
+  color: var(--co-bg-shell);
+}
+.steps [data-state="current"] {
+  color: var(--co-status-success-fg);
+}
+.steps[data-status="unknown"] [data-state="current"] {
+  color: var(--co-status-warning-fg);
+}
+.steps [data-state="current"] .marker,
+.steps [data-state="failed"] .marker {
+  border-color: currentColor;
 }
 .steps [data-state="failed"] {
   color: var(--co-status-error-fg);
 }
-.steps [data-state="failed"] .marker {
-  border-color: var(--co-status-error-fg);
-}
 .release {
   display: flex;
   flex-wrap: wrap;
+  align-items: flex-end;
   justify-content: space-between;
   gap: 8px;
   padding-block-end: 8px;
   border-block-end: 1px solid var(--co-border-divider);
   color: var(--co-text-secondary);
+}
+.release p {
+  display: grid;
+  margin: 0;
+}
+.release small {
+  color: var(--co-text-link);
+  text-transform: uppercase;
 }
 .release strong {
   color: var(--co-text-primary);
@@ -104,6 +140,15 @@
 }
 .card[data-status="failed"] h2 {
   color: var(--co-status-error-fg);
+}
+.card[data-status="pending"] h2,
+.card[data-status="unknown"] h2 {
+  color: var(--co-status-warning-fg);
+}
+.checklist {
+  margin: 0;
+  padding: 0;
+  list-style: none;
 }
 .card p {
   margin: 0;

@@ -212,6 +212,13 @@ export function formatUtc(timestamp: string): string {
   return `${formatted} UTC`;
 }
 
+/** List rows show the date only (Figma 6290:41811). */
+export function formatDate(timestamp: string): string {
+  const time = Date.parse(timestamp);
+  if (!Number.isFinite(time)) return "—";
+  return new Intl.DateTimeFormat("en-US", { dateStyle: "medium", timeZone: "UTC" }).format(time);
+}
+
 export function formatGwei(wei: string): string {
   const value = BigInt(wei);
   const fraction = (value % 1_000_000_000n).toString().padStart(9, "0").replace(/0+$/, "");
@@ -273,11 +280,16 @@ export function progressSteps(deployment: DeploymentSummary): readonly Step[] {
 
 export type Outcome = {
   readonly title: string;
+  readonly intro: string;
   readonly heading: string;
   readonly lines: readonly string[];
+  /** Pending only: what has happened so far (Figma 6290:41983). */
+  readonly checklist?: readonly { readonly label: string; readonly done: boolean }[];
 };
 
-const failures: Record<DeploymentFailureReason, Omit<Outcome, "title">> = {
+const resultIntro = "Deployment result and next actions.";
+
+const failures: Record<DeploymentFailureReason, Pick<Outcome, "heading" | "lines">> = {
   reverted: {
     heading: "Transaction reverted",
     lines: [
@@ -303,36 +315,52 @@ const failures: Record<DeploymentFailureReason, Omit<Outcome, "title">> = {
   },
 };
 
-/** Page title and state card text (Figma frames 54–57). */
+/** Page title, intro and state card text (Figma 6290:41983, 42019, 42053, 42087). */
 export function outcome(deployment: DeploymentSummary): Outcome {
   const network = networkNames[deployment.network];
+  const done = (label: string) => ({ label, done: true });
+  const waiting = (label: string) => ({ label, done: false });
   switch (deployment.status) {
     case "pending":
       if (deployment.stage === "queued") {
         return {
           title: "Deployment queued",
+          intro: "Nothing has been sent to the network yet.",
           heading: "Waiting for the deployment worker",
-          lines: ["Nothing has been sent to the network yet."],
+          lines: [],
+          checklist: [done("Transaction prepared"), waiting("Waiting to be signed and sent")],
         };
       }
       return {
         title: "Deployment submitted",
-        heading: "Waiting for the network to confirm",
-        lines: [
+        intro:
           deployment.stage === "confirming"
             ? `The transaction is in a ${network} block and is waiting for confirmations.`
-            : `The transaction was sent to ${network} and is waiting to be included in a block.`,
+            : `The transaction was sent to ${network} and is waiting to be included in a block. This usually takes under a minute.`,
+        heading: "Waiting for the network to confirm",
+        lines: [],
+        checklist: [
+          done("Transaction prepared"),
+          done("Signed by the deployment worker"),
+          done(`Sent to ${network}`),
+          waiting(
+            deployment.stage === "confirming"
+              ? "Waiting for confirmations"
+              : "Waiting to be included in a block",
+          ),
         ],
       };
     case "confirmed":
       return {
         title: "Deployment confirmed",
+        intro: resultIntro,
         heading: `${deployment.contractName} deployed successfully`,
-        lines: [`The network confirmed the transaction on ${network}.`],
+        lines: [`Network: ${network}`],
       };
     case "unknown":
       return {
         title: "Deployment outcome unknown",
+        intro: resultIntro,
         heading: "Transaction outcome uncertain",
         lines: [
           "The submission may have reached the network, but no confirmed result is available.",
@@ -342,6 +370,7 @@ export function outcome(deployment: DeploymentSummary): Outcome {
     case "failed":
       return {
         title: "Deployment failed",
+        intro: resultIntro,
         ...(deployment.failureReason
           ? failures[deployment.failureReason]
           : { heading: "Deployment failed", lines: [] }),

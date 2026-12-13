@@ -2,12 +2,13 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { ChevronRight } from "lucide-react";
 import { links, type DeploymentAttemptId, type ProjectId } from "@chainops/contracts";
 import { DataTable } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
 import { Empty, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { formatUtc, networkNames, shortHex, type DeploymentPage } from "./deployments";
+import { formatDate, formatUtc, networkNames, shortHex, type DeploymentPage } from "./deployments";
 import { LoadError, losesAccess } from "./load-error";
 import { useDeployments } from "./use-deployments";
 import styles from "./deployments.module.css";
@@ -37,6 +38,9 @@ export function DeploymentsView({
 
   return (
     <section className={styles.screen} aria-labelledby="deployments-heading">
+      <p className={styles.breadcrumbs}>
+        Deploy <ChevronRight size={16} aria-hidden="true" /> Deployments
+      </p>
       <h1 id="deployments-heading">Deployments</h1>
       <p className={styles.intro}>View and manage contract deployments for this project.</p>
       {error ? <p role="status">Could not refresh. Showing the last result.</p> : null}
@@ -57,7 +61,8 @@ export function DeploymentsView({
               {
                 id: "transaction",
                 header: "Transaction",
-                cell: (row) => (row.txHash ? <code>{shortHex(row.txHash)}</code> : "—"),
+                cell: (row) =>
+                  row.txHash ? <code className={styles.link}>{shortHex(row.txHash)}</code> : "—",
               },
               {
                 id: "status",
@@ -67,7 +72,7 @@ export function DeploymentsView({
               {
                 id: "date",
                 header: "Date & time",
-                cell: (row) => <time dateTime={row.createdAt}>{formatUtc(row.createdAt)}</time>,
+                cell: (row) => <time dateTime={row.createdAt}>{formatDate(row.createdAt)}</time>,
               },
               {
                 id: "actions",
