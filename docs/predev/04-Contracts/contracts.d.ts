@@ -1416,7 +1416,10 @@ export interface ProjectSetupService {
   /** Errors: M1_REPOSITORY_NOT_GRANTED (notFound), M1_REPOSITORY_ALREADY_LINKED (conflict). */
   linkRepositoryInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId; readonly repositoryId: RepositoryId }): Promise<Result<void>>;
   createInitialConfigInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId; readonly draft: PipelineConfigDraft }): Promise<Result<{ readonly configVersionId: PipelineConfigVersionId }>>;
-  /** Branch `main`, trigger Manual, triggered by the creator; commit resolved at checkout (ADR-024 L4). */
+  /**
+   * Branch `main`, trigger Manual, triggered by the creator; commit resolved at checkout (ADR-024 L4).
+   * Errors: M1_RUNS_DISABLED, M1_QUOTA_EXCEEDED (ineligible).
+   */
   createFirstRunInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId }): Promise<Result<{ readonly runId: RunId; readonly runNumber: number; readonly jobId: JobId }>>;
 }
 

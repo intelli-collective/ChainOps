@@ -27,11 +27,11 @@ import { RunsRepository } from "../infra/runs.repository.js";
 import { PipelineConfigService } from "./pipeline-config.service.js";
 import { notGranted, RepositoriesService } from "./repositories.service.js";
 
-/** ASSUMPTION: 500 characters per command (LATER-M1-001 recommended option). */
+/** Decided in LATER-M1-001. */
 export const COMMAND_MAX_LENGTH = 500;
 
 /**
- * The one key M1 reads from the draft's `settings`. ASSUMPTION (LATER-M1-001): a relative path of
+ * The one key M1 reads from the draft's `settings` (decided in LATER-M1-001): a relative path of
  * plain folder names, at most 200 characters; widen the pattern if a real repository needs more.
  */
 const ROOT_DIRECTORY = /^(?:\.\/?|(?:\.\/)?[\w.][\w.-]*(?:\/[\w.][\w.-]*)*\/?)$/;
@@ -195,9 +195,8 @@ export class ProjectSetupServiceImpl implements m1.ProjectSetupService {
     const projectCtx = asProjectUser(ctx, input.projectId);
     const { userId } = projectCtx.actor;
 
-    // ASSUMPTION: the kill switch and the daily quota also refuse a first run, so no project is
-    // created (ADR-024 rule 6.2: the project with its first run queued, or nothing). If the lead
-    // wants a project without a run instead, M5's createProject result has to change too.
+    // The kill switch and the daily quota also refuse a first run, so no project is created
+    // (ADR-024 rule 6.2: the project with its first run queued, or nothing; C-031).
     if (!this.config.getOrThrow<boolean>("CHAINOPS_RUNS_ENABLED")) {
       return fail("ineligible", "M1_RUNS_DISABLED", "New runs are paused on this instance.");
     }
