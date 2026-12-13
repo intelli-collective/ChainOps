@@ -56,3 +56,49 @@
 - **ASSUMPTION (omitted Figma columns):** `RunSummary` has no commit message and `ArtifactRef` has no `sizeBytes`, so the `Message` column (Step 1 run table) and `Size` column (Step 1 artifact table) are omitted rather than fabricated.
 - **ASSUMPTION (gate error fail-closed mapping):** When `DEPLOYMENT_GATE.checkRunForTarget` returns an error or rejects, `WizardQueryService` maps it to `{ allowed: false, denialReasons: [{ code: "POLICY_BLOCKED", message }] }` so a gate failure is never treated as `"allowed"`.
 - **ASSUMPTION (`links.deployments` / `new` route):** `packages/contracts/src/links.ts` was left untouched (out of scope); all in-app links use `links.deployments`, `links.approvals`, `links.artifacts`, `links.artifact`, and `links.environments`.
+
+## Fix round
+
+- **Previous reviewed SHA:** `1a85a12`
+- **New reviewed SHA:** `56c9cc0`
+- **Fix commits:**
+  - `c6deadd` `fix(m2): fail with 503 on gate or options outage and enforce passed run`
+  - `56c9cc0` `fix(m2): page wizard runs, show disabled rows, and scope options errors`
+- **Changed files in fix round:**
+  - `apps/api/src/modules/m2-deployment/application/wizard-query.service.ts`
+  - `apps/api/src/modules/m2-deployment/application/wizard-query.service.spec.ts`
+  - `apps/api/src/modules/m2-deployment/http/deployments-wizard.controller.int.spec.ts`
+  - `apps/web/src/features/m2-deployment/wizard/wizard.ts`
+  - `apps/web/src/features/m2-deployment/wizard/wizard-api.ts`
+  - `apps/web/src/features/m2-deployment/wizard/use-deploy-wizard.ts`
+  - `apps/web/src/features/m2-deployment/wizard/deploy-wizard.tsx`
+  - `apps/web/src/features/m2-deployment/wizard/wizard.spec.mjs`
+  - `apps/web/src/features/m2-deployment/wizard/wizard-dom.spec.mjs`
+- **Findings addressed:**
+  - `R209-03`: Gate rejections throw `UnavailableError` (503 `PLATFORM_UNAVAILABLE`); failed gate `Result`s are returned directly instead of `POLICY_BLOCKED`.
+  - `R209-07`: Rejections from `artifacts.listForRun` / `environments.listForProject` throw `UnavailableError` (503); failed `getBalance` stays `balanceWei: null`.
+  - `R209-08`: Server sets `allowed: false` on both targets if run is not `status === "finished" && outcome === "passed"`, preserving gate `denialReasons`.
+  - `R209-04`: Run list pages via `nextCursor` + `"Load more"` button; eligibility is requested per page (`<= 25` IDs) so earlier pages stay cached without flickering.
+  - `R209-05`: Non-eligible runs render as disabled rows (`"Not a release branch (NOT_RELEASE_BRANCH)"`, `"Run not finished"`, `"Run not passed"`); eligibility is requested only for `main` + `finished` + `passed` runs.
+  - `R209-06`: Options errors render inside Step 1's artifact section or Step 2's environment section while keeping the run table and Back button usable.
+  - `R209-10`: Step 1 hint updated to `"Only approved runs can be selected. Approval is recorded on the run in Approvals."`.
+  - `R209-12`: Tests proving `AC-M4.5.F03-02`, `-03`, `-06` now start with those IDs.
+- **Verification & real results:**
+  - `pnpm --filter @chainops/api lint`: **PASS** (0 errors, 0 warnings)
+  - `pnpm --filter @chainops/web lint`: **PASS** (0 errors, 0 warnings)
+  - `pnpm typecheck`: **PASS** (7/7 packages)
+  - `pnpm test`: **PASS** (7/7 packages; `@chainops/api` 69 files / 540 tests; `@chainops/web` passed including 5 tests in `wizard.spec.mjs` and 3 tests in `wizard-dom.spec.mjs`)
+  - `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/http/deployments-wizard.controller.int.spec.ts`: **PASS** (1 file / 4 tests)
+  - `pnpm openapi:generate`: **PASS** (0 diff)
+- **Acceptance criteria (from `#209`):**
+  - Only approved runs are offered — **Met (unit/DOM/int with stand-ins)**; **Not verified on running app** (`R209-01`, `R209-02`).
+  - A blocked choice explains why — **Met (unit/DOM/int with stand-ins)**; **Not verified on running app** (`R209-01`, `R209-02`).
+  - An auto-approved run cannot target Sepolia — **Met (unit/DOM/int with stand-ins)**; **Not verified on running app** (`R209-01`, `R209-02`).
+  - `[#209]` Table test: Approved/System allows Local only; Rejected blocks every target; non-main -> `NOT_RELEASE_BRANCH` — **Not met** (belongs to C-013 gate, pending `R209-01`).
+  - `[#209]` Contract suites pass — **Not met** (only stand-in side runs, pending `R209-01`).
+  - `[#214]` Match the Figma Release (CD) Pipelines wizard frames — **Met (code + DOM tests; Message and Size columns omitted as noted)**.
+  - `[#214]` Non-eligible runs are shown disabled with the reason — **Met** (`wizard.spec.mjs`, `wizard-dom.spec.mjs`).
+- **Notes:**
+  - `ASSUMPTION`: non-eligible runs are shown disabled (`[#214]`, ADR-027 5.2), not hidden as `LATER-M2-002` suggests.
+  - `OPEN`: who builds the deployment gate (`R209-01`).
+  - `OPEN`: no link to `/deployments/new` yet (`R209-09`).
