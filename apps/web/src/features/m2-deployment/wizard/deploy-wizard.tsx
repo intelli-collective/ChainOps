@@ -1,0 +1,485 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import {
+  type ArtifactId,
+  type EnvironmentId,
+  type ProjectId,
+  type RunId,
+  links,
+} from "@chainops/contracts";
+import { ArrowLeft, ArrowRight, Check, CircleX, Minus } from "lucide-react";
+import { ErrorDisplay, type ProblemDetails, retryAfterSeconds } from "#api/error-display";
+import { ApiResponseError } from "#api/response-error";
+import { Empty, Loading } from "#ui/screen-states";
+import { StatusBadge } from "#ui/status-badge";
+import styles from "./deploy-wizard.module.css";
+import { useDeploymentOptions, useProjectRuns, useRunEligibility } from "./use-deploy-wizard";
+import {
+  WIZARD_ERROR_MESSAGES,
+  type WizardStep,
+  artifactRowState,
+  environmentRowState,
+  filterCandidateRuns,
+  formatEnvironmentBalance,
+  formatUtcTimestamp,
+  runRowState,
+  shortDigest,
+  shortSha,
+} from "./wizard";
+
+export interface DeployWizardProps {
+  readonly orgSlug: string;
+  readonly projectId: ProjectId;
+}
+
+function asProblemError(
+  error: unknown,
+): { readonly problem: ProblemDetails; readonly retryAfter: number | null } | null {
+  if (!(error instanceof ApiResponseError)) return null;
+  const raw = error.problem;
+  const problem: ProblemDetails =
+    raw && typeof raw === "object" && "code" in raw && "status" in raw
+      ? (raw as ProblemDetails)
+      : {
+          status: error.response.status,
+          code: "PLATFORM_INTERNAL_ERROR",
+          detail: error.message,
+          correlationId: "",
+        };
+  return {
+    problem,
+    retryAfter: retryAfterSeconds(error.response.headers.get("retry-after")),
+  };
+}
+
+export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
+  const [step, setStep] = useState<WizardStep>("choose_artifact");
+  const [selectedRunId, setSelectedRunId] = useState<RunId | null>(null);
+  const [selectedArtifactId, setSelectedArtifactId] = useState<ArtifactId | null>(null);
+  const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
+
+  const runsQuery = useProjectRuns(projectId);
+  const candidateRuns = runsQuery.data ? filterCandidateRuns(runsQuery.data) : [];
+  const candidateIds = candidateRuns.map((r) => r.runId);
+  const eligibilityQuery = useRunEligibility(projectId, candidateIds);
+  const optionsQuery = useDeploymentOptions(projectId, selectedRunId);
+
+  const eligibilityMap = new Map((eligibilityQuery.data ?? []).map((e) => [e.runId, e]));
+  const selectedRun = candidateRuns.find((r) => r.runId === selectedRunId) ?? null;
+  const selectedEligibility = selectedRunId ? eligibilityMap.get(selectedRunId) : undefined;
+  const selectedArtifact =
+    optionsQuery.data?.artifacts.find((a) => a.artifactId === selectedArtifactId) ?? null;
+  const selectedEnvironment =
+    optionsQuery.data?.environments.find((e) => e.id === selectedEnvironmentId) ?? null;
+
+  const queryError =
+    asProblemError(runsQuery.error) ??
+    asProblemError(eligibilityQuery.error) ??
+    asProblemError(optionsQuery.error);
+
+  const canContinueToNetwork = selectedRun !== null && selectedArtifact !== null;
+
+  return (
+    <div className={styles.root}>
+      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
+        <Link
+          href={links.deployments(orgSlug, projectId)}
+          className={styles.backChip}
+          aria-label="Back to deployments"
+        >
+          <ArrowLeft size={14} aria-hidden="true" />
+        </Link>
+        <Link href={links.deployments(orgSlug, projectId)} className={styles.link}>
+          Deployments
+        </Link>
+        <span aria-hidden="true">&gt;</span>
+        <span>New deployment</span>
+      </nav>
+
+      <header className={styles.header}>
+        <h1>Deploy Contract</h1>
+        <p className={styles.subtitle}>
+          {step === "choose_artifact"
+            ? "Deploy a contract from a run that passed policy and was approved."
+            : "Choose where to deploy. The environment decides the network, the signing account and the rules."}
+        </p>
+      </header>
+
+      <ol className={styles.stepper} aria-label="Deployment steps">
+        <li
+          className={`${styles.stepItem} ${
+            step === "choose_artifact" ? styles.stepActive : styles.stepDone
+          }`}
+        >
+          <span className={styles.stepCircle} aria-hidden="true">
+            {step === "choose_artifact" ? <Minus size={14} /> : <Check size={14} />}
+          </span>
+          <span>{step === "choose_artifact" ? "Choose artifact" : "Artifact selected"}</span>
+        </li>
+        <li className={`${styles.stepItem} ${step === "environment" ? styles.stepActive : ""}`}>
+          <span className={styles.stepCircle} aria-hidden="true">
+            <Minus size={14} />
+          </span>
+          <span>Environment</span>
+        </li>
+        <li className={styles.stepItem}>
+          <span className={styles.stepCircle} aria-hidden="true">
+            <Minus size={14} />
+          </span>
+          <span>Parameters</span>
+        </li>
+        <li className={styles.stepItem}>
+          <span className={styles.stepCircle} aria-hidden="true">
+            <Minus size={14} />
+          </span>
+          <span>Review</span>
+        </li>
+      </ol>
+
+      {selectedRun && (
+        <div className={styles.pinnedBar}>
+          <div>
+            <div className={styles.pinnedLabel}>Pinned release</div>
+            <div className={styles.pinnedTitle}>
+              {selectedArtifact ? selectedArtifact.contractName : `Run #${selectedRun.runNumber}`}{" "}
+              <span className={styles.pinnedMeta}>Revision {shortSha(selectedRun.commitSha)}</span>
+            </div>
+          </div>
+          <div className={styles.pinnedMeta}>
+            Run #{selectedRun.runNumber}
+            {selectedEnvironment ? ` · ${selectedEnvironment.name}` : ""}
+          </div>
+        </div>
+      )}
+
+      {queryError ? (
+        <ErrorDisplay
+          problem={queryError.problem}
+          tables={[WIZARD_ERROR_MESSAGES]}
+          retryAfter={queryError.retryAfter}
+        />
+      ) : runsQuery.isLoading ? (
+        <Loading message="Loading approved runs…" />
+      ) : step === "choose_artifact" ? (
+        <>
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2>1. Select an approved run</h2>
+                <p className={styles.sectionHint}>
+                  Only runs approved for deployment are listed. Approval is recorded on the run in
+                  Approvals.
+                </p>
+              </div>
+              <Link href={links.approvals(orgSlug, projectId)} className={styles.link}>
+                View approvals -&gt;
+              </Link>
+            </div>
+
+            {candidateRuns.length === 0 ? (
+              <Empty
+                title="No eligible main-branch runs"
+                message="A run must finish with outcome Passed on main before it can be deployed."
+              />
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Run</th>
+                      <th>Commit</th>
+                      <th>Approval</th>
+                      <th>Policy</th>
+                      <th>Approved (UTC)</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {candidateRuns.map((run) => {
+                      const elig = eligibilityMap.get(run.runId);
+                      const state = runRowState(run, elig);
+                      const checked = selectedRunId === run.runId;
+                      return (
+                        <tr
+                          key={run.runId}
+                          className={`${checked ? styles.rowSelected : ""} ${
+                            !state.selectable ? styles.rowDisabled : ""
+                          }`}
+                        >
+                          <td>
+                            <label className={styles.radioLabel}>
+                              <input
+                                type="radio"
+                                name="deploy-run"
+                                value={run.runId}
+                                checked={checked}
+                                disabled={!state.selectable}
+                                onChange={() => {
+                                  setSelectedRunId(run.runId);
+                                  setSelectedArtifactId(null);
+                                  setSelectedEnvironmentId(null);
+                                }}
+                              />
+                              <span>Run #{run.runNumber}</span>
+                            </label>
+                          </td>
+                          <td>
+                            {shortSha(run.commitSha)} · {run.branch}
+                          </td>
+                          <td>
+                            {elig?.approvalStatus ? (
+                              <StatusBadge domain="approvalStatus" value={elig.approvalStatus} />
+                            ) : (
+                              "—"
+                            )}
+                            {!state.selectable && state.reason && (
+                              <div className={styles.blockedReason}>
+                                <CircleX size={13} aria-hidden="true" />
+                                <span>{state.reason}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td>
+                            {elig?.policyDecision ? (
+                              <>
+                                <StatusBadge domain="policyDecision" value={elig.policyDecision} />
+                                {elig.policyVersion !== null ? ` (v${elig.policyVersion})` : ""}
+                              </>
+                            ) : (
+                              "—"
+                            )}
+                          </td>
+                          <td>{formatUtcTimestamp(elig?.approvedAt ?? null)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2>2. Select the contract to deploy</h2>
+                <p className={styles.sectionHint}>
+                  Artifacts come from the selected run. Test-only contracts cannot be deployed.
+                </p>
+              </div>
+              <Link href={links.artifacts(orgSlug, projectId)} className={styles.link}>
+                View build artifacts -&gt;
+              </Link>
+            </div>
+
+            {!selectedRunId ? (
+              <Empty
+                title="Select a run first"
+                message="Choose an approved run above to view its compiled contracts."
+              />
+            ) : optionsQuery.isLoading ? (
+              <Loading message="Loading artifacts…" />
+            ) : (optionsQuery.data?.artifacts.length ?? 0) === 0 ? (
+              <Empty
+                title="No artifacts found"
+                message="This run did not produce any contract artifacts."
+              />
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Contract</th>
+                      <th>File</th>
+                      <th>SHA-256</th>
+                      <th>Validation</th>
+                      <th>Details</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {optionsQuery.data?.artifacts.map((artifact) => {
+                      const state = artifactRowState(artifact);
+                      const checked = selectedArtifactId === artifact.artifactId;
+                      return (
+                        <tr
+                          key={artifact.artifactId}
+                          className={`${checked ? styles.rowSelected : ""} ${
+                            !state.selectable ? styles.rowDisabled : ""
+                          }`}
+                        >
+                          <td>
+                            <label className={styles.radioLabel}>
+                              <input
+                                type="radio"
+                                name="deploy-artifact"
+                                value={artifact.artifactId}
+                                checked={checked}
+                                disabled={!state.selectable}
+                                onChange={() => setSelectedArtifactId(artifact.artifactId)}
+                              />
+                              <span>{artifact.contractName}</span>
+                            </label>
+                          </td>
+                          <td>{artifact.sourcePath}</td>
+                          <td>{shortDigest(artifact.sha256)}</td>
+                          <td>
+                            {state.selectable ? (
+                              "Verified"
+                            ) : (
+                              <span className={styles.blockedReason}>{state.reason}</span>
+                            )}
+                          </td>
+                          <td>
+                            <Link
+                              href={links.artifact(orgSlug, projectId, artifact.artifactId)}
+                              className={styles.link}
+                            >
+                              View -&gt;
+                            </Link>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <footer className={styles.footer}>
+            <Link href={links.deployments(orgSlug, projectId)} className={styles.secondaryButton}>
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back
+            </Link>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled={!canContinueToNetwork}
+              onClick={() => setStep("environment")}
+            >
+              Continue to Network -&gt;
+            </button>
+          </footer>
+        </>
+      ) : (
+        <>
+          <section className={styles.section}>
+            <div className={styles.sectionHeader}>
+              <div>
+                <h2>1. Select an environment</h2>
+                <p className={styles.sectionHint}>
+                  Environments and their rules are set up in Manage &gt; Environments.
+                </p>
+              </div>
+              <Link href={links.environments(orgSlug, projectId)} className={styles.link}>
+                Manage environments -&gt;
+              </Link>
+            </div>
+
+            {optionsQuery.isLoading ? (
+              <Loading message="Loading environments…" />
+            ) : (optionsQuery.data?.environments.length ?? 0) === 0 ? (
+              <Empty
+                title="No environments configured"
+                message="Create a Local Hardhat or Sepolia environment first."
+              />
+            ) : (
+              <div className={styles.tableWrap}>
+                <table className={styles.table}>
+                  <thead>
+                    <tr>
+                      <th>Environment</th>
+                      <th>Network</th>
+                      <th>Confirmations</th>
+                      <th>Status</th>
+                      <th>Deployer balance</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {optionsQuery.data?.environments.map((env) => {
+                      const state = environmentRowState(env, selectedEligibility);
+                      const checked = selectedEnvironmentId === env.id;
+                      return (
+                        <tr
+                          key={env.id}
+                          className={`${checked ? styles.rowSelected : ""} ${
+                            !state.selectable ? styles.rowDisabled : ""
+                          }`}
+                        >
+                          <td>
+                            <label className={styles.radioLabel}>
+                              <input
+                                type="radio"
+                                name="deploy-environment"
+                                value={env.id}
+                                checked={checked}
+                                disabled={!state.selectable}
+                                onChange={() => setSelectedEnvironmentId(env.id)}
+                              />
+                              <span>{env.name}</span>
+                            </label>
+                          </td>
+                          <td>Chain ID {env.chainId}</td>
+                          <td>{env.confirmations}</td>
+                          <td>
+                            <StatusBadge
+                              domain="environmentConnectionStatus"
+                              value={env.connectionStatus}
+                            />
+                            {!state.selectable && state.reason && (
+                              <div className={styles.blockedReason}>
+                                <CircleX size={13} aria-hidden="true" />
+                                <span>{state.reason}</span>
+                              </div>
+                            )}
+                          </td>
+                          <td>{formatEnvironmentBalance(env.balanceWei, env.network)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          <section className={styles.section}>
+            <h2>2. Deployment account</h2>
+            <div className={styles.accountCard}>
+              <p className={styles.accountNote}>
+                Signed by the deployment worker · no wallet needed
+              </p>
+              <p className={styles.accountMeta}>
+                Address {selectedEnvironment?.walletAddress ?? "Select an environment"}
+              </p>
+              <p className={styles.accountMeta}>
+                Balance{" "}
+                {selectedEnvironment
+                  ? formatEnvironmentBalance(
+                      selectedEnvironment.balanceWei,
+                      selectedEnvironment.network,
+                    )
+                  : "—"}
+              </p>
+            </div>
+          </section>
+
+          <footer className={styles.footer}>
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              onClick={() => setStep("choose_artifact")}
+            >
+              <ArrowLeft size={14} aria-hidden="true" />
+              Back
+            </button>
+            <button type="button" className={styles.primaryButton} disabled>
+              Continue to Parameters <ArrowRight size={14} aria-hidden="true" />
+            </button>
+          </footer>
+        </>
+      )}
+    </div>
+  );
+}
