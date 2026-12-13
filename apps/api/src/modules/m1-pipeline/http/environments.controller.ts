@@ -1,7 +1,8 @@
-// POST /api/v1/orgs/:orgId/projects/:projectId/environments (M1.6.F01, Permission-Catalogue: environment.edit).
+// GET + POST /api/v1/orgs/:orgId/projects/:projectId/environments (M1.6.F01, Permission-Catalogue: environment.edit).
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   Inject,
   Param,
@@ -32,6 +33,22 @@ export class EnvironmentsController {
     @Inject(INSTALL_SESSION_RESOLVER)
     private readonly resolveSession: InstallSessionResolver,
   ) {}
+
+  @Requires("project.view")
+  @Get()
+  async list(
+    @Param("orgId", new ParseUUIDPipe({ version: "7" })) orgId: OrganizationId,
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Req() request: IncomingMessage,
+  ): Promise<{ readonly items: ReadonlyArray<SafeEnvironmentView> }> {
+    const session = this.resolveSession(request);
+    const ctx = this.contexts.create({
+      actor: { kind: "user", userId: session.userId },
+      organizationId: orgId,
+      projectId,
+    });
+    return { items: await this.environments.listEnvironments(ctx, orgId, projectId) };
+  }
 
   @Requires("environment.edit")
   @Post()

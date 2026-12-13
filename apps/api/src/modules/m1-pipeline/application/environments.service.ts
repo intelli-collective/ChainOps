@@ -19,7 +19,11 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
-import { type EnvironmentRow, EnvironmentsRepository } from "../infra/environments.repository.js";
+import {
+  type DeployerWalletRow,
+  type EnvironmentRow,
+  EnvironmentsRepository,
+} from "../infra/environments.repository.js";
 import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 
 const TABLE_NAME = "pipeline.environments";
@@ -148,7 +152,12 @@ export interface SafeEnvironmentView {
   readonly explorerUrl: string | null;
   readonly watcherAutoStart: boolean;
   readonly connectionStatus: EnvironmentRow["connectionStatus"];
+  readonly connectionCheckedAt: string | null;
   readonly deploymentRulesSummary: string;
+  /** Active deployer address, or null while the worker is still generating the Sepolia key. */
+  readonly walletAddress: string | null;
+  /** True when an encrypted RPC URL is stored. The URL itself is never returned (ADR-016, T-M1-029). */
+  readonly rpcUrlStored: boolean;
   readonly createdAt: string;
 }
 
@@ -256,7 +265,7 @@ export async function isAllowedSepoliaRpcUrl(
   return records.every((record) => !isBlockedIp(record.address));
 }
 
-function toSafeView(row: EnvironmentRow): SafeEnvironmentView {
+function toSafeView(row: EnvironmentRow, wallet?: DeployerWalletRow): SafeEnvironmentView {
   return {
     id: row.id,
     projectId: row.projectId,
@@ -267,7 +276,10 @@ function toSafeView(row: EnvironmentRow): SafeEnvironmentView {
     explorerUrl: row.explorerUrl,
     watcherAutoStart: row.isWatcherAutoStart,
     connectionStatus: row.connectionStatus,
+    connectionCheckedAt: row.connectionCheckedAt?.toISOString() ?? null,
     deploymentRulesSummary: row.deployRuleSummary,
+    walletAddress: wallet?.address ?? null,
+    rpcUrlStored: row.rpcUrlCiphertext !== null,
     createdAt: row.createdAt.toISOString(),
   };
 }
@@ -289,6 +301,24 @@ export class EnvironmentsService {
     @Inject(DNS_LOOKUP)
     private readonly dnsLookup: DnsLookup = (hostname) => lookup(hostname, { all: true }),
   ) {}
+
+  /** Project environments for the list screen. Reads need `project.view` (Permission-Catalogue #10). */
+  async listEnvironments(
+    ctx: CallContext,
+    organizationId: OrganizationId,
+    projectId: ProjectId,
+  ): Promise<ReadonlyArray<SafeEnvironmentView>> {
+    await this.permissions.assertCan(ctx, "project.view", {
+      type: "project",
+      id: projectId,
+      organizationId,
+      projectId,
+    });
+    const records = await this.db.withTransaction((tx) =>
+      this.repo.listWithActiveWalletByProjectInTx(tx, projectId),
+    );
+    return records.map(({ env, wallet }) => toSafeView(env, wallet));
+  }
 
   async createEnvironment(
     ctx: CallContext,
