@@ -26,14 +26,22 @@ export class PipelineConfigService {
     private readonly config: ConfigService,
   ) {}
 
-  /** Seeds config v1 inside the authorized createProject transaction (ADR-024 r6.2). */
-  createDefaultInTx(tx: Tx, ctx: ConfigAuthorContext): Promise<Result<PipelineConfig>> {
+  /**
+   * Seeds config v1 inside the authorized createProject transaction (ADR-024 r6.2). Settings the
+   * wizard left empty keep the Hardhat defaults.
+   */
+  createDefaultInTx(
+    tx: Tx,
+    ctx: ConfigAuthorContext,
+    chosen: Partial<PipelineConfigSettings> = {},
+  ): Promise<Result<PipelineConfig>> {
     return this.appendInTx(tx, ctx, 1, {
       rootDirectory: "./",
       nodeVersion: this.config.getOrThrow<RunnerNodeVersion>("CHAINOPS_RUNNER_DEFAULT_NODE"),
       installCommand: "npm ci",
       buildCommand: "npx hardhat compile",
       testCommand: "npx hardhat test",
+      ...chosen,
     });
   }
 
