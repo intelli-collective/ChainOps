@@ -102,3 +102,10 @@
   - `ASSUMPTION`: non-eligible runs are shown disabled (`[#214]`, ADR-027 5.2), not hidden as `LATER-M2-002` suggests.
   - `OPEN`: who builds the deployment gate (`R209-01`).
   - `OPEN`: no link to `/deployments/new` yet (`R209-09`).
+
+## Rebase onto main (2026-12-13)
+
+- **Old base / reviewed SHA:** `6afc260` / `56c9cc0`
+- **New base / reviewed SHA:** `b4b684f` / `8c905e2`
+- **Conflict:** `apps/web/package.json` only (test file list and import aliases); both sides kept.
+- **Re-run after the rebase:** `pnpm typecheck`, `pnpm test` (api 540, web 125), `pnpm build` and the wizard integration spec (4/4) PASS. `pnpm lint` fails at the root only, on an untracked local file under `.github/modernize/.runtime/`.
