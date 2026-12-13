@@ -101,6 +101,7 @@ Columns: **Code** · **HTTP** · **Owner** · **Category** · **Meaning / when u
 | `M1_INSTALLATION_NOT_ACCESSIBLE` | 403 | M1 | denied | Callback `installation_id` not accessible to the GitHub user (spoofing guard) | "We couldn't confirm access to that GitHub installation." | DECIDED ADR-018 r1.1 |
 | `M1_INSTALLATION_ALREADY_LINKED` | 409 | M1 | conflict | Installation already linked to another ChainOps org | "This GitHub installation is already linked to another organization." | DECIDED ADR-018 tests |
 | `M1_REPOSITORY_NOT_GRANTED` | 404 | M1 | notFound | Repository not in the installation's grant | "ChainOps can't access this repository. Grant access in GitHub." | DECIDED ADR-026 r11 |
+| `M1_REPOSITORY_ALREADY_LINKED` | 409 | M1 | conflict | The GitHub repository already backs another connected ChainOps project (T-14 unique key), including two people creating at the same time | "This repository is already linked to another project." | DECIDED lead, 13 Dec 2026 (#156) |
 | `M1_RELEASE_BRANCH_MISSING` | 409 | M1 | ineligible | Repo has no `main` branch → project creation blocked | "This repository has no `main` branch. ChainOps releases only from `main`." | DECIDED Gate1 OQ-27, ADR-026 r7.2 |
 | `M1_WEBHOOK_SIGNATURE_INVALID` | 401 | M1 | denied | Webhook HMAC missing/wrong; no payload stored, only capped metadata per ADR-018 r3.7 | Not user-facing (GitHub only) | DECIDED ADR-018 r2.4 |
 | `M1_PIPELINE_CONFIG_INVALID` | 400 | M1 | invalidInput | Pipeline settings fail validation; field `errors[]` | Field messages | DECIDED ADR-024 r6.1 (code PROPOSED) |
@@ -167,7 +168,7 @@ Columns: **Code** · **HTTP** · **Owner** · **Category** · **Meaning / when u
 | `M4_POLICY_EVIDENCE_MISSING` | — (in-process) | M4 | ineligible | `evaluatePolicy` lacks evidence (no scan, missing artifact list). M1 maps it to Execution error | Run page: "Policy could not be evaluated." | DECIDED ADR-026 r2 table |
 | `M4_FINDING_NOT_ACKNOWLEDGEABLE` | 409 | M4 | conflict | Acknowledge a Fixed finding | "Fixed findings can't be acknowledged." | DECIDED ADR-027 r1.4 (code PROPOSED) |
 
-**Totals:** 11 PLATFORM, 27 M5, 34 M1, 4 M2, 7 M3, 11 M4 = **94 error codes** (checked by script against the `ErrorCode` union in `contracts.d.ts`).
+**Totals:** 11 PLATFORM, 27 M5, 35 M1, 4 M2, 7 M3, 11 M4 = **95 error codes** (checked by script against the `ErrorCode` union in `contracts.d.ts`).
 
 ---
 

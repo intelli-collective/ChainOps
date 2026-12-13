@@ -73,7 +73,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 | C-037 | Frontend ↔ backend API client and error display | M5/lead (API) | web | HTTP | lead + all | DECIDED (ADR-007 r9, r15; IMP-C-043) |
 | C-038 | Typed results and error-code catalogue | contracts package (lead) | all | in-process + HTTP | lead + all | DECIDED (ADR-002 r7, ADR-007 r7) |
 
-**38 contracts.** Queues: 21 (Jobs-and-Events §2). Audit actions: 45. Notification types: 8. Error codes: 94. Permission actions: 35 user + 20 system.
+**38 contracts.** Queues: 21 (Jobs-and-Events §2). Audit actions: 45. Notification types: 8. Error codes: 95. Permission actions: 35 user + 20 system.
 
 ---
 
@@ -411,7 +411,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 **Authorization:** `project.create` (Org Owner/Admin); creator becomes PM.
 **Idempotency:** `requestKey` unique per user (ADR-024 r6.4).
 **Sync/async:** browser collects all steps; step validation uses the M1 reads; then **one transaction**: project → creator PM → link repo → config v1 → policy v1 → invitations → first run (branch `main`, Manual, by creator) → enqueue `m1.execute-run` → audits `m5.project.created`, `m1.run.started_manually`. First run's commit is resolved at checkout (PROPOSED L4).
-**Errors:** `M1_GITHUB_NOT_CONNECTED`, `M1_REPOSITORY_NOT_GRANTED`, `M1_RELEASE_BRANCH_MISSING`, `M1_PIPELINE_CONFIG_INVALID`, `M5_PROJECT_NAME_TAKEN`, `M5_FORBIDDEN`.
+**Errors:** `M1_GITHUB_NOT_CONNECTED`, `M1_REPOSITORY_NOT_GRANTED`, `M1_REPOSITORY_ALREADY_LINKED`, `M1_RELEASE_BRANCH_MISSING`, `M1_PIPELINE_CONFIG_INVALID`, `M1_RUNS_DISABLED`, `M1_QUOTA_EXCEEDED`, `M5_PROJECT_NAME_TAKEN`, `M5_FORBIDDEN`.
 **Failure behaviour:** any failure leaves no project row. GitHub failure at checkout → the run ends Execution error; the project still exists.
 **Versioning/change rule:** Rule 1–5.
 **Serves:** INT-006, XMOD-004, FR-M5-009, FR-M5-040…045, FR-M1-001…022, DEC-M5-002, DEC-M5-007; Gate1 OQ-22, OQ-27; IMP-C-039.
@@ -478,7 +478,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-038 — Typed results and error-code catalogue
 **Provider:** `packages/contracts/src/errors/` (lead) **Consumers:** all modules and the web app **Kind:** in-process + HTTP
-**Interface:** `Result<T, R>`, `Failure<R>`, `FailureCategory`, `ErrorCode` (94), reason families (`PermissionDenyReason`, `GateDenialReason`, `SignerRefusalCode`, `PreflightReason`, `RunAdmissionReason`), `PlatformError`, `UnavailableError`, `ForbiddenError`, `NonRetryableJobError`, `SignerError`. Catalogue: `Error-Codes.md`.
+**Interface:** `Result<T, R>`, `Failure<R>`, `FailureCategory`, `ErrorCode` (95), reason families (`PermissionDenyReason`, `GateDenialReason`, `SignerRefusalCode`, `PreflightReason`, `RunAdmissionReason`), `PlatformError`, `UnavailableError`, `ForbiddenError`, `NonRetryableJobError`, `SignerError`. Catalogue: `Error-Codes.md`.
 **Rules:** expected outcomes are returned; infrastructure failures are thrown (ADR-002 r7); controllers convert with the shared `toProblem()` helper (BE-17); codes are never invented inline (BE-16).
 **Versioning/change rule:** Rule 1–5; a code is never reused with a different meaning.
 **Serves:** ADR-002 r7, ADR-007 r6–9, P-CONTRACT-002; IMP-C-003, IMP-C-043.
