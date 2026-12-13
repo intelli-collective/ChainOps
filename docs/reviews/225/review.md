@@ -150,3 +150,9 @@ New observations:
 - **R225-15: Documented, cause still unconfirmed.** Local-Setup says an older demo database can make the seed refuse and how to reset it. Whether the new `demoArtifactFilesStep` can cause the conflict on its own is still unknown; ask the tester for the exact message.
 - Lead paths changed in this round: `infra/compose/dev.Dockerfile`, `apps/api/Dockerfile`, `docs/predev/02-Platform/Local-Setup-and-CI-Outline.md`. The lead must approve them.
 - **Decision: PASS WITH WARNINGS** (unchanged). Open: R225-02, R225-03 (M1 owner); R225-10 and the new lead paths (lead approval); R225-08 (Linux CI log); R225-15 (cause).
+
+## Review round 9
+- Reviewed revision: `9ec7cd1` (no code change; a run of the real stack). Reviewer: Claude (Sonnet 5.5), 2026-12-13.
+- **R225-13: Fixed and verified for the dev stack.** After `down --volumes` and `up --build` with the new `dev.Dockerfile`, the `storage` volume is owned by `node`, the seed printed `seeded` with no manual `chown`, and the artifacts API returns Escrow (`deployable`) and MockToken (`test_only`), both `integrity: verified`.
+- Still not verified: the production image (`apps/api/Dockerfile` was not built), the Linux CI log for the symlink tests (R225-08), and the cause of the tester's demo-data conflict (R225-15).
+- **Decision: PASS WITH WARNINGS** (unchanged). Open owners: R225-02, R225-03 (M1 owner); R225-10 and the lead paths (lead); R225-08, R225-15 as above.
