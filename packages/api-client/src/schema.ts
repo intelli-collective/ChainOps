@@ -452,6 +452,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/watchers": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["WatchersController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/watchers/{watcherId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["WatchersController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -1454,6 +1486,98 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  WatchersController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              registryEntryId: string;
+              environmentId: string;
+              contractName: string | null;
+              eventCount: number;
+              contractAddress: string;
+              chainId: string;
+              /** @enum {string} */
+              state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
+              /** @enum {string|null} */
+              pauseReason:
+                "user" | "project_archived" | "superseded" | "local_network_reset" | null;
+              startBlock: string;
+              lastIndexedBlock: string | null;
+              pollIntervalMs: number;
+              confirmations: number;
+              lastErrorCode: string | null;
+              updatedAt: string;
+              checkpointSavedAt: string | null;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  WatchersController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        watcherId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            registryEntryId: string;
+            environmentId: string;
+            contractName: string | null;
+            eventCount: number;
+            contractAddress: string;
+            chainId: string;
+            /** @enum {string} */
+            state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
+            /** @enum {string|null} */
+            pauseReason: "user" | "project_archived" | "superseded" | "local_network_reset" | null;
+            startBlock: string;
+            lastIndexedBlock: string | null;
+            pollIntervalMs: number;
+            confirmations: number;
+            lastErrorCode: string | null;
+            updatedAt: string;
+            checkpointSavedAt: string | null;
+            subscriptions: {
+              signature: string;
+              enabled: boolean;
+            }[];
+          };
+        };
       };
     };
   };

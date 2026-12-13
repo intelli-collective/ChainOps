@@ -1759,6 +1759,10 @@ export interface DeploymentSummary {
 
 /**
  * C-026 — Registry and deployment reads.
+ * Authorization: project.view for users and list methods. getReleaseEvidence additionally permits
+ * only system:m3.watcher under system.watcher.lifecycle, with a matching explicit project and
+ * C-002 organization/deletion verification. Archived evidence is readable; other system actors
+ * and unscoped/cross-tenant contexts are denied (#205, developer authorized 17 Dec 2026).
  * @provider m2  @consumers m5 (dashboard, release report), m3 (Add Contract: entry lookup)
  * @mode sync, in-process, read-only.
  */

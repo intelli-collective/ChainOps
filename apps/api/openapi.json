@@ -1144,6 +1144,290 @@
         "tags": ["Registry"]
       }
     },
+    "/api/v1/projects/{projectId}/watchers": {
+      "get": {
+        "operationId": "WatchersController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 15,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "registryEntryId": {
+                            "type": "string"
+                          },
+                          "environmentId": {
+                            "type": "string"
+                          },
+                          "contractName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "eventCount": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "maximum": 9007199254740991
+                          },
+                          "contractAddress": {
+                            "type": "string"
+                          },
+                          "chainId": {
+                            "type": "string"
+                          },
+                          "state": {
+                            "type": "string",
+                            "enum": [
+                              "starting",
+                              "active",
+                              "lagging",
+                              "paused",
+                              "disconnected",
+                              "error"
+                            ]
+                          },
+                          "pauseReason": {
+                            "nullable": true,
+                            "type": "string",
+                            "enum": [
+                              "user",
+                              "project_archived",
+                              "superseded",
+                              "local_network_reset"
+                            ]
+                          },
+                          "startBlock": {
+                            "type": "string"
+                          },
+                          "lastIndexedBlock": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "pollIntervalMs": {
+                            "type": "number"
+                          },
+                          "confirmations": {
+                            "type": "number"
+                          },
+                          "lastErrorCode": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "updatedAt": {
+                            "type": "string"
+                          },
+                          "checkpointSavedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "registryEntryId",
+                          "environmentId",
+                          "contractName",
+                          "eventCount",
+                          "contractAddress",
+                          "chainId",
+                          "state",
+                          "pauseReason",
+                          "startBlock",
+                          "lastIndexedBlock",
+                          "pollIntervalMs",
+                          "confirmations",
+                          "lastErrorCode",
+                          "updatedAt",
+                          "checkpointSavedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["items", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Watchers"]
+      }
+    },
+    "/api/v1/projects/{projectId}/watchers/{watcherId}": {
+      "get": {
+        "operationId": "WatchersController_get",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "watcherId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "registryEntryId": {
+                      "type": "string"
+                    },
+                    "environmentId": {
+                      "type": "string"
+                    },
+                    "contractName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "eventCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "contractAddress": {
+                      "type": "string"
+                    },
+                    "chainId": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["starting", "active", "lagging", "paused", "disconnected", "error"]
+                    },
+                    "pauseReason": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["user", "project_archived", "superseded", "local_network_reset"]
+                    },
+                    "startBlock": {
+                      "type": "string"
+                    },
+                    "lastIndexedBlock": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "pollIntervalMs": {
+                      "type": "number"
+                    },
+                    "confirmations": {
+                      "type": "number"
+                    },
+                    "lastErrorCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "checkpointSavedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subscriptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "signature": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["signature", "enabled"],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "registryEntryId",
+                    "environmentId",
+                    "contractName",
+                    "eventCount",
+                    "contractAddress",
+                    "chainId",
+                    "state",
+                    "pauseReason",
+                    "startBlock",
+                    "lastIndexedBlock",
+                    "pollIntervalMs",
+                    "confirmations",
+                    "lastErrorCode",
+                    "updatedAt",
+                    "checkpointSavedAt",
+                    "subscriptions"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Watchers"]
+      }
+    },
     "/api/v1/projects/{projectId}/approvals": {
       "get": {
         "operationId": "ApprovalsController_list",

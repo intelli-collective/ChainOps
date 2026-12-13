@@ -19,8 +19,9 @@ const ctx: CallContext = {
   providers: [
     { provide: DatabaseService, useValue: {} },
     { provide: m5.PERMISSION_SERVICE, useValue: {} },
+    { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
   ],
-  exports: [DatabaseService, m5.PERMISSION_SERVICE],
+  exports: [DatabaseService, m5.PERMISSION_SERVICE, m5.PROJECT_LIFECYCLE_SERVICE],
 })
 class StubDbModule {}
 

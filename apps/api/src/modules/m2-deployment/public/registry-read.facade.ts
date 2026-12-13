@@ -46,6 +46,8 @@ export class RegistryReadFacade implements m2.RegistryReadService {
     private readonly database: DatabaseService,
     private readonly repo: RegistryRepository,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
+    @Inject(m5.PROJECT_LIFECYCLE_SERVICE)
+    private readonly lifecycle: m5.ProjectLifecycleService,
   ) {}
 
   async getReleaseEvidence(
@@ -56,7 +58,7 @@ export class RegistryReadFacade implements m2.RegistryReadService {
       this.repo.findEvidenceByIdInTx(tx, registryEntryId),
     );
     if (!row) return fail("notFound", "PLATFORM_NOT_FOUND", NOT_FOUND_MESSAGE);
-    const allowed = await this.canView(ctx, row.entry.projectId);
+    const allowed = await this.canReadEvidence(ctx, row.entry.projectId);
     if (!allowed) return fail("notFound", "PLATFORM_NOT_FOUND", NOT_FOUND_MESSAGE);
     return ok(toReleaseEvidence(row));
   }
@@ -105,6 +107,21 @@ export class RegistryReadFacade implements m2.RegistryReadService {
       });
     }
     return [...latestByEnv.values()];
+  }
+
+  private async canReadEvidence(ctx: CallContext, projectId: ProjectId): Promise<boolean> {
+    if (ctx.actor.kind !== "system") return this.canView(ctx, projectId);
+    if (ctx.actor.component !== "m3.watcher" || ctx.projectId !== projectId) return false;
+    const decision = await this.permissions.can(ctx, "system.watcher.lifecycle", {
+      type: "project",
+      id: projectId,
+      organizationId: ctx.organizationId,
+      projectId,
+    });
+    if (!decision.allowed) return false;
+    // C-002 checks actual organization ownership and deletion, not caller-supplied scope alone.
+    // Archived handoffs still need evidence so initialization can create a Paused watcher.
+    return (await this.lifecycle.getLifecycle(ctx, projectId)) !== "deleted";
   }
 
   private async canView(ctx: CallContext, projectId: ProjectId): Promise<boolean> {

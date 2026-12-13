@@ -7,7 +7,8 @@ import { DeploymentsRepository } from "../infra/deployments.repository.js";
 import { RegistrySyncRepository } from "../infra/registry-sync.repository.js";
 
 const QUEUE = "m2.sync-registry";
-const ACTOR = { kind: "system", component: "m2.registry-sync" } as const;
+// Watcher jobs execute with the lifecycle component allowed by Permission-Catalogue §5.
+const WATCHER_ACTOR = { kind: "system", component: "m3.watcher" } as const;
 
 type Job = m1.JobContext<"m2.sync-registry">;
 
@@ -109,7 +110,7 @@ export class SyncRegistryHandler implements OnModuleInit {
           {
             v: 1,
             correlationId: ctx.correlationId,
-            actor: ACTOR,
+            actor: WATCHER_ACTOR,
             orgId: ctx.organizationId,
             projectId: row.projectId,
             registryEntryId: supersededEntryId,
@@ -126,7 +127,7 @@ export class SyncRegistryHandler implements OnModuleInit {
           {
             v: 1,
             correlationId: ctx.correlationId,
-            actor: ACTOR,
+            actor: WATCHER_ACTOR,
             orgId: ctx.organizationId,
             projectId: row.projectId,
             registryEntryId: entry.id,

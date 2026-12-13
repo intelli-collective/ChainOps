@@ -283,6 +283,7 @@ describe("SyncRegistryHandler (#244)", () => {
       expect.anything(),
       "m3.init-watcher",
       expect.objectContaining({
+        actor: { kind: "system", component: "m3.watcher" },
         registryEntryId: entryId,
         deploymentAttemptId: attemptId,
         contractAddress,
@@ -305,6 +306,7 @@ describe("SyncRegistryHandler (#244)", () => {
       expect.anything(),
       "m3.stop-watcher",
       expect.objectContaining({
+        actor: { kind: "system", component: "m3.watcher" },
         registryEntryId: oldEntryId,
         reason: "superseded",
       }),

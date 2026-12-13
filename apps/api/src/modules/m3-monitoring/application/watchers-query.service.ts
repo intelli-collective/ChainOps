@@ -1,0 +1,114 @@
+import { Inject, Injectable } from "@nestjs/common";
+import {
+  m3,
+  m5,
+  type CallContext,
+  type IsoUtcString,
+  type ProjectId,
+  type RegistryEntryId,
+  type WatcherId,
+} from "@chainops/contracts";
+import { DatabaseService } from "../../../platform/db/database.service.js";
+import { toProblem } from "../../../platform/errors/result.js";
+import { WatchersRepository, type WatcherRow } from "../infra/watchers.repository.js";
+import type { WatcherView, WatchersPage, WatcherDetail } from "./watcher-view.js";
+
+export function watcherView(row: WatcherRow): WatcherView {
+  return {
+    id: row.id,
+    registryEntryId: row.registryEntryId,
+    environmentId: row.environmentId,
+    contractName: row.contractName ?? null,
+    eventCount: row.eventCount ?? 0,
+    contractAddress: row.contractAddress,
+    chainId: row.chainId.toString(),
+    state: row.state,
+    pauseReason: row.pauseReason,
+    startBlock: row.startBlock.toString(),
+    lastIndexedBlock: row.lastIndexedBlock?.toString() ?? null,
+    pollIntervalMs: row.pollIntervalMs,
+    confirmations: row.confirmations,
+    lastErrorCode: row.lastErrorCode,
+    updatedAt: row.updatedAt.toISOString(),
+    checkpointSavedAt: row.checkpointSavedAt?.toISOString() ?? null,
+  };
+}
+const notFound = () =>
+  toProblem({ category: "notFound", code: "PLATFORM_NOT_FOUND", message: "Watcher not found." });
+
+@Injectable()
+export class WatchersQueryService implements m3.WatcherReadService {
+  constructor(
+    private readonly database: DatabaseService,
+    private readonly watchers: WatchersRepository,
+    @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
+  ) {}
+
+  private async assertView(ctx: CallContext, projectId: ProjectId) {
+    if (
+      ctx.projectId !== projectId ||
+      !(
+        await this.permissions.can(ctx, "project.view", {
+          type: "project",
+          id: projectId,
+          organizationId: ctx.organizationId,
+          projectId,
+        })
+      ).allowed
+    )
+      throw notFound();
+  }
+  async list(
+    ctx: CallContext,
+    projectId: ProjectId,
+    limit: number,
+    after: WatcherId | null,
+  ): Promise<WatchersPage> {
+    await this.assertView(ctx, projectId);
+    const rows = await this.database.withTransaction((tx) =>
+      this.watchers.listInTx(tx, projectId, limit + 1, after),
+    );
+    const page = rows.slice(0, limit);
+    return {
+      items: page.map(watcherView),
+      nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+    };
+  }
+  async get(ctx: CallContext, projectId: ProjectId, watcherId: WatcherId): Promise<WatcherDetail> {
+    await this.assertView(ctx, projectId);
+    return this.database.withTransaction(async (tx) => {
+      const row = await this.watchers.findInTx(tx, projectId, watcherId);
+      if (!row) throw notFound();
+      const subscriptions = await this.watchers.subscriptionsInTx(tx, row.id);
+      return {
+        ...watcherView(row),
+        eventCount: subscriptions.filter((item) => item.enabled).length,
+        subscriptions,
+      };
+    });
+  }
+  async getStatusForRegistryEntries(
+    ctx: CallContext,
+    ids: readonly RegistryEntryId[],
+  ): Promise<ReadonlyMap<RegistryEntryId, m3.WatcherStatusView | null>> {
+    if (!ctx.projectId) throw notFound();
+    await this.assertView(ctx, ctx.projectId);
+    const rows = await this.database.withTransaction((tx) =>
+      this.watchers.forRegistryInTx(tx, ctx.projectId!, ids),
+    );
+    const result = new Map<RegistryEntryId, m3.WatcherStatusView | null>(
+      ids.map((id) => [id, null]),
+    );
+    for (const row of rows)
+      result.set(row.registryEntryId, {
+        watcherId: row.id,
+        state: row.state,
+        pauseReason: row.pauseReason,
+        lastIndexedBlock: row.lastIndexedBlock,
+        // No reliable current head in a read-only API process; never invent zero lag.
+        lagBlocks: null,
+        updatedAt: row.updatedAt.toISOString() as IsoUtcString,
+      });
+    return result;
+  }
+}
