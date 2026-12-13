@@ -70,6 +70,17 @@ test("[AC-#149-03] an unreachable API keeps the user where they are and says sig
   assert.deepEqual(d.visited, []);
 });
 
+test("[AC-#149-03] an error body that is not Problem Details still says sign-out failed", async () => {
+  // With the API stopped, the web server's /api proxy answers 500 with plain text.
+  for (const body of ["Internal Server Error", "", undefined, {}, { detail: "no code" }]) {
+    const d = deps(async () => {
+      throw new ApiResponseError(body, new globalThis.Response(null, { status: 500 }));
+    });
+    assert.deepEqual(await performSignOut(d), { ok: false, message: SIGN_OUT_FAILED });
+    assert.deepEqual(d.visited, []);
+  }
+});
+
 test("[AC-#149-04] parseMe keeps only the name and e-mail the menu shows", () => {
   const me = {
     id: "u1",
