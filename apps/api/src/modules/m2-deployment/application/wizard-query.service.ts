@@ -12,12 +12,12 @@ import {
   type PolicyDecision,
   type ProjectId,
   type Reason,
-  type ReasonCode,
   type Result,
   type RunId,
   type UserId,
   type WeiString,
 } from "@chainops/contracts";
+import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 
 export interface TargetEligibility {
@@ -54,17 +54,10 @@ export interface DeploymentOptionsResponse {
   readonly environments: ReadonlyArray<WizardEnvironmentOption>;
 }
 
-function toTargetEligibility(res: Result<m4.GateAnswer>): TargetEligibility {
-  if (!res.ok) {
-    // Fail closed: a gate error is never "allowed" (ADR-022 r8).
-    return {
-      allowed: false,
-      denialReasons: [{ code: "POLICY_BLOCKED", message: res.error.message }],
-    };
-  }
+function toTargetEligibility(answer: m4.GateAnswer, runPassed: boolean): TargetEligibility {
   return {
-    allowed: res.value.allowed,
-    denialReasons: res.value.denialReasons,
+    allowed: runPassed && answer.allowed,
+    denialReasons: answer.denialReasons,
   };
 }
 
@@ -97,37 +90,48 @@ export class WizardQueryService {
     const summaries = await this.runs.getRunSummaries(ctx, uniqueIds);
     const inScopeIds = uniqueIds.filter((id) => summaries.get(id)?.projectId === projectId);
 
-    const items = await Promise.all(
-      inScopeIds.map(async (runId): Promise<RunEligibilityItem> => {
+    const itemResults = await Promise.all(
+      inScopeIds.map(async (runId): Promise<Result<RunEligibilityItem>> => {
         const [localRes, sepoliaRes] = await Promise.all([
           this.gate
             .checkRunForTarget(ctx, { runId, targetNetwork: "local_hardhat" })
-            .catch(() =>
-              fail<ReasonCode>("ineligible", "M2_PREFLIGHT_FAILED", "Deployment gate unavailable."),
-            ),
+            .catch((err: unknown) => {
+              throw new UnavailableError("database", { cause: err });
+            }),
           this.gate
             .checkRunForTarget(ctx, { runId, targetNetwork: "sepolia" })
-            .catch(() =>
-              fail<ReasonCode>("ineligible", "M2_PREFLIGHT_FAILED", "Deployment gate unavailable."),
-            ),
+            .catch((err: unknown) => {
+              throw new UnavailableError("database", { cause: err });
+            }),
         ]);
 
-        const meta = localRes.ok ? localRes.value : sepoliaRes.ok ? sepoliaRes.value : null;
-        return {
+        if (!localRes.ok) return localRes;
+        if (!sepoliaRes.ok) return sepoliaRes;
+
+        const summary = summaries.get(runId);
+        const runPassed = summary?.status === "finished" && summary.outcome === "passed";
+
+        return ok({
           runId,
-          approvalStatus: meta?.approvalStatus ?? null,
-          approvalSource: meta?.approvalSource ?? null,
-          approvedAt: meta?.approvedAt ?? null,
-          approverUserId: meta?.approverUserId ?? null,
-          policyDecision: meta?.policyDecision ?? null,
-          policyVersion: meta?.policyVersion ?? null,
+          approvalStatus: localRes.value.approvalStatus,
+          approvalSource: localRes.value.approvalSource,
+          approvedAt: localRes.value.approvedAt,
+          approverUserId: localRes.value.approverUserId,
+          policyDecision: localRes.value.policyDecision,
+          policyVersion: localRes.value.policyVersion,
           targets: {
-            local_hardhat: toTargetEligibility(localRes),
-            sepolia: toTargetEligibility(sepoliaRes),
+            local_hardhat: toTargetEligibility(localRes.value, runPassed),
+            sepolia: toTargetEligibility(sepoliaRes.value, runPassed),
           },
-        };
+        });
       }),
     );
+
+    const items: RunEligibilityItem[] = [];
+    for (const res of itemResults) {
+      if (!res.ok) return res;
+      items.push(res.value);
+    }
 
     return ok({ runs: items });
   }
@@ -150,8 +154,12 @@ export class WizardQueryService {
     }
 
     const [artifactsRes, envs] = await Promise.all([
-      this.artifacts.listForRun(ctx, runId),
-      this.environments.listForProject(ctx, projectId),
+      this.artifacts.listForRun(ctx, runId).catch((err: unknown) => {
+        throw new UnavailableError("database", { cause: err });
+      }),
+      this.environments.listForProject(ctx, projectId).catch((err: unknown) => {
+        throw new UnavailableError("database", { cause: err });
+      }),
     ]);
     if (!artifactsRes.ok) return artifactsRes;
 

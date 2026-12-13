@@ -38,6 +38,8 @@ const OTHER_RUN = randomUUID() as RunId;
 
 let permissionMode: "allow" | "denied" | "archived" = "allow";
 let failSepoliaBalance = false;
+let gateReject = false;
+let artifactReject = false;
 const gate = new DeploymentGateStandIn();
 
 const currentPermissions = () =>
@@ -76,12 +78,26 @@ const runs = new RunReadServiceStandIn([
   { summary: { ...run128Summary, runId: OTHER_RUN, projectId: OTHER_PROJECT_ID, runNumber: 99 } },
 ]);
 
-const artifacts = new ArtifactReadServiceStandIn({
+const gatedService: m4.DeploymentGate = {
+  checkRunForTarget: (ctx, input) =>
+    gateReject ? Promise.reject(new Error("Gate unavailable")) : gate.checkRunForTarget(ctx, input),
+};
+
+const artifactsBase = new ArtifactReadServiceStandIn({
   artifacts: [
     { ref: { ...escrowArtifactRef, runId: HUMAN_RUN }, abi: [], creationBytecode: "0x6080" },
     { ref: { ...mockArtifactRef, runId: HUMAN_RUN }, abi: [], creationBytecode: "0x6080" },
   ],
 });
+
+const artifacts: m1.ArtifactReadService = {
+  listForRun: (ctx, runId) =>
+    artifactReject
+      ? Promise.reject(new Error("Artifact service unavailable"))
+      : artifactsBase.listForRun(ctx, runId),
+  get: (ctx, id) => artifactsBase.get(ctx, id),
+  getDeployableArtifact: (ctx, id) => artifactsBase.getDeployableArtifact(ctx, id),
+};
 
 const baseEnvs = new EnvironmentReadServiceStandIn({
   environments: [
@@ -112,7 +128,7 @@ const rpcFactory = new RpcClientFactoryStandIn({
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
     { provide: m5.AUDIT_SERVICE, useValue: {} },
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: callContextFactory },
-    { provide: m4.DEPLOYMENT_GATE, useValue: gate },
+    { provide: m4.DEPLOYMENT_GATE, useValue: gatedService },
     { provide: m1.RUN_READ_SERVICE, useValue: runs },
     { provide: m1.ARTIFACT_READ_SERVICE, useValue: artifacts },
     { provide: m1.ENVIRONMENT_READ_SERVICE, useValue: environments },
@@ -169,6 +185,8 @@ describe("Deploy wizard read routes (#209)", () => {
   beforeEach(() => {
     permissionMode = "allow";
     failSepoliaBalance = false;
+    gateReject = false;
+    artifactReject = false;
     gate.allow(HUMAN_RUN, "local_hardhat");
     gate.allow(HUMAN_RUN, "sepolia");
     gate.allow(AUTO_RUN, "local_hardhat", { approvalSource: "system" });
@@ -248,5 +266,20 @@ describe("Deploy wizard read routes (#209)", () => {
       `${baseUrl}/projects/${PROJECT_ID}/deployments/options?runId=${HUMAN_RUN}`,
     );
     expect(o2.status).toBe(403);
+  });
+
+  it("[AC-209] returns 503 PLATFORM_UNAVAILABLE when gate or artifact service rejects", async () => {
+    gateReject = true;
+    const e = await fetch(
+      `${baseUrl}/projects/${PROJECT_ID}/deployments/eligibility?runIds=${HUMAN_RUN}`,
+    );
+    expect(e.status).toBe(503);
+
+    gateReject = false;
+    artifactReject = true;
+    const o = await fetch(
+      `${baseUrl}/projects/${PROJECT_ID}/deployments/options?runId=${HUMAN_RUN}`,
+    );
+    expect(o.status).toBe(503);
   });
 });

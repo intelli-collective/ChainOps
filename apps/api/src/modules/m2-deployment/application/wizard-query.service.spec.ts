@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { ProjectId, RunId } from "@chainops/contracts";
-import { ForbiddenError } from "../../../platform/errors/platform.error.js";
+import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail } from "../../../platform/errors/result.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import {
@@ -23,12 +23,17 @@ const OTHER_RUN = "019ae000-0000-7000-8000-000000000999" as RunId;
 const AUTO_RUN = "019ae000-0000-7000-8000-000000000991" as RunId;
 const REJECTED_RUN = "019ae000-0000-7000-8000-000000000992" as RunId;
 const NON_MAIN_RUN = "019ae000-0000-7000-8000-000000000993" as RunId;
+const FAILED_RUN = "019ae000-0000-7000-8000-000000000994" as RunId;
+const RUNNING_RUN = "019ae000-0000-7000-8000-000000000995" as RunId;
 
 function makeService(opts?: {
   allow?: ReadonlyArray<"deployment.request">;
   denyReason?: "ROLE_INSUFFICIENT" | "PROJECT_ARCHIVED";
   failBalanceFor?: string;
   gateError?: boolean;
+  gateReject?: boolean;
+  artifactReject?: boolean;
+  environmentReject?: boolean;
 }) {
   const ctx = userCtx(fx.user.developer.id, fx.project.chainVault.id);
   const permissions = new PermissionStandIn({
@@ -45,11 +50,19 @@ function makeService(opts?: {
   gate.deny(REJECTED_RUN, "sepolia", ["APPROVAL_REJECTED"]);
   gate.deny(NON_MAIN_RUN, "local_hardhat", ["NOT_RELEASE_BRANCH"]);
   gate.deny(NON_MAIN_RUN, "sepolia", ["NOT_RELEASE_BRANCH"]);
+  // Even if the gate allows a non-passed/non-finished run, M2 must mark allowed: false (R209-08).
+  gate.allow(FAILED_RUN, "local_hardhat");
+  gate.allow(FAILED_RUN, "sepolia");
+  gate.allow(RUNNING_RUN, "local_hardhat");
+  gate.allow(RUNNING_RUN, "sepolia");
 
   if (opts?.gateError) {
     vi.spyOn(gate, "checkRunForTarget").mockResolvedValue(
       fail("notFound", "PLATFORM_NOT_FOUND", "Gate error"),
     );
+  }
+  if (opts?.gateReject) {
+    vi.spyOn(gate, "checkRunForTarget").mockRejectedValue(new Error("Gate unavailable"));
   }
 
   const runs = new RunReadServiceStandIn([
@@ -57,6 +70,16 @@ function makeService(opts?: {
     { summary: { ...run128Summary, runId: AUTO_RUN, runNumber: 129 } },
     { summary: { ...run128Summary, runId: REJECTED_RUN, runNumber: 130 } },
     { summary: { ...run128Summary, runId: NON_MAIN_RUN, runNumber: 131, branch: "feat/x" } },
+    { summary: { ...run128Summary, runId: FAILED_RUN, runNumber: 132, outcome: "test_failed" } },
+    {
+      summary: {
+        ...run128Summary,
+        runId: RUNNING_RUN,
+        runNumber: 133,
+        status: "running",
+        outcome: null,
+      },
+    },
     { summary: { ...run128Summary, runId: OTHER_RUN, projectId: OTHER_PROJECT, runNumber: 99 } },
   ]);
 
@@ -66,10 +89,16 @@ function makeService(opts?: {
       { ref: mockArtifactRef, abi: [], creationBytecode: "0x6080" },
     ],
   });
+  if (opts?.artifactReject) {
+    vi.spyOn(artifacts, "listForRun").mockRejectedValue(new Error("Artifact service down"));
+  }
 
   const environments = new EnvironmentReadServiceStandIn({
     environments: [localEnvironment, sepoliaEnvironment],
   });
+  if (opts?.environmentReject) {
+    vi.spyOn(environments, "listForProject").mockRejectedValue(new Error("Env service down"));
+  }
   if (opts?.failBalanceFor) {
     const orig = environments.getBalance.bind(environments);
     vi.spyOn(environments, "getBalance").mockImplementation((c, envId) =>
@@ -84,7 +113,7 @@ function makeService(opts?: {
 }
 
 describe("WizardQueryService (#209)", () => {
-  it("[AC-209] Approved/System allows Local only; Rejected blocks every target; non-main -> NOT_RELEASE_BRANCH", async () => {
+  it("[AC-M4.5.F03-02] Approved/System allows Local only; Rejected blocks every target; non-main -> NOT_RELEASE_BRANCH", async () => {
     const { service, ctx } = makeService();
     const res = await service.getEligibility(ctx, fx.project.chainVault.id, [
       m1Ids.run128,
@@ -126,13 +155,48 @@ describe("WizardQueryService (#209)", () => {
     );
   });
 
-  it("[AC-209] fails closed when gate returns an error", async () => {
+  it("[AC-M4.5.F03-03] returns gate failure Result instead of masking it as POLICY_BLOCKED (R209-03)", async () => {
     const { service, ctx } = makeService({ gateError: true });
     const res = await service.getEligibility(ctx, fx.project.chainVault.id, [m1Ids.run128]);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.code).toBe("PLATFORM_NOT_FOUND");
+    }
+  });
+
+  it("[AC-209] throws UnavailableError when gate rejects (R209-03)", async () => {
+    const { service, ctx } = makeService({ gateReject: true });
+    await expect(
+      service.getEligibility(ctx, fx.project.chainVault.id, [m1Ids.run128]),
+    ).rejects.toThrow(UnavailableError);
+  });
+
+  it("[AC-209] marks non-finished or non-passed runs allowed: false even if gate allows (R209-08)", async () => {
+    const { service, ctx } = makeService();
+    const res = await service.getEligibility(ctx, fx.project.chainVault.id, [
+      FAILED_RUN,
+      RUNNING_RUN,
+    ]);
     expect(res.ok).toBe(true);
     if (!res.ok) return;
-    expect(res.value.runs[0]?.targets.local_hardhat.allowed).toBe(false);
-    expect(res.value.runs[0]?.targets.sepolia.allowed).toBe(false);
+    for (const item of res.value.runs) {
+      expect(item.targets.local_hardhat.allowed).toBe(false);
+      expect(item.targets.sepolia.allowed).toBe(false);
+      expect(item.targets.local_hardhat.denialReasons).toEqual([]);
+      expect(item.targets.sepolia.denialReasons).toEqual([]);
+    }
+  });
+
+  it("[AC-209] throws UnavailableError when artifact or environment service rejects (R209-07)", async () => {
+    const artDown = makeService({ artifactReject: true });
+    await expect(
+      artDown.service.getOptions(artDown.ctx, fx.project.chainVault.id, m1Ids.run128),
+    ).rejects.toThrow(UnavailableError);
+
+    const envDown = makeService({ environmentReject: true });
+    await expect(
+      envDown.service.getOptions(envDown.ctx, fx.project.chainVault.id, m1Ids.run128),
+    ).rejects.toThrow(UnavailableError);
   });
 
   it("[AC-209] getOptions returns run artifacts and environments with decimal string balances (null on RPC error)", async () => {
