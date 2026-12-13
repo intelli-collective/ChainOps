@@ -11,6 +11,7 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { statusBadges } from "#ui/status-badge-map";
+import { RunTabs } from "../artifacts/run-tabs";
 import { useRuns, useRun } from "./use-runs";
 import { type RunSummary, formatRunDuration, stageLabels } from "./runs";
 import styles from "./runs.module.css";
@@ -246,6 +247,12 @@ export function RunScreen({
         <span aria-current="page">Run #{run.runNumber}</span>
       </nav>
       <h1 id="run-heading">Pipeline Run #{run.runNumber}</h1>
+      <RunTabs
+        orgSlug={orgSlug}
+        projectId={projectId}
+        runNumber={run.runNumber}
+        current="summary"
+      />
       <div className={styles.runState} role="status" aria-live="polite">
         <RunBadge run={run} />
         <span>

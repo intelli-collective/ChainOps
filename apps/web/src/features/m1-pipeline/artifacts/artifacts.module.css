@@ -130,3 +130,31 @@
 .verified {
   color: var(--co-text-muted);
 }
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+.tab,
+.tabCurrent {
+  display: inline-flex;
+  align-items: center;
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: 16px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-decoration: none;
+}
+.tab {
+  background: var(--co-action-secondary-bg);
+  color: var(--co-action-secondary-fg);
+}
+.tab:hover {
+  text-decoration: underline;
+}
+.tabCurrent {
+  background: var(--co-action-primary-bg);
+  color: var(--co-text-on-cyan);
+}
