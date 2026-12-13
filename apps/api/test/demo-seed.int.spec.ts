@@ -350,7 +350,7 @@ describe("[S-02] demo fixtures on PostgreSQL", () => {
       expect(await repo.findActiveForOrgInTx(tx, fx.org.chainOpsTeam.id)).toBeUndefined();
     });
     const mint = vi
-      .spyOn(app.get(InstallationTokenService), "mintToken")
+      .spyOn(app.get(InstallationTokenService), "getApiToken")
       .mockRejectedValue(new Error("Unexpected token request"));
     try {
       const listing = await fetch(`${base}/orgs/${fx.org.chainOpsTeam.id}/github/repositories`, {
