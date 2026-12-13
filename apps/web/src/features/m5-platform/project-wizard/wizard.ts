@@ -1,5 +1,5 @@
 // Pure rules for the project-creation wizard (M5.4.F01). No React, no network.
-// Step order and copy follow Figma 5266:41447, 5266:42006, 5266:42048, 5266:41488, 6052:23580.
+// Step order and copy follow Figma 6290:40083, 6290:40609, 6290:40652, 6290:40172.
 import { PROJECT_ROLE_VALUES, RUNNER_NODE_VERSION_VALUES } from "@chainops/contracts";
 import type { ProjectRole, RunnerNodeVersion } from "@chainops/contracts";
 
@@ -14,7 +14,9 @@ export type StepId = (typeof WIZARD_STEPS)[number]["id"];
 
 export const NAME_MAX = 100;
 export const DESCRIPTION_MAX = 500;
-export const COMMAND_MAX = 1000;
+/** M1's limits (LATER-M1-001); M1 checks them again. */
+export const COMMAND_MAX = 500;
+export const ROOT_DIRECTORY_MAX = 200;
 export const RPC_URL_MAX = 2048;
 export const NODE_VERSIONS: readonly RunnerNodeVersion[] = RUNNER_NODE_VERSION_VALUES;
 export const ROLE_LABELS: Readonly<Record<ProjectRole, string>> = {
@@ -29,6 +31,7 @@ export type WizardDraft = {
   readonly name: string;
   readonly description: string;
   readonly repositoryId: string;
+  readonly rootDirectory: string;
   readonly nodeVersion: RunnerNodeVersion;
   readonly installCommand: string;
   readonly compileCommand: string;
@@ -47,6 +50,7 @@ export const EMPTY_DRAFT: WizardDraft = {
   name: "",
   description: "",
   repositoryId: "",
+  rootDirectory: "./",
   nodeVersion: "24",
   installCommand: "npm ci",
   compileCommand: "npx hardhat compile",
@@ -106,6 +110,9 @@ export function validateStep(step: StepId, draft: WizardDraft): StepErrors {
       if (draft[field].length > COMMAND_MAX)
         errors[field] = `Use at most ${COMMAND_MAX} characters.`;
     }
+    if (draft.rootDirectory.trim().length > ROOT_DIRECTORY_MAX) {
+      errors["rootDirectory"] = `Use at most ${ROOT_DIRECTORY_MAX} characters.`;
+    }
     const rpc = rpcUrlProblem(draft.sepoliaRpcUrl);
     if (rpc) errors["sepoliaRpcUrl"] = rpc;
   }
@@ -127,12 +134,13 @@ export type CreateProjectBody = {
     readonly installCommand?: string;
     readonly compileCommand?: string;
     readonly testCommand?: string;
-    readonly settings: Readonly<Record<string, never>>;
+    readonly settings: { readonly rootDirectory?: string };
   };
 };
 
 export function toCreateProjectBody(draft: WizardDraft): CreateProjectBody {
   const description = draft.description.trim();
+  const rootDirectory = draft.rootDirectory.trim();
   const installCommand = draft.installCommand.trim();
   const compileCommand = draft.compileCommand.trim();
   const testCommand = draft.testCommand.trim();
@@ -145,16 +153,12 @@ export function toCreateProjectBody(draft: WizardDraft): CreateProjectBody {
       ...(installCommand ? { installCommand } : {}),
       ...(compileCommand ? { compileCommand } : {}),
       ...(testCommand ? { testCommand } : {}),
-      settings: {},
+      settings: rootDirectory ? { rootDirectory } : {},
     },
   };
 }
 
-/**
- * A repository from M1's list. ASSUMPTION: the entry carries `repositoryId` (the id the create
- * command takes). M1's current list route returns `githubRepoId` only, so until M1 adds the id
- * the parser refuses the list and the step shows its error state. See the PR notes.
- */
+/** A repository from M1's list; `repositoryId` is the ID the create command takes. */
 export type WizardRepository = {
   readonly repositoryId: string;
   readonly fullName: string;
@@ -327,4 +331,43 @@ export function placeServerErrors(
     if (Object.keys(errors).length > 0) return { step: step.id, errors };
   }
   return undefined;
+}
+
+/** M1 refusals about the chosen repository (Error-Codes.md), shown on the repository field. */
+const REPOSITORY_REFUSALS: Readonly<Record<string, string | undefined>> = {
+  M1_REPOSITORY_ALREADY_LINKED:
+    "This repository is already linked to another project. Choose another one.",
+  M1_REPOSITORY_NOT_GRANTED: "ChainOps can't access this repository. Grant access in GitHub.",
+  M1_RELEASE_BRANCH_MISSING:
+    "This repository has no main branch. ChainOps releases only from main.",
+};
+const PIPELINE_FIELDS = [
+  "rootDirectory",
+  "nodeVersion",
+  "installCommand",
+  "compileCommand",
+  "testCommand",
+];
+
+/** The step that can fix an M1 refusal of the create command, with its field messages. */
+export function placeM1Refusal(
+  problem:
+    | {
+        readonly code: string;
+        readonly denialReasons?: readonly { readonly code: string; readonly message: string }[];
+      }
+    | undefined,
+): { readonly step: StepId; readonly errors: StepErrors } | undefined {
+  if (!problem) return undefined;
+  const repository = Object.hasOwn(REPOSITORY_REFUSALS, problem.code)
+    ? REPOSITORY_REFUSALS[problem.code]
+    : undefined;
+  if (repository) return { step: "repository", errors: { repositoryId: repository } };
+  if (problem.code !== "M1_PIPELINE_CONFIG_INVALID") return undefined;
+  const reasons = (problem.denialReasons ?? []).filter((r) => PIPELINE_FIELDS.includes(r.code));
+  if (reasons.length === 0) return undefined;
+  return {
+    step: "pipeline",
+    errors: Object.fromEntries(reasons.map((reason) => [reason.code, reason.message])),
+  };
 }

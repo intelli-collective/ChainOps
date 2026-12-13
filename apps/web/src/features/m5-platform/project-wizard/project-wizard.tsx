@@ -27,6 +27,7 @@ import {
   startSubmit,
   SERVER_FIELD_PATHS,
   firstInvalidStep,
+  placeM1Refusal,
   placeServerErrors,
   rpcUrlProblem,
   validateStep,
@@ -73,7 +74,7 @@ function problemOf(error: unknown): ProblemDetails | undefined {
     : undefined;
 }
 
-/** M5.4.F01: five steps, one create call (ADR-024 rule 6). Figma 5266:41447 … 6052:23580. */
+/** M5.4.F01: five steps, one create call (ADR-024 rule 6). Figma 6290:40083 … 6290:40172. */
 export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
   const router = useRouter();
   const org = useOrgProjects(orgSlug);
@@ -172,15 +173,24 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
             // The RPC URL is not kept once it has been sent.
             setDraft((previous) => ({ ...previous, sepoliaRpcUrl: "" }));
             if (outcome.environment !== "failed") {
-              router.push(links.projectOverview(orgSlug, outcome.project.projectId as ProjectId));
+              // The project opens on its runs, where Run #1 is listed (#156).
+              router.push(links.builds(orgSlug, outcome.project.projectId as ProjectId));
             }
           },
           onError: (error) => {
             // A refused field sends the user back to the step that edits it.
             const refused = mapProblemFields(problemOf(error), SERVER_FIELD_PATHS);
             const placed =
-              refused.kind === "validation" ? placeServerErrors(refused.fields) : undefined;
+              refused.kind === "validation"
+                ? placeServerErrors(refused.fields)
+                : placeM1Refusal(problemOf(error));
             if (!placed) return;
+            if (placed.step === "repository") {
+              // The choice is no longer possible: clear it and read the list again.
+              setDraft((previous) => ({ ...previous, repositoryId: "" }));
+              attempt.renew();
+              void repositories.refetch();
+            }
             setErrors(placed.errors);
             setStepIndex(WIZARD_STEPS.findIndex((item) => item.id === placed.step));
           },
@@ -206,7 +216,7 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
             <Link className={styles.link} href={links.environments(orgSlug, projectId)}>
               Add the environment
             </Link>
-            <Link className={styles.link} href={links.projectOverview(orgSlug, projectId)}>
+            <Link className={styles.link} href={links.builds(orgSlug, projectId)}>
               Open the project
             </Link>
           </div>
@@ -290,7 +300,7 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
               ))}
             </div>
           )}
-          {error && feedback?.kind !== "validation" && (
+          {error && feedback?.kind !== "validation" && !placeM1Refusal(problem) && (
             <div role="alert">
               {problem ? (
                 <ErrorDisplay
@@ -316,7 +326,11 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
             </Button>
             <Button
               type="submit"
-              disabled={create.isPending || created !== undefined}
+              disabled={
+                create.isPending ||
+                created !== undefined ||
+                (step.id === "repository" && !repositories.data)
+              }
               aria-busy={create.isPending}
             >
               {create.isPending ? "Creating…" : CONTINUE_LABEL[step.id]}
