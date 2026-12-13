@@ -6,7 +6,8 @@ import {
   type CorrelationId,
   m1,
   type OrganizationId,
-  type RunId,
+  type ProjectId,
+  type Tx,
 } from "@chainops/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { tempStandInProviders, tempStandInTokens } from "./temp-stand-in.providers.js";
@@ -35,9 +36,13 @@ describe("M1 TEMP-STAND-IN bindings", () => {
   });
 
   it("rejects remaining stand-in facades, so nothing mutates or reads through a fake (R1)", async () => {
-    const artifacts = app.get<m1.ArtifactReadService>(m1.ARTIFACT_READ_SERVICE);
+    const hooks = app.get<m1.PipelineLifecycleHooks>(m1.PIPELINE_LIFECYCLE_HOOKS);
     await expect(
-      artifacts.listForRun(ctx, "019ae000-0000-7000-8000-000000040128" as RunId),
+      hooks.destroyKeysForProjectInTx(
+        {} as Tx,
+        ctx,
+        "019ae000-0000-7000-8000-000000000301" as ProjectId,
+      ),
     ).rejects.toThrow(/TEMP-STAND-IN/);
   });
 });
