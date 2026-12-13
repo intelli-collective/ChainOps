@@ -13,10 +13,12 @@ import type { Tx } from "../../../src/platform/db/database.service.js";
 import { demoAccounts, fx } from "../fixtures/index.js";
 
 const accounts = Object.values(demoAccounts);
+/** The slug the demo organization is reachable at; other seed extensions build links from it. */
+export const demoOrgSlug = "chainops-team";
 const org = {
   id: fx.org.chainOpsTeam.id,
   name: fx.org.chainOpsTeam.name,
-  slug: "chainops-team",
+  slug: demoOrgSlug,
   teamSize: "2-10",
   createdByUserId: demoAccounts.owner.id,
 } as const;
