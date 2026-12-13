@@ -329,7 +329,8 @@ export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {
               disabled={
                 create.isPending ||
                 created !== undefined ||
-                (step.id === "repository" && !repositories.data)
+                // A failed refresh keeps the old list cached, so data alone is not enough.
+                (step.id === "repository" && (!repositories.data || repositories.isError))
               }
               aria-busy={create.isPending}
             >

@@ -12,6 +12,7 @@ import { Loading } from "#ui/screen-states";
 import { useGitHubConnection } from "#m1/github";
 import { useRepositories } from "./use-project-wizard";
 import {
+  EMPTY_DRAFT,
   NODE_VERSIONS,
   PROJECT_ROLES,
   ROLE_LABELS,
@@ -282,6 +283,7 @@ export function PipelineStep({ draft, errors, onChange }: StepProps) {
         spellCheck={false}
         value={draft.installCommand}
         errors={messages(errors, "installCommand")}
+        description={`Leave empty to use ${EMPTY_DRAFT.installCommand}.`}
         onChange={(event) => onChange({ installCommand: event.target.value })}
       />
       <TextInput
@@ -291,6 +293,7 @@ export function PipelineStep({ draft, errors, onChange }: StepProps) {
         spellCheck={false}
         value={draft.compileCommand}
         errors={messages(errors, "compileCommand")}
+        description={`Leave empty to use ${EMPTY_DRAFT.compileCommand}.`}
         onChange={(event) => onChange({ compileCommand: event.target.value })}
       />
       <TextInput
@@ -300,6 +303,7 @@ export function PipelineStep({ draft, errors, onChange }: StepProps) {
         spellCheck={false}
         value={draft.testCommand}
         errors={messages(errors, "testCommand")}
+        description={`Leave empty to use ${EMPTY_DRAFT.testCommand}.`}
         onChange={(event) => onChange({ testCommand: event.target.value })}
       />
       <TextInput
