@@ -1,6 +1,16 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { RunScreen } from "../../../../../../../../features/m1-pipeline";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function RunPage() {
-  return <PlaceholderPage title="Run" />;
+export default async function RunPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string; runNumber: string }>;
+}) {
+  const scope = await params;
+  return (
+    <RunScreen
+      orgSlug={scope.orgSlug}
+      projectId={scope.projectId}
+      runNumber={Number(scope.runNumber)}
+    />
+  );
 }

@@ -27,7 +27,8 @@ export function readHiddenPassword(input = stdin, notice = stderr) {
 }
 
 async function main() {
-  if (process.argv.length !== 2) throw new Error("The demo seed accepts no arguments.");
+  const advance = process.argv.length === 3 && process.argv[2] === "--advance-run";
+  if (process.argv.length !== 2 && !advance) throw new Error("Invalid demo seed arguments.");
   // Absent host settings are resolved by Compose. Explicit refusals must win even
   // if the development overlay or existing app container uses another value.
   for (const [name, expected] of [
@@ -55,6 +56,7 @@ async function main() {
       "--pull",
       "never",
       "-T",
+      ...(advance ? ["-e", "CHAINOPS_DEMO_RUN_ACTION=advance"] : []),
       "demo-seed",
     ],
     {

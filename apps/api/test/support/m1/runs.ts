@@ -62,6 +62,11 @@ export async function seedRun128(tx: Tx): Promise<void> {
       status: "passed" as const,
     })),
   );
+  await seedRun128Artifacts(tx);
+}
+
+/** Add the same canonical artifact metadata without replacing an existing run's evidence. */
+export async function seedRun128Artifacts(tx: Tx): Promise<void> {
   await tx.insert(artifacts).values(
     [escrowArtifactRef, mockArtifactRef].map((ref) => ({
       id: ref.artifactId,
