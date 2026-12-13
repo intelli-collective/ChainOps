@@ -118,8 +118,8 @@ describe("Rule-0 names (contracts.d.ts, Shared-Enums, Error-Codes, Jobs-and-Even
     expect(contracts.AUDIT_ACTION_VALUES).toHaveLength(45);
   });
 
-  it("[AC-T-P-005-01] ErrorCode has 94 codes and the catalogue matches Error-Codes.md §2", () => {
-    expect(contracts.ERROR_CODE_VALUES).toHaveLength(94);
+  it("[AC-T-P-005-01] ErrorCode has 95 codes and the catalogue matches Error-Codes.md §2", () => {
+    expect(contracts.ERROR_CODE_VALUES).toHaveLength(95);
     const rows = [
       ...errorCodesMd.matchAll(
         /^\| `((?:PLATFORM|M[1-5])_[A-Z_]+)` \| ([^|]*)\| ([^|]*)\| ([^|]*)\|/gm,
