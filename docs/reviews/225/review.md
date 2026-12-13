@@ -1,0 +1,78 @@
+# Claude Review - #225 feat(m1): store build artifacts and show them on the run
+
+## 1. Phase and reviewed revision
+- Handoff: none (plain branch review; acceptance taken from the ticket, `ChainOps-Demo-Tickets.md` F-03a)
+- Module / developer / tool: M1 (ticket owner M5) / Fazreen / Claude Code
+- Review range: `87395a2...d77362e` (branch `225-store-build-artifacts`, PR: none yet)
+- Revision check: no handoff to compare. `git merge-base origin/main HEAD` = `87395a2`; 4 commits, 27 files; all commits Conventional, each `Refs #225`, no AI trailers.
+- Reviewer: Claude (Sonnet 5.5), 2026-12-13. **Independence caveat:** the same session wrote this code. A non-author review and the non-author run of the test steps (DoD A19) are still needed.
+- Skills applied: code-review + security-deployment-review (extraction, storage, untrusted input only) + documentation-consistency
+
+## 2. Overall decision
+**FAIL** - the ticket's visible result (the Artifacts tab on a passed run) is not built, so two of the three "How to test" steps cannot be run. The backend slice itself has no Critical or High finding.
+Blocking items: R225-01
+
+## 3. Critical findings
+None
+
+## 4. High findings
+### R225-01 Artifacts tab is not built
+- File: `apps/web/src/features/m1-pipeline/` (nothing added); `apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/build/runs/[runNumber]/page.tsx` is still `PlaceholderPage`
+- Evidence: the diff has no `apps/web` file. The real run detail screen is in open PR #449 (conflicting with `main`).
+- Impact: "The Artifacts tab of a passed run lists each contract with its SHA-256" and "Test contracts and mocks are marked Test only" cannot be tested by a person. The ticket is a product ticket, so it needs screen + API + data (AGENTS section 7).
+- Recommended fix: build the tab against Figma `6290:40949` using `GET .../runs/{runNumber}/artifacts`; mount it after #449 merges.
+- Status: CONFIRMED - Open
+
+## 5. Medium and Low findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R225-02 | Medium | `domain/artifact-extraction.ts` (header), `domain/artifact-tar.ts:162` | Only the Hardhat 2 layout is read. SP-05a and ADR-015 rule 2.1 also cover Hardhat 3 (`compilers-v3`). A Hardhat 3 repository fails closed on every build (`build_info_missing`), so the run ends Execution error. | Ask the M1 owner which Hardhat versions the demo repo uses; add the Hardhat 3 layout with a fixture from SP-05a before #210 calls ingest. | POSSIBLE (depends on the repo's Hardhat version) | Open |
+| R225-03 | Medium | `domain/artifact-tar.ts:162`, `artifact-extraction.ts:19,57` | The build-info files count against the 10 MB per-file and 50 MB total caps, but only `solcVersion` and `input.settings` are used. Hardhat build-info holds all sources and compiler output and is often larger than 10 MB for a real project, which would fail the whole ingest. The 10 MB sub-cap is PROPOSED in ADR-015. | Measure the ChainVault fixture's build-info; if near the cap, exempt `artifacts/build-info/` from the per-file cap or raise it (needs owner OK: ADR-015 limits). | POSSIBLE | Open |
+| R225-04 | Medium | `contracts/src/common/helpers.ts:79`, `application/artifacts-query.service.ts:69` | Pure TypeScript SHA-256 takes about 266 ms per 10 MB (node:crypto: 51 ms; measured here) and copies the file into a padded buffer. The artifacts route rechecks every file on each request, on the event loop: up to roughly 1.3 s of blocked loop at the 50 MB cap, on every page view of the tab. | Keep a server-side `node:crypto` implementation behind a server-only entry (for example a `@chainops/contracts/node` export) and keep the pure one for the browser, or cache the recheck by file size and mtime. Needs the lead's OK because it changes the contracts package layout. | CONFIRMED (benchmark) | Open |
+| R225-05 | Low | `infra/artifact-store.fs.ts:3-4,54` | The header says "written once with the `wx` flag, so a second writer can never replace a stored file". `wx` only protects the temporary name; `rename` replaces an existing file on POSIX and fails with EPERM on Windows. Content is addressed by hash, so the bytes are the same, but the comment and the write-once claim are not exact. | Use `link(temporary, path)` and treat `EEXIST` as success, then remove the temporary file; correct the comment. | CONFIRMED | Open |
+| R225-06 | Low | `application/artifact-ingest.service.ts:76-105` | Two concurrent ingests of the same run both see no rows; the second insert hits the unique key and throws a raw database error instead of returning `ok: false` or reusing the rows. A queue retry would find the rows, so the effect is one failed attempt. | Catch the unique violation and re-read the rows (reuse path), or take an advisory lock per run. | POSSIBLE | Open |
+| R225-07 | Low | `http/artifacts.controller.int.spec.ts:189` | The test named "an archived project still answers" does not archive the project; it repeats a plain read (same pattern as `runs.controller.int.spec.ts`). DoD asks for an archived-project test. | Use the lifecycle stand-in or a seeded archived project and assert 200. | CONFIRMED | Open |
+| R225-08 | Low | `infra/artifact-store.fs.spec.ts:86,98` | Two symlink tests skip when the OS refuses `symlink()` (this Windows machine). The store-level "Symlinked artifact refused" check was therefore not run locally; the tar-level symlink tests do run everywhere. | Confirm both tests run (not skipped) in Linux CI. | CONFIRMED (skipped here) | Open |
+| R225-09 | Low | `pipeline.module.ts:56-60` | `ARTIFACT_STORE` and `ArtifactsRepository` are exported from `PipelineModule`, but only M1 code uses them. Another module could inject the store and read artifact bytes without the C-017 integrity check (R3). | Remove both from `exports`. | CONFIRMED | Open |
+| R225-10 | Low | `packages/contracts/src/common/helpers.ts`, `apps/api/openapi.json`, `packages/api-client/src/schema.ts` | `packages/contracts` is a lead path (R4, CODEOWNERS). The ticket lists C-036, and `contracts.d.ts` already declares the helper, so the signature is unchanged; the lead still has to approve. The new route has no response schema in OpenAPI (`"200": {"description": ""}`), so the api-client type for the Artifacts tab is untyped; the other runs routes have the same gap. | Flag the lead in the PR; add a Zod response schema if the web needs the type. | CONFIRMED | Open |
+
+## 6. Requirements compliance
+| AC / FR / BR | Handoff status | Review result (Met / Not met / Not verified) | Evidence |
+|---|---|---|---|
+| How to test 1: Artifacts tab of a passed run lists each contract with its SHA-256 | none | **Not met** (API Met, screen missing) | R225-01; route test `artifacts.controller.int.spec.ts` "lists each contract ... SHA-256" |
+| How to test 2: changed stored file is detected and the artifact refused | none | Met in API and service; **Not met** on screen | `artifact-read.int.spec.ts` "a stored file changed on disk is refused"; route marks `integrity: failed` |
+| How to test 3: test contracts and mocks are marked Test only | none | Met in API (`kind: test_only`); **Not met** on screen | `artifact-extraction.spec.ts`; route test shows `MockToken test_only` |
+| Original: Symlinked artifact refused | none | Met at tar level; store level Not verified locally | `artifact-tar.spec.ts` (symlink, hard link); `artifact-ingest.int.spec.ts`; R225-08 |
+| Original: Fingerprint recheck helper detects a changed file | none | Met | `artifact-store.fs.spec.ts` "detects a changed file", same-size case |
+| Original: Contract suite passes | none | Met | `artifact-read.int.spec.ts` 17 tests, real + stand-in |
+| AC-M1.5.F01 (immutable records, copied before Cleanup, Test only not deployable) | none | Records and Test-only refusal Met; "copied before Cleanup" is #210's call | `getDeployableArtifact` returns `M1_ARTIFACT_NOT_DEPLOYABLE`; nothing calls `ingestFromTar` yet |
+Not counted as requirements (proposals or open questions): Hardhat 3 layout; the PROPOSED 10 MB / 2,000 file sub-caps; LATER-M1-012 storage path (the ADR-012 content-addressed key is used).
+
+## 7. Security observations
+Surfaces checked: sandbox artifact extraction (ADR-015 r11), untrusted JSON (ADR-021 r3.1), storage paths, integrity check before deploy bytes (ADR-026 r9.3).
+- Tar reader: regular files and directories only; links, devices, `..`, absolute paths, drive letters, backslashes, NUL, repeated paths, PAX `size`, checksum and truncation are refused (unit-tested). Memory only; nothing from the archive reaches a disk path. OK.
+- Store: keys must match `artifacts/<uuid>/<64 hex>`; `lstat` refuses a symlinked file or project folder; temporary names are not guessable keys. OK, subject to R225-05, R225-08.
+- `getDeployableArtifact` rechecks size and SHA-256 and re-parses the file; Test only is refused first. The signer-side recheck (ADR-017 r3.3) is the signer's ticket.
+- ABI schema: known item types, names, 500 entries, depth 8, hex bytecode; unknown keys dropped. Linked-library placeholders in bytecode fail the schema, which fails the whole run closed (accepted, ASSUMPTION in code).
+- The route is `@Requires("project.view")`; denial is 404; no bytecode or storage key in the response (tested).
+- No secrets, no `.env`, no signer, no container spec touched.
+
+## 8. Testing assessment
+| Command | Handoff result | Re-run by reviewer (PASS / FAIL / not re-run) |
+|---|---|---|
+| `pnpm --filter @chainops/contracts test` (helpers spec) | none | PASS (24 tests) |
+| `vitest run --project unit` in `apps/api` | none | PASS (573 passed, 2 skipped) |
+| `vitest run --project integration` `public/artifact-read` | none | PASS (17) |
+| `vitest run --project integration` `application/artifact-ingest` | none | PASS (4) |
+| `vitest run --project integration` `http/artifacts` | none | PASS (8) |
+| `vitest run --project integration` all of `m1-pipeline` and `m2-deployment` | none | still running when this was written; result not seen |
+| `pnpm lint`, `pnpm typecheck` | none | PASS through the pre-commit hook on each commit |
+| CI (`gh pr checks`) | none | not available: no PR yet |
+- Coverage and quality: new logic has negative cases (hostile tar, bad ABI, missing build-info, changed file, another project, denied permission, delivered twice). Test names carry AC IDs.
+- Missing tests: archived project (R225-07); concurrent ingest (R225-06); store-level symlink in an environment that can create symlinks (R225-08); the web screen (not built).
+
+## 9. Unverified items
+- The M1 + M2 integration run was unfinished at review time. Verify with `pnpm test:int` or CI after the push, because `PipelineModule` no longer binds the TEMP-STAND-IN for `ARTIFACT_READ_SERVICE` and now needs `ConfigService` for the store.
+- Hardhat 2 layout (`.dbg.json` -> build-info) is an ASSUMPTION verified only against fixtures written in this branch, not against a real Hardhat build. Verify with a real ChainVault build archive.
+- Behaviour with the real Docker `GET /containers/{id}/archive` output (header format, PAX use) is untested until #210.
+- Non-author run of the "How to test" steps (DoD A19): not done.
