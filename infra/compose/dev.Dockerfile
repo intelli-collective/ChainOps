@@ -20,7 +20,11 @@ RUN corepack enable \
     /repo/apps/api/node_modules /repo/apps/web/node_modules \
     /repo/packages/config/node_modules /repo/packages/contracts/node_modules \
     /repo/packages/api-client/node_modules \
- && chown -R node:node /repo /opt/pnpm /opt/corepack
+    /var/lib/chainops/storage \
+ && chown -R node:node /repo /opt/pnpm /opt/corepack /var/lib/chainops/storage
+# /var/lib/chainops/storage is the artifact storage mount. A new named volume copies the
+# owner of this folder on first use, so node can write to it (#225). An older `storage`
+# volume stays root-owned; remove it once (`docker compose ... down --volumes`).
 # uid 1000 matches the usual first user on Linux hosts, so files written to the bind mount
 # (dist/, .next/) stay owned by the developer.
 USER node

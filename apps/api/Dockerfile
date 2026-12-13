@@ -15,6 +15,9 @@ FROM node:24.23.0-trixie-slim
 ENV NODE_ENV=production
 WORKDIR /app
 COPY --from=build /out ./
+# Artifact storage mount (CHAINOPS_STORAGE_DIR). A new named volume copies this owner, so the
+# non-root user can write to it; without this the volume is created root-owned (#225).
+RUN mkdir -p /var/lib/chainops/storage && chown node:node /var/lib/chainops/storage
 USER node
 EXPOSE 3001
 CMD ["node", "dist/main.js"]
