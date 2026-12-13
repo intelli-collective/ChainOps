@@ -30,7 +30,7 @@ registerHooks({
   },
 });
 
-const { ArtifactsPanel, RunArtifactsScreen } = await import("./index.ts");
+const { ArtifactsPanel, RunArtifactsScreen, RunTabs } = await import("./index.ts");
 const { calls, handlers } = await import("../../m5-platform/project-wizard/test-api-stub.mjs");
 const { Response, window } = globalThis;
 
@@ -157,5 +157,33 @@ test("the screen links back to the runs and the run", async () => {
   assert.equal(
     screen.getByRole("link", { name: "← All pipeline runs" }).getAttribute("href"),
     "/orgs/acme/projects/p1/build",
+  );
+});
+
+test("[AC-M1.5.F01] the Artifacts tab is reachable from the run and marks itself current", async () => {
+  handlers[`GET ${PATH}`] = () => reply(200, { runNumber: 128, items: [item()] });
+  mount(createElement(RunArtifactsScreen, { orgSlug: "acme", projectId: "p1", runNumber: 128 }));
+  await screen.findByText("1 contract artifact");
+  const tabs = screen.getByRole("navigation", { name: "Run sections" });
+  const summary = within(tabs).getByRole("link", { name: "Summary" });
+  const artifacts = within(tabs).getByRole("link", { name: "Artifacts" });
+  assert.equal(summary.getAttribute("href"), "/orgs/acme/projects/p1/build/runs/128");
+  assert.equal(artifacts.getAttribute("href"), "/orgs/acme/projects/p1/build/runs/128/artifacts");
+  assert.equal(artifacts.getAttribute("aria-current"), "page");
+  assert.equal(summary.getAttribute("aria-current"), null);
+});
+
+test("[AC-M1.5.F01] on the run's Summary the Artifacts tab is a link to the artifacts screen", () => {
+  mount(
+    createElement(RunTabs, { orgSlug: "acme", projectId: "p1", runNumber: 7, current: "summary" }),
+  );
+  const tabs = screen.getByRole("navigation", { name: "Run sections" });
+  assert.equal(
+    within(tabs).getByRole("link", { name: "Summary" }).getAttribute("aria-current"),
+    "page",
+  );
+  assert.equal(
+    within(tabs).getByRole("link", { name: "Artifacts" }).getAttribute("href"),
+    "/orgs/acme/projects/p1/build/runs/7/artifacts",
   );
 });

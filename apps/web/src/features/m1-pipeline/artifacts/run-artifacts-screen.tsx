@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { links, type ProjectId } from "@chainops/contracts";
 import { ArtifactsPanel } from "./artifacts-panel";
+import { RunTabs } from "./run-tabs";
 import styles from "./artifacts.module.css";
 
 /** The run's Artifacts tab (Figma 6290:40949). Thin: the data is read by the panel. */
@@ -24,6 +25,7 @@ export function RunArtifactsScreen({
         <span aria-current="page">Artifacts</span>
       </nav>
       <h1>Pipeline Run #{runNumber}</h1>
+      <RunTabs orgSlug={orgSlug} projectId={projectId} runNumber={runNumber} current="artifacts" />
       <ArtifactsPanel projectId={projectId} runNumber={runNumber} />
       <Link className={styles.back} href={links.builds(orgSlug, project)}>
         ← All pipeline runs
