@@ -92,6 +92,14 @@ test("[AC-M1.6.F01] the Sepolia RPC URL field is a password input with no autofi
   assert.match(html, /Required stages: Checkout → Build → Test → Slither → Policy → Cleanup/);
 });
 
+test("[#156] each command field names the default an empty field falls back to", () => {
+  const draft = { ...EMPTY_DRAFT, installCommand: "", compileCommand: "", testCommand: "" };
+  const html = render(createElement(PipelineStep, { draft, errors: {}, onChange() {} }));
+  for (const command of ["npm ci", "npx hardhat compile", "npx hardhat test"]) {
+    assert.ok(html.includes(`Leave empty to use ${command}.`), command);
+  }
+});
+
 test("[AC-M5.4.F01] the team step says invitations are not sent", () => {
   const html = render(createElement(TeamStep, { draft: EMPTY_DRAFT, onChange() {} }));
   assert.match(html, /Nothing in this list is sent/);

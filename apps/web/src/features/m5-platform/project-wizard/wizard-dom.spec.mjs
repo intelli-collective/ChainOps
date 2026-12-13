@@ -297,3 +297,17 @@ test("[#156] without a GitHub connection the step offers the install and blocks 
   );
   assert.equal(screen.getByRole("button", { name: /Connect repository/ }).disabled, true);
 });
+
+test("[#156] GitHub disconnected after the list loaded blocks Continue, even with a repository chosen", async () => {
+  mount();
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(/Project name/), "ChainVault");
+  await user.click(screen.getByRole("button", { name: /Continue to repository/ }));
+  await user.selectOptions(screen.getByLabelText(/^Repository/), "r1");
+  assert.equal(screen.getByRole("button", { name: /Connect repository/ }).disabled, false);
+  handlers["GET /api/v1/orgs/{orgId}/github/repositories"] = () =>
+    reply(409, { code: "M1_GITHUB_NOT_CONNECTED", detail: "Connect GitHub.", status: 409 });
+  await user.click(screen.getByRole("button", { name: "Refresh list" }));
+  await screen.findByText(/GitHub connection · Not connected/);
+  assert.equal(screen.getByRole("button", { name: /Connect repository/ }).disabled, true);
+});

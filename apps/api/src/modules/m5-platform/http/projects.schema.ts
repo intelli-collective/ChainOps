@@ -6,7 +6,7 @@ import { z } from "zod";
 
 /**
  * The wizard's pipeline step (PipelineConfigDraft). M1's `validatePipelineConfig` owns the rules;
- * this only bounds the shape. ASSUMPTION: 1000 characters per command until M1 sets limits.
+ * this only bounds the shape: M1 refuses a command over 500 characters (LATER-M1-001).
  */
 const pipelineConfigDraft = z.strictObject({
   nodeVersion: z.enum(RUNNER_NODE_VERSION_VALUES),
