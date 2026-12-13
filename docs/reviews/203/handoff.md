@@ -6,7 +6,7 @@
 - Developer: Dulmina Sithara Jayasiri / Dulmina03
 - Development tool: Claude Code
 - Date: 2026-12-13
-- Base: `2f240ae`. Reviewed code head: `2b6242b`.
+- Base: `2f240ae`. Reviewed code head: `994f9eb`.
 
 ## 2. Objective
 A member can see every deployment of a project and one attempt in detail, in every status. An outsider gets not found.
@@ -15,6 +15,7 @@ A member can see every deployment of a project and one attempt in detail, in eve
 - Response parsing, polling hooks, list screen and detail screen in `features/m2-deployment/deployments/`.
 - Detail polls until the result is final; `unknown` is not final. Buttons only re-read status, never resend.
 - Demo seed steps: run #128, two history environments with fake wallets (no key, no RPC URL), five attempts and one registry entry.
+- Deployments is enabled in the project sidebar (`shell/feature-availability.ts`).
 - No API, contract, migration or dependency change.
 
 ## 4. Changed files
@@ -36,6 +37,8 @@ A member can see every deployment of a project and one attempt in detail, in eve
 - A apps/web/src/features/m2-deployment/deployments/load-error.tsx
 - A apps/web/src/features/m2-deployment/deployments/test-stubs.mjs
 - A apps/web/src/features/m2-deployment/deployments/use-deployments.ts
+- M apps/web/src/shell/feature-availability.ts
+- M apps/web/src/shell/navigation.spec.mjs
 
 ## 5. Approved references
 - GitHub issue #203; `ChainOps-Demo-Tickets.md` C-07.
@@ -53,7 +56,7 @@ A member can see every deployment of a project and one attempt in detail, in eve
 `pnpm test` (7/7 tasks) and `pnpm build` (4/4 tasks) also passed after the rebase.
 
 ## 7. Not done
-- `pnpm db:seed:demo` not run against a local database, so the screens were **not checked in a browser**.
+- Browser check by the author (13 Dec, after `pnpm db:seed:demo`): the list shows all four statuses and the outsider gets not found. The detail pages were not confirmed.
 - The ticket's "How to test" steps have not been run by a non-author.
 - Full `pnpm test:int` and `pnpm test:e2e` not run locally.
 
