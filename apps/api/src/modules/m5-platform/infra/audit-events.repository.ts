@@ -3,7 +3,7 @@
 // append-only, so this repository has no update or delete.
 import { Injectable } from "@nestjs/common";
 import type { OrganizationId, ProjectId } from "@chainops/contracts";
-import { and, desc, eq } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { auditEvents } from "./tables/audit-events.table.js";
@@ -53,5 +53,36 @@ export class AuditEventsRepository {
       )
       .orderBy(desc(auditEvents.occurredAt), desc(auditEvents.id))
       .limit(limit);
+  }
+
+  /**
+   * One page, newest first (#147). Returns up to `limit + 1` rows so the caller can tell whether
+   * another page exists. The cursor is an event ID: the position is read from that row inside the
+   * same organization and project, so microsecond timestamps are compared exactly and an ID from
+   * another tenant is just an unknown cursor (it matches nothing and the page is empty).
+   */
+  async listPageForProject(
+    db: AuditEventsExecutor,
+    organizationId: OrganizationId,
+    projectId: ProjectId,
+    page: { readonly limit: number; readonly afterId?: string },
+  ): Promise<AuditEventRow[]> {
+    const inScope = and(
+      eq(auditEvents.organizationId, organizationId),
+      eq(auditEvents.projectId, projectId),
+    );
+    const after =
+      page.afterId === undefined
+        ? undefined
+        : sql`(${auditEvents.occurredAt}, ${auditEvents.id}) < (
+            select a.occurred_at, a.id from platform.audit_events a
+            where a.id = ${page.afterId}
+              and a.organization_id = ${organizationId} and a.project_id = ${projectId})`;
+    return db
+      .select()
+      .from(auditEvents)
+      .where(after ? and(inScope, after) : inScope)
+      .orderBy(desc(auditEvents.occurredAt), desc(auditEvents.id))
+      .limit(page.limit + 1);
   }
 }

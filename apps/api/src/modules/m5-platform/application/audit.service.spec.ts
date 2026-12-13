@@ -64,6 +64,7 @@ function setup(insert: (row: NewAuditEventRow) => Promise<string> = () => Promis
   const repo = {
     insert: vi.fn((_db: unknown, row: NewAuditEventRow) => insert(row)),
     listRecentForProject: vi.fn((): Promise<AuditEventRow[]> => Promise.resolve([])),
+    listPageForProject: vi.fn((): Promise<AuditEventRow[]> => Promise.resolve([])),
   };
   const ownTx = { own: true } as unknown as Tx;
   const database = {
