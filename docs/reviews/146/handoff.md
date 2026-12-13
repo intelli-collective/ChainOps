@@ -107,3 +107,105 @@ M packages/api-client/src/schema.ts                        (generated)
 | pre-commit hook (prettier, eslint, turbo typecheck) | PASS |
 
 - Not fixed: R146-01, R146-04 (M5 owner decision), R146-03 (lead to confirm) - open questions, no code change in this round.
+
+---
+
+# Review Handoff - #146, UI phase (bell, popup, inbox, demo seed)
+
+Second phase of #146 / C-01 (demo ticket TM2). The sections above are the backend phase (merged in PR #380); do not re-review them. History note: an earlier review round 3 and 4 in `review.md` reviewed this phase before it was squashed; their SHAs (c310ad6, dc80dcf) no longer exist, see "Rebase" below.
+
+## 1. Phase
+- Ticket: #146 / C-01 (was T-M5-018 UI part) - notification bell and inbox. Module: M5 Platform & Access (TM2). Size M
+- Developer: Fazreen Fathima. Tool: Claude Code (Sonnet 5.5). Date: 2026-12-13
+
+## 2. Objective
+As a member I can see my notifications and mark them read: the bell shows the unread count, the popup and the `/notifications` inbox list them, and opening one marks it read and follows its link.
+
+## 3. Implemented
+- Web feature `apps/web/src/features/m5-platform/notifications/`: parser (`notifications.ts`), API calls (`notifications-api.ts`), polled hook every 30 s plus mark-read mutation (`use-notifications.ts`), bell with popup (`notification-bell.tsx`), inbox screen (`notification-inbox-screen.tsx`)
+- Shell: the disabled bell in `shell/header.tsx` is replaced by `NotificationBell`; new `shell/account-shell.tsx` and `app/notifications/layout.tsx` (header + bell, no sidebar); `app/notifications/page.tsx` is a thin page
+- Demo seed: M5-owned extension `apps/api/test/support/m5/demo-seed-notifications.ts` (4 rows for the seeded developer, 3 unread), wired in `apps/api/scripts/demo-seed/main.ts`; `demoOrgSlug` exported from `demo-seed.ts`
+- No API, contract, shared-table, enum or migration change. The generated api-client has no response types for these routes, so the web parses them itself (ASSUMPTION in `notifications.ts`)
+
+## 4. Changed files
+`git diff --name-status 6afc260...f7d6c13` (20 files, +1566/-27; about 560 lines are tests and 235 are CSS):
+```
+M apps/api/scripts/demo-seed/main.ts
+M apps/api/test/demo-seed.int.spec.ts
+A apps/api/test/support/m5/demo-seed-notifications.ts
+M apps/api/test/support/m5/demo-seed.ts
+M apps/web/package.json                      (import alias, test script)
+A apps/web/src/app/notifications/layout.tsx
+M apps/web/src/app/notifications/page.tsx
+A apps/web/src/features/m5-platform/notifications/{index,notifications,notifications-api,use-notifications}.ts
+A apps/web/src/features/m5-platform/notifications/{notification-bell,notification-inbox-screen}.tsx
+A apps/web/src/features/m5-platform/notifications/notifications.module.css
+A apps/web/src/features/m5-platform/notifications/{notifications.spec,notifications-dom.spec,test-api-stub}.mjs
+A apps/web/src/shell/account-shell.tsx
+M apps/web/src/shell/header.tsx
+M apps/web/src/shell/shell.module.css
+```
+
+## 5. Approved references
+- Ticket C-01 in docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Demo-Tickets.md (outcome, "How to test", Figma 6290:40484 and popup 6290:44563)
+- docs/predev/01-Decisions/ADR/ADR-003-frontend-nextjs.md - rule 9 (30 s poll), rule 8 (links from `links.ts`), rule 6 (route `/notifications`)
+- docs/predev/01-Decisions/ADR/ADR-028-audit-and-notification-catalogue.md - rule 7 (type catalogue), no audit for reading
+- docs/predev/04-Contracts/Permission-Catalogue.md row 34 `account.self` (API side, unchanged)
+- Requirements: M5.7.F01, M5.7.F02; FR-M5-076, FR-M5-078
+- Not approved / open: the `AccountShell` for `/notifications` (ADR-003 r6 gives the route no shell); the Figma deviations in section 8; LATER-M5-008 is still a recommended option
+
+## 6. Acceptance criteria
+| AC | Status | Evidence |
+|---|---|---|
+| C-01 1: seeded developer's bell shows the unread count | Met | live run: "Notifications, 3 unread"; `[AC-M5.7.F01] gives the seeded developer three unread…` (integration); `…the bell shows the unread count from the API` (jsdom) |
+| C-01 2: open one, it is marked read, count drops | Met | live run 3 to 2 after opening "Review run: Approval requested"; jsdom popup and inbox click tests; integration `opening one marks it read…` |
+| C-01 3: another user cannot read it (404) | Met | integration: `pm` POST on the developer's row returns 404; backend suite |
+| C-01 4: API down gives an error state | Met | jsdom: bell popup message, inbox error panel with retry, malformed body, failed refresh keeps the list (`[R146-05]`) |
+| #146: match the Figma notification frames | Met with deviations (section 8) | live screenshots compared by eye with 6290:40484 and 6290:44563; not measured pixel by pixel |
+| #146: opening a notification marks it read | Met | tests above; an already-read row sends no request |
+| #146: link opens the right resource | Met at route level | `href` equals the stored link; destination pages (approvals/128, build/runs/127, deployments/<id>) exist but are still placeholders, and the seeded run/deployment ids have no records (M1/M2 screens) |
+
+## 7. Verification (all run on the rebased head f7d6c13)
+| Command | Scope | Result | Notes |
+|---|---|---|---|
+| `node --test src/shell/*.spec.mjs … notifications.spec.mjs …` (apps/web, first half of `pnpm test` without `tokens:check`) | web rule specs | PASS | 54 tests |
+| `node --import ./src/components/register-test-modules.mjs --test …` (apps/web, second half of `pnpm test`) | web render and jsdom specs | PASS | 112 tests, 18 in `notifications-dom.spec.mjs` |
+| `pnpm typecheck`, `pnpm exec eslint .` (apps/web) | types, lint | PASS | needed `pnpm --filter @chainops/api-client build` first (stale `dist` after the rebase) |
+| `pnpm typecheck`, eslint on changed API files (apps/api) | types, lint | PASS | |
+| `vitest run --project integration test/demo-seed.int.spec.ts` (apps/api) | seed on real PostgreSQL + API | PASS | 24 tests, 3 new `[#146]` |
+| `vitest run --project unit test/demo-seed.spec.ts` (apps/api) | seed launcher | PASS | 37 tests |
+| Live run: `pnpm dev`, `pnpm db:seed:demo`, Edge via Playwright (script outside the repo) | C-01 steps 1, 2 and the popup/inbox/mobile screens | PASS | see review.md round 4 |
+- Coverage: UNAVAILABLE - not run with coverage
+- Not run, and why: `pnpm test:e2e` (no Playwright spec written for these screens); full `pnpm test:int` (only the seed spec touched)
+- Test limitations: `pnpm --filter @chainops/web test` as one command stops at `tokens.spec.mjs` "#91 drift check", which also fails on clean `main` (Windows path bug `C:\C:\`), so the two halves were run by hand. The dev web container did not pick up edits made after start (Windows bind mount), it was restarted before the visual check. Node 24.22.1 locally (engine wants 24.23.0, warning only)
+
+## 8. Known limitations and unfinished items
+- Left out of the Figma frames, all T-M5-041 or no data: "Mark all read", All/Unread tabs, inbox filter chip, per-row "..." menu, breadcrumb, project name on rows (the list API returns only the project id). Marked ASSUMPTION in code.
+- `/notifications` has no organization context; `AccountShell` gives it a header with the bell and a "Back to <first organization>" link, no sidebar.
+- No `ETag`/304 yet (platform), so every poll is a full 200. No timer test for the popup's once-a-minute time refresh.
+- Open questions for owners: (1) M5 owner/lead: accept the Figma deviations and the `AccountShell`; (2) carried over from the backend phase: R146-01, R146-03, R146-04 in `review.md`.
+
+## 9. Git
+- Base branch: main. Base commit SHA: 6afc260fd2e6c13d012f74588b318ad836923474
+- Implementation branch: 146-notification-bell-ui
+- Reviewed implementation commit SHA: f7d6c135824c55f80fd1c7c551668d2596661b05
+- Pushed to origin: yes, with the handoff commit on top (code unchanged after f7d6c13)
+- Working tree at handoff: only `docs/reviews/146/*` changes
+- PR: see the PR for this branch (draft)
+- Rebase: the 5 earlier commits (1eaec5c, c310ad6 and three `fixup!`, head dc80dcf on base 2f240ae) were autosquashed onto 6afc260 into ed3a71f and f7d6c13. One conflict, `apps/web/package.json` (the `test` script and import aliases; M1's `github` entries kept, notifications entries added). `git range-diff 2f240ae..dc80dcf 6afc260..f7d6c13` shows only that merge and the fixups folded in.
+
+## 10. Instructions for Claude's review
+- Review range: `6afc260...f7d6c13`
+- Focus first on: `notification-inbox-screen.tsx` (error vs stale data), `use-notifications.ts` (cache update, `onMutate` cancel), `notifications.ts` (`safeLink`, parser), `account-shell.tsx`, `demo-seed-notifications.ts` (inspect treats `read_at` as free, any other change as conflict)
+- Security surfaces touched (A-K): none beyond client-side link safety (`safeLink`); no API, permission, contract or table change
+- Documentation consistency check needed: yes - `/notifications` route with no shell (ADR-003 r6) and the Figma deviations
+- Commands to re-run: the two web node commands above, `vitest run --project integration test/demo-seed.int.spec.ts`, and `pnpm dev` + `pnpm db:seed:demo` for the visual check (sign in as `dev1@chainops.example`)
+- Out of scope, don't review: backend files of the first phase (sections 1-10 above), `apps/web/src/features/m1-pipeline`
+
+## Test steps for the non-author (DoD A19)
+1. `pnpm dev`, then `pnpm db:seed:demo` (hidden password prompt), open http://localhost:3000/sign-in and sign in as `dev1@chainops.example`.
+2. Open ChainOps Team. The bell shows 3. Open it: four rows, "3 new".
+3. Click "Approval requested": you land on the approvals page for run 128 and the bell shows 2.
+4. Open "View all notifications": four rows, two unread rings, newest first. Opening another unread row drops the count again.
+5. Another user (for example `pm@chainops.example`) sees no notifications and cannot read these (404 on `POST /api/v1/notifications/{id}/read`).
+6. Stop the API container, wait up to 30 s with the inbox open: the list stays with "Could not refresh notifications"; on a fresh load of the page you get the error panel with "Try again".
