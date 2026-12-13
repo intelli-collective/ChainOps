@@ -44,6 +44,24 @@ export class RunsRepository {
       "branch" | "commitSha" | "configVersionId" | "githubPusherLogin" | "triggeredByUserId"
     >,
   ): Promise<RunId | undefined> {
+    return (await this.insertQueuedInTx(tx, ctx, { ...input, trigger: "push" }))?.id;
+  }
+
+  /** A run a person starts. `commitSha` stays null until checkout resolves it (ADR-024 rule 6.3). */
+  insertManualInTx(
+    tx: Tx,
+    ctx: CallContext & { readonly projectId: ProjectId },
+    input: Pick<RunRow, "branch" | "configVersionId" | "triggeredByUserId">,
+  ): Promise<Pick<RunRow, "id" | "runNumber"> | undefined> {
+    return this.insertQueuedInTx(tx, ctx, { ...input, trigger: "manual" });
+  }
+
+  private async insertQueuedInTx(
+    tx: Tx,
+    ctx: CallContext & { readonly projectId: ProjectId },
+    input: Pick<RunRow, "branch" | "configVersionId" | "triggeredByUserId" | "trigger"> &
+      Partial<Pick<RunRow, "commitSha" | "githubPusherLogin">>,
+  ): Promise<Pick<RunRow, "id" | "runNumber"> | undefined> {
     const runNumber = await nextRunNumberInTx(tx, ctx);
     const [row] = await tx
       .insert(pipelineRuns)
@@ -52,11 +70,10 @@ export class RunsRepository {
         projectId: ctx.projectId,
         correlationId: ctx.correlationId,
         runNumber,
-        trigger: "push",
         status: "queued",
       })
-      .returning({ id: pipelineRuns.id });
-    return row?.id;
+      .returning({ id: pipelineRuns.id, runNumber: pipelineRuns.runNumber });
+    return row;
   }
 
   findByIdsInTx(tx: Tx, projectId: ProjectId, runIds: ReadonlyArray<RunId>): Promise<RunRow[]> {

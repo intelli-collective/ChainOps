@@ -6,6 +6,7 @@ import {
   m5,
   type OrganizationId,
   type ProjectId,
+  type RepositoryId,
   type Result,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
@@ -106,6 +107,7 @@ export class FetchGitHubRepositoriesClient implements GitHubRepositoriesClient {
 }
 
 export interface ListedRepository {
+  readonly repositoryId: RepositoryId;
   readonly githubRepoId: string;
   readonly fullName: string;
   readonly defaultBranch: string;
@@ -142,65 +144,67 @@ export class RepositoriesService {
       organizationId,
     });
 
-    const loaded = await this.db.withTransaction(async (tx) => {
-      const installation = await this.repo.findActiveInstallationForOrgInTx(tx, organizationId);
-      if (!installation || installation.status !== "connected") {
-        return undefined;
-      }
-      const linked = await this.repo.listLinkedByInstallationInTx(
-        tx,
-        installation.id as GitHubInstallationId,
-      );
-      return { installation, linked };
-    });
-
-    if (!loaded) {
-      return fail(
-        "ineligible",
-        "M1_GITHUB_NOT_CONNECTED",
-        "Connect GitHub for this organization first.",
-      );
-    }
-
-    const linkedByGithubId = new Map<bigint, ProjectId>(
-      loaded.linked.map((row) => [row.githubRepoId, row.projectId]),
+    const installation = await this.db.withTransaction((tx) =>
+      this.repo.findActiveInstallationForOrgInTx(tx, organizationId),
     );
+    if (!installation || installation.status !== "connected") return notConnected();
 
     // Network calls run outside any DB transaction (BE-12). Token is never stored or logged.
     let repos: ReadonlyArray<GitHubInstallationRepo>;
-    const items: ListedRepository[] = [];
+    const mainExists = new Map<bigint, boolean>();
     try {
-      const { token } = await this.tokenService.getApiToken(
-        loaded.installation.githubInstallationId,
-      );
+      const { token } = await this.tokenService.getApiToken(installation.githubInstallationId);
       repos = await this.reposClient.listInstallationRepositories(token);
       for (const r of repos) {
         // IMP-M1-007: release branch is always `main`; check `main` when defaultBranch differs.
-        const mainExists =
-          r.defaultBranch === "main"
-            ? true
-            : await this.reposClient.hasBranch(token, r.fullName, "main");
-        items.push({
-          githubRepoId: String(r.githubRepoId),
-          fullName: r.fullName,
-          defaultBranch: r.defaultBranch,
-          releaseBranch: "main",
-          mainExists,
-          alreadyLinkedProjectId: linkedByGithubId.get(r.githubRepoId) ?? null,
-        });
+        mainExists.set(
+          r.githubRepoId,
+          r.defaultBranch === "main" ||
+            (await this.reposClient.hasBranch(token, r.fullName, "main")),
+        );
       }
     } catch (error) {
       if (error instanceof GitHubInstallationRevokedError) {
-        this.tokenService.forgetApiToken(loaded.installation.githubInstallationId);
-        return fail(
-          "ineligible",
-          "M1_GITHUB_NOT_CONNECTED",
-          "Connect GitHub for this organization first.",
-        );
+        this.tokenService.forgetApiToken(installation.githubInstallationId);
+        return notConnected();
       }
       if (error instanceof UnavailableError) throw error;
       throw new UnavailableError("github");
     }
+
+    const items = await this.db.withTransaction(async (tx) => {
+      const current = await this.repo.lockActiveInstallationForOrgInTx(tx, organizationId);
+      // Disconnected or replaced while GitHub was answering: the list is no longer valid.
+      if (current?.id !== installation.id || current.status !== "connected") return undefined;
+      const installationId = installation.id as GitHubInstallationId;
+      const linked = new Map(
+        (await this.repo.listLinkedByInstallationInTx(tx, installationId)).map((row) => [
+          row.githubRepoId,
+          row,
+        ]),
+      );
+      const granted = await this.repo.upsertGrantedInTx(
+        tx,
+        installationId,
+        repos.filter((r) => !linked.has(r.githubRepoId)),
+      );
+      return repos.map((r): ListedRepository => {
+        const link = linked.get(r.githubRepoId);
+        const repositoryId = link?.repositoryId ?? granted.get(r.githubRepoId);
+        if (!repositoryId) throw new UnavailableError("database");
+        return {
+          repositoryId,
+          githubRepoId: String(r.githubRepoId),
+          fullName: r.fullName,
+          defaultBranch: r.defaultBranch,
+          releaseBranch: "main",
+          mainExists: mainExists.get(r.githubRepoId) ?? false,
+          alreadyLinkedProjectId: link?.projectId ?? null,
+        };
+      });
+    });
+
+    if (!items) return notConnected();
 
     this.logger.log({
       organizationId,
@@ -209,4 +213,59 @@ export class RepositoriesService {
     });
     return ok(items);
   }
+  /**
+   * Asks GitHub for `main` every time, also when it is the default branch: an empty repository
+   * names `main` as its default but has no such branch yet (LATER-M1-019).
+   */
+  async checkReleaseBranch(
+    ctx: CallContext,
+    repositoryId: RepositoryId,
+  ): Promise<Result<{ readonly mainExists: true; readonly defaultBranch: string }>> {
+    await this.permissions.assertCan(ctx, "org.view", {
+      type: "organization",
+      id: ctx.organizationId,
+      organizationId: ctx.organizationId,
+    });
+    const repository = await this.db.withTransaction((tx) =>
+      this.repo.findForOrgInTx(tx, ctx.organizationId, repositoryId),
+    );
+    if (!repository) return notGranted();
+
+    let exists: boolean;
+    try {
+      const { token } = await this.tokenService.getApiToken(repository.githubInstallationId);
+      exists = await this.reposClient.hasBranch(token, repository.fullName, "main");
+    } catch (error) {
+      if (error instanceof GitHubInstallationRevokedError) {
+        this.tokenService.forgetApiToken(repository.githubInstallationId);
+        return notConnected();
+      }
+      if (error instanceof UnavailableError) throw error;
+      throw new UnavailableError("github");
+    }
+    if (!exists) {
+      return fail(
+        "ineligible",
+        "M1_RELEASE_BRANCH_MISSING",
+        "This repository has no `main` branch. ChainOps releases only from `main`.",
+      );
+    }
+    return ok({ mainExists: true, defaultBranch: repository.defaultBranch });
+  }
+}
+
+function notConnected(): Result<never> {
+  return fail(
+    "ineligible",
+    "M1_GITHUB_NOT_CONNECTED",
+    "Connect GitHub for this organization first.",
+  );
+}
+
+export function notGranted(): Result<never> {
+  return fail(
+    "notFound",
+    "M1_REPOSITORY_NOT_GRANTED",
+    "ChainOps can't access this repository. Grant access in GitHub.",
+  );
 }

@@ -3,7 +3,6 @@
 import { useState } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { useQuery } from "@tanstack/react-query";
 import { links } from "@chainops/contracts";
 import { useMyOrganizations } from "#m5/orgs";
 import { Button } from "#ui/button";
@@ -11,14 +10,10 @@ import { ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import { connectGitHub } from "./connect";
 import type { GitHubConnection } from "./github";
-import { fetchConnection } from "./github-api";
 import { ProblemNotice } from "./problem-notice";
+import { useGitHubConnection } from "./use-github-connection";
 import { useLeaving } from "./use-leaving";
 import styles from "./github.module.css";
-
-export const githubKeys = {
-  connection: (orgId: string) => ["m1", "orgs", orgId, "github"] as const,
-};
 
 const PROBLEMS = {
   removed: {
@@ -127,10 +122,7 @@ function GitHubCard({
 }
 
 function Connection({ orgId, orgSlug }: { readonly orgId: string; readonly orgSlug: string }) {
-  const { data, error, isPending, refetch } = useQuery({
-    queryKey: githubKeys.connection(orgId),
-    queryFn: ({ signal }) => fetchConnection(orgId, signal),
-  });
+  const { data, error, isPending, refetch } = useGitHubConnection(orgId);
   if (isPending) return <Loading message="Checking GitHub…" />;
   if (error) {
     return (

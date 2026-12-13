@@ -9,8 +9,10 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 
 const stubs = new URL("../orgs/test-stubs.mjs", import.meta.url).href;
+const imageStub = new URL("../auth/test-image-stub.mjs", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "next/image") return { url: imageStub, shortCircuit: true };
     if (specifier === "next/link" || specifier === "next/navigation") {
       return { url: stubs, shortCircuit: true };
     }
@@ -87,7 +89,15 @@ test("[AC-M1.6.F01] the Sepolia RPC URL field is a password input with no autofi
   const rpcInput = html.match(/<input[^>]*name="sepoliaRpcUrl"[^>]*>/i)?.[0] ?? "";
   assert.match(rpcInput, /autocomplete="new-password"/i);
   assert.match(html, /Node 24/);
-  assert.match(html, /Required stages: Build → Test → Slither → Policy/);
+  assert.match(html, /Required stages: Checkout → Build → Test → Slither → Policy → Cleanup/);
+});
+
+test("[#156] each command field names the default an empty field falls back to", () => {
+  const draft = { ...EMPTY_DRAFT, installCommand: "", compileCommand: "", testCommand: "" };
+  const html = render(createElement(PipelineStep, { draft, errors: {}, onChange() {} }));
+  for (const command of ["npm ci", "npx hardhat compile", "npx hardhat test"]) {
+    assert.ok(html.includes(`Leave empty to use ${command}.`), command);
+  }
 });
 
 test("[AC-M5.4.F01] the team step says invitations are not sent", () => {

@@ -5,6 +5,7 @@
 // Fail-closed (R1): every call rejects, so nothing reads, deploys or deletes through a fake.
 // RUN_READ_SERVICE is real since T-M1-022 (#157).
 // ENVIRONMENT_READ_SERVICE and RPC_CLIENT_FACTORY are real since T-M1-027 (#158).
+// PROJECT_SETUP_SERVICE is real since T-M1-012 (#156).
 // Not bound here: SIGNER (worker only, exported only from signer-internal, ADR-017 rule 1 / R8)
 // and RunSandbox (C-008 is passed as an argument and has no token).
 import type { Provider } from "@nestjs/common";
@@ -31,17 +32,6 @@ export const tempStandInProviders: Provider[] = [
     ]),
   },
   {
-    provide: m1.PROJECT_SETUP_SERVICE,
-    useValue: notReady<m1.ProjectSetupService>("ProjectSetupService", [
-      "listGrantedRepositories",
-      "checkReleaseBranch",
-      "validatePipelineConfig",
-      "linkRepositoryInTx",
-      "createInitialConfigInTx",
-      "createFirstRunInTx",
-    ]),
-  },
-  {
     provide: m1.PIPELINE_LIFECYCLE_HOOKS,
     useValue: notReady<m1.PipelineLifecycleHooks>("PipelineLifecycleHooks", [
       "cancelQueuedForArchiveInTx",
@@ -52,8 +42,4 @@ export const tempStandInProviders: Provider[] = [
 ];
 
 /** The tokens above, for `exports`. */
-export const tempStandInTokens = [
-  m1.ARTIFACT_READ_SERVICE,
-  m1.PROJECT_SETUP_SERVICE,
-  m1.PIPELINE_LIFECYCLE_HOOKS,
-] as const;
+export const tempStandInTokens = [m1.ARTIFACT_READ_SERVICE, m1.PIPELINE_LIFECYCLE_HOOKS] as const;

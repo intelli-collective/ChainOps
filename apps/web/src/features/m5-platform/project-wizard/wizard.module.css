@@ -1,5 +1,5 @@
-/* Layout from Figma 5266:41447 (details), 5266:42006 (repository), 5266:42048 (pipeline),
-   5266:41488 (team), 6052:23580 (review). Colours come from the semantic tokens only. */
+/* Layout from Figma 6290:40083 (details), 6290:40609 (repository), 6290:40652 (pipeline),
+   5266:41488 (team), 6290:40172 (review). Colours come from the semantic tokens only. */
 .screen {
   display: grid;
   gap: 18px;
@@ -211,6 +211,27 @@ button.stepTitle:hover {
 .link:focus-visible {
   outline: var(--co-focus-width) solid var(--co-border-focus);
   outline-offset: 2px;
+}
+
+/* GitHub connection box (Figma 6290:40609) */
+.connection,
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+  font-size: var(--co-type-small-size);
+}
+.connection {
+  padding: 8px 14px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+}
+.connected {
+  color: var(--co-status-success-fg);
 }
 
 /* Invitation list (Figma table: Email | Project role | Status) */

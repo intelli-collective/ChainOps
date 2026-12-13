@@ -272,6 +272,7 @@ export type ErrorCode =
   | 'M1_INSTALLATION_NOT_ACCESSIBLE'
   | 'M1_INSTALLATION_ALREADY_LINKED'
   | 'M1_REPOSITORY_NOT_GRANTED'
+  | 'M1_REPOSITORY_ALREADY_LINKED'
   | 'M1_RELEASE_BRANCH_MISSING'
   | 'M1_WEBHOOK_SIGNATURE_INVALID'
   | 'M1_PIPELINE_CONFIG_INVALID'
@@ -1387,7 +1388,7 @@ export interface GrantedRepository {
   readonly mainExists: boolean;
   readonly alreadyLinkedProjectId: ProjectId | null;
 }
-/** Draft pipeline settings collected by the wizard (fields are LATER per M1 backlog; opaque here). */
+/** Draft pipeline settings collected by the wizard. `settings` is opaque here; M1 reads `rootDirectory` (#156). */
 export interface PipelineConfigDraft {
   readonly nodeVersion: RunnerNodeVersion;
   readonly installCommand?: string;
@@ -1412,9 +1413,13 @@ export interface ProjectSetupService {
   /** Errors: M1_RELEASE_BRANCH_MISSING (ineligible), M1_REPOSITORY_NOT_GRANTED (notFound). */
   checkReleaseBranch(ctx: CallContext, repositoryId: RepositoryId): Promise<Result<{ readonly mainExists: true; readonly defaultBranch: string }>>;
   validatePipelineConfig(ctx: CallContext, draft: PipelineConfigDraft): Promise<Result<{ readonly valid: true }, string>>;
+  /** Errors: M1_REPOSITORY_NOT_GRANTED (notFound), M1_REPOSITORY_ALREADY_LINKED (conflict). */
   linkRepositoryInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId; readonly repositoryId: RepositoryId }): Promise<Result<void>>;
   createInitialConfigInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId; readonly draft: PipelineConfigDraft }): Promise<Result<{ readonly configVersionId: PipelineConfigVersionId }>>;
-  /** Branch `main`, trigger Manual, triggered by the creator; commit resolved at checkout (ADR-024 L4). */
+  /**
+   * Branch `main`, trigger Manual, triggered by the creator; commit resolved at checkout (ADR-024 L4).
+   * Errors: M1_RUNS_DISABLED, M1_QUOTA_EXCEEDED (ineligible).
+   */
   createFirstRunInTx(tx: Tx, ctx: CallContext, input: { readonly projectId: ProjectId }): Promise<Result<{ readonly runId: RunId; readonly runNumber: number; readonly jobId: JobId }>>;
 }
 

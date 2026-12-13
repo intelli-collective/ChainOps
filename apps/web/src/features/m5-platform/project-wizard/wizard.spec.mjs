@@ -5,6 +5,7 @@ import {
   EMPTY_DRAFT,
   createAttemptGuard,
   createWithEnvironment,
+  placeM1Refusal,
   placeServerErrors,
   startSubmit,
   firstInvalidStep,
@@ -80,13 +81,19 @@ test("[AC-M5.4.F01] the create body has no RPC URL and no invitations", () => {
     installCommand: "npm ci",
     compileCommand: "npx hardhat compile",
     testCommand: "npx hardhat test",
-    settings: {},
+    settings: { rootDirectory: "./" },
   });
 });
 
 test("[AC-M5.4.F01] empty optional fields are left out of the body", () => {
   const body = toCreateProjectBody(
-    draft({ description: " ", installCommand: "", compileCommand: " ", testCommand: "" }),
+    draft({
+      description: " ",
+      rootDirectory: " ",
+      installCommand: "",
+      compileCommand: " ",
+      testCommand: "",
+    }),
   );
   assert.equal("description" in body, false);
   assert.deepEqual(body.pipelineConfig, { nodeVersion: "24", settings: {} });
@@ -255,4 +262,35 @@ test("[AC-M5.4.F01] server field errors go to the earliest step that owns the fi
   );
   assert.equal(placeServerErrors(new Map([["unknown.path", ["x"]]])), undefined);
   assert.equal(placeServerErrors(new Map()), undefined);
+});
+
+test("[#156] M1 refusals go to the step that can fix them", () => {
+  for (const code of [
+    "M1_REPOSITORY_ALREADY_LINKED",
+    "M1_REPOSITORY_NOT_GRANTED",
+    "M1_RELEASE_BRANCH_MISSING",
+  ]) {
+    const placed = placeM1Refusal({ code });
+    assert.equal(placed.step, "repository");
+    assert.ok(placed.errors.repositoryId);
+  }
+  assert.deepEqual(
+    placeM1Refusal({
+      code: "M1_PIPELINE_CONFIG_INVALID",
+      denialReasons: [
+        { code: "rootDirectory", message: "Root directory: no." },
+        { code: "settings", message: "Not a field." },
+      ],
+    }),
+    { step: "pipeline", errors: { rootDirectory: "Root directory: no." } },
+  );
+  assert.equal(placeM1Refusal({ code: "M1_RUNS_DISABLED" }), undefined);
+  assert.equal(placeM1Refusal({ code: "toString" }), undefined);
+  assert.equal(placeM1Refusal(undefined), undefined);
+});
+
+test("[#156] commands and the root directory keep M1's limits", () => {
+  assert.deepEqual(validateStep("pipeline", draft({ testCommand: "x".repeat(500) })), {});
+  assert.ok(validateStep("pipeline", draft({ testCommand: "x".repeat(501) })).testCommand);
+  assert.ok(validateStep("pipeline", draft({ rootDirectory: "x".repeat(201) })).rootDirectory);
 });

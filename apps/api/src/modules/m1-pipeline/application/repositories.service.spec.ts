@@ -1,5 +1,5 @@
 import { type LoggerService } from "@nestjs/common";
-import type { OrganizationId, ProjectId } from "@chainops/contracts";
+import type { OrganizationId, RepositoryId } from "@chainops/contracts";
 import { Writable } from "node:stream";
 import pino from "pino";
 import { describe, expect, it } from "vitest";
@@ -8,7 +8,11 @@ import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m
 import type { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { loggerOptions } from "../../../platform/logging/logger.options.js";
-import type { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import type {
+  GithubRepositoriesRepository,
+  GrantedRepositoryValues,
+  LinkedRepository,
+} from "../infra/github-repositories.repository.js";
 import type { InstallationTokenService } from "./installation-token.service.js";
 import {
   GitHubInstallationRevokedError,
@@ -18,6 +22,9 @@ import {
 
 const ORG_ID = fx.org.chainOpsTeam.id;
 const CTX = { ...userCtx(fx.user.owner.id), organizationId: ORG_ID };
+const LINKED_REPOSITORY = "019ae000-0000-7000-8000-000000070101" as RepositoryId;
+const KNOWN_REPOSITORY = "019ae000-0000-7000-8000-000000070001" as RepositoryId;
+const grantedId = (githubRepoId: bigint) => `granted-${githubRepoId}` as RepositoryId;
 const SECRET_TOKEN = "ghs_secret_installation_token_never_logged";
 
 function makeDb(): DatabaseService {
@@ -36,11 +43,28 @@ function makeTokenService(): InstallationTokenService {
 function makeRepo(
   installation:
     { id: string; githubInstallationId: bigint; status: "connected" | "disconnected" } | undefined,
-  linked: ReadonlyArray<{ githubRepoId: bigint; projectId: ProjectId }> = [],
+  linked: ReadonlyArray<LinkedRepository> = [],
 ): GithubRepositoriesRepository {
   return {
     findActiveInstallationForOrgInTx: () => Promise.resolve(installation),
+    lockActiveInstallationForOrgInTx: () => Promise.resolve(installation),
     listLinkedByInstallationInTx: () => Promise.resolve(linked),
+    upsertGrantedInTx: (
+      _tx: unknown,
+      _installationId: unknown,
+      granted: ReadonlyArray<GrantedRepositoryValues>,
+    ) => Promise.resolve(new Map(granted.map((r) => [r.githubRepoId, grantedId(r.githubRepoId)]))),
+    findForOrgInTx: (_tx: unknown, _organizationId: unknown, id: RepositoryId) =>
+      Promise.resolve(
+        id === KNOWN_REPOSITORY
+          ? {
+              fullName: "chainops/empty",
+              defaultBranch: "main",
+              githubInstallationId: 5001n,
+              linked: false,
+            }
+          : undefined,
+      ),
   } as unknown as GithubRepositoriesRepository;
 }
 
@@ -79,7 +103,11 @@ describe("RepositoriesService (T-M1-006)", () => {
     const service = new RepositoriesService(
       makeDb(),
       makeRepo({ id: "inst-1", githubInstallationId: 5001n, status: "connected" }, [
-        { githubRepoId: 101n, projectId: fx.project.chainVault.id },
+        {
+          repositoryId: LINKED_REPOSITORY,
+          githubRepoId: 101n,
+          projectId: fx.project.chainVault.id,
+        },
       ]),
       makeTokenService(),
       new PermissionStandIn({ allow: ["org.view"] }),
@@ -92,6 +120,7 @@ describe("RepositoriesService (T-M1-006)", () => {
       ok: true,
       value: [
         {
+          repositoryId: LINKED_REPOSITORY,
           githubRepoId: "101",
           fullName: "chainops/main-repo",
           defaultBranch: "main",
@@ -100,6 +129,7 @@ describe("RepositoriesService (T-M1-006)", () => {
           alreadyLinkedProjectId: fx.project.chainVault.id,
         },
         {
+          repositoryId: grantedId(102n),
           githubRepoId: "102",
           fullName: "chainops/master-only",
           defaultBranch: "master",
@@ -108,6 +138,7 @@ describe("RepositoriesService (T-M1-006)", () => {
           alreadyLinkedProjectId: null,
         },
         {
+          repositoryId: grantedId(103n),
           githubRepoId: "103",
           fullName: "chainops/develop-with-main",
           defaultBranch: "develop",
@@ -182,5 +213,46 @@ describe("RepositoriesService (T-M1-006)", () => {
     await expect(
       service.listForOrganization(CTX, "019ae000-0000-7000-8000-000000000201" as OrganizationId),
     ).rejects.toThrow(UnavailableError);
+  });
+
+  describe("checkReleaseBranch (#156)", () => {
+    const service = (hasBranch: GitHubRepositoriesClient["hasBranch"], allow = true) =>
+      new RepositoriesService(
+        makeDb(),
+        makeRepo({ id: "inst-1", githubInstallationId: 5001n, status: "connected" }),
+        makeTokenService(),
+        new PermissionStandIn(
+          allow ? { allow: ["org.view"] } : { defaultDenyReason: "ROLE_INSUFFICIENT" },
+        ),
+        { listInstallationRepositories: () => Promise.resolve([]), hasBranch },
+      );
+
+    it("[LATER-M1-019] refuses an empty repository whose default branch is called main", async () => {
+      const result = await service(() => Promise.resolve(false)).checkReleaseBranch(
+        CTX,
+        KNOWN_REPOSITORY,
+      );
+      expect(result).toMatchObject({
+        ok: false,
+        error: { category: "ineligible", code: "M1_RELEASE_BRANCH_MISSING" },
+      });
+    });
+
+    it("[C-031] maps a revoked installation, a GitHub failure and a denied caller", async () => {
+      expect(
+        await service(() =>
+          Promise.reject(new GitHubInstallationRevokedError()),
+        ).checkReleaseBranch(CTX, KNOWN_REPOSITORY),
+      ).toMatchObject({ ok: false, error: { code: "M1_GITHUB_NOT_CONNECTED" } });
+      await expect(
+        service(() => Promise.reject(new Error("socket"))).checkReleaseBranch(
+          CTX,
+          KNOWN_REPOSITORY,
+        ),
+      ).rejects.toThrow(UnavailableError);
+      await expect(
+        service(() => Promise.resolve(true), false).checkReleaseBranch(CTX, KNOWN_REPOSITORY),
+      ).rejects.toThrow(ForbiddenError);
+    });
   });
 });
