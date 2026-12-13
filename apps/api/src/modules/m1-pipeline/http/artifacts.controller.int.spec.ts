@@ -170,6 +170,7 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
       expect(typeof item.sourcePath).toBe("string");
       expect(item.compilerVersion).toBe("0.8.28");
       expect(typeof item.sizeBytes).toBe("number");
+      expect(Number.isFinite(Date.parse(String(item.createdAt)))).toBe(true);
     }
     // No bytecode, no storage location.
     expect(JSON.stringify(body)).not.toMatch(/storageKey|bytecode|0x6080/);

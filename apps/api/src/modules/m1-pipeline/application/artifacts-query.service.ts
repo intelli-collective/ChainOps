@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import {
   type ArtifactId,
   type CallContext,
+  type IsoUtcString,
   type m1,
   m5,
   type ProjectId,
@@ -24,6 +25,8 @@ export interface ArtifactView extends m1.ArtifactRef {
   readonly artifactId: ArtifactId;
   readonly sizeBytes: number;
   readonly compilerVersion: string;
+  /** When the run stored the file (the "Generated" column of the Artifacts tab). */
+  readonly createdAt: IsoUtcString;
   readonly integrity: ArtifactIntegrity;
 }
 
@@ -73,6 +76,7 @@ export class ArtifactsQueryService {
           ...toArtifactRef(row),
           sizeBytes: row.sizeBytes,
           compilerVersion: row.compilerVersion,
+          createdAt: row.createdAt.toISOString() as IsoUtcString,
           integrity: check.ok ? "verified" : "failed",
         };
       }),
