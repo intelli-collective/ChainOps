@@ -49,6 +49,30 @@ The command requires `NODE_ENV=development`, `CHAINOPS_INSTALL_PROFILE=local`, t
 
 For later demo tickets, pass additional steps to `seedDemoDatabase` from the development CLI in dependency order. Each module owns its step and verifies persisted state with its `inspect` function. Return `empty` only if the entire step is missing, `complete` for valid existing data, or `conflict` for partial or inconsistent data. Each `insert` must use the supplied transaction. S-02 is always verified first, and all steps share one lock and transaction. Subsequent runs add only missing steps and report `already seeded` once all steps are complete.
 
+### 2.2 Runs screen fixtures (C-05)
+
+The development CLI extends the S-02 baseline with one pipeline configuration and runs #128–#135 in ChainVault. Run `pnpm db:seed:demo` with the **same password** used for the existing demo accounts. It adds missing fixtures atomically and preserves a complete rerun. A different password, existing conflicting configuration, partial fixtures or modified fixture evidence causes a refusal; existing records are preserved.
+
+- #128: canonical Passed run; #129: Queued; #130: Running on branch `all`.
+- #131–#135: Policy blocked, Compile failed, Test failed, Cancelled and Execution error.
+- Each run has six ordered stage rows. Stage summaries explicitly identify development fixture data; raw logs and artifacts are not provisioned by this extension.
+
+Open the Build (CI) Pipeline page, then open run #130. Keep the browser tab visible. In a second terminal run:
+
+```bash
+pnpm db:demo:runs:advance
+```
+
+Enter the same demo password at the hidden prompt. Each invocation advances only the verified fixture #130 by one step:
+
+1. Build running → Test running.
+2. Test running → Cleanup running, with outcome Passed already decided. The screen must keep polling.
+3. Cleanup running → Finished / Passed. Detail polling must stop.
+
+Wait for the screen's three-second polling interval after each command; do not refresh the browser. Running the advance command again after Finished reports `already seeded` and preserves the terminal evidence. Normal reseeding also preserves the current phase. Another tester can start from the initial phase on their own freshly seeded development install.
+
+These commands use the existing local/development/standard-Postgres guards, password verification, shared lock and transaction. No seed helper is included in the hosted application build. This is a controlled **UI polling fixture**, with fixed sample timestamps: it does not run builds, jobs, governance handoffs, notifications or chain transactions and cannot establish executor or deployment acceptance.
+
 ## 3. Webhook tunnel
 
 | Option | How | Notes |
