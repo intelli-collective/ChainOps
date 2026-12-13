@@ -97,3 +97,30 @@ No security surface touched: no route, guard, cookie, session, CSRF, password or
 - Effect on the acceptance criterion "Match Figma Account frame": the three deviations above are no longer counted against it. It stays **Not verified** until someone compares the running menu with frames 6290:44560 and 6290:40484 at desktop and mobile widths.
 - New findings: none.
 - Decision: **FAIL** - unchanged, for one reason only: the ticket's three "How to test" steps, the Figma comparison and the mobile Escape check (R149-04) have not been run in the real app by someone other than the author (DoD A19). No code finding above Low is open. Expected next outcome once that run is recorded and R149-04 is confirmed: PASS WITH WARNINGS.
+
+---
+
+## Review round 4 - 2026-12-13
+- Previous reviewed SHA: 680bb503eca159fac1e3a935651240588067cfbb (+ d3e7587, d118902 docs); new reviewed SHA: b3f66b2 (code unchanged since the old head bbf9d99dcd55b3011c872391dcff6733d1ea93b2, which this round also covers).
+- Delta reviewed: `680bb50..bbf9d99` (Trishan Fernando's fix `bbf9d99`: `profile.ts`, `profile.spec.mjs`, `apps/web/package.json`), then the history rewrite. Before this round the branch was squashed (the `fixup!` commit folded into the feature commit, the merge-from-main commit dropped) and replayed on `origin/main` (6afc260); the old SHAs 1c100f1, 680bb50, d3e7587, d118902, bbf9d99 became 0ad42e9, 70f315a, 953ef50, b3f66b2. A rebase I did locally and the one that reached the remote have identical content (`git diff` empty), so the code reviewed here is the code on the branch. The only conflict was the web `test` script in `apps/web/package.json` (main's version plus the two profile specs). `bbf9d99` also re-added the specs to that script; the squashed `b3f66b2` does not need to.
+- Same caveat as earlier rounds: written by the author's agent session, not an independent review. The tester's record is on PR #451 (Trishan Fernando, commit `bbf9d99d`, 2026-12-13).
+
+| ID | Previous status | Outcome (Fixed and verified / Partially fixed / Not fixed / Accepted by <owner, date>) | Evidence |
+|---|---|---|---|
+| R149-01 | Accepted by Fazreen Fathima, 2026-12-13 | Accepted (unchanged) | Round 3. |
+| R149-02 | Fixed and verified | Fixed and verified (unchanged) | Round 2. |
+| R149-03 | Fixed and verified | Fixed and verified (unchanged) | Round 2. |
+| R149-04 | Partially fixed | Fixed and verified | Tester record: "Mobile drawer: Escape closes only the profile menu: Pass" (Chrome, Linux). |
+| R149-05 | Fixed and verified | Fixed and verified (unchanged) | PR body. |
+| R149-06 | Accepted risk pending owner | Open - owner M5 (harmless, no change planned) | Two `pageshow` listeners. |
+
+- Review of `bbf9d99`: correct. `performSignOut` now treats any error body without a string `code` and `detail` as "no readable answer", so the plain-text 500 from the web proxy (API stopped) shows the sign-out message instead of an empty one. `[AC-#149-03]` covers a string, an empty string, `undefined`, `{}` and a body with `detail` only. It is the defect my own tests missed: they only threw well-formed Problem Details. The `apps/web/package.json` change keeps both profile specs in the `test` script.
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R149-07 | Low | apps/web/src/shell/profile-menu.tsx:56-62 | Tester note: in the first run, Back after sign-out showed the signed-in page until a hard refresh; it passed on retest with no code change and the cause was not found. The reload on `pageshow` (persisted) is the only guard, and it does not cover a page served from the HTTP cache. Risk is limited: sign-out deletes the session on the server, so the stale page cannot load new data. | Open a follow-up issue to reproduce it (Chrome, Back immediately after sign-out, with devtools "Disable cache" off); consider `Cache-Control: no-store` on authenticated pages, a platform decision (`next.config.ts`). | POSSIBLE | Open - owner M5, not blocking |
+| R149-08 | Medium | PR #451 test record | DoD A19 asks for a non-author run. The tester wrote the step 3 fix and retested it themself; they asked the owner to decide. Step 3 after the fix is therefore not independently verified. | A second person (for example one of the requested reviewers) repeats step 3 only: stop the API, click Sign out, see the error, start the API, sign out; post the result on the PR. Or the owner or lead accepts and records name and date. | CONFIRMED | Open - owner M5 / lead |
+
+- Re-run by reviewer, in a separate worktree at the rebased head: `pnpm lint` and `pnpm typecheck` (apps/web) PASS; web `test` script second group PASS (112 tests); first group has one failure, `[#91] drift check detects edited output without overwriting it`, which also fails on clean `main` locally (Windows) and passes in CI. CI for the rebased head not yet seen.
+- Decision: **PASS WITH WARNINGS** - every acceptance criterion is Met per the tester's record and no Critical or High finding is open. Warnings: R149-08 (Medium, step 3 not independently verified; this does not waive the DoD A19 requirement, it needs a second tester or an owner/lead acceptance) and R149-06, R149-07 (Low).
