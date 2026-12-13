@@ -118,3 +118,25 @@ Commands below ran inside the pinned local dev image; paths are relative to the 
 - Re-run: scoped M3 unit/integration commands and web watcher/shell tests above.
 - Out of scope: event indexing, manual watcher controls, alert rules and other modules' implementations.
 - Claude CLI is unavailable in this environment; the mandatory independent review remains pending.
+
+## Fix round 1
+- Previous reviewed SHA: `d335955a3641ed707ed8711b0d202dc59191afa0`.
+- New implementation SHA: `28a7935b02773cc7d725e93a3939722d12a82ca8`; base unchanged.
+- `review.md` is an independent agent pre-review, not the mandatory Claude review.
+
+| Finding | Change | Evidence |
+| --- | --- | --- |
+| R205-01 | Init preserves Superseded/Local-reset pause reasons ahead of project archive; existing public lifecycle evidence is reused without extra provider calls. | `init-watcher.service.ts`; four new cases in `watchers.int.spec.ts` cover active/archived projects, replay and recovery exclusion. |
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `vitest run --project integration src/modules/m3-monitoring/application/watchers.int.spec.ts -t invalidated` | Before fix, regression proof | FAIL as expected | Four failing assertions reproduced R205-01. |
+| `vitest run --project integration src/modules/m3-monitoring` | After fix, real PostgreSQL | PASS | 31/31 tests, no skips. Public provider stand-ins remain. |
+| Normal pre-commit / commit-msg hooks | Fixup commit | PASS | Scoped formatting/lint and all workspace type checks passed. |
+
+- Original pre-review also independently reran 37 API unit and 16 web tests: PASS.
+- R205-01 is fixed and tested by the implementer; independent re-verification is pending.
+- Still pending: #244, real Local handoff/outage/lag, later Registry lifecycle/C-024 races,
+  lead hosting clarification, non-author acceptance and mandatory Claude review.
+- Update from main, regenerate migration as required and autosquash the fixup before
+  ready review. No rebase or history rewrite was performed during draft preparation.
