@@ -3,6 +3,8 @@ import { m1 } from "@chainops/contracts";
 import { GithubSetupService } from "./application/github-setup.service.js";
 import { InstallationTokenService } from "./application/installation-token.service.js";
 import { PipelineConfigService } from "./application/pipeline-config.service.js";
+import { ProjectSetupServiceImpl } from "./application/project-setup.service.js";
+import { RepositoriesService } from "./application/repositories.service.js";
 import { RunReadServiceImpl } from "./application/run-read.service.js";
 import { tempStandInProviders, tempStandInTokens } from "./application/temp-stand-in.providers.js";
 import { DataEncryptionService } from "./infra/crypto/envelope-encryption.js";
@@ -29,6 +31,9 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     RunsRepository,
     RunReadServiceImpl,
     { provide: m1.RUN_READ_SERVICE, useExisting: RunReadServiceImpl },
+    RepositoriesService,
+    ProjectSetupServiceImpl,
+    { provide: m1.PROJECT_SETUP_SERVICE, useExisting: ProjectSetupServiceImpl },
     EnvironmentsRepository,
     RpcClientFactoryImpl,
     { provide: m1.RPC_CLIENT_FACTORY, useExisting: RpcClientFactoryImpl },
@@ -45,6 +50,8 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     m1.GITHUB_STATUS_SERVICE,
     RunsRepository,
     m1.RUN_READ_SERVICE,
+    RepositoriesService,
+    m1.PROJECT_SETUP_SERVICE,
     EnvironmentsRepository,
     m1.RPC_CLIENT_FACTORY,
     m1.ENVIRONMENT_READ_SERVICE,

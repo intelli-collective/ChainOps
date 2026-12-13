@@ -7,7 +7,6 @@ import {
   INVALID_SIGNATURE_STORAGE,
   InvalidSignatureLimiter,
 } from "./application/invalid-signature-limiter.js";
-import { RepositoriesService } from "./application/repositories.service.js";
 import { RunsQueryService } from "./application/runs-query.service.js";
 import { TriggerRunService } from "./application/trigger-run.service.js";
 import { WebhookService } from "./application/webhook.service.js";
@@ -37,7 +36,6 @@ import { PipelineModule } from "./pipeline.module.js";
     GithubInstallationsRepository,
     InstallationService,
     InstallationStatusService,
-    RepositoriesService,
     RunsQueryService,
     WebhookDeliveriesRepository,
     WebhookService,

@@ -28,6 +28,7 @@ import {
   type GitHubRepositoriesClient,
 } from "../application/repositories.service.js";
 import { githubInstallations } from "../infra/tables/github-installations.table.js";
+import { grantedRepositories } from "../infra/tables/granted-repositories.table.js";
 import { repositories } from "../infra/tables/repositories.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
@@ -143,7 +144,7 @@ describe("GET /api/v1/orgs/:orgId/github/repositories (T-M1-006)", () => {
   });
 
   it("[AC-T-M1-006] returns repositories with mainExists and without installation token", async () => {
-    await app.get(DatabaseService).withTransaction(async (tx) => {
+    const linkedId = await app.get(DatabaseService).withTransaction(async (tx) => {
       const [inst] = await tx
         .insert(githubInstallations)
         .values({
@@ -156,23 +157,30 @@ describe("GET /api/v1/orgs/:orgId/github/repositories (T-M1-006)", () => {
         })
         .returning();
 
-      await tx.insert(repositories).values({
-        projectId: fx.project.chainVault.id,
-        installationId: inst!.id as GitHubInstallationId,
-        githubRepoId: 501n,
-        fullName: "chainops/chainvault",
-        defaultBranch: "main",
-        status: "connected",
-      });
+      const [linked] = await tx
+        .insert(repositories)
+        .values({
+          projectId: fx.project.chainVault.id,
+          installationId: inst!.id as GitHubInstallationId,
+          githubRepoId: 501n,
+          fullName: "chainops/chainvault",
+          defaultBranch: "main",
+          status: "connected",
+        })
+        .returning();
+      return linked!.id;
     });
 
     const res = await fetch(baseUrl);
     expect(res.status).toBe(200);
     const bodyText = await res.text();
+    const granted = await app.get(DatabaseService).db.select().from(grantedRepositories);
+    expect(granted.map((row) => row.githubRepoId)).toEqual([502n]);
     expect(bodyText).not.toContain(SECRET_INSTALL_TOKEN);
     expect(JSON.parse(bodyText)).toEqual({
       repositories: [
         {
+          repositoryId: linkedId,
           githubRepoId: "501",
           fullName: "chainops/chainvault",
           defaultBranch: "main",
@@ -181,6 +189,7 @@ describe("GET /api/v1/orgs/:orgId/github/repositories (T-M1-006)", () => {
           alreadyLinkedProjectId: fx.project.chainVault.id,
         },
         {
+          repositoryId: granted[0]!.id,
           githubRepoId: "502",
           fullName: "chainops/legacy",
           defaultBranch: "master",
@@ -190,6 +199,35 @@ describe("GET /api/v1/orgs/:orgId/github/repositories (T-M1-006)", () => {
         },
       ],
     });
+  });
+
+  it("[#156] keeps a repository's ID across reads and refreshes its name", async () => {
+    await app.get(DatabaseService).db.insert(githubInstallations).values({
+      organizationId: ORG_ID,
+      githubInstallationId: 9903n,
+      githubAccountLogin: "chainops-team",
+      repoAccess: "all",
+      status: "connected",
+      connectedByUserId: fx.user.owner.id,
+    });
+    const read = async () =>
+      (
+        (await (await fetch(baseUrl)).json()) as {
+          repositories: { repositoryId: string; fullName: string }[];
+        }
+      ).repositories.map((r) => [r.repositoryId, r.fullName]);
+    const first = await read();
+    await app
+      .get(DatabaseService)
+      .db.update(grantedRepositories)
+      .set({ fullName: "chainops/old-name" });
+    // Two people open the wizard at the same time.
+    const [second, third] = await Promise.all([read(), read()]);
+    expect(first).toHaveLength(2);
+    expect(second).toEqual(first);
+    expect(third).toEqual(first);
+    const stored = await app.get(DatabaseService).db.select().from(grantedRepositories);
+    expect(stored.map((row) => row.fullName)).not.toContain("chainops/old-name");
   });
 
   it("[AC-T-M1-006] returns 403 ROLE_INSUFFICIENT, 409 M1_GITHUB_NOT_CONNECTED, and 503 on GitHub failure", async () => {
