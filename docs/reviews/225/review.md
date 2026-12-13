@@ -100,3 +100,11 @@ New observations:
 - Pre-existing, not from this branch: on Windows, `packages/contracts` `facades.spec.ts` (141 tests, path separators) and `apps/web` `tokens.spec.mjs` "drift check" (doubled `C:\C:\` path) fail; they pass on Linux CI.
 
 **Decision after round 2: FAIL (unchanged).** Open blockers: R225-01 (tab not reachable from a run and not browser-checked), R225-11 (demo data shows failed integrity). Everything else is Medium/Low and has an owner decision or a CI check pending.
+
+## Review round 3
+- Reviewed revision: `046338f` (delta `a42a915..046338f`: demo seed). Reviewer: Claude (Sonnet 5.5), 2026-12-13, same session as the author.
+- **R225-11: Fixed and verified (tests only).** `demo-seed` mounts the `storage` volume and gets `CHAINOPS_STORAGE_DIR` (`infra/compose/compose.dev.yaml`; `docker compose config` renders). A new seed step, `demoArtifactFilesStep`, stores run #128's two files and points the rows at them with their real SHA-256. A database seeded before this is repaired on the next run (placeholder rows count as "not done"); a missing row is a conflict. The M2 demo deployment now records the same SHA-256 as the artifact.
+- Re-run: `test/demo-seed-artifacts.int.spec.ts` (new, 4 tests: repair, idempotent, tab data verified, deployable bytes readable, mock refused, conflict), `demo-seed-deployments.int.spec.ts`, `demo-seed.int.spec.ts` (30 pass); artifact-read, artifacts route and ingest suites (29 pass); api unit `demo-seed.spec.ts` (37 pass); lint and typecheck clean.
+- Unverified: the real `pnpm db:seed:demo` against the running Compose stack (Docker volume permissions, the `tsc` build inside `demo-seed`). Verify by running it once and opening `/orgs/{org}/projects/{project}/build/runs/128/artifacts`.
+- Existing rows seeded before this keep the older "e5…" SHA-256 on the demo deployment (history only; the step does not rewrite M2 rows).
+- Decision unchanged: **FAIL** until R225-01 is closed (tab reachable from a run, browser check, non-author run).
