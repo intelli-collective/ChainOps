@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { ThrottlerStorageService } from "@nestjs/throttler";
+import { ArtifactsQueryService } from "./application/artifacts-query.service.js";
 import { EnvironmentsService } from "./application/environments.service.js";
 import { InstallationStatusService } from "./application/installation-status.service.js";
 import { InstallationService } from "./application/installation.service.js";
@@ -10,6 +11,7 @@ import {
 import { RunsQueryService } from "./application/runs-query.service.js";
 import { TriggerRunService } from "./application/trigger-run.service.js";
 import { WebhookService } from "./application/webhook.service.js";
+import { ArtifactsController } from "./http/artifacts.controller.js";
 import { EnvironmentsController } from "./http/environments.controller.js";
 import { GithubInstallController } from "./http/github-install.controller.js";
 import { GithubInstallationController } from "./http/github-installation.controller.js";
@@ -31,12 +33,14 @@ import { PipelineModule } from "./pipeline.module.js";
     WebhookController,
     EnvironmentsController,
     RunsController,
+    ArtifactsController,
   ],
   providers: [
     GithubInstallationsRepository,
     InstallationService,
     InstallationStatusService,
     RunsQueryService,
+    ArtifactsQueryService,
     WebhookDeliveriesRepository,
     WebhookService,
     TriggerRunService,

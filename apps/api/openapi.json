@@ -422,6 +422,35 @@
         "tags": ["Runs"]
       }
     },
+    "/api/v1/projects/{projectId}/runs/{runNumber}/artifacts": {
+      "get": {
+        "operationId": "ArtifactsController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runNumber",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "number"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Artifacts"]
+      }
+    },
     "/api/v1/projects/{projectId}/deployments": {
       "get": {
         "operationId": "DeploymentsController_list",
