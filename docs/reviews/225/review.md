@@ -76,3 +76,27 @@ Surfaces checked: sandbox artifact extraction (ADR-015 r11), untrusted JSON (ADR
 - Hardhat 2 layout (`.dbg.json` -> build-info) is an ASSUMPTION verified only against fixtures written in this branch, not against a real Hardhat build. Verify with a real ChainVault build archive.
 - Behaviour with the real Docker `GET /containers/{id}/archive` output (header format, PAX use) is untested until #210.
 - Non-author run of the "How to test" steps (DoD A19): not done.
+
+## Review round 2
+- Reviewed revision: `243d559` (delta `d77362e..243d559`: 5 commits). Reviewer: Claude (Sonnet 5.5), 2026-12-13, same session as the author (independence caveat unchanged).
+- Re-run: contracts helper specs (62 pass); api unit (574 pass, 2 skipped); integration `artifact-read`, `artifact-ingest`, `artifacts` route (29 pass); web `artifacts.spec.mjs` (5) and DOM specs (67 incl. 8 new); web lint, typecheck, `tokens:check` clean.
+
+| ID | Outcome |
+|---|---|
+| R225-01 | **Partially fixed.** The Artifacts tab is built (`apps/web/src/features/m1-pipeline/artifacts/`, route `build/runs/{runNumber}/artifacts`) to Figma `6290:40949`, with SHA-256, Kind and an integrity warning, and 8 DOM tests. It is reachable by URL only: the run detail page and its tab strip belong to PR #449 (still open, conflicting), and nothing links to the route yet. Not run in a browser; not run by a non-author. |
+| R225-02 | Not fixed. Needs a real Hardhat 3 build archive; no layout is documented in SP-05a. Question for the M1 owner. |
+| R225-03 | Not fixed. Changing the ADR-015 sub-caps is the M1 owner's decision (module AGENTS: stop and ask). Needs the ChainVault build-info size. |
+| R225-04 | Fixed and verified. `sha256OfStoredBytes` uses `node:crypto` found at run time (`process.getBuiltinModule`) and falls back to `sha256Portable`; both are tested against `node:crypto`. |
+| R225-05 | Fixed and verified. Files are hard-linked into place (`EEXIST` is success), temporary names are random; a concurrent-write test found and fixed a clash in the first version. |
+| R225-06 | Fixed and verified. `insertOnceInTx` takes a per-run advisory lock; the ingest test runs two ingests at once (one inserts, one reuses). |
+| R225-07 | Fixed and verified. The route test archives the project (`archivedAt` set) and expects 200. |
+| R225-08 | Not fixed here (Windows cannot create symlinks). Check that both store tests ran in Linux CI on PR #459. |
+| R225-09 | Fixed. `ARTIFACT_STORE` and `ArtifactsRepository` are no longer exported; the HTTP module provides its own instances. |
+| R225-10 | Not fixed. Lead approval for `packages/contracts` is requested in the PR. The route still has no OpenAPI response schema, so the web side parses the body by hand (as the runs screens do). |
+
+New observations:
+- **R225-11 (Medium, CONFIRMED):** the demo seed (`test/support/m1/demo-release.ts` via `seedRun128`) stores run #128's artifacts with placeholder storage keys. The tab will show them as "Integrity check failed", and `getDeployableArtifact` refuses them. Fixing it needs the `demo-seed` service to mount the `storage` volume (`infra/compose`, a lead path) so real files can be written. Not changed.
+- **R225-12 (Low, CONFIRMED):** Figma `6290:40949` has no SHA-256 column and has a "View record" link (F-03b). The ticket asks for the SHA-256, so it is shown under the compiled file name with a copy button, and "View record" is left out. Needs a design note (AGENTS section 8, point 4). The integrity warning is also not in the frame.
+- Pre-existing, not from this branch: on Windows, `packages/contracts` `facades.spec.ts` (141 tests, path separators) and `apps/web` `tokens.spec.mjs` "drift check" (doubled `C:\C:\` path) fail; they pass on Linux CI.
+
+**Decision after round 2: FAIL (unchanged).** Open blockers: R225-01 (tab not reachable from a run and not browser-checked), R225-11 (demo data shows failed integrity). Everything else is Medium/Low and has an owner decision or a CI check pending.
