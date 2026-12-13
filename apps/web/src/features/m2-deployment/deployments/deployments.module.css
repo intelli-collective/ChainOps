@@ -16,6 +16,24 @@
   color: var(--co-text-secondary);
   font-size: var(--co-type-body-size);
 }
+.headerRow {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 16px;
+}
+.primaryLink {
+  display: inline-flex;
+  align-items: center;
+  height: var(--co-button-height);
+  padding: 0 var(--co-button-padding-inline);
+  border-radius: var(--co-radius-md);
+  background: var(--co-action-primary-bg);
+  color: var(--co-action-primary-fg);
+  font-size: var(--co-type-small-size);
+  font-weight: 600;
+  text-decoration: none;
+}
 .breadcrumbs {
   display: flex;
   align-items: center;

@@ -276,3 +276,9 @@ test("[AC-#215-04] changing one filter keeps the others, clears on All, and retu
   assert.deepEqual(withFilter(start, { status: "bogus" }), { network: "sepolia", sort: "newest" });
   assert.deepEqual(firstPageOf(start), { filters: start, cursors: [] });
 });
+
+test("[AC-209] DeploymentsView renders New deployment link to /deployments/new", () => {
+  const html = list({ data: parsePage({ items: [], nextCursor: null }) });
+  assert.match(html, /href="\/orgs\/acme\/projects\/p1\/deployments\/new"/);
+  assert.match(html, /New deployment/);
+});
