@@ -1,8 +1,11 @@
 // M1 rows the demo deployments point at (#203): run #128 with its artifacts, then one history
 // environment and wallet per network. Offline fixtures: no RPC URL and no private key.
 import type { EnvironmentId } from "@chainops/contracts";
+import { ConfigService } from "@nestjs/config";
 import { and, eq, inArray, or } from "drizzle-orm";
 import type { DemoSeedStep } from "../../../scripts/demo-seed/provision.js";
+import { FilesystemArtifactStore } from "../../../src/modules/m1-pipeline/infra/artifact-store.fs.js";
+import { recheckStoredArtifact } from "../../../src/modules/m1-pipeline/application/artifact-recheck.js";
 import { artifacts } from "../../../src/modules/m1-pipeline/infra/tables/artifacts.table.js";
 import { deployerWallets } from "../../../src/modules/m1-pipeline/infra/tables/deployer-wallets.table.js";
 import { environments } from "../../../src/modules/m1-pipeline/infra/tables/environments.table.js";
@@ -10,6 +13,7 @@ import { pipelineConfigs } from "../../../src/modules/m1-pipeline/infra/tables/p
 import { pipelineRuns } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
 import { fx } from "../fixtures/index.js";
 import { m1Ids } from "../stand-ins/m1/ids.js";
+import { linkRun128Files, run128Sha256 } from "./artifacts.js";
 import { demoRunsStep } from "./demo-runs.js";
 import { seedRun128, seedRun128Artifacts } from "./runs.js";
 
@@ -55,6 +59,47 @@ export const demoReleaseStep: DemoSeedStep = {
   async insert(tx) {
     if ((await demoRunsStep.inspect(tx)) === "complete") await seedRun128Artifacts(tx);
     else await seedRun128(tx);
+  },
+};
+
+/** Where the api and worker keep artifact files; the `demo-seed` service mounts the same volume. */
+const DEFAULT_STORAGE_DIR = "/var/lib/chainops/storage";
+const demoStore = () =>
+  new FilesystemArtifactStore(
+    new ConfigService({
+      CHAINOPS_STORAGE_DIR: process.env.CHAINOPS_STORAGE_DIR || DEFAULT_STORAGE_DIR,
+    }),
+  );
+
+/**
+ * Real files for run #128's artifacts, so the Artifacts tab shows them as verified and M2 can read
+ * their bytes. `seedRun128` only writes rows with placeholder keys. Runs after `demoReleaseStep`.
+ * ASSUMPTION: a row whose file is missing, changed or still a placeholder counts as `empty` (the
+ * step is not done) so a database seeded before this step existed is repaired on the next run;
+ * only a missing row is a `conflict`.
+ */
+export const demoArtifactFilesStep: DemoSeedStep = {
+  async inspect(tx) {
+    const rows = await tx
+      .select()
+      .from(artifacts)
+      .where(
+        and(
+          eq(artifacts.projectId, projectId),
+          inArray(artifacts.id, [m1Ids.escrowArtifact, m1Ids.mockArtifact]),
+        ),
+      );
+    if (rows.length !== 2) return "conflict";
+    const store = demoStore();
+    for (const row of rows) {
+      const expected = row.id === m1Ids.escrowArtifact ? run128Sha256.escrow : run128Sha256.mock;
+      if (row.sha256 !== expected) return "empty";
+      if (!(await recheckStoredArtifact(store, row)).ok) return "empty";
+    }
+    return "complete";
+  },
+  async insert(tx) {
+    await linkRun128Files(tx, demoStore());
   },
 };
 

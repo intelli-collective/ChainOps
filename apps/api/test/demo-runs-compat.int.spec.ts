@@ -1,8 +1,11 @@
 import { randomBytes } from "node:crypto";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import pg from "pg";
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { demoSeedExtensions } from "../scripts/demo-seed/extensions.js";
 import { seedDemoDatabase } from "../scripts/demo-seed/provision.js";
 import { artifacts } from "../src/modules/m1-pipeline/infra/tables/artifacts.table.js";
@@ -16,6 +19,12 @@ it.each(["fresh", "runs", "release"] as const)(
   "[AC-M1.4.F02] [C-05] upgrades the %s seed with deployment fixtures without replacing run evidence",
   async (source) => {
     const postgres = await startTestDatabase();
+    // The artifact-files step writes run #128's files here (#225). The api config wants a path
+    // that starts with "/"; on Windows that means the current drive.
+    const storageDir = (await mkdtemp(join(tmpdir(), "chainops-demo-storage-")))
+      .replace(/^[A-Za-z]:/, "")
+      .replaceAll("\\", "/");
+    vi.stubEnv("CHAINOPS_STORAGE_DIR", storageDir);
     const password = `${randomBytes(24).toString("hex")}!1`;
     const pool = new pg.Pool({ connectionString: postgres.databaseUrl });
     const db = drizzle({ client: pool, casing: "snake_case" });
@@ -67,6 +76,8 @@ it.each(["fresh", "runs", "release"] as const)(
     } finally {
       await pool.end();
       await postgres.stop();
+      vi.unstubAllEnvs();
+      await rm(storageDir, { recursive: true, force: true });
     }
   },
   120_000,
