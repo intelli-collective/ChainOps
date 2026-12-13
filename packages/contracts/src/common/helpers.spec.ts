@@ -9,6 +9,7 @@ import {
   REQUIRED_CONFIRMATIONS,
   sha256OfStoredBytes,
 } from "./helpers.js";
+import { sha256Portable } from "./sha256-portable.js";
 
 // AC IDs: the ticket's acceptance list is unnumbered, so tests use AC-T-P-005-<n> in list order.
 describe("confirmationsOf / isConfirmed (ADR-023 rule 4)", () => {
@@ -74,31 +75,37 @@ describe("classifyArtifactKind (ADR-026 rule 6.2)", () => {
   });
 });
 
-describe("sha256OfStoredBytes (ADR-026 rule 6.1)", () => {
+describe("sha256OfStoredBytes and sha256Portable (ADR-026 rule 6.1)", () => {
   const hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+  const implementations = [
+    ["sha256OfStoredBytes", sha256OfStoredBytes],
+    ["sha256Portable", sha256Portable],
+  ] as const;
 
-  it("[AC-M1.5.F01-01] matches the published SHA-256 vectors", () => {
-    expect(sha256OfStoredBytes(new Uint8Array())).toBe(
-      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
-    );
-    expect(sha256OfStoredBytes(new TextEncoder().encode("abc"))).toBe(
-      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-    );
-  });
+  describe.each(implementations)("%s", (_name, sha256) => {
+    it("[AC-M1.5.F01-01] matches the published SHA-256 vectors", () => {
+      expect(sha256(new Uint8Array())).toBe(
+        "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+      );
+      expect(sha256(new TextEncoder().encode("abc"))).toBe(
+        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+      );
+    });
 
-  it("[AC-M1.5.F01-01] matches node:crypto around every padding boundary", () => {
-    for (let length = 0; length <= 200; length += 1) {
-      const bytes = randomBytes(length);
-      expect(sha256OfStoredBytes(bytes)).toBe(hex(bytes));
-    }
-  });
+    it("[AC-M1.5.F01-01] matches node:crypto around every padding boundary", () => {
+      for (let length = 0; length <= 200; length += 1) {
+        const bytes = randomBytes(length);
+        expect(sha256(bytes)).toBe(hex(bytes));
+      }
+    });
 
-  it("[AC-M1.5.F01-01] matches node:crypto on a large file", () => {
-    const bytes = randomBytes(3 * 1024 * 1024 + 17);
-    expect(sha256OfStoredBytes(bytes)).toBe(hex(bytes));
-  });
+    it("[AC-M1.5.F01-01] matches node:crypto on a large file", () => {
+      const bytes = randomBytes(3 * 1024 * 1024 + 17);
+      expect(sha256(bytes)).toBe(hex(bytes));
+    });
 
-  it("[AC-M1.5.F01-01] returns 64 lowercase hex characters", () => {
-    expect(sha256OfStoredBytes(randomBytes(5))).toMatch(/^[0-9a-f]{64}$/);
+    it("[AC-M1.5.F01-01] returns 64 lowercase hex characters", () => {
+      expect(sha256(randomBytes(5))).toMatch(/^[0-9a-f]{64}$/);
+    });
   });
 });
