@@ -6,7 +6,7 @@ import { UnreadableResponseError } from "./auth";
 /** Where a signed-out user lands (Figma 6290:44560: Sign Out navigates to the sign-in frame). */
 export const SIGN_IN_PATH = "/sign-in";
 
-/** Shown when no server answer arrived (API down, offline). */
+/** Shown when no readable API answer arrived (API down, offline). */
 export const SIGN_OUT_FAILED = "Couldn't sign out. Check your connection and try again.";
 
 /** Avatar letters: first letter of the first and last word of the name, `?` when it is blank. */
@@ -38,6 +38,13 @@ export type SignOutDeps = {
 export type SignOutOutcome =
   { readonly ok: true } | { readonly ok: false; readonly message: string };
 
+/** With the API down, the web server's /api proxy answers 500 in plain text, not Problem Details. */
+function isProblemDetails(value: unknown): value is ProblemDetails {
+  if (typeof value !== "object" || value === null) return false;
+  const { code, detail } = value as Record<string, unknown>;
+  return typeof code === "string" && typeof detail === "string";
+}
+
 /**
  * Ends the session, then leaves the protected screen. On failure the user stays where they are
  * (still signed in) and gets a message chosen by error code (API-23).
@@ -46,9 +53,11 @@ export async function performSignOut(deps: SignOutDeps): Promise<SignOutOutcome>
   try {
     await deps.signOut();
   } catch (error) {
-    const problem =
-      error instanceof ApiResponseError ? (error.problem as ProblemDetails | undefined) : undefined;
-    return { ok: false, message: problem ? toErrorDisplay(problem).message : SIGN_OUT_FAILED };
+    const problem = error instanceof ApiResponseError ? error.problem : undefined;
+    return {
+      ok: false,
+      message: isProblemDetails(problem) ? toErrorDisplay(problem).message : SIGN_OUT_FAILED,
+    };
   }
   deps.navigate(SIGN_IN_PATH);
   return { ok: true };
