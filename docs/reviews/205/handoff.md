@@ -1,0 +1,120 @@
+# Review Handoff - #205 watcher starts and shows health
+
+**DRAFT — implementation committed; final acceptance and independent review pending.**
+
+## 1. Phase
+- Ticket: #205 / F-12 — watcher starts and shows health; TM8.
+- Module: M3 Monitoring & Alerts. Developer: Achintha.
+- Development tool: UNAVAILABLE — attribution metadata omitted under AGENTS.md §6.7.
+- Date: 2026-12-14.
+
+## 2. Objective
+Provide the watcher list/detail, permission-protected read API, idempotent deployment
+handoff and designated-host health/recovery runtime. Final acceptance awaits providers
+and a non-author; seeded history is not a live deployment or indexing result.
+
+## 3. Implemented
+- Exact six-state badges, current-page filters, cursor navigation, detail subscriptions,
+  address copying, loading/empty/denial states, and visible-tab polling through api-client.
+- Project-scoped reads and C-025 real provider; unknown lag stays null.
+- Init job verifies provider references; watcher, subscriptions, recovery context and
+  audit call share a transaction. Duplicate delivery preserves the existing watcher.
+- Sequential RPC polls, configured intervals, three-failure disconnect, lag hysteresis,
+  archive pause, interrupted-loop recovery and shutdown. Only the designated host consumes jobs.
+- M3-private context migration, offline Paused seed and generated endpoint/client types.
+
+## 4. Changed files
+More than 30 paths, grouped by folder, from the base-to-reviewed-commit diff.
+- A: `apps/api/src/modules/m3-monitoring/application/` — init, runtime, query/view and tests.
+- A: `apps/api/src/modules/m3-monitoring/domain/` — pure health rules and tests.
+- A: `apps/api/src/modules/m3-monitoring/http/` — controller and schemas.
+- A: `apps/api/src/modules/m3-monitoring/infra/watchers.repository.ts`, `infra/tables/watcher-contexts.table.ts`.
+- A: `apps/api/src/modules/m3-monitoring/jobs/` — queue registration/permission tests.
+- M: the three M3 Nest modules; `apps/api/src/worker-cross-module-wiring.module.ts`.
+- A/M: `apps/api/db/migrations/0028_m3_watcher_recovery_context.sql`, its snapshot and journal.
+- A: `apps/api/test/support/m3/`; M: `apps/api/scripts/demo-seed/extensions.ts`.
+- A/M: `apps/web/src/features/m3-monitoring/`, list/detail routes in `apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/monitoring/`.
+- A/M: `apps/web/public/monitoring/`, web test scripts, sidebar navigation/availability and its expectation.
+- M: `apps/api/openapi.json`, `packages/api-client/src/schema.ts` (generated).
+- Review documents follow the implementation revision in a separate documentation commit.
+
+## 5. Approved references
+- `AGENTS.md` §3, §7–8; M3 guide: `docs/predev/06-AI-Dev-Kit/modules/M3/AGENTS.md`.
+- `docs/predev/01-Decisions/ADR/ADR-023-monitoring-runtime.md` §1–4, §9–10.
+- `docs/predev/03-Shared-Data/Shared-Tables.md` T-31; `Shared-Enums-and-States.md` SM-10.
+- `docs/predev/04-Contracts/contracts.d.ts` C-023/C-025; `Permission-Catalogue.md` system watcher actions.
+- Backend/API/database/testing conventions in `docs/predev/02-Platform/`.
+- Figma page `6290:39578`, frames `6290:42641`, `6290:42680`, file `WS4Vdr0VXtoBYKx1FatKyX`.
+- Not approved/open: two enabled hosts conflict with the documented one-host approach;
+  user authorized the one-host implementation, but lead acceptance confirmation remains pending.
+
+## 6. Acceptance criteria
+| AC | Status | Evidence |
+| --- | --- | --- |
+| Seeded Registry handoff gets a watcher | Partially met | Real PostgreSQL init tests with C-017/018/026 stand-ins; real providers pending. |
+| Node outage and recovery | Partially met | `watcher-runtime.spec.ts` RPC-failure/recovery cases; real Local Hardhat acceptance pending. |
+| Duplicate delivery / no M2 status change | Met for tested fixture | `watchers.int.spec.ts` duplicate handoff, one audit call, Confirmed deployment preserved. |
+| Two workers, one loop | Not met for two enabled hosts | No multi-host lease; designated-host/disabled-host unit cases only. |
+| Interrupted loop recovered | Met at unit level | Database-failure recovery and duplicate reconcile runtime tests. |
+| State precedence and lag | Partially met | 24 pure cases plus runtime lag test; real chain lag integration pending. |
+| Figma list/detail and six states | Partially met | Seven UI tests, fixture-browser inspection and owner-run UI checks; separate-ticket controls omitted. |
+| C-025 contract suite | Met for implemented reads | Shared real/stand-in cases in `watchers.int.spec.ts`; unknown lag remains null. |
+
+## 7. Verification
+Commands below ran inside the pinned local dev image; paths are relative to the named workspace.
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `node_modules/.bin/vitest run --project unit src/modules/m3-monitoring` | apps/api | PASS | 37 tests. |
+| `node_modules/.bin/vitest run --project integration src/modules/m3-monitoring` | apps/api | PASS | 27 tests, real PostgreSQL 18. |
+| `node --import ./src/components/register-test-modules.mjs --test src/features/m3-monitoring/watchers/*.spec.mjs src/shell/*.spec.mjs` | apps/web | PASS | 16 tests, seven new watcher tests. |
+| `tsc -p tsconfig.json --noEmit` | api and web | PASS | Focused package type checks. |
+| `tsc -p tsconfig.build.json`; `tsc -p tsconfig.seed-demo.json --noEmit` | api | PASS | API build and demo-seed compilation. |
+| ESLint on M3 API, test support, seed registration, worker composition and touched web/shell files | touched paths | PASS | Final checks after correcting test-only lint issues. |
+| `node src/styles/generate-tokens.mjs --check` | apps/web | PASS | Existing tokens unchanged. |
+| `node scripts/openapi.mjs`; `openapi-typescript ../../apps/api/openapi.json -o src/schema.ts`; client build and Prettier | API/client | PASS | Generated definitions updated. |
+| `node .tmp/205-visual-browser.mjs` (workspace parent) | browser UI fixtures | PASS | Seven desktop/mobile/interaction/asset checks; no page errors. |
+| `pnpm typecheck` | all five workspaces | PASS | Seven Turbo tasks; repeated by normal commit hooks. |
+| `pnpm exec turbo run lint lint:root --concurrency=1` | repository lint and formatting | PASS | Eight Turbo tasks; no remaining lint/format failures. |
+| Owner-run manual UI checks | real local API and offline seed | PASS as reported | `manual-ui-results.md`; not non-author or live-chain acceptance. |
+- Coverage: UNAVAILABLE — no coverage instrumenter was run.
+- Not run: full repository test suites, live Local Hardhat acceptance, multi-enabled-host test,
+  non-author manual acceptance and mandatory independent review.
+- Limitations: provider stand-ins in DB tests; intercepted HTTP fixtures in browser checks;
+  the browser checks do not prove real API/chain integration. Local evidence is in
+  `../.tmp/205-visual-evidence/`; it is not committed or a CI result.
+- Initial setup failures: test helper needed Docker socket access; lint fixes and missing
+  test-workspace dependency mounts were corrected. The final scoped commands above passed.
+- Commit preparation: host dependencies were unavailable; Docker Git hooks needed a Linux
+  worktree pointer and explicit Turbo cache path. A parallel lint attempt exhausted memory;
+  the sequential full lint run passed. No hooks were bypassed.
+
+## 8. Risks and limitations
+- At base `33c81a2c`, Registry/artifact reads are fail-closed placeholders. GitHub checked
+  2026-12-14: #459 is MERGED; #244 is OPEN. Update this branch from main and verify the real
+  handoff after #244 lands. Do not close #205 or claim final acceptance beforehand.
+- F-13/#230 owns event indexing/checkpoint advancement. RPC health never fabricates indexed blocks.
+  Chain-reset/Registry lifecycle integration must be checked with that flow; restarting an
+  in-memory Hardhat node can reset chain data, not merely restore connectivity.
+- Manual add/remove, pause/resume/test and subscription editing are separate tickets.
+- Lead review is required for the migration, composition wiring and one-host acceptance gap.
+- No real RPC credentials, keys, external-chain calls or existing user database changes were used.
+
+## 9. Git facts
+- Base branch/SHA: main / `33c81a2c48d13d9c401868033e02450b75b5775b`.
+- Branch/worktree: `205-watcher-health` / `D:/Software  Project/CodeBase/work-205`.
+- Reviewed implementation SHA: `d335955a3641ed707ed8711b0d202dc59191afa0`.
+- Implementation commits: `a34921e`, `c9383ec`, `d335955`; normal pre-commit and commit-msg hooks passed.
+- Pushed: no at handoff preparation. Working tree: only review documents remain uncommitted.
+- PR: UNAVAILABLE — draft creation follows this documentation commit; no external review posted.
+
+## 10. Instructions for independent review
+- Review range: `33c81a2c48d13d9c401868033e02450b75b5775b...d335955a3641ed707ed8711b0d202dc59191afa0`.
+- This is a draft submission with known incomplete acceptance, not a ready/merge request.
+- Focus: tenant/job permission checks, same-transaction init/audit, stale-state fencing,
+  private context migration, one-host registration and shutdown/recovery behaviour.
+- Security surfaces: authorization, tenant scoping, job permissions and RPC facade usage;
+  A–K letter mapping UNAVAILABLE — to be classified in the independent security review.
+- Documentation consistency: yes, reconcile ADR-023 versus two-worker acceptance and provider readiness.
+- Re-run: scoped M3 unit/integration commands and web watcher/shell tests above.
+- Out of scope: event indexing, manual watcher controls, alert rules and other modules' implementations.
+- Claude CLI is unavailable in this environment; the mandatory independent review remains pending.
