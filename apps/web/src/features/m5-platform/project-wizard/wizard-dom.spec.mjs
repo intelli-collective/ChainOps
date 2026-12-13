@@ -12,9 +12,11 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const stubs = new URL("../orgs/test-stubs.mjs", import.meta.url).href;
+const imageStub = new URL("../auth/test-image-stub.mjs", import.meta.url).href;
 const apiStub = new URL("./test-api-stub.mjs", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "next/image") return { url: imageStub, shortCircuit: true };
     if (specifier === "next/link" || specifier === "next/navigation") {
       return { url: stubs, shortCircuit: true };
     }
@@ -121,7 +123,7 @@ test("[AC-M5.4.F01] a double click on Create sends one POST with one Idempotency
   assert.equal(screen.getByRole("button", { name: /Creating/ }).disabled, true);
   release();
   await waitFor(() => assert.equal(pushes.length, 1));
-  assert.match(pushes[0], /p1/);
+  assert.equal(pushes[0], "/orgs/acme/projects/p1/build");
   assert.equal(posts(CREATE).length, 1);
   assert.equal(screen.getByRole("button", { name: /Create project/ }).disabled, true);
 });
@@ -250,4 +252,48 @@ test("[AC-M5.4.F01] Continue on the repository step without a repository stays t
   assert.ok(screen.getByText("Choose a repository."));
   assert.ok(screen.getByRole("button", { name: /Connect repository/ }));
   assert.equal(calls.filter((c) => c.method === "POST").length, 0);
+});
+
+test("[#156] a repository linked by someone else sends the user back with the list read again", async () => {
+  handlers[`POST ${CREATE}`] = () =>
+    reply(409, {
+      code: "M1_REPOSITORY_ALREADY_LINKED",
+      detail: "This repository is already linked to another project.",
+      status: 409,
+    });
+  mount();
+  const user = userEvent.setup();
+  await reachReview(user);
+  handlers["GET /api/v1/orgs/{orgId}/github/repositories"] = () =>
+    reply(200, { repositories: [{ ...REPOSITORY, alreadyLinkedProjectId: "p9" }] });
+  await user.click(screen.getByRole("button", { name: /Create project/ }));
+  await screen.findByText(/already linked to another project\. Choose another one/);
+  const option = await screen.findByRole("option", { name: /Already linked to a project/ });
+  assert.equal(option.disabled, true);
+  assert.equal(screen.getByLabelText(/^Repository/).value, "");
+  assert.equal(pushes.length, 0);
+});
+
+test("[#156] without a GitHub connection the step offers the install and blocks Continue", async () => {
+  const client = mount();
+  client.removeQueries({ queryKey: wizardKeys.repositories("o1") });
+  handlers["GET /api/v1/orgs/{orgId}/github/repositories"] = () =>
+    reply(409, { code: "M1_GITHUB_NOT_CONNECTED", detail: "Connect GitHub.", status: 409 });
+  cleanup();
+  render(
+    createElement(
+      QueryClientProvider,
+      { client },
+      createElement(ProjectWizard, { orgSlug: "acme" }),
+    ),
+  );
+  const user = userEvent.setup();
+  await user.type(screen.getByLabelText(/Project name/), "ChainVault");
+  await user.click(screen.getByRole("button", { name: /Continue to repository/ }));
+  await screen.findByText(/GitHub connection · Not connected/);
+  assert.equal(
+    screen.getByRole("link", { name: "Install GitHub App" }).getAttribute("href"),
+    "/orgs/acme/integrations",
+  );
+  assert.equal(screen.getByRole("button", { name: /Connect repository/ }).disabled, true);
 });

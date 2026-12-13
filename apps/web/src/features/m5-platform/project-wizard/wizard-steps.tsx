@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { links } from "@chainops/contracts";
 import type { ProjectRole, RunnerNodeVersion } from "@chainops/contracts";
@@ -9,6 +9,7 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { Select, TextInput } from "#ui/fields";
 import { Button } from "#ui/button";
 import { Loading } from "#ui/screen-states";
+import { useGitHubConnection } from "#m1/github";
 import { useRepositories } from "./use-project-wizard";
 import {
   NODE_VERSIONS,
@@ -70,7 +71,7 @@ export function Stepper({
   );
 }
 
-/** Figma 5266:41447. ASSUMPTION: Hardhat is the only framework; the create command has no framework field. */
+/** Figma 6290:40083. ASSUMPTION: Hardhat is the only framework; the create command has no framework field. */
 export function DetailsStep({ draft, errors, onChange }: StepProps) {
   return (
     <>
@@ -105,7 +106,10 @@ export function DetailsStep({ draft, errors, onChange }: StepProps) {
   );
 }
 
-/** Figma 5266:42006. The list comes from M1; a project can link a repository once, and needs `main`. */
+/**
+ * Figma 6290:40609 and 6290:45929 (not connected). The list comes from M1; a repository backs one
+ * project and needs `main`. Installing happens on Integrations, which owns the return from GitHub.
+ */
 export function RepositoryStep({
   orgSlug,
   orgId,
@@ -113,31 +117,33 @@ export function RepositoryStep({
   errors,
   onChange,
 }: StepProps & { readonly orgSlug: string; readonly orgId: string }) {
-  const { data, error, isPending, refetch } = useRepositories(orgId);
-  const [account, setAccount] = useState("");
-  const owners = useMemo(
-    () => [...new Set((data ?? []).map((entry) => entry.fullName.split("/")[0] ?? ""))].sort(),
-    [data],
-  );
-  const shown = (data ?? []).filter(
-    (entry) => !account || entry.fullName.startsWith(`${account}/`),
-  );
-  const chosen = data?.find((entry) => entry.repositoryId === draft.repositoryId);
+  const { data, error, isPending, isFetching, refetch } = useRepositories(orgId);
+  const connection = useGitHubConnection(orgId).data;
   const problem =
     error instanceof ApiResponseError ? (error.problem as ProblemDetails | undefined) : undefined;
-  const notConnected = problem?.code === "M1_GITHUB_NOT_CONNECTED";
 
+  if (problem?.code === "M1_GITHUB_NOT_CONNECTED") {
+    return (
+      <>
+        <h2>GitHub connection · Not connected</h2>
+        <Link className={styles.link} href={links.orgIntegrations(orgSlug)}>
+          Install GitHub App
+        </Link>
+        <p role="alert" className={styles.note}>
+          This organization hasn’t connected GitHub yet. Org Owners and Admins can install the
+          ChainOps GitHub App on the Integrations page. What you typed here is not kept.
+        </p>
+      </>
+    );
+  }
+
+  const account = connection?.accountLogin ?? data?.[0]?.fullName.split("/")[0];
+  const manageUrl = connection?.manageUrl;
   return (
     <>
-      <h2>GitHub account</h2>
-      <Link className={styles.link} href={links.orgIntegrations(orgSlug)}>
-        Install GitHub App
-      </Link>
-      <p className={styles.note}>
-        Install the app to choose which repositories ChainOps can access.
-      </p>
+      <h2>GitHub connection</h2>
       {isPending && <Loading message="Loading repositories…" />}
-      {error && !notConnected && (
+      {error && (
         <div role="alert">
           {problem ? (
             <ErrorDisplay
@@ -161,26 +167,32 @@ export function RepositoryStep({
           )}
         </div>
       )}
-      {notConnected && (
-        <p role="alert" className={styles.summary}>
-          GitHub is not connected for this organization. Install the GitHub App, then come back.
-        </p>
-      )}
       {data && (
         <>
-          <Select
+          <div className={styles.connection}>
+            <span>
+              <span aria-hidden="true" className={styles.connected}>
+                ✓
+              </span>{" "}
+              Installed{account ? ` on ${account}` : ""} · {data.length}{" "}
+              {data.length === 1 ? "repository" : "repositories"} granted
+            </span>
+            {manageUrl && (
+              <a className={styles.link} href={manageUrl} target="_blank" rel="noreferrer">
+                Manage on GitHub ↗
+              </a>
+            )}
+          </div>
+          <p className={styles.note}>
+            Connected once for the whole organization. Pick one of the repositories the organization
+            granted to ChainOps.
+          </p>
+          <TextInput
             label="Organization / Account"
             name="account"
-            value={account}
-            onChange={(event) => setAccount(event.target.value)}
-          >
-            <option value="">All accounts</option>
-            {owners.map((owner) => (
-              <option key={owner} value={owner}>
-                {owner}
-              </option>
-            ))}
-          </Select>
+            readOnly
+            value={account ? `${account} · GitHub App installed` : "GitHub App installed"}
+          />
           <Select
             label="Repository"
             name="repositoryId"
@@ -190,7 +202,7 @@ export function RepositoryStep({
             onChange={(event) => onChange({ repositoryId: event.target.value })}
           >
             <option value="">Choose a repository</option>
-            {shown.map((entry) => {
+            {data.map((entry) => {
               const block = repositoryBlock(entry);
               return (
                 <option key={entry.repositoryId} value={entry.repositoryId} disabled={!!block}>
@@ -200,22 +212,27 @@ export function RepositoryStep({
               );
             })}
           </Select>
-          {data.length === 0 && (
-            <p className={styles.note}>
-              No repositories are shared with ChainOps yet. Update the GitHub App’s access, then
-              reload.
-            </p>
-          )}
+          <div className={styles.inline}>
+            {manageUrl && (
+              <a className={styles.hint} href={manageUrl} target="_blank" rel="noreferrer">
+                Repo not listed? Configure repository access on GitHub ↗
+              </a>
+            )}
+            <button
+              type="button"
+              className={styles.remove}
+              disabled={isFetching}
+              onClick={() => void refetch()}
+            >
+              {isFetching ? "Refreshing…" : "Refresh list"}
+            </button>
+          </div>
           <TextInput
             label="Default branch"
             name="branch"
             readOnly
-            value="main"
-            description={
-              chosen && chosen.defaultBranch !== "main"
-                ? `The repository default is ${chosen.defaultBranch}. ChainOps releases from main.`
-                : "ChainOps releases from main."
-            }
+            value="main · from GitHub"
+            description="ChainOps releases from main."
           />
           <p className={styles.hint}>
             Push events arrive automatically through the ChainOps GitHub App.
@@ -227,26 +244,37 @@ export function RepositoryStep({
 }
 
 /**
- * Figma 5266:42048. ASSUMPTION: no "Root directory" field. PipelineConfigDraft has no such
- * member and M1 owns `settings`; add it when M1 documents the key.
+ * Figma 6290:40652. Triggers are text, not checkboxes: both are always on and nothing stores a
+ * choice. Node versions come from the contract, not from Figma's "20 LTS" (AGENTS.md R5).
  */
 export function PipelineStep({ draft, errors, onChange }: StepProps) {
   return (
     <>
       <h2>Build &amp; test</h2>
-      <Select
-        label="Node version"
-        name="nodeVersion"
-        value={draft.nodeVersion}
-        errors={messages(errors, "nodeVersion")}
-        onChange={(event) => onChange({ nodeVersion: event.target.value as RunnerNodeVersion })}
-      >
-        {NODE_VERSIONS.map((version) => (
-          <option key={version} value={version}>
-            Node {version}
-          </option>
-        ))}
-      </Select>
+      <div className={styles.row}>
+        <TextInput
+          label="Root directory"
+          name="rootDirectory"
+          autoComplete="off"
+          spellCheck={false}
+          value={draft.rootDirectory}
+          errors={messages(errors, "rootDirectory")}
+          onChange={(event) => onChange({ rootDirectory: event.target.value })}
+        />
+        <Select
+          label="Node version"
+          name="nodeVersion"
+          value={draft.nodeVersion}
+          errors={messages(errors, "nodeVersion")}
+          onChange={(event) => onChange({ nodeVersion: event.target.value as RunnerNodeVersion })}
+        >
+          {NODE_VERSIONS.map((version) => (
+            <option key={version} value={version}>
+              Node {version}
+            </option>
+          ))}
+        </Select>
+      </div>
       <TextInput
         label="Install command"
         name="installCommand"
@@ -286,8 +314,10 @@ export function PipelineStep({ draft, errors, onChange }: StepProps) {
         description="Saved to the project’s Sepolia environment right after the project is created. It is never shown again."
         onChange={(event) => onChange({ sepoliaRpcUrl: event.target.value })}
       />
+      <p className={styles.hint}>Triggers: push to main (default branch) · manual runs</p>
       <p className={styles.note}>
-        Required stages: Build → Test → Slither → Policy. Runs on every push to main, or manually.
+        Required stages: Checkout → Build → Test → Slither → Policy → Cleanup. Slither always runs.
+        Run #1 starts as soon as the project is created.
       </p>
     </>
   );
