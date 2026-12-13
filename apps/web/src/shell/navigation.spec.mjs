@@ -39,12 +39,12 @@ test("[#103] detail paths select parents without matching sibling prefixes", () 
 });
 test("[#103] unfinished navigation is absent and preview cannot enable production", () => {
   for (const override of [false, true]) {
-    // Only delivered screens show in production (#203 delivers deployments).
+    // Only delivered screens show in production (#203 delivers deployments, #177 environments).
     assert.deepEqual(
       availableNavigation(navigation(context), featureAvailability(false, override)).map(
         (item) => item.id,
       ),
-      ["build", "deployments"],
+      ["build", "deployments", "environments"],
     );
   }
   assert.equal(

@@ -10,7 +10,7 @@ const implemented = {
   registry: false,
   monitoring: false,
   alerts: false,
-  environments: false,
+  environments: true,
   variables: false,
   audit: false,
   team: false,
