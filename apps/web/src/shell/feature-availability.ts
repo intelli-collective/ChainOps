@@ -6,7 +6,7 @@ const implemented = {
   artifacts: false,
   scans: false,
   approvals: false,
-  deployments: false,
+  deployments: true,
   registry: false,
   monitoring: false,
   alerts: false,
