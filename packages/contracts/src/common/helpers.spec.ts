@@ -1,11 +1,13 @@
 // @provider platform (lead, packages/contracts)
 // @consumers tests only
+import { createHash, randomBytes } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import {
   classifyArtifactKind,
   confirmationsOf,
   isConfirmed,
   REQUIRED_CONFIRMATIONS,
+  sha256OfStoredBytes,
 } from "./helpers.js";
 
 // AC IDs: the ticket's acceptance list is unnumbered, so tests use AC-T-P-005-<n> in list order.
@@ -69,5 +71,34 @@ describe("classifyArtifactKind (ADR-026 rule 6.2)", () => {
     ["contracts/Token.sol.t", "Token"],
   ])("[AC-T-P-005-02] %s / %s is deployable", (path, name) => {
     expect(classifyArtifactKind(path, name)).toBe("deployable");
+  });
+});
+
+describe("sha256OfStoredBytes (ADR-026 rule 6.1)", () => {
+  const hex = (bytes: Uint8Array) => createHash("sha256").update(bytes).digest("hex");
+
+  it("[AC-M1.5.F01-01] matches the published SHA-256 vectors", () => {
+    expect(sha256OfStoredBytes(new Uint8Array())).toBe(
+      "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855",
+    );
+    expect(sha256OfStoredBytes(new TextEncoder().encode("abc"))).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+
+  it("[AC-M1.5.F01-01] matches node:crypto around every padding boundary", () => {
+    for (let length = 0; length <= 200; length += 1) {
+      const bytes = randomBytes(length);
+      expect(sha256OfStoredBytes(bytes)).toBe(hex(bytes));
+    }
+  });
+
+  it("[AC-M1.5.F01-01] matches node:crypto on a large file", () => {
+    const bytes = randomBytes(3 * 1024 * 1024 + 17);
+    expect(sha256OfStoredBytes(bytes)).toBe(hex(bytes));
+  });
+
+  it("[AC-M1.5.F01-01] returns 64 lowercase hex characters", () => {
+    expect(sha256OfStoredBytes(randomBytes(5))).toMatch(/^[0-9a-f]{64}$/);
   });
 });
