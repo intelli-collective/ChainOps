@@ -142,3 +142,11 @@ New observations:
 - Linux CI log for the two symlink tests (R225-08): still UNVERIFIED.
 - **Decision: PASS WITH WARNINGS** (unchanged outcome; R225-01 and DoD A19 are now closed on the tester's written confirmation). Open warnings and owners: R225-02, R225-03 (M1 owner); R225-10, R225-13, R225-14 (lead); R225-08 (check CI log); R225-15 (confirm cause).
 - **Merge readiness:** not ready. CODEOWNERS approvals from the M1 owner and the lead are still missing. The tester's request to resolve or document the setup issues should be answered first: either fix R225-13 and R225-14 in this PR (lead paths, lead must agree) or have the lead accept them in writing as follow-ups.
+
+## Review round 8
+- Reviewed revision: `99ff767` (delta `ef135e5..99ff767`: Dockerfiles and Local-Setup). Reviewer: Claude (Sonnet 5.5), 2026-12-13, same session as the author.
+- **R225-13: Fixed for new volumes, partly verified.** `infra/compose/dev.Dockerfile` and `apps/api/Dockerfile` now create `/var/lib/chainops/storage` owned by `node`; a new named volume copies that owner. Checked on the rebuilt dev image: a fresh volume is owned by `node` and writable. Not verified: the production image (`apps/api/Dockerfile`, not built), and the full seed on a freshly rebuilt stack (the dependency install was still running when this was written). A `storage` volume made before this change stays root-owned until `down --volumes` (documented).
+- **R225-14: Fixed (documented).** Local-Setup §2.1 says to run `pnpm build` after pulling a `packages/contracts` change before host-side typecheck, hooks or web build.
+- **R225-15: Documented, cause still unconfirmed.** Local-Setup says an older demo database can make the seed refuse and how to reset it. Whether the new `demoArtifactFilesStep` can cause the conflict on its own is still unknown; ask the tester for the exact message.
+- Lead paths changed in this round: `infra/compose/dev.Dockerfile`, `apps/api/Dockerfile`, `docs/predev/02-Platform/Local-Setup-and-CI-Outline.md`. The lead must approve them.
+- **Decision: PASS WITH WARNINGS** (unchanged). Open: R225-02, R225-03 (M1 owner); R225-10 and the new lead paths (lead approval); R225-08 (Linux CI log); R225-15 (cause).
