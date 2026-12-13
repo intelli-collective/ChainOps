@@ -6,7 +6,7 @@
 - Developer: Dulmina Sithara Jayasiri / Dulmina03
 - Development tool: Claude Code
 - Date: 2026-12-13
-- Base: `2f240ae`. Reviewed code head: `994f9eb`.
+- Base: `4039738`. Reviewed code head: `87bf050` (SHAs after rebasing onto `main`; later commits change review docs only).
 
 ## 2. Objective
 A member can see every deployment of a project and one attempt in detail, in every status. An outsider gets not found.
@@ -57,7 +57,7 @@ A member can see every deployment of a project and one attempt in detail, in eve
 
 ## 7. Not done
 - Browser check by the author (13 Dec, after `pnpm db:seed:demo`): the list shows all four statuses and the outsider gets not found. The detail pages were not confirmed.
-- The ticket's "How to test" steps have not been run by a non-author.
+- Non-author run (13 Dec, Fazreen, M5): all three "How to test" steps passed at `f1785aa`, before the rebases. Report: PR #450, comment 7668267398.
 - Full `pnpm test:int` and `pnpm test:e2e` not run locally.
 
 ## 8. ASSUMPTION
