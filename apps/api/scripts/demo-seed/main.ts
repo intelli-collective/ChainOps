@@ -2,6 +2,7 @@ import { stdin } from "node:process";
 import { DemoSeedConfigError, loadDemoSeedConfig } from "./config.js";
 import { demoSeedExtensions } from "./extensions.js";
 import { DemoSeedError, seedDemoDatabase } from "./provision.js";
+import { advanceDemoRunStep } from "../../test/support/m1/demo-runs.js";
 
 async function readPassword(input: AsyncIterable<Buffer>): Promise<string> {
   const chunks: Buffer[] = [];
@@ -26,7 +27,12 @@ async function readPassword(input: AsyncIterable<Buffer>): Promise<string> {
 
 export async function runDemoSeed(env: NodeJS.ProcessEnv, input: AsyncIterable<Buffer>) {
   const { databaseUrl } = loadDemoSeedConfig(env);
-  return seedDemoDatabase(databaseUrl, await readPassword(input), demoSeedExtensions);
+  const action = env.CHAINOPS_DEMO_RUN_ACTION ?? "";
+  if (action !== "" && action !== "advance") throw new DemoSeedError("Invalid demo run action.");
+  return seedDemoDatabase(databaseUrl, await readPassword(input), [
+    ...demoSeedExtensions,
+    ...(action === "advance" ? [advanceDemoRunStep()] : []),
+  ]);
 }
 
 if (import.meta.main) {

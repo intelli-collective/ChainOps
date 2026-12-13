@@ -51,6 +51,11 @@ pnpm dev                            # start the full Compose stack with hot relo
 4. Open `http://localhost:3000/setup`, enter the setup token from `.env` and create this
    install's GitHub App. Install it on your own test repository and push a commit to see a run.
 
+For offline UI checks, run `pnpm db:seed:demo` after the stack is ready. Sign in with
+`owner@chainops.example` and the password entered at its hidden prompt. The seed adds demo
+users, ChainVault and run fixtures; see [the demo seed guide](docs/predev/02-Platform/Local-Setup-and-CI-Outline.md#22-runs-screen-fixtures-c-05)
+for controlled run-progress checks with `pnpm db:demo:runs:advance`.
+
 To read and try the API, open `http://localhost:3000/api/docs` while `pnpm dev` runs. The page
 explains the Origin rule, the session cookie and `Idempotency-Key`. It exists in development on a
 local install only.

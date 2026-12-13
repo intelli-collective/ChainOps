@@ -44,7 +44,7 @@ test("[#103] unfinished navigation is absent and preview cannot enable productio
       availableNavigation(navigation(context), featureAvailability(false, override)).map(
         (item) => item.id,
       ),
-      ["deployments"],
+      ["build", "deployments"],
     );
   }
   assert.equal(

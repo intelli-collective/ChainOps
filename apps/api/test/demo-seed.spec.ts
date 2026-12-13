@@ -4,9 +4,11 @@ import { PassThrough, Readable, type Writable } from "node:stream";
 import { fileURLToPath } from "node:url";
 import { describe, expect, it, vi } from "vitest";
 import { loadDemoSeedConfig } from "../scripts/demo-seed/config.js";
+import { demoSeedExtensions } from "../scripts/demo-seed/extensions.js";
 
 import { runDemoSeed } from "../scripts/demo-seed/main.js";
 import * as provision from "../scripts/demo-seed/provision.js";
+import { demoRunsStep } from "./support/m1/demo-runs.js";
 
 const local = {
   NODE_ENV: "development",
@@ -75,7 +77,7 @@ describe("[#193] demo seed launcher", () => {
     expect(result.stdout).toBe("");
   });
 
-  it("[R193-08] passes the prompted password only through the Docker child's stdin", () => {
+  it.each([false, true])("[R193-08][C-05] keeps credentials on stdin (advance=%s)", (advance) => {
     const password = `${randomBytes(24).toString("hex")}!1`;
     const credential = password + "\n";
     const docker = `
@@ -88,6 +90,7 @@ describe("[#193] demo seed launcher", () => {
         digest: createHash("sha256").update(input).digest("hex"),
         argvLeak: process.argv.slice(1).some(arg => arg.includes(secret)),
         envLeak: Object.values(process.env).some(value => value.includes(secret)),
+        advance: process.argv.includes("CHAINOPS_DEMO_RUN_ACTION=advance"),
       }));
     `;
     // Enter the prompt path without a subprocess PTY. Replace only the Docker
@@ -105,7 +108,12 @@ describe("[#193] demo seed launcher", () => {
     `;
     const result = spawnSync(
       process.execPath,
-      ["--import", `data:text/javascript,${encodeURIComponent(preload)}`, launcher],
+      [
+        "--import",
+        `data:text/javascript,${encodeURIComponent(preload)}`,
+        launcher,
+        ...(advance ? ["--advance-run"] : []),
+      ],
       { encoding: "utf8", env: {}, input: credential, timeout: 5000 },
     );
 
@@ -116,20 +124,52 @@ describe("[#193] demo seed launcher", () => {
       digest: string;
       argvLeak: boolean;
       envLeak: boolean;
+      advance: boolean;
     };
     expect(received.digest).toBe(createHash("sha256").update(credential).digest("hex"));
     expect(received.argvLeak, "Credential appeared in Docker argv").toBe(false);
     expect(received.envLeak, "Credential appeared in Docker environment").toBe(false);
+    expect(received.advance).toBe(advance);
   });
 
   it("does not accept command-line configuration or password arguments", () => {
     const result = spawnSync(process.execPath, [launcher, "--profile=local"], { encoding: "utf8" });
     expect(result.status).toBe(1);
-    expect(result.stderr.trim()).toBe("The demo seed accepts no arguments.");
+    expect(result.stderr.trim()).toBe("Invalid demo seed arguments.");
   });
 });
 
 describe("[R193-01] demo seed input boundary", () => {
+  it.each(["", "advance"])(
+    "[C-05] registers the run fixture and requested action (%s)",
+    async (action) => {
+      const password = `${randomBytes(24).toString("hex")}!1`;
+      const seed = vi.spyOn(provision, "seedDemoDatabase").mockResolvedValue("seeded");
+      try {
+        expect(
+          await runDemoSeed(
+            { ...local, CHAINOPS_DEMO_RUN_ACTION: action },
+            Readable.from([Buffer.from(password + "\n")]),
+          ),
+        ).toBe("seeded");
+        const steps = seed.mock.calls[0]?.[2];
+        expect(steps?.[0] === demoRunsStep).toBe(true);
+        expect(steps?.length).toBe(demoSeedExtensions.length + (action === "advance" ? 1 : 0));
+      } finally {
+        seed.mockRestore();
+      }
+    },
+  );
+  it("[C-05] refuses an unknown advance action before reading a password", async () => {
+    const input: AsyncIterable<Buffer> = {
+      [Symbol.asyncIterator]() {
+        throw new Error("Input must not be consumed");
+      },
+    };
+    await expect(
+      runDemoSeed({ ...local, CHAINOPS_DEMO_RUN_ACTION: "reset" }, input),
+    ).rejects.toThrow("Invalid demo run action");
+  });
   it.each([
     {
       name: "oversize",

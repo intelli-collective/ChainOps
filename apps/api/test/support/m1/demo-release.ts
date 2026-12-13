@@ -10,7 +10,8 @@ import { pipelineConfigs } from "../../../src/modules/m1-pipeline/infra/tables/p
 import { pipelineRuns } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
 import { fx } from "../fixtures/index.js";
 import { m1Ids } from "../stand-ins/m1/ids.js";
-import { seedRun128 } from "./runs.js";
+import { demoRunsStep } from "./demo-runs.js";
+import { seedRun128, seedRun128Artifacts } from "./runs.js";
 
 const projectId = fx.project.chainVault.id;
 
@@ -40,6 +41,8 @@ export const demoReleaseStep: DemoSeedStep = {
       .from(artifacts)
       .where(inArray(artifacts.id, [m1Ids.escrowArtifact, m1Ids.mockArtifact]));
     if (!configs.length && !runs.length && !built.length) return "empty";
+    // A verified older C-05 seed already owns the run and stages; only add the missing artifacts.
+    if (!built.length && (await demoRunsStep.inspect(tx)) === "complete") return "empty";
     return configs.length === 1 &&
       configs[0]?.id === m1Ids.configV1 &&
       runs.length === 1 &&
@@ -49,7 +52,10 @@ export const demoReleaseStep: DemoSeedStep = {
       ? "complete"
       : "conflict";
   },
-  insert: seedRun128,
+  async insert(tx) {
+    if ((await demoRunsStep.inspect(tx)) === "complete") await seedRun128Artifacts(tx);
+    else await seedRun128(tx);
+  },
 };
 
 const id = (group: string, counter: number) =>
