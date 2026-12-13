@@ -140,3 +140,25 @@ Commands below ran inside the pinned local dev image; paths are relative to the 
   lead hosting clarification, non-author acceptance and mandatory Claude review.
 - Update from main, regenerate migration as required and autosquash the fixup before
   ready review. No rebase or history rewrite was performed during draft preparation.
+
+## Fix round 2 - authorized rebase and validation
+- User authorized rebase/autosquash and force-with-lease on 2026-12-14.
+- Old base / implementation: `33c81a2c48d13d9c401868033e02450b75b5775b` / `28a7935b02773cc7d725e93a3939722d12a82ca8`.
+- Old published head: `48b9bcdc89ad287f9d279ba6c29e1a594bc40902`; preserved by `backup-205-before-rebase-20261214`.
+- New base / reviewed implementation: `cda177f9d8e52f28a0059db55318205721e396e7` / `5655c8d2afd0397e34b567be323ccbc86905e4d0`.
+- Rebased head before this documentation: `eacad3073741079b85bcd82800051919f66de2e3`.
+- Compare history: `git range-diff 33c81a2c..backup-205-before-rebase-20261214 cda177f9..eacad307`.
+- Resolved the web test-script conflict by preserving main's artifact tests and the M3 test command. M3 source matches the old published tree byte for byte; R205-01 is folded into the backend commit.
+- Regenerated OpenAPI/client output matches the automatic merge. Migration regeneration confirmed identical SQL/schema. Main gained no migration; retained the original generated snapshot identity and timestamp so previously applied local migrations are not replayed. No database data was changed.
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `pnpm typecheck` | All workspaces | PASS | Seven Turbo tasks. |
+| `pnpm exec turbo run lint lint:root --concurrency=1` | Full repository lint/format | PASS | Eight Turbo tasks. |
+| `vitest run --project unit --maxWorkers=1 src/modules/m3-monitoring test/demo-seed.spec.ts` | M3 and demo CLI unit tests | PASS | 78/78, including 37 M3 cases. |
+| `vitest run --project integration --maxWorkers=1 src/modules/m3-monitoring test/demo-seed.int.spec.ts test/demo-seed-artifacts.int.spec.ts test/demo-seed-deployments.int.spec.ts test/demo-runs-compat.int.spec.ts` | Real disposable PostgreSQL, M3 and seed compatibility | PASS | 64/64, including 31 M3 cases. |
+| `pnpm test` in apps/web | Full merged web test command | PASS | Includes artifact tests and all seven watcher cases; no skipped/failed tests. |
+| `tsc -p tsconfig.build.json`; `tsc -p tsconfig.seed-demo.json --noEmit` | API build and demo CLI | PASS | Contracts built first; seed compile successful. |
+
+- PR: https://github.com/intelli-collective/ChainOps/pull/461, remains DRAFT. Publishing follows this documentation commit using the exact old-head lease.
+- Historical pre-review remains pinned to its original revision. No new independent/Claude review or live-chain acceptance is claimed. #244 is still OPEN; #459 is now part of this branch.

@@ -1,7 +1,8 @@
 # #205 / F-12 implementation scope and open decision
 
 Date: 2026-12-14. Owner: Achintha; architecture/acceptance decision: lead Trishan.
-Branch: `205-watcher-health`. Base: `33c81a2c48d13d9c401868033e02450b75b5775b`.
+Branch: `205-watcher-health`. Original base: `33c81a2c48d13d9c401868033e02450b75b5775b`.
+Current base after the authorized rebase: `cda177f9d8e52f28a0059db55318205721e396e7`.
 
 ## Plan
 
@@ -48,5 +49,5 @@ No external comment has been posted.
 - Verification results and remaining acceptance work are recorded in `handoff.md`.
 - Existing shared contracts/tables, permission rules and other module sources are unchanged.
 - Non-author live acceptance and lead architecture confirmation remain pending.
-- Implementation committed at `d335955a3641ed707ed8711b0d202dc59191afa0`; owner-run UI
+- Implementation committed at `5655c8d2afd0397e34b567be323ccbc86905e4d0`; owner-run UI
   checks are recorded separately. This scope note does not establish final acceptance.

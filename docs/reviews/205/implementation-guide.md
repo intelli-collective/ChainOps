@@ -2,7 +2,8 @@
 
 This checkout is `work-205`, on branch `205-watcher-health`. It is a separate Git
 worktree of ChainOps. Implementation is committed at
-`d335955a3641ed707ed8711b0d202dc59191afa0`; the draft handoff records remaining acceptance.
+`5655c8d2afd0397e34b567be323ccbc86905e4d0` after rebasing onto main
+`cda177f9d8e52f28a0059db55318205721e396e7`; the draft handoff records remaining acceptance.
 
 ## Frontend — Next.js
 
@@ -55,9 +56,9 @@ The generated endpoint description/client are `apps/api/openapi.json` and
 
 ## What remains before final acceptance
 
-- #244 must deliver the real Registry handoff/read provider. #459 is merged upstream
-  as verified on 2026-12-14, but this branch's original base predates it; update the
-  branch before real initialization acceptance.
+- #244 must deliver the real Registry handoff/read provider. This branch now includes
+  the merged #459 artifact provider through the 2026-12-14 rebase; real initialization
+  acceptance still needs #244.
 - #230 owns event indexing. This ticket must not advance an indexed checkpoint just
   because an RPC head was observed. C-025 returns unknown lag as null in API reads.
 - A non-author must run the real local-contract handoff and stop/restart the Local
