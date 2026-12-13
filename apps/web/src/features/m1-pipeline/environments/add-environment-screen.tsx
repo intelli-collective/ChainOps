@@ -175,6 +175,8 @@ export function AddEnvironmentScreen({
   const listHref = links.environments(orgSlug, projectId as ProjectId);
 
   if (org.error) return <LoadError error={org.error} onRetry={() => void org.refetch()} />;
+  // A failed permissions call is a load problem, not a refusal.
+  if (access.error) return <LoadError error={access.error} onRetry={() => void access.refetch()} />;
   if (org.isPending || access.isPending) return <Loading message="Loading…" />;
   if (access.data?.visibility !== "shown") {
     return (
