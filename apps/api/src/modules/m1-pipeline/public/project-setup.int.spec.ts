@@ -199,7 +199,11 @@ describe("ProjectSetupServiceImpl (#156)", () => {
     await link(service);
     await service.createInitialConfigInTx(tx, ctx, {
       projectId,
-      draft: { nodeVersion: "22", compileCommand: " npx hardhat compile --force ", settings: {} },
+      draft: {
+        nodeVersion: "22",
+        compileCommand: " npx hardhat compile --force ",
+        settings: { rootDirectory: "./contracts" },
+      },
     });
     const run = await service.createFirstRunInTx(tx, ctx, { projectId });
     if (!run.ok) throw new Error(run.error.code);
@@ -208,6 +212,7 @@ describe("ProjectSetupServiceImpl (#156)", () => {
     expect(config).toMatchObject({
       version: 1,
       nodeVersion: "22",
+      rootDirectory: "./contracts",
       installCommand: "npm ci",
       buildCommand: "npx hardhat compile --force",
       testCommand: "npx hardhat test",
@@ -294,7 +299,15 @@ describe("ProjectSetupServiceImpl (#156)", () => {
     expect(await reasons({ installCommand: "x".repeat(500) })).toEqual([]);
     expect(await reasons({ installCommand: "x".repeat(501) })).toEqual(["installCommand"]);
     expect(await reasons({ testCommand: "npm test\nrm -rf ." })).toEqual(["testCommand"]);
-    expect(await reasons({ settings: { rootDirectory: "../.." } })).toEqual(["settings"]);
+    expect(await reasons({ settings: { other: 1 } })).toEqual(["settings"]);
+    for (const rootDirectory of ["", ".", "./", "contracts", "./packages/contracts/", ".hidden"]) {
+      expect(await reasons({ settings: { rootDirectory } }), rootDirectory).toEqual([]);
+    }
+    for (const rootDirectory of ["..", "../x", "a/../b", "/etc", "a b", "$(id)", "-x", "a\\b", 1]) {
+      expect(await reasons({ settings: { rootDirectory } }), String(rootDirectory)).toEqual([
+        "rootDirectory",
+      ]);
+    }
   });
 });
 
