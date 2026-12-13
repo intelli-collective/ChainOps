@@ -84,3 +84,16 @@ No security surface touched: no route, guard, cookie, session, CSRF, password or
 - Re-run by reviewer: `profile.spec.mjs` + `profile-menu.spec.mjs` PASS (17 tests); other web specs PASS (96 in the register-modules group, 9 in the shell group); `pnpm lint` and `pnpm typecheck` PASS locally. CI for `680bb50` not yet seen.
 - New findings: none.
 - Decision: **FAIL** - unchanged. No code defect is open above Low, but R149-01 needs the owner's decision and the ticket's "How to test" steps and the Figma comparison are still Not verified in the running app (section 6, section 9).
+
+---
+
+## Review round 3 - 2026-12-13
+- Reviewed SHA: unchanged (680bb503eca159fac1e3a935651240588067cfbb); this round records an owner decision only, no code delta.
+
+| ID | Previous status | Outcome (Fixed and verified / Partially fixed / Not fixed / Accepted by <owner, date>) | Evidence |
+|---|---|---|---|
+| R149-01 | Open - owner M5 | Accepted by Fazreen Fathima (M5 owner), 2026-12-13 | Deviations accepted as they are: initials instead of an image avatar, the e-mail as subtitle instead of the organization name, and no "My Profile" / "Account Settings" items until the account page exists (#430). The decision is recorded in PR #451. |
+
+- Effect on the acceptance criterion "Match Figma Account frame": the three deviations above are no longer counted against it. It stays **Not verified** until someone compares the running menu with frames 6290:44560 and 6290:40484 at desktop and mobile widths.
+- New findings: none.
+- Decision: **FAIL** - unchanged, for one reason only: the ticket's three "How to test" steps, the Figma comparison and the mobile Escape check (R149-04) have not been run in the real app by someone other than the author (DoD A19). No code finding above Low is open. Expected next outcome once that run is recorded and R149-04 is confirmed: PASS WITH WARNINGS.
