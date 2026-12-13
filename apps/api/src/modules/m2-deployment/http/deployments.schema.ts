@@ -27,3 +27,37 @@ export const requestDeploymentBody = z
 export type RequestDeploymentBody = z.output<typeof requestDeploymentBody>;
 
 export const idempotencyKeyHeaderSchema = z.uuid();
+
+export const eligibilityQuery = z
+  .object({
+    runIds: z.preprocess((val: unknown): unknown[] => {
+      if (typeof val === "string") {
+        return val
+          .split(",")
+          .map((s) => s.trim())
+          .filter(Boolean);
+      }
+      if (Array.isArray(val)) {
+        return val.flatMap((v: unknown): unknown[] =>
+          typeof v === "string"
+            ? v
+                .split(",")
+                .map((s) => s.trim())
+                .filter(Boolean)
+            : [v],
+        );
+      }
+      return [];
+    }, z.array(z.uuid()).max(25)),
+  })
+  .strict();
+
+export type EligibilityQuery = z.output<typeof eligibilityQuery>;
+
+export const optionsQuery = z
+  .object({
+    runId: z.uuid(),
+  })
+  .strict();
+
+export type OptionsQuery = z.output<typeof optionsQuery>;

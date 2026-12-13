@@ -39,9 +39,18 @@ import {
 } from "../application/deployments-query.service.js";
 import { RequestDeploymentService } from "../application/request-deployment.service.js";
 import {
+  type DeploymentEligibilityResponse,
+  type DeploymentOptionsResponse,
+  WizardQueryService,
+} from "../application/wizard-query.service.js";
+import {
+  type EligibilityQuery,
+  eligibilityQuery,
   idempotencyKeyHeaderSchema,
   type ListDeploymentsQuery,
   listDeploymentsQuery,
+  type OptionsQuery,
+  optionsQuery,
   type RequestDeploymentBody,
   requestDeploymentBody,
 } from "./deployments.schema.js";
@@ -75,6 +84,7 @@ export class DeploymentsController {
   constructor(
     private readonly deployments: DeploymentsQueryService,
     private readonly requestService: RequestDeploymentService,
+    private readonly wizardQuery: WizardQueryService,
     @Inject(m5.CALL_CONTEXT_FACTORY) private readonly contexts: m5.CallContextFactory,
   ) {}
 
@@ -103,6 +113,32 @@ export class DeploymentsController {
       ...(query.network ? { network: query.network } : {}),
       ...(cursor ? { cursor } : {}),
     });
+    if (!result.ok) throw toProblem(result.error);
+    return result.value;
+  }
+
+  @Requires("deployment.request")
+  @Get("eligibility")
+  async eligibility(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Query({ schema: eligibilityQuery }) query: EligibilityQuery,
+    @Req() request: unknown,
+  ): Promise<DeploymentEligibilityResponse> {
+    const ctx = await this.projectContext(request, projectId);
+    const result = await this.wizardQuery.getEligibility(ctx, projectId, query.runIds as RunId[]);
+    if (!result.ok) throw toProblem(result.error);
+    return result.value;
+  }
+
+  @Requires("deployment.request")
+  @Get("options")
+  async options(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Query({ schema: optionsQuery }) query: OptionsQuery,
+    @Req() request: unknown,
+  ): Promise<DeploymentOptionsResponse> {
+    const ctx = await this.projectContext(request, projectId);
+    const result = await this.wizardQuery.getOptions(ctx, projectId, query.runId as RunId);
     if (!result.ok) throw toProblem(result.error);
     return result.value;
   }
