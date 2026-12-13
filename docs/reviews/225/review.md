@@ -108,3 +108,9 @@ New observations:
 - Unverified: the real `pnpm db:seed:demo` against the running Compose stack (Docker volume permissions, the `tsc` build inside `demo-seed`). Verify by running it once and opening `/orgs/{org}/projects/{project}/build/runs/128/artifacts`.
 - Existing rows seeded before this keep the older "e5…" SHA-256 on the demo deployment (history only; the step does not rewrite M2 rows).
 - Decision unchanged: **FAIL** until R225-01 is closed (tab reachable from a run, browser check, non-author run).
+
+## Review round 4
+- Reviewed revision: `5716216` (delta `26999a6..5716216`: run tabs). Reviewer: Claude (Sonnet 5.5), 2026-12-13, same session as the author.
+- **R225-01: Partially fixed (was High).** The run page `build/runs/{runNumber}` now shows a tab strip (`RunTabs`, Figma `6290:40980`) with Summary and Artifacts; Artifacts links to `.../artifacts`, which shows the same strip with Artifacts current. Re-run: web DOM specs (10 in `artifacts-dom.spec.mjs`, incl. 2 new), shell specs (9), web lint and typecheck clean.
+- Still open on R225-01: the run page body is still the placeholder (the real run screen is PR #449, conflicting with `main`), so #449 and this PR both change `[runNumber]/page.tsx`; whoever merges second resolves it by keeping #449's screen and rendering `<RunTabs current="summary" />` in it. Build logs, Test logs and Findings tabs are not listed because they have no screen. Not run in a browser; not run by a non-author.
+- Decision unchanged: **FAIL** until the browser check and the non-author run (DoD A19) are done.
