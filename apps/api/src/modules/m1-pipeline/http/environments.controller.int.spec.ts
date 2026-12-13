@@ -1,4 +1,4 @@
-// HTTP integration tests for POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025).
+// HTTP integration tests for POST and GET /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025, #177).
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { m5 } from "@chainops/contracts";
@@ -33,17 +33,25 @@ const PROJECT_ID = fx.project.chainVault.id;
 const SEPOLIA_RPC_URL = "https://rpc.example.invalid/v3/<SEPOLIA_RPC_KEY>";
 
 let allowEdit = true;
+let allowView = true;
+
+const allowed = (): m5.PermissionAction[] => {
+  const actions: m5.PermissionAction[] = [];
+  if (allowEdit) actions.push("environment.edit");
+  if (allowView) actions.push("project.view");
+  return actions;
+};
 let mockedChainId = 11155111n;
 
 const permissions = {
   can: (...args: Parameters<m5.PermissionService["can"]>) =>
-    new PermissionStandIn({ allow: allowEdit ? ["environment.edit"] : [] }).can(...args),
+    new PermissionStandIn({ allow: allowed() }).can(...args),
   assertCan: (...args: Parameters<m5.PermissionService["assertCan"]>) =>
-    new PermissionStandIn({ allow: allowEdit ? ["environment.edit"] : [] }).assertCan(...args),
+    new PermissionStandIn({ allow: allowed() }).assertCan(...args),
   forJob: (...args: Parameters<m5.PermissionService["forJob"]>) =>
     new PermissionStandIn().forJob(...args),
   evaluateMany: (...args: Parameters<m5.PermissionService["evaluateMany"]>) =>
-    new PermissionStandIn({ allow: allowEdit ? ["environment.edit"] : [] }).evaluateMany(...args),
+    new PermissionStandIn({ allow: allowed() }).evaluateMany(...args),
 } satisfies m5.PermissionService;
 
 const probe: ChainIdProbe = {
@@ -116,6 +124,7 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
 
   beforeEach(async () => {
     allowEdit = true;
+    allowView = true;
     mockedChainId = 11155111n;
     await app.get(DatabaseService).withTransaction(async (tx) => {
       await tx.delete(deployerWallets);
@@ -198,5 +207,43 @@ describe("POST /api/v1/orgs/:orgId/projects/:projectId/environments (T-M1-025)",
       explorerUrl: "http://localhost:8545",
     });
     expect(httpLocal.status).toBe(201);
+  });
+
+  it("[AC-177-01] lists environments with connection state and wallet, and never returns the RPC URL", async () => {
+    await postEnv({ name: "Sepolia", network: "sepolia", rpcUrl: SEPOLIA_RPC_URL });
+    mockedChainId = 31337n;
+    await postEnv({ name: "Local Hardhat", network: "local_hardhat" });
+
+    const res = await fetch(baseUrl, { headers: { "sec-fetch-site": "same-origin" } });
+    expect(res.status).toBe(200);
+    const text = await res.text();
+    expect(text).not.toContain(SEPOLIA_RPC_URL);
+    expect(text).not.toContain("rpc.example.invalid");
+    expect(text).not.toContain("<SEPOLIA_RPC_KEY>");
+    expect(text).not.toContain("rpcUrlCiphertext");
+    const { items } = JSON.parse(text) as {
+      items: Array<{
+        name: string;
+        connectionStatus: string;
+        walletAddress: string | null;
+        rpcUrlStored: boolean;
+      }>;
+    };
+    expect(items.map((e) => e.name)).toEqual(["Sepolia", "Local Hardhat"]);
+    expect(items[0]).toMatchObject({ connectionStatus: "reachable", rpcUrlStored: true });
+    expect(items[1]).toMatchObject({
+      connectionStatus: "reachable",
+      rpcUrlStored: false,
+      walletAddress: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+    });
+  });
+
+  it("[AC-177-02] a reader can list but not create, and a non-reader gets 403", async () => {
+    allowEdit = false;
+    expect((await fetch(baseUrl)).status).toBe(200);
+    expect((await postEnv({ name: "Nope", network: "local_hardhat" })).status).toBe(403);
+
+    allowView = false;
+    expect((await fetch(baseUrl)).status).toBe(403);
   });
 });
