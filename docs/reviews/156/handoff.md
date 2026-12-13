@@ -115,3 +115,40 @@ An Org Owner or Admin finishes the wizard with a real GitHub repository and gets
 - Commands to re-run: the two new integration specs (`create-project`, `project-setup`) and the wizard specs
 - Owners to approve: lead (contracts, migration, `docs/predev`); Fazreen (M5 wizard)
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1
+- Date: 2026-12-13
+- New reviewed implementation commit SHA: 03286eaca293b14de317748fcefdfa22a2f76fa7
+- Previous reviewed SHA: 5a18c4075633a68d1b6a72cfcd1d382ce70ce6cb
+- The branch was rebased onto `main` after #449 merged, without conflicts. New base: 8d90de900fe9cbecbc675f2a2b5911a0f8eab277
+- Old base and head: `40397386513b24ccf65a504068ec20956a97feab..4c354f5d830f5706b3d784545e42d2b61d85a11e`. Rebased copy of that head: `54e922fc2c9e787a035bd5008952e9a10268066f`
+- Range-diff: `git range-diff 40397386..4c354f5d 8d90de90..54e922fc` (all eight commits unchanged)
+- New code and docs to review: `git diff 54e922fc..03286eac`
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R156-01 | #449 is merged, so the wizard opens a real runs list | none in this PR | Developer's browser run, below |
+| R156-02 | Each command field names the default an empty field uses | `wizard-steps.tsx` | `wizard-screens.spec.mjs`, "each command field names the default" |
+| R156-03 | Not changed. Accepted by Trishan (lead, M1 owner), 2026-12-13: nothing wrong is saved and the behaviour is older than this PR | none | Recorded under LATER-M1-019 |
+| R156-04 | Continue is also disabled when reading the list again fails | `project-wizard.tsx` | `wizard-dom.spec.mjs`, "GitHub disconnected after the list loaded" |
+| R156-05 | LATER-M1-001 and LATER-M1-019 marked DECIDED | `Deferred-Decisions/M1.md` | The file |
+| R156-06 | Comment corrected; the bound of 1000 is unchanged | `projects.schema.ts` | The file |
+| R156-07 | Decided by Trishan (lead), 2026-12-13: creation is refused when runs are disabled or the quota is used up. Both codes added to `createFirstRunInTx` | `contracts.d.ts`; comments in `project-setup.service.ts` | `project-setup.int.spec.ts` covers both refusals |
+
+The two assumptions in section 8 that were open for the lead are now decided (R156-05, R156-07).
+
+Developer's browser run, 2026-12-13, real GitHub installation, on these changes before they were committed:
+- The wizard created a project from a second repository. The local database shows the project, its linked repository, config v1 and Run #1 (manual, `main`, `execution_error`, "Stage unavailable").
+- The API log shows the browser on the new project's Build page requesting the runs list, then on the Run #1 page.
+
+| Command | Scope | Result | Notes |
+|---|---|---|---|
+| `pnpm lint`, `pnpm typecheck` | all workspaces | PASS | |
+| `vitest run --project unit` | API | PASS, 539 | |
+| `vitest run --project integration` on `create-project`, `project-setup`, `github-repositories.controller`, `projects` | API | PASS, 41 | Full integration suite NOT RUN locally |
+| `pnpm --filter @chainops/contracts test` | contracts | PASS, 613 | |
+| Web test script, first half | web | FAIL: 66 passed, 1 failed | `tokens.spec.mjs` #91, the known failure when the repository path has spaces |
+| Web test script, second half, run separately | web | PASS, 157 | |
+
+- Not run: E2E; a side-by-side comparison with Figma; the test steps by a non-author (DoD A19)
+- Still open: Fazreen's approval (M5 wizard, C-031); screenshots in the PR
