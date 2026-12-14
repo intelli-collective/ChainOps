@@ -23,8 +23,8 @@ Checkout puts the exact pushed commit into a run container without the installat
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| Fixture repo checked out at the exact SHA | Not verified | `checkout-stage.service.spec.ts`, `source-archive.client.spec.ts`; no run against GitHub yet |
-| Token absent from stored logs | Met | `checkout-stage.service.spec.ts` "keeps the token out of the stage log and the logger" |
+| Fixture repo checked out at the exact SHA | Met | local run #3 of `chainvault-demo` on 2026-12-14 (author): push `4436ed51`, log "Checked out commit 4436ed51…: 9 files" |
+| Token absent from stored logs | Met | service spec; run #3: no token-like string in stored logs or worker output; no run container or volume left |
 | A deleted commit ends as Execution error | Partially met | service spec (404) and handler spec; not run against GitHub |
 | Secret echoed by fixture is masked | Deferred to F-01b (#210) | accepted by the M1 owner, 2026-12-14 |
 
@@ -35,13 +35,14 @@ Checkout puts the exact pushed commit into a run container without the installat
 | `turbo run test --continue --force` | unit | FAIL (1) | web `#91 drift check`, path with spaces; API 77 files pass |
 | `pnpm test:int` | integration | FAIL (2), then PASS alone | 676 pass, 1 skipped; `database.int.spec.ts` and `cleanup.repositories.int.spec.ts` pass 22/22 alone |
 - Coverage: UNAVAILABLE - not collected
-- Not run, and why: e2e (CI); the manual test steps (the runner image was still building)
+- Not run, and why: a deleted commit against a real run; e2e passes in CI on PR #466
 - Test limitations: GitHub is faked; the upload is proved on real Docker with a fixture image, not the runner image
 
 ## 8. Known limitations and unfinished items
 - ASSUMPTION: no symlinks or executable bits needed; 100 MB cap applies packed and unpacked; at most 20,000 files; signed archives come from `codeload.github.com`.
 - A crashed worker, or a container create that fails after the volume exists, leaves resources for the sweeper (not built).
-- `repository@<local digest>` with the runner image is not yet proved.
+- `repository@<local digest>` works for the locally built runner image (run #3).
+- Run #3 ended as Execution error at Slither ("Stage unavailable"), as runs #1 and #2 did before this change; #207 supplies the sandbox.
 
 ## 9. Git
 - Base branch: main · Base commit SHA: `cda177f9` (stacked on #464; part B starts after `53720db3`)
