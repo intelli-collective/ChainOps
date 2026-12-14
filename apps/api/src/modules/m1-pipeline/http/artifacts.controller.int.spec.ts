@@ -326,7 +326,17 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
   });
 
   it("refuses a bad query or cursor", async () => {
-    for (const query of ["?cursor=nope", "?kind=released", "?limit=101", "?sort=name"]) {
+    const cursor = (value: unknown) =>
+      `?cursor=${Buffer.from(JSON.stringify(value)).toString("base64url")}`;
+    for (const query of [
+      "?cursor=nope",
+      "?kind=released",
+      "?limit=101",
+      "?sort=name",
+      "?q=%00",
+      cursor([3_000_000_000, "a", "b"]),
+      cursor([1, "a\u0000", "b"]),
+    ]) {
       expect((await get(`/${PROJECT_ID}/artifacts${query}`)).status).toBe(400);
     }
   });

@@ -10,7 +10,13 @@ export const listArtifactsQuery = z
     kind: z.enum(ARTIFACT_KIND_VALUES).optional(),
     runNumber: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
     /** Contract name, compiled file, source path or commit. */
-    q: z.string().trim().min(1).max(100).optional(),
+    q: z
+      .string()
+      .trim()
+      .min(1)
+      .max(100)
+      .refine((value) => !value.includes("\0"), { message: "Invalid search text." })
+      .optional(),
   })
   .strict();
 

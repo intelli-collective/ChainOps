@@ -11,7 +11,7 @@ import {
 import { Pagination } from "#ui/pagination";
 import { Empty, Loading } from "#ui/screen-states";
 import { statusBadges } from "#ui/status-badge-map";
-import { compiledFileName, formatGenerated, kindLabels } from "./artifacts";
+import { compiledFileName, countLabel, formatGenerated, kindLabels } from "./artifacts";
 import { type ArtifactRun, groupByRun, shortCommit } from "./project-artifacts";
 import { Problem } from "./problem";
 import { useProjectArtifacts } from "./use-project-artifacts";
@@ -22,8 +22,6 @@ const runState = (run: ArtifactRun) =>
     ? statusBadges.runStatus[run.status][0]
     : statusBadges.runOutcome[run.outcome][0]
   ).toLowerCase();
-
-const artifactCount = (count: number) => `${count} artifact${count === 1 ? "" : "s"}`;
 
 /** Search text, sent once typing pauses. */
 function useSettled(value: string, delayMs: number) {
@@ -164,7 +162,7 @@ export function ProjectArtifactsScreen({
                             {formatGenerated(first.createdAt)}
                           </span>
                           <span className={styles.groupState}>
-                            {artifactCount(first.run.artifactCount)} · Run #{first.run.runNumber}{" "}
+                            {countLabel(first.run.artifactCount)} · Run #{first.run.runNumber}{" "}
                             {runState(first.run)}
                           </span>
                           <Link
@@ -225,7 +223,7 @@ export function ProjectArtifactsScreen({
               label="Artifact pages"
               busy={query.isFetching}
               positionLabel={`Page ${cursors.length}`}
-              rangeLabel={`Showing ${artifactCount(data.items.length)} on this page`}
+              rangeLabel={`Showing ${countLabel(data.items.length)} on this page`}
               previous={
                 cursors.length > 1
                   ? () => setPaging({ scope, cursors: cursors.slice(0, -1) })
