@@ -12,8 +12,8 @@ import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { statusBadges } from "#ui/status-badge-map";
 import { RunTabs } from "../artifacts/run-tabs";
-import { useRuns, useRun } from "./use-runs";
-import { type RunSummary, formatRunDuration, stageLabels } from "./runs";
+import { useRuns, useRun, useStageLog } from "./use-runs";
+import { type RunStage, type RunSummary, formatRunDuration, stageLabels } from "./runs";
 import styles from "./runs.module.css";
 
 type Scope = { readonly orgSlug: string; readonly projectId: string };
@@ -208,6 +208,38 @@ export function RunsScreen({ orgSlug, projectId }: Scope) {
         </>
       )}
     </section>
+  );
+}
+
+function StageLogPanel({
+  projectId,
+  runNumber,
+  stage,
+}: {
+  readonly projectId: string;
+  readonly runNumber: number;
+  readonly stage: RunStage;
+}) {
+  const log = useStageLog(projectId, runNumber, stage.name, stage.status);
+  const label = `${stageLabels[stage.name]} log`;
+  if (stage.status === "skipped") return <p>This stage did not run, so it has no log.</p>;
+  if (stage.status === "pending" || stage.status === "running")
+    return <p>The log appears when this stage finishes.</p>;
+  if (log.isPending) return <Loading message="Loading log…" />;
+  if (log.error)
+    return (
+      <p role="alert">
+        The log could not be loaded.{" "}
+        <Button variant="secondary" onClick={() => void log.refetch()}>
+          Try again
+        </Button>
+      </p>
+    );
+  if (log.data.text === "") return <p>No log was stored for this stage.</p>;
+  return (
+    <pre className={styles.log} aria-label={label} tabIndex={0}>
+      {log.data.text}
+    </pre>
   );
 }
 
@@ -422,6 +454,12 @@ export function RunScreen({
                         : ""}
                   </h2>
                   <pre>{stage.summary ?? "No output reported for this stage."}</pre>
+                  <StageLogPanel
+                    key={stage.name}
+                    projectId={projectId}
+                    runNumber={run.runNumber}
+                    stage={stage}
+                  />
                   {stage.isLogTruncated && (
                     <p role="note">Output was truncated at the run log limit.</p>
                   )}
