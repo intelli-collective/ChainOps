@@ -115,6 +115,11 @@ const workerShape = (profile: InstallProfile) => ({
   CHAINOPS_RUN_ARTIFACT_MAX_FILES: int(1).default(2000),
   CHAINOPS_RUN_SOURCE_ARCHIVE_MAX_MB: int(1).default(100),
   CHAINOPS_RUNNER_IMAGE: text().default("ghcr.io/<GITHUB_OWNER>/chainops-runner"),
+  // Without it no run container can be created, and Checkout ends as Execution error.
+  CHAINOPS_RUNNER_IMAGE_DIGEST: z
+    .string()
+    .regex(/^sha256:[0-9a-f]{64}$/)
+    .optional(),
   CHAINOPS_RUN_DOCKER_HOST: z
     .url({ protocol: /^(tcp|unix|https?)$/ })
     .default("tcp://run-docker-proxy:2375"),
