@@ -18,6 +18,24 @@ describe("StageLog", () => {
     expect(log.finish().text).toBe("ok ***\n");
   });
 
+  it("[AC-M1.4.F02] does not hold an unfinished code without limit or lose what follows", () => {
+    const log = new StageLog(1024 * 1024);
+    log.write("\u001b[");
+    log.write("1".repeat(2 * MAX_LOG_LINE_BYTES));
+    log.write("\nafter\n");
+    const { text } = log.finish();
+    expect(text).toContain(LINE_CUT_MARKER);
+    expect(text.endsWith("\nafter\n")).toBe(true);
+  });
+
+  it("[AC-M1.4.F02] removes short escape sequences, also when split", () => {
+    const log = new StageLog(1000);
+    log.addSecret("fake-secret-value");
+    log.write("a\u001b7b fake-\u001b(");
+    log.write("Bsecret-value\n");
+    expect(log.finish().text).toBe("ab ***\n");
+  });
+
   it("[AC-M1.4.F02] stops at the size limit with a visible marker", () => {
     const log = new StageLog(10);
     log.writeLine("1234");
