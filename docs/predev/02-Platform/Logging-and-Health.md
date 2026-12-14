@@ -110,16 +110,16 @@ await queue.sendInTx(tx, 'm2.confirm-deployment', ids); // trace lost
 ```
 Why: one ID from push to notification (NFR-018). — ADR-008 rule 26
 
-### LOG-10 — Run-log capture uses the shared `maskSecrets()` before writing files.
+### LOG-10 — Run-log capture masks with the shared `StreamMasker` before writing files.
 ✅
 ```ts
-storage.appendLog(runId, stage, maskSecrets(chunk, knownSecrets));
+masker.add(secret); storage.appendLog(runId, stage, masker.push(chunk)); // then masker.flush()
 ```
 ❌
 ```ts
 storage.appendLog(runId, stage, chunk); // build secret echoed by user code is stored
 ```
-Why: build secrets must be masked in run logs (NFR-006). — ADR-009 rule 10, ADR-015
+Why: build secrets must be masked in run logs (NFR-006), and a value can be split across two chunks. — ADR-009 rule 10, ADR-015 rule 9.2
 
 ### HLT-01 — `/api/v1/health/live` never touches the database.
 ✅
