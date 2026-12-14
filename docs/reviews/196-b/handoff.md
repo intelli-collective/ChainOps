@@ -57,3 +57,13 @@ Checkout puts the exact pushed commit into a run container without the installat
 - Documentation consistency check needed: yes, the digest setting
 - Commands to re-run: M1 integration and unit specs
 - Out of scope: part A (`cda177f9...53720db3`)
+
+## Fix round 1 (2026-12-14, Claude Code)
+- Reviewed SHA: `aff04f8c` (previous `23c8a07a`). Commits `31e5b750`, `aff04f8c`.
+- R196-09, R196-15: parent folders are written in linear time; depth, path length and folder count are capped.
+- R196-13: a refused archive names the reason in the stage log.
+- R196-10: a 404 from the signed address is reported as a missing commit.
+- Not fixed: R196-11, R196-12, R196-14.
+- ASSUMPTION: at most 64 folders deep, 1,024-byte paths and 20,000 folders.
+- Verification: M1 unit 368 passed, 1 skipped; M1 integration 209 passed, 1 skipped; lint and typecheck pass.
+- Written by the same tool that reviews it; see review round 2.
