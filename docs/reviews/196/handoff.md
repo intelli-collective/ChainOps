@@ -22,6 +22,8 @@
 ## Assumptions and limits
 - ASSUMPTION: a truncated log, or a log that cannot be stored, does not change the run's result.
 - A log appears when its stage finishes, not while it runs.
+- LOG-10 names `maskSecrets()`; run logs follow ADR-015 rule 9.2 instead (streaming, 4 characters,
+  base64 and URL forms, `***`), as approved in the F-01a plan.
 - Nothing adds secrets to the masker yet: build variables do not exist and checkout is part B.
   "A secret echoed by a fixture is masked" is proved only by the writer tests.
 
