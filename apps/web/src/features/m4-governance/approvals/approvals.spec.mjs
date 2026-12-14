@@ -58,7 +58,7 @@ test("[F-06] distinguishes loading, empty, unavailable and inaccessible data", (
   assert.match(view({ error: new Error("network error") }), /Approvals could not be loaded/);
   const forbidden = view({
     data: { items: [row] },
-    error: new ApiResponseError(undefined, new Response(null, { status: 404 })),
+    error: new ApiResponseError(undefined, new globalThis.Response(null, { status: 404 })),
   });
   assert.match(forbidden, /Approvals are unavailable/);
   assert.doesNotMatch(forbidden, /Run #128/);
