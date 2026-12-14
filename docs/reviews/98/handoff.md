@@ -73,3 +73,15 @@
   - `pnpm --filter @chainops/web lint`: **PASS** (0 errors, 0 warnings)
   - `pnpm typecheck`: **PASS** (7/7 packages)
   - `pnpm --filter @chainops/web test`: **PASS** (183/183 tests, including 2/2 in `public-pages.spec.mjs`)
+
+## Fix round 2
+
+- **Previous reviewed SHA:** `5037fc6`
+- **New reviewed SHA:** `9f93184` (`fix(m5): span header divider full width and set image sizes`)
+- **Changes:**
+  - Wrapped `<header>` in a full-width wrapper (`headerBarDivided`) in `public-shell.tsx` and `public-pages.module.css` so the divider spans the full window width on `workflow`, `security`, and `docs` (updated `public-pages.spec.mjs` to assert `headerBarDivided`).
+  - Added `sizes="(max-width: 900px) 100vw, 560px"` to the hero `<Image>` in `home-page.tsx` and artwork `<Image>` in `public-feature-page.tsx`.
+- **Verification & real results:**
+  - `pnpm --filter @chainops/web lint`: **PASS** (0 errors, 0 warnings)
+  - `pnpm typecheck`: **PASS** (7/7 packages)
+  - `pnpm --filter @chainops/web test`: **PASS** (183/183 tests, including 2/2 in `public-pages.spec.mjs`)
