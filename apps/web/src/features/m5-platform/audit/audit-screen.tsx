@@ -5,6 +5,7 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
+import { useOrgProjects } from "#m5/orgs";
 import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
@@ -13,6 +14,7 @@ import {
   actionLabel,
   actorLabel,
   formatAuditTime,
+  formatAuditTimeFull,
   resourceHref,
   resourceLabel,
   type AuditPage,
@@ -48,6 +50,7 @@ function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) 
 export function AuditView({
   orgSlug,
   projectId,
+  projectName,
   data,
   error,
   onRetry,
@@ -56,22 +59,36 @@ export function AuditView({
 }: {
   readonly orgSlug: string;
   readonly projectId: string;
+  /** Undefined until the project list has loaded. */
+  readonly projectName?: string;
   readonly data: AuditPage | undefined;
   readonly error: unknown;
   readonly onRetry: () => void;
   readonly previous?: () => void;
   readonly next?: () => void;
 }) {
-  if (error && (!data || losesAccess(error))) return <LoadError error={error} onRetry={onRetry} />;
-  if (!data) return <Loading message="Loading the audit log…" />;
+  if (error && (!data || losesAccess(error))) {
+    return (
+      <div className={styles.screen}>
+        <LoadError error={error} onRetry={onRetry} />
+        {/* A later page that fails must not strand the reader: keep the way back. */}
+        {previous && !losesAccess(error) ? (
+          <Pagination label="Audit trail pages" previous={previous} />
+        ) : null}
+      </div>
+    );
+  }
+  if (!data) return <Loading message="Loading the audit trail…" />;
 
   return (
     <section className={styles.screen} aria-labelledby="audit-heading">
       <p className={styles.breadcrumbs}>
-        Manage <ChevronRight size={16} aria-hidden="true" /> Audit log
+        Operate <ChevronRight size={16} aria-hidden="true" /> Audit Trail
       </p>
-      <h1 id="audit-heading">Audit log</h1>
-      <p className={styles.intro}>Who did what in this project, newest first. Times are UTC.</p>
+      <h1 id="audit-heading">Audit Trail</h1>
+      <p className={styles.intro}>
+        Complete record of actions across your workspace, from code to deployment and operations.
+      </p>
       {error ? <p role="status">Could not refresh. Showing the last result.</p> : null}
       {data.items.length === 0 && !previous ? (
         <Empty
@@ -81,40 +98,52 @@ export function AuditView({
       ) : (
         <>
           <DataTable
-            caption="Audit log"
+            caption="Audit trail"
             rows={data.items}
             getRowId={(row) => row.id}
             columns={[
               {
                 id: "time",
-                header: "Date & time",
+                header: "Time (UTC)",
                 cell: (row) => (
-                  <time dateTime={row.occurredAt}>{formatAuditTime(row.occurredAt)}</time>
+                  <time dateTime={row.occurredAt} title={formatAuditTimeFull(row.occurredAt)}>
+                    {formatAuditTime(row.occurredAt)}
+                  </time>
                 ),
               },
-              { id: "actor", header: "Who", cell: (row) => actorLabel(row.actor) },
+              { id: "actor", header: "Actor", cell: (row) => actorLabel(row.actor) },
               {
                 id: "action",
-                header: "Action",
+                header: "Event",
                 cell: (row) => <span title={row.action}>{actionLabel(row.action)}</span>,
               },
               {
                 id: "resource",
                 header: "Resource",
+                cell: (row) => resourceLabel(row.resource),
+              },
+              { id: "project", header: "Project", cell: () => projectName ?? "—" },
+              {
+                id: "view",
+                header: "View",
                 cell: (row) => {
                   const href = resourceHref(orgSlug, projectId, row.resource);
                   return href ? (
-                    <Link className={styles.link} href={href}>
-                      {resourceLabel(row.resource)}
+                    <Link
+                      className={styles.link}
+                      href={href}
+                      aria-label={`View ${resourceLabel(row.resource)}`}
+                    >
+                      View →
                     </Link>
                   ) : (
-                    resourceLabel(row.resource)
+                    "—"
                   );
                 },
               },
             ]}
           />
-          <Pagination label="Audit log pages" previous={previous} next={next} />
+          <Pagination label="Audit trail pages" previous={previous} next={next} />
         </>
       )}
     </section>
@@ -133,10 +162,14 @@ export function AuditScreen({
   const [cursors, setCursors] = useState<readonly string[]>([]);
   const { data, error, refetch } = useAuditLog(projectId, cursors.at(-1));
   const nextCursor = data?.nextCursor;
+  // Display only: the name from the caller's own project list.
+  const projects = useOrgProjects(orgSlug);
+  const projectName = projects.data?.projects.find((project) => project.id === projectId)?.name;
   return (
     <AuditView
       orgSlug={orgSlug}
       projectId={projectId}
+      projectName={projectName}
       data={data}
       error={error}
       onRetry={() => void refetch()}

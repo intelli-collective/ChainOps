@@ -114,7 +114,8 @@ export function resourceLabel(resource: AuditItem["resource"]): string {
   const name =
     resourceNames[resource.type] ??
     resource.type.charAt(0).toUpperCase() + resource.type.slice(1).replaceAll("_", " ");
-  return `${name} ${resource.id.slice(0, 8)}`;
+  // The last characters: a UUIDv7 starts with its timestamp, so the first ones repeat.
+  return `${name} ${resource.id.slice(-8)}`;
 }
 
 /**
@@ -143,14 +144,25 @@ export function resourceHref(
   }
 }
 
-/** UTC, to the second, so two people reading the log see the same time (ADR-005). */
-export function formatAuditTime(timestamp: string): string {
+const utc = (timestamp: string, options: Intl.DateTimeFormatOptions): string | null => {
   const time = Date.parse(timestamp);
-  if (!Number.isFinite(time)) return "—";
-  return `${new Intl.DateTimeFormat("en-US", {
-    dateStyle: "medium",
-    timeStyle: "medium",
+  if (!Number.isFinite(time)) return null;
+  return new Intl.DateTimeFormat("en-US", {
+    ...options,
     hourCycle: "h23",
     timeZone: "UTC",
-  }).format(time)} UTC`;
+  }).format(time);
+};
+
+/** The table's "Time (UTC)" cell, as in the frame: "Oct 26, 14:32". */
+export function formatAuditTime(timestamp: string): string {
+  return (
+    utc(timestamp, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" }) ?? "—"
+  );
+}
+
+/** The full value, with the year and seconds, for the cell's tooltip (ADR-005). */
+export function formatAuditTimeFull(timestamp: string): string {
+  const full = utc(timestamp, { dateStyle: "medium", timeStyle: "medium" });
+  return full === null ? "—" : `${full} UTC`;
 }

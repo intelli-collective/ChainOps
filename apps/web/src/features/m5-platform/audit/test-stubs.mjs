@@ -1,6 +1,9 @@
-// Test-only stand-in for next/link so the screens render in plain Node.
+// Test-only stand-ins for next/link and next/navigation so the screens render in plain Node.
 import { createElement } from "react";
 
 export default function Link({ href, children, ...rest }) {
   return createElement("a", { href, ...rest }, children);
 }
+
+// The orgs index, which the screen imports for the project name, also exports a form.
+export const useRouter = () => ({ push() {} });
