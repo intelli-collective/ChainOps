@@ -1,4 +1,5 @@
 // PR title and body checks for ci.yml (ADR-030 rules 2.1 and 4.1, ADR-001 rule 11).
+// The body check is traceability only: it is not acceptance or merge authorization.
 // Usage: node .github/scripts/pr-checks.mjs title|body
 // The title and body come from PR_TITLE and PR_BODY, never from the command line,
 // so PR text is never parsed by the shell.
@@ -6,7 +7,7 @@ import { pathToFileURL } from "node:url";
 
 const HEADER_MAX = 72;
 const HTML_COMMENT = /<!--[\s\S]*?(?:-->|$)/g;
-const CLOSES = /(?:^|[^\w])closes #\d+\b/im;
+const ISSUE_REF = /(?:^|[^\w])(?:closes|refs) #\d+\b/im;
 
 /**
  * Problems with a PR title; an empty list means the title is valid.
@@ -41,7 +42,9 @@ export function checkTitle(title, { types, scopes }) {
  */
 export function checkBody(body) {
   const visible = body.replace(HTML_COMMENT, "");
-  return CLOSES.test(visible) ? [] : ["body must contain 'Closes #<issue>'"];
+  return ISSUE_REF.test(visible)
+    ? []
+    : ["body must contain 'Closes #<issue>' (final) or 'Refs #<issue>' (approved partial)"];
 }
 
 /** Types and scopes from the commitlint config, so the title and commit rules never drift. */

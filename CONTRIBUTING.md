@@ -14,7 +14,7 @@ AI coding agents also follow [AGENTS.md](AGENTS.md).
    - Types: `feat fix refactor test docs chore ci build perf style revert`
    - Scopes: `m1 m2 m3 m4 m5 platform contracts web db infra docs deps`
 4. `pnpm lint` and `pnpm typecheck` must pass. Do not skip hooks.
-5. Open a draft pull request to `main` early. Its body contains `Closes #<issue>`.
+5. Open a draft pull request to `main` early. Its body contains `Closes #<issue>` (or `Refs #<issue>` for an approved partial delivery).
 6. The module owner approves every pull request that changes their module; the lead approves lead
    paths.
 7. Merge with **Rebase and merge** once the pull request is approved and green.
