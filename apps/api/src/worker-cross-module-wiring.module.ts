@@ -4,11 +4,12 @@
 // ASSUMPTION: same temporary wiring as CrossModuleWiringModule; if the lead prefers @Global() on
 // PlatformAccessModule, this file is deleted and worker.module.ts imports it directly.
 import { Global, Module } from "@nestjs/common";
+import { PipelineModule } from "./modules/m1-pipeline/pipeline.module.js";
 import { PlatformAccessModule } from "./modules/m5-platform/platform-access.module.js";
 
 @Global()
 @Module({
-  imports: [PlatformAccessModule],
-  exports: [PlatformAccessModule],
+  imports: [PlatformAccessModule, PipelineModule],
+  exports: [PlatformAccessModule, PipelineModule],
 })
 export class WorkerCrossModuleWiringModule {}

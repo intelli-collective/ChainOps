@@ -10,7 +10,7 @@ export class GovernanceJobsModule {
       module: GovernanceJobsModule,
       imports,
       providers: [{ provide: m4.STAGE_SERVICE, useClass: SlitherStageService }],
-      exports: [m4.STAGE_SERVICE],
+      exports: [m4.STAGE_SERVICE, GovernanceModule],
     };
   }
 }

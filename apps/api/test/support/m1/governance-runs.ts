@@ -1,5 +1,5 @@
 // Real provider rows for the governance migration tests. Each caller rolls back its transaction.
-import type { CommitSha, PipelineConfigVersionId, ProjectId, RunId } from "@chainops/contracts";
+import type { CommitSha, m4, PipelineConfigVersionId, ProjectId, RunId } from "@chainops/contracts";
 import { eq } from "drizzle-orm";
 import { pipelineConfigs } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-configs.table.js";
 import { pipelineRuns } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
@@ -121,4 +121,32 @@ export async function setGovernanceFixtureArchived(
   archivedAt: Date | null,
 ) {
   await tx.update(projects).set({ archivedAt }).where(eq(projects.id, projectId));
+}
+
+/** A committed run for approval provider tests and the isolated development fixture. */
+export async function seedApprovalFixtureRun(
+  tx: Tx,
+  runNumber: number,
+  {
+    branch = "main",
+    outcome = "passed",
+  }: { branch?: string; outcome?: "passed" | "policy_blocked" } = {},
+): Promise<Omit<m4.RunFinalizedSummary, "policyEvaluationId">> {
+  const [run] = await tx
+    .insert(pipelineRuns)
+    .values({
+      projectId: fx.project.chainVault.id,
+      configVersionId: m1Ids.configV1,
+      runNumber,
+      branch,
+      trigger: "manual",
+      triggeredByUserId: fx.user.developer.id,
+      status: "finished",
+      outcome,
+      commitSha: run128Evidence.commitSha,
+      correlationId: STAND_IN_CORRELATION_ID,
+    })
+    .returning({ runId: pipelineRuns.id, projectId: pipelineRuns.projectId });
+  if (!run) throw new Error("Expected an approval fixture run");
+  return { ...run, runNumber, branch, outcome, triggeredByUserId: fx.user.developer.id };
 }

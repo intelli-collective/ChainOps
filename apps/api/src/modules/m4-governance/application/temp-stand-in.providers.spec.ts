@@ -1,5 +1,4 @@
 // TEMP-STAND-IN bindings (#113) must fail closed (R1) and resolve for every M4 token in the ticket.
-import { NestFactory } from "@nestjs/core";
 import {
   type CallContext,
   type CorrelationId,
@@ -9,7 +8,7 @@ import {
 } from "@chainops/contracts";
 import type { INestApplicationContext } from "@nestjs/common";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { GovernanceModule } from "../governance.module.js";
+import { createApi } from "../../../main.js";
 import { PolicyService } from "./policy.service.js";
 import { tempStandInTokens } from "./temp-stand-in.providers.js";
 
@@ -22,7 +21,7 @@ const ctx: CallContext = {
 describe("M4 TEMP-STAND-IN bindings", () => {
   let app: INestApplicationContext;
   beforeAll(async () => {
-    app = await NestFactory.createApplicationContext(GovernanceModule, { logger: false });
+    app = await createApi();
   });
   afterAll(async () => {
     await app.close();
