@@ -276,7 +276,7 @@ describe("real provider on PostgreSQL 18", () => {
     expect(await effects(summary.runId)).toEqual({ entries: 0, decisions: 0, audits: 0, jobs: 0 });
   });
 
-  it("[C-011] reads D1 closure and leaves an archived Allowed run pending", async () => {
+  it("[C-010/C-011] reads D1 closure and replays an archived pending finalization as a no-op", async () => {
     const { summary, evaluation, policy } = await fixture("allowed", false);
     await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
     try {
@@ -316,6 +316,18 @@ describe("real provider on PostgreSQL 18", () => {
         sepoliaEligible: false,
         closedByReevaluation: true,
       });
+
+      const before = await effects(summary.runId);
+      await expect(
+        db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary)),
+      ).resolves.toEqual(pending);
+      expect(await effects(summary.runId)).toEqual(before);
+      const [entry] = await db.db
+        .select()
+        .from(runGovernance)
+        .where(eq(runGovernance.runId, summary.runId));
+      expect(entry).toMatchObject({ rowVersion: 2, approvalStatus: "pending_approval" });
+      expect(entry?.closedByReevaluationAt).not.toBeNull();
     } finally {
       await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, null));
     }
