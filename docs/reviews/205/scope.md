@@ -2,7 +2,7 @@
 
 Date: 2026-12-14. Owner: Achintha; architecture/acceptance decision: lead Trishan.
 Branch: `205-watcher-health`. Original base: `33c81a2c48d13d9c401868033e02450b75b5775b`.
-Current base after the authorized rebase: `cda177f9d8e52f28a0059db55318205721e396e7`.
+Current base after the authorized rebase: `d613587aa54f36f7c8cd767a6f082f60250839cb`.
 
 ## Plan
 
@@ -49,5 +49,5 @@ No external comment has been posted.
 - Verification results and remaining acceptance work are recorded in `handoff.md`.
 - Existing shared contracts/tables, permission rules and other module sources are unchanged.
 - Non-author live acceptance and lead architecture confirmation remain pending.
-- Implementation committed at `b0c363c951ec85757834f4550569bb10e39a2083`; owner-run UI
+- Implementation committed at `9187044f1e71d0dbb243472443252e91a4983cd8`; owner-run UI
   checks are recorded separately. This scope note does not establish final acceptance.
