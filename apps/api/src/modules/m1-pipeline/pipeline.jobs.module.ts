@@ -4,6 +4,7 @@ import { PipelineModule } from "./pipeline.module.js";
 
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
+import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
@@ -29,6 +30,7 @@ export class PipelineJobsModule {
             }),
         },
         RunExecutionRepository,
+        RunLogStore,
         StageRunnerService,
         ExecuteRunHandler,
         GenerateWalletHandler,

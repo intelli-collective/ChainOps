@@ -8,6 +8,7 @@ import {
   type StageName,
 } from "@chainops/contracts";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import type { StageLog } from "../domain/stage-log.js";
 
 export interface StageResult {
   readonly status: "passed" | "failed";
@@ -16,7 +17,8 @@ export interface StageResult {
 }
 
 export interface RunStages {
-  run(name: StageName): Promise<StageResult>;
+  /** `log` is what the member reads on the run page; nothing secret is written unmasked. */
+  run(name: StageName, log: StageLog): Promise<StageResult>;
 }
 
 function unavailableSandbox(runId: RunId): m1.RunSandbox {
@@ -34,22 +36,29 @@ export class StageRunnerService {
   forRun(ctx: CallContext, runId: RunId): RunStages {
     let scanId: Awaited<ReturnType<m4.StageService["runSlither"]>>["scanId"] | undefined;
     return {
-      run: async (name) => {
+      run: async (name, log) => {
         if (name !== "slither" && name !== "policy") {
+          log.writeLine("This stage does not do any work yet.");
           return { status: "passed", summary: "Stub stage" };
         }
+        const failed = (summary: string) => {
+          log.writeLine(summary);
+          return this.failed(summary);
+        };
         const evidence = await this.runs.getEvidence(ctx, runId);
-        if (!evidence.ok) return this.failed("Run evidence unavailable");
+        if (!evidence.ok) return failed("Run evidence unavailable");
         if (name === "slither") {
           // #226 supplies the real capability. This stub exposes no execution or filesystem access.
           const scan = await this.stages.runSlither(ctx, unavailableSandbox(runId), evidence.value);
-          if (scan.status === "failed") return this.failed("Slither failed");
+          if (scan.status === "failed") return failed("Slither failed");
           scanId = scan.scanId;
+          log.writeLine("Slither finished.");
           return { status: "passed" };
         }
-        if (scanId === undefined) return this.failed("Scan evidence unavailable");
+        if (scanId === undefined) return failed("Scan evidence unavailable");
         const policy = await this.stages.evaluatePolicy(ctx, { evidence: evidence.value, scanId });
-        if (!policy.ok) return this.failed("Policy evaluation failed");
+        if (!policy.ok) return failed("Policy evaluation failed");
+        log.writeLine(`Policy decision: ${policy.value.decision}`);
         return {
           status: "passed",
           outcome: policy.value.decision === "blocked" ? "policy_blocked" : "passed",
