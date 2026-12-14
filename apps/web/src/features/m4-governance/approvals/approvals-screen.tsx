@@ -170,10 +170,10 @@ export function ApprovalsView({
                       cell: (row) => (
                         <Link
                           className={styles.link}
-                          href={links.run(orgSlug, projectId as ProjectId, row.runNumber)}
-                          aria-label={`View run #${row.runNumber}`}
+                          href={links.approval(orgSlug, projectId as ProjectId, row.runNumber)}
+                          aria-label={`Review run #${row.runNumber}`}
                         >
-                          View run →
+                          Review →
                         </Link>
                       ),
                     },

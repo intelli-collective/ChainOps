@@ -1,6 +1,15 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import type { ProjectId } from "@chainops/contracts";
+import { ApprovalReviewScreen, InvalidApprovalNumber } from "#m4/approval-review";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ApprovalPage() {
-  return <PlaceholderPage title="Approval" />;
+export default async function ApprovalPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: ProjectId; runNumber: string }>;
+}) {
+  const { orgSlug, projectId, runNumber } = await params;
+  const number = Number(runNumber);
+  if (!/^[1-9][0-9]*$/.test(runNumber) || !Number.isSafeInteger(number)) {
+    return <InvalidApprovalNumber orgSlug={orgSlug} projectId={projectId} />;
+  }
+  return <ApprovalReviewScreen orgSlug={orgSlug} projectId={projectId} runNumber={number} />;
 }
