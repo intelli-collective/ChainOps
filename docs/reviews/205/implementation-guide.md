@@ -2,7 +2,7 @@
 
 This checkout is `work-205`, on branch `205-watcher-health`. It is a separate Git
 worktree of ChainOps. Implementation is committed at
-`5655c8d2afd0397e34b567be323ccbc86905e4d0` after rebasing onto main
+`b0c363c951ec85757834f4550569bb10e39a2083` after rebasing onto main
 `cda177f9d8e52f28a0059db55318205721e396e7`; the draft handoff records remaining acceptance.
 
 ## Frontend — Next.js

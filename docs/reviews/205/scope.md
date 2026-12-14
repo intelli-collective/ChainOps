@@ -49,5 +49,5 @@ No external comment has been posted.
 - Verification results and remaining acceptance work are recorded in `handoff.md`.
 - Existing shared contracts/tables, permission rules and other module sources are unchanged.
 - Non-author live acceptance and lead architecture confirmation remain pending.
-- Implementation committed at `5655c8d2afd0397e34b567be323ccbc86905e4d0`; owner-run UI
+- Implementation committed at `b0c363c951ec85757834f4550569bb10e39a2083`; owner-run UI
   checks are recorded separately. This scope note does not establish final acceptance.
