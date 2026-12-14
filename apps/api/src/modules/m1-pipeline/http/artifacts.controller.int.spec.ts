@@ -81,8 +81,9 @@ const unusedReposClient: GitHubRepositoriesClient = {
 
 const RUN_130 = "019ae000-0000-7000-8000-000000000730" as RunId;
 const ROYALTY_ID = "019ae000-0000-7000-8000-000000000731" as ArtifactId;
+const VAULT_ID = "019ae000-0000-7000-8000-000000000732" as ArtifactId;
 
-/** A newer run whose tests failed, with one built contract whose stored file is missing. */
+/** A newer run whose tests failed: two contracts of one source file, their files missing. */
 async function seedRun130(tx: Tx): Promise<void> {
   const at = new Date("2026-12-06T10:00:00.000Z");
   await tx.insert(pipelineRuns).values({
@@ -102,19 +103,26 @@ async function seedRun130(tx: Tx): Promise<void> {
     outcomeAt: at,
     finishedAt: at,
   });
-  await tx.insert(artifacts).values({
-    id: ROYALTY_ID,
-    projectId: PROJECT_ID,
-    runId: RUN_130,
-    contractName: "Royalty_Splitter",
-    sourceFile: "contracts/Royalty.sol",
-    kind: "deployable",
-    storageKey: "artifact-fixture-missing",
-    sha256: "c".repeat(64),
-    sizeBytes: 8,
-    compilerVersion: "0.8.28",
-    compilerSettings: {},
-  });
+  await tx.insert(artifacts).values(
+    (
+      [
+        [ROYALTY_ID, "Royalty_Splitter"],
+        [VAULT_ID, "Royalty_Vault"],
+      ] as const
+    ).map(([id, contractName]) => ({
+      id,
+      projectId: PROJECT_ID,
+      runId: RUN_130,
+      contractName,
+      sourceFile: "contracts/Royalty.sol",
+      kind: "deployable" as const,
+      storageKey: "artifact-fixture-missing",
+      sha256: "c".repeat(64),
+      sizeBytes: 8,
+      compilerVersion: "0.8.28",
+      compilerSettings: {},
+    })),
+  );
 }
 
 @Global()
@@ -291,38 +299,56 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
   it("[AC-M1.5.F02-01] lists every run's artifacts, newest run first, with the totals", async () => {
     const body = await list();
     expect(body.items.map((i) => [i.run.runNumber, i.contractName, i.run.artifactCount])).toEqual([
-      [130, "Royalty_Splitter", 1],
+      [130, "Royalty_Splitter", 2],
+      [130, "Royalty_Vault", 2],
       [128, "Escrow", 2],
       [128, "MockToken", 2],
     ]);
-    expect(body.items.map((i) => i.run.outcome)).toEqual(["test_failed", "passed", "passed"]);
-    expect(body.counts).toEqual({ total: 3, deployable: 2, testOnly: 1 });
+    expect(body.items.map((i) => i.run.outcome)).toEqual([
+      "test_failed",
+      "test_failed",
+      "passed",
+      "passed",
+    ]);
+    expect(body.counts).toEqual({ total: 4, deployable: 3, testOnly: 1 });
     expect(body.runNumbers).toEqual([130, 128]);
     expect(body.nextCursor).toBeNull();
     expect(JSON.stringify(body)).not.toMatch(/storageKey|bytecode|0x6080/);
   });
 
   it("[API-15] pages by cursor without repeating or skipping a row", async () => {
-    const first = await list("?limit=2");
-    expect(names(first)).toEqual(["Royalty_Splitter", "Escrow"]);
-    // The run's total does not depend on where the page ends.
-    expect(first.items[1]?.run.artifactCount).toBe(2);
-    const second = await list(`?limit=2&cursor=${first.nextCursor ?? ""}`);
-    expect(names(second)).toEqual(["MockToken"]);
-    expect(second.nextCursor).toBeNull();
+    const seen: string[] = [];
+    let cursor: string | null = "";
+    // One row a page, so every boundary is crossed, including inside one source file.
+    for (let page = 0; cursor !== null && page < 10; page += 1) {
+      const body: ListBody = await list(`?limit=1${cursor ? `&cursor=${cursor}` : ""}`);
+      // The run's total does not depend on where the page ends.
+      expect(body.items[0]?.run.artifactCount).toBe(2);
+      seen.push(...names(body));
+      cursor = body.nextCursor;
+    }
+    expect(seen).toEqual(["Royalty_Splitter", "Royalty_Vault", "Escrow", "MockToken"]);
+  });
+
+  it("[API-15] accepts the cursor of the longest non-ASCII source path", async () => {
+    const position = [128, "\u5408".repeat(512), "Escrow"];
+    const cursor = Buffer.from(JSON.stringify(position)).toString("base64url");
+    expect(cursor.length).toBeGreaterThan(2000);
+    await list(`?cursor=${cursor}`);
   });
 
   it("[AC-M1.5.F02-02] filters by Kind and run, and searches name, file, source and commit", async () => {
     expect(names(await list("?kind=test_only"))).toEqual(["MockToken"]);
     expect(names(await list("?runNumber=128"))).toEqual(["Escrow", "MockToken"]);
     expect(names(await list("?q=escrow.json"))).toEqual(["Escrow"]);
-    expect(names(await list("?q=contracts/Royalty"))).toEqual(["Royalty_Splitter"]);
-    expect(names(await list("?q=b74a1d0"))).toEqual(["Royalty_Splitter"]);
+    const run130 = ["Royalty_Splitter", "Royalty_Vault"];
+    expect(names(await list("?q=contracts/Royalty"))).toEqual(run130);
+    expect(names(await list("?q=b74a1d0"))).toEqual(run130);
     // "_" and "%" are text, not wildcards.
-    expect(names(await list("?q=_"))).toEqual(["Royalty_Splitter"]);
+    expect(names(await list("?q=_"))).toEqual(run130);
     expect(names(await list("?q=%25"))).toEqual([]);
     const filtered = await list("?kind=test_only");
-    expect(filtered.counts.total).toBe(3);
+    expect(filtered.counts.total).toBe(4);
   });
 
   it("refuses a bad query or cursor", async () => {
@@ -342,7 +368,7 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
   });
 
   it("[AC-M1.5.F02-03] one artifact shows its contract, commit, run and SHA-256", async () => {
-    const [, escrow] = (await list()).items;
+    const escrow = (await list()).items.find((item) => item.contractName === "Escrow");
     const response = await get(`/${PROJECT_ID}/artifacts/${escrow?.artifactId ?? ""}`);
     expect(response.status).toBe(200);
     const body = (await response.json()) as Record<string, unknown>;
@@ -390,7 +416,7 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
       setGovernanceFixtureArchived(tx, PROJECT_ID, new Date("2026-12-05T10:00:00.000Z")),
     );
     try {
-      expect((await list()).items).toHaveLength(3);
+      expect((await list()).items).toHaveLength(4);
       expect((await get(`/${PROJECT_ID}/artifacts/${ROYALTY_ID}`)).status).toBe(200);
     } finally {
       await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, PROJECT_ID, null));

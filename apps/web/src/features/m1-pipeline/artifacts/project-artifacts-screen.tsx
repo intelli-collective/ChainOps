@@ -10,18 +10,11 @@ import {
 } from "@chainops/contracts";
 import { Pagination } from "#ui/pagination";
 import { Empty, Loading } from "#ui/screen-states";
-import { statusBadges } from "#ui/status-badge-map";
 import { compiledFileName, countLabel, formatGenerated, kindLabels } from "./artifacts";
-import { type ArtifactRun, groupByRun, shortCommit } from "./project-artifacts";
+import { groupByRun, runState, shortCommit } from "./project-artifacts";
 import { Problem } from "./problem";
 import { useProjectArtifacts } from "./use-project-artifacts";
 import styles from "./artifacts.module.css";
-
-const runState = (run: ArtifactRun) =>
-  (run.outcome === null
-    ? statusBadges.runStatus[run.status][0]
-    : statusBadges.runOutcome[run.outcome][0]
-  ).toLowerCase();
 
 /** Search text, sent once typing pauses. */
 function useSettled(value: string, delayMs: number) {
@@ -53,6 +46,7 @@ export function ProjectArtifactsScreen({
     scope,
     cursors: [null],
   });
+  if (paging.scope !== scope) setPaging({ scope, cursors: [null] });
   const cursors = paging.scope === scope ? paging.cursors : [null];
   const query = useProjectArtifacts(projectId, {
     limit,

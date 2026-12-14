@@ -9,6 +9,7 @@ import {
   type RunStatus,
   RUN_STATUS_VALUES,
 } from "@chainops/contracts";
+import { statusBadges } from "#ui/status-badge-map";
 import type { ArtifactIntegrity } from "./artifacts";
 
 export type ArtifactRun = {
@@ -138,6 +139,13 @@ export function groupByRun(items: readonly ProjectArtifactItem[]) {
   }
   return groups;
 }
+
+/** "passed", "test failed", or "running" while the run has no result yet. */
+export const runState = (run: ArtifactRun) =>
+  (run.outcome === null
+    ? statusBadges.runStatus[run.status][0]
+    : statusBadges.runOutcome[run.outcome][0]
+  ).toLowerCase();
 
 export const shortCommit = (commitSha: string | null) => commitSha?.slice(0, 7) ?? "—";
 

@@ -5,7 +5,7 @@ import { links, type ProjectId } from "@chainops/contracts";
 import { CopyButton } from "#ui/copy-button";
 import { Loading } from "#ui/screen-states";
 import { compiledFileName, kindLabels } from "./artifacts";
-import { fileName, formatBuilt, formatBytes, shortCommit } from "./project-artifacts";
+import { fileName, formatBuilt, formatBytes, runState, shortCommit } from "./project-artifacts";
 import { Problem } from "./problem";
 import { useArtifact } from "./use-project-artifacts";
 import styles from "./artifacts.module.css";
@@ -56,11 +56,11 @@ export function ArtifactScreen({
       </div>
       <p className={styles.intro}>
         Build successful · SHA-256 {verified ? "verified" : "check failed"} · Pipeline run #
-        {run.runNumber} · Kind: {kindLabels[artifact.kind]}
+        {run.runNumber} {runState(run)} · Kind: {kindLabels[artifact.kind]}
       </p>
       {!verified && (
         <p className={styles.alert} role="alert">
-          The stored file no longer matches its SHA-256 and was refused.
+          The stored file could not be verified against its SHA-256 and was refused.
         </p>
       )}
       <div className={styles.card}>
