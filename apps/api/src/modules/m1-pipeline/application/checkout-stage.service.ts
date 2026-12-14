@@ -78,7 +78,9 @@ export class CheckoutStageService {
       if (err instanceof SourceUnavailableError && err.reason === "not_found") {
         return failed("Commit not found on GitHub");
       }
-      if (err instanceof SourceArchiveError) return failed("Source archive cannot be used");
+      if (err instanceof SourceArchiveError) {
+        return failed(`Source archive cannot be used: ${err.reason}`);
+      }
       return failed("Checkout failed");
     }
   }

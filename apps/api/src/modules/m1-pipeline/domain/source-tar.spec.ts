@@ -94,6 +94,61 @@ describe("repackSource", () => {
     expect(() => repackSource(big, { ...limits, maxTotalBytes: 4096 })).toThrow(SourceArchiveError);
   });
 
+  /** Files whose paths do not fit a tar header, as GitHub writes them. */
+  function paxFiles(paths: readonly string[]): Buffer {
+    return tarball(
+      paths.flatMap((path) => {
+        const body = ` path=${path}\n`;
+        let length = body.length;
+        while (String(length).length + body.length !== length) {
+          length = String(length).length + body.length;
+        }
+        return [
+          { path: "top/pax", type: "x", content: `${length}${body}` },
+          { path: "top/short", content: "y" },
+        ];
+      }),
+    );
+  }
+
+  it("[AC-M1.4.F01] writes each shared folder once, parents first", () => {
+    const { tar } = repackSource(
+      tarball([
+        { path: "top/a/b/one", content: "1" },
+        { path: "top/a/b/two", content: "2" },
+        { path: "top/a/c/three", content: "3" },
+      ]),
+      limits,
+    );
+    expect(headers(tar).map(([name]) => name)).toEqual([
+      "a",
+      "a/b",
+      "a/b/one",
+      "a/b/two",
+      "a/c",
+      "a/c/three",
+    ]);
+  });
+
+  it.each([
+    ["deeper than the limit", [`top/${"d/".repeat(64)}f`]],
+    ["longer than the limit", [`top/${`${"n".repeat(255)}/`.repeat(4)}f`]],
+  ])("[AC-M1.4.F01] refuses a path %s", (_name, paths) => {
+    expect(() => repackSource(paxFiles(paths), limits)).toThrow("too long or too deep");
+  });
+
+  it("[AC-M1.4.F01] accepts a path at the depth limit", () => {
+    expect(repackSource(paxFiles([`top/${"d/".repeat(63)}f`]), limits).fileCount).toBe(1);
+  });
+
+  it("[AC-M1.4.F01] refuses more folders than the file cap", () => {
+    const many = tarball([
+      { path: "top/a/b/c/one", content: "1" },
+      { path: "top/d/e/f/two", content: "2" },
+    ]);
+    expect(() => repackSource(many, { ...limits, maxFiles: 5 })).toThrow("too many folders");
+  });
+
   it("[AC-M1.4.F01] refuses bytes that are not a gzip archive", () => {
     expect(() => repackSource(Buffer.from("<html>"), limits)).toThrow(SourceArchiveError);
   });
