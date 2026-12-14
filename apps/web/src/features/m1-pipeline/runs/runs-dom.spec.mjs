@@ -372,3 +372,26 @@ test("[AC-M1.4.F02] [C-05] finished stage timing and compact summary retain all 
   assert.ok(within(summary).getByText("Build completed"));
   assert.ok(screen.getByRole("link", { name: "All pipeline runs" }));
 });
+
+test("[AC-M1.4.F02] a finished stage shows its stored log as text; a running one does not ask", async () => {
+  respondWith((path, init) =>
+    path.endsWith("/log")
+      ? reply(200, { text: `<b>${init.params.query.stage}</b> done\n`, truncated: false })
+      : reply(
+          200,
+          run({
+            stages: [
+              { ...run().stages[0], name: "checkout", position: 1, status: "passed" },
+              { ...run().stages[0] },
+            ],
+          }),
+        ),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByText("The log appears when this stage finishes.");
+  assert.equal(calls.filter((call) => call.path.endsWith("/log")).length, 0);
+  fireEvent.click(screen.getByRole("button", { name: "Checkout passed" }));
+  const log = await screen.findByLabelText("Checkout log");
+  assert.equal(log.textContent, "<b>checkout</b> done\n");
+  assert.equal(log.querySelector("b"), null);
+});

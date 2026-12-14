@@ -1,10 +1,13 @@
 "use client";
 import { useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import type { StageName, StageStatus } from "@chainops/contracts";
 import { api } from "#api/client";
+import { ApiResponseError } from "#api/response-error";
 import { createPolledQuery } from "#polling/query";
 import { usePolling } from "#polling/use-polling";
 import { pollingIntervals } from "#polling/options";
-import { parseRunsPage, parseRunDetail, isRunTerminal } from "./runs";
+import { parseRunsPage, parseRunDetail, parseStageLog, isRunTerminal } from "./runs";
 
 export const runKeys = {
   list: (orgSlug: string, projectId: string, cursor: string | null, limit: number) =>
@@ -65,5 +68,30 @@ export function useRun(orgSlug: string, projectId: string, runNumber: number) {
     interval: pollingIntervals.run,
     isTerminal: isRunTerminal,
     enabled: Number.isSafeInteger(runNumber) && runNumber > 0,
+  });
+}
+
+/**
+ * One stage's stored log. It is written when the stage finishes and never changes afterwards, so
+ * it is read once per stage status and not polled: a log can be several megabytes.
+ */
+export function useStageLog(
+  projectId: string,
+  runNumber: number,
+  stage: StageName,
+  status: StageStatus,
+) {
+  return useQuery({
+    queryKey: ["m1", projectId, "run", runNumber, "log", stage, status],
+    enabled: status === "passed" || status === "failed" || status === "cancelled",
+    staleTime: Infinity,
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/projects/{projectId}/runs/{runNumber}/log", {
+        params: { path: { projectId, runNumber }, query: { stage } },
+        signal,
+      });
+      if (!result.response.ok) throw new ApiResponseError(result.error, result.response);
+      return parseStageLog(result.data);
+    },
   });
 }
