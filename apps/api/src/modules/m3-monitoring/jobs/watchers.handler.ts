@@ -1,4 +1,4 @@
-import { Inject, Injectable, type OnModuleInit, type OnApplicationBootstrap } from "@nestjs/common";
+import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import {
   m1,
@@ -14,7 +14,7 @@ import { WatcherRuntimeService } from "../application/watcher-runtime.service.js
 import { WatchersRepository } from "../infra/watchers.repository.js";
 
 @Injectable()
-export class WatchersHandler implements OnModuleInit, OnApplicationBootstrap {
+export class WatchersHandler implements OnModuleInit {
   constructor(
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
@@ -39,6 +39,8 @@ export class WatchersHandler implements OnModuleInit, OnApplicationBootstrap {
         sweepAt: scheduledAt.toISOString() as IsoUtcString,
       }));
     });
+    // The queue dispatches recovery on start (and periodically) after database/queue startup.
+    // Nest bootstrap also runs for offline worker contexts and must not query the database.
     this.queue.every("m3.recover-watchers", 300, (job) => this.recover(job.data));
   }
   async initialize(payload: InitWatcherPayload) {
@@ -49,8 +51,5 @@ export class WatchersHandler implements OnModuleInit, OnApplicationBootstrap {
   async recover(payload: RecoverWatchersPayload) {
     await this.permissions.forJob(payload, "system.watcher.lifecycle");
     await this.runtime.reconcile(payload.orgId);
-  }
-  async onApplicationBootstrap() {
-    await this.runtime.reconcile();
   }
 }
