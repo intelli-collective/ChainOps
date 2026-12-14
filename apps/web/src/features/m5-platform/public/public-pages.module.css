@@ -36,7 +36,8 @@
   flex-wrap: wrap;
 }
 
-.headerDivided {
+.headerBarDivided {
+  width: 100%;
   border-bottom: 1px solid var(--co-border-divider);
 }
 

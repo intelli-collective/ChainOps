@@ -80,9 +80,9 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
       new RegExp(`src="${art.replaceAll("/", "\\/")}"[^>]*width="${width}"[^>]*height="${height}"`),
     );
     if (divided) {
-      assert.match(html, /headerDivided/);
+      assert.match(html, /headerBarDivided/);
     } else {
-      assert.doesNotMatch(html, /headerDivided/);
+      assert.doesNotMatch(html, /headerBarDivided/);
     }
     assert.match(html, /href="\/sign-in"[^>]*>Sign in<\/a>/);
     assert.match(html, /href="\/sign-up"[^>]*>Get Started/);
