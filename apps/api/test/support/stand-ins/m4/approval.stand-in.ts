@@ -7,6 +7,7 @@ import type {
   IsoUtcString,
   m4,
   PermissionDenyReason,
+  RequestKey,
   Result,
   RunId,
   UserId,
@@ -17,6 +18,7 @@ import { m4Ids } from "./ids.js";
 type ApprovalService = m4.ApprovalService;
 type DecideRunInput = m4.DecideRunInput;
 type ApprovalDecisionRecord = m4.ApprovalDecisionRecord;
+type Replay = { input: DecideRunInput; record: ApprovalDecisionRecord };
 
 /** A run with an approval entry, and why it may not be decided. */
 export interface ApprovalEntrySeed {
@@ -40,6 +42,7 @@ export interface ApprovalServiceStandInOptions {
 export class ApprovalServiceStandIn implements ApprovalService {
   private readonly entries: Map<RunId, ApprovalEntrySeed>;
   private readonly decisions = new Map<RunId, ApprovalDecisionRecord>();
+  private readonly replays = new Map<UserId, Map<RequestKey, Replay>>();
   private readonly options: ApprovalServiceStandInOptions;
 
   constructor(options: ApprovalServiceStandInOptions = {}) {
@@ -63,20 +66,39 @@ export class ApprovalServiceStandIn implements ApprovalService {
     ctx: CallContext,
     input: DecideRunInput,
   ): Result<ApprovalDecisionRecord, PermissionDenyReason> {
-    if (input.decision === "reject" && !input.reason?.trim()) {
-      return fail("invalidInput", "M4_REASON_REQUIRED", "A rejection needs a reason.");
+    const reviewerUserId = actorUserId(ctx);
+    const requests = this.replays.get(reviewerUserId) ?? new Map<RequestKey, Replay>();
+    const replay = requests.get(input.requestKey);
+    if (replay) {
+      if (
+        replay.input.runId === input.runId &&
+        replay.input.decision === input.decision &&
+        replay.input.note === input.note &&
+        replay.input.reason === input.reason
+      ) {
+        return ok(replay.record);
+      }
+      return fail(
+        "invalidInput",
+        "PLATFORM_IDEMPOTENCY_KEY_REUSED",
+        "Idempotency-Key was used for a different request.",
+      );
     }
-    if (this.options.deny) {
-      return fail("denied", "M4_APPROVAL_NOT_ALLOWED", "You may not decide this run.", [
-        { code: this.options.deny, message: "Permission refused by the stand-in." },
-      ]);
+
+    if (this.options.deny === "PROJECT_ARCHIVED") {
+      return fail("conflict", "M5_PROJECT_ARCHIVED", "This project is archived.");
     }
     const entry = this.entries.get(input.runId);
     if (!entry) {
       return fail("ineligible", "M4_NO_APPROVAL_ENTRY", "This run has no approval entry.");
     }
-    if (this.decisions.has(input.runId)) {
-      return fail("conflict", "M4_ALREADY_DECIDED", "This run has already been decided.");
+    const current = this.decisions.get(input.runId);
+    if (current) {
+      return fail(
+        "conflict",
+        "M4_ALREADY_DECIDED",
+        `This run was already ${current.approvalStatus}.`,
+      );
     }
     if (entry.policyBlocked) {
       return fail("ineligible", "M4_POLICY_BLOCKED", "The release policy blocks this run.");
@@ -84,17 +106,28 @@ export class ApprovalServiceStandIn implements ApprovalService {
     if (entry.notReleaseBranch) {
       return fail("ineligible", "M4_NOT_RELEASE_BRANCH", "Only release-branch runs are approved.");
     }
+    if (this.options.deny) {
+      return fail("denied", "M4_APPROVAL_NOT_ALLOWED", "You may not decide this run.", [
+        { code: this.options.deny, message: "Permission refused by the stand-in." },
+      ]);
+    }
+    if (input.decision === "reject" && !/[^\p{White_Space}]/u.test(input.reason?.trim() ?? "")) {
+      return fail("invalidInput", "M4_REASON_REQUIRED", "A rejection needs a reason.");
+    }
+
     const record: ApprovalDecisionRecord = {
       approvalRecordId: m4Ids.approvalRecord(this.decisions.size + 1),
       runId: input.runId,
       approvalStatus: input.decision === "approve" ? "approved" : "rejected",
       approvalSource: "human",
-      reviewerUserId: actorUserId(ctx),
+      reviewerUserId,
       isSelfApproval: this.options.selfApproval ?? false,
       policyVersionId: m4Ids.policyVersion(1),
       decidedAt: this.options.decidedAt ?? ("2026-12-05T10:00:00.000Z" as IsoUtcString),
     };
     this.decisions.set(input.runId, record);
+    requests.set(input.requestKey, { input: { ...input }, record });
+    this.replays.set(reviewerUserId, requests);
     return ok(record);
   }
 }
