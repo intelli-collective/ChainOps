@@ -60,6 +60,7 @@ const permissionService = {
 let sessionUserId = fx.user.developer.id;
 
 const unusedTokenClient: GitHubAppTokenClient = {
+  revokeInstallationToken: () => Promise.resolve(),
   createInstallationToken: () => Promise.reject(new Error("not used by the artifacts route")),
 };
 const unusedReposClient: GitHubRepositoriesClient = {

@@ -63,6 +63,7 @@ const probe: GitHubInstallationProbe = {
     count instanceof Error ? Promise.reject(count) : Promise.resolve(count),
 };
 const tokenClient: GitHubAppTokenClient = {
+  revokeInstallationToken: () => Promise.resolve(),
   createInstallationToken: () => {
     mints += 1;
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000).toISOString();

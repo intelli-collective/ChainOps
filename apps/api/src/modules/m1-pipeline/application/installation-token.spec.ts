@@ -9,6 +9,7 @@ import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import type { GithubAppCredentialsRepository } from "../infra/github-app-credentials.repository.js";
 import { GithubSetupService } from "./github-setup.service.js";
 import {
+  FetchGitHubAppTokenClient,
   type GitHubAppTokenClient,
   InstallationTokenService,
   signAppJwt,
@@ -77,6 +78,7 @@ describe("InstallationTokenService (T-M1-004)", () => {
         expect(installationId).toBe(9009n);
         return Promise.resolve({ token: mintedToken, expiresAt: "2026-12-06T15:00:00Z" });
       },
+      revokeInstallationToken: () => Promise.resolve(),
     };
 
     const service = new InstallationTokenService(setup, tokenClient);
@@ -106,6 +108,7 @@ describe("InstallationTokenService (T-M1-004)", () => {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
           });
         },
+        revokeInstallationToken: () => Promise.resolve(),
       });
       return { service, minted };
     }
@@ -128,5 +131,72 @@ describe("InstallationTokenService (T-M1-004)", () => {
       expect(await service.getApiToken(1n)).not.toEqual(first);
       expect(minted).toEqual([1n, 2n, 1n]);
     });
+  });
+
+  describe("checkout token (ADR-015 rule 8, ADR-018 rule 4.1)", () => {
+    function checkoutService() {
+      const scopes: unknown[] = [];
+      const revoked: string[] = [];
+      const setup = {
+        getCredentials: () => Promise.resolve({ appId: 12345, privateKey }),
+      } as unknown as GithubSetupService;
+      const service = new InstallationTokenService(setup, {
+        createInstallationToken: (_jwt, _id, scope) => {
+          scopes.push(scope);
+          return Promise.resolve({
+            token: `ghs_placeholder_${scopes.length}`,
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+          });
+        },
+        revokeInstallationToken: (token) => {
+          revoked.push(token);
+          return Promise.resolve();
+        },
+      });
+      return { service, scopes, revoked };
+    }
+
+    it("[AC-M1.4.F01] is limited to one repository with read access to contents", async () => {
+      const { service, scopes } = checkoutService();
+      await service.mintCheckoutToken(1n, 42n);
+      expect(scopes).toEqual([{ repositoryId: 42n }]);
+    });
+
+    it("[AC-M1.4.F01] is never cached and is revoked on request", async () => {
+      const { service, revoked } = checkoutService();
+      const api = await service.getApiToken(1n);
+      const first = await service.mintCheckoutToken(1n, 42n);
+      const second = await service.mintCheckoutToken(1n, 42n);
+      expect(new Set([api.token, first.token, second.token]).size).toBe(3);
+      await service.revoke(first.token);
+      expect(revoked).toEqual([first.token]);
+    });
+  });
+
+  it("[AC-M1.4.F01] asks GitHub for one repository and contents: read, then revokes", async () => {
+    const requests: Array<{ url: string; method?: string; body?: string }> = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      requests.push({ url, method: init.method, body: init.body as string | undefined });
+      return Promise.resolve(
+        init.method === "DELETE"
+          ? new Response(null, { status: 204 })
+          : Response.json({ token: "ghs_placeholder", expires_at: "2026-12-14T10:00:00Z" }),
+      );
+    });
+    try {
+      const client = new FetchGitHubAppTokenClient();
+      await client.createInstallationToken("jwt", 9009n, { repositoryId: 42n });
+      await client.revokeInstallationToken("ghs_placeholder");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    expect(requests).toEqual([
+      {
+        url: "https://api.github.com/app/installations/9009/access_tokens",
+        method: "POST",
+        body: JSON.stringify({ repository_ids: [42], permissions: { contents: "read" } }),
+      },
+      { url: "https://api.github.com/installation/token", method: "DELETE", body: undefined },
+    ]);
   });
 });
