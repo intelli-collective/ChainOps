@@ -6,8 +6,10 @@ import { tmpdir } from "node:os";
 import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
+import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
+import { repackSource } from "../../domain/source-tar.js";
 import { containerSpec, type RunnerSettings } from "./container-spec.js";
 import { RunDockerClient } from "./run-docker.client.js";
 
@@ -173,6 +175,33 @@ describe("Docker runner control plane", () => {
       "/tmp/writable",
       "/home/runner/writable",
     );
+    // The source upload passes the proxy, lands in the volume and belongs to the runner.
+    const content = "contract A {}";
+    const header = Buffer.alloc(512);
+    header.write("top/contracts/A.sol");
+    header.write(content.length.toString(8).padStart(11, "0"), 124);
+    header.write("0", 156);
+    header.fill(" ", 148, 156);
+    header.write(
+      `${header
+        .reduce((total, byte) => total + byte, 0)
+        .toString(8)
+        .padStart(6, "0")}\0 `,
+      148,
+    );
+    const data = Buffer.alloc(512);
+    data.write(content);
+    const { tar } = repackSource(gzipSync(Buffer.concat([header, data, Buffer.alloc(1024)])), {
+      maxTotalBytes: 4096,
+      maxFileBytes: 4096,
+      maxFiles: 10,
+    });
+    await client.putArchive(id, run.runId, tar, AbortSignal.timeout(10_000));
+    expect(await docker("exec", id, "cat", "/workspace/contracts/A.sol")).toBe(content);
+    expect(await docker("exec", id, "stat", "-c", "%u:%g", "/workspace/contracts")).toBe(
+      "10001:10001",
+    );
+
     await client.remove(id, run.runId);
     await client.remove(id, run.runId);
     expect((await fetch(`${endpoint}/v1.47/containers/${id}/json`)).status).toBe(404);
