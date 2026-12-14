@@ -71,3 +71,27 @@ Not counted as requirements: lead disposition of C-011 and D1 (OPEN), AC-M4.5.F0
 - Lock ordering between the project, run and governance rows (M1/M5 coordination).
 - The upgrade of a populated database was reported by an interrupted session with no logs.
 - Local mandatory checks and pre-commit hook for the lint-fix commit, which was made through the remote interface.
+
+## Review round 2 - 2026-12-14 (focused delta)
+- Previous reviewed SHA: abefb2b7f835cff193ba37ebddaf2ed0de6e6cde. Branch head: 0424ea0f0b3fc2c69aba97ca2e3b96aeb830af3e (c655195 handoff, 0424ea0 review).
+- Delta check: `git diff --name-status abefb2b..0424ea0` shows only `docs/reviews/184/handoff.md` and `docs/reviews/184/review.md` added. The implementation revision is unchanged, so round 1 code findings still apply to abefb2b.
+- CI evidence: runs 49243837351 (CI) and 49243837372 (E2E) are at head 0424ea0 and completed success. All 13 CI jobs passed, including `test-integration`. The same-head integration pass covers the abefb2b code because the delta is docs only.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R184-01 | High, Open | Fixed and verified (CI evidence, not re-run locally: no Docker) | `test-integration` success on CI run 49243837351. Not a local re-run. |
+| R184-02 | High, Open | Not fixed - BLOCKED | #224 and #219 outstanding, no committed policy-off fixture or F-06 Playwright spec, no non-author live run. Stays blocking. |
+| R184-03 | Medium | Not fixed (unchanged, decision pending) | No code delta. |
+| R184-04 | Medium, Possible | Downgraded to Low, no code change required | See below. |
+| R184-05, R184-06 | Low | Open | No code delta. |
+
+**R184-04 reassessment.** `initialize()` calls `stageEvidence(tx, projectId, [runId], policyEvaluationId)` before the replay lookup. It requires the evaluation to belong to the same project and run and to be bound to a policy version. It throws `UnavailableError` otherwise, and C-007 identity (branch, run number, trigger, outcome) is also checked first. So a genuinely inconsistent replay (another run's evaluation, unknown evaluation, changed identity or outcome) is already refused before the stored entry is returned.
+
+A legitimate replay after D1 reevaluation re-delivers the original finalization summary. It may carry an evaluation that is not `current_policy_evaluation_id`, and the closure check in migration 0028 depends on that current id staying fixed. A direct comparison with the current evaluation would wrongly refuse such a replay, and may also do so once the future reevaluation writer moves the current pointer. So I do not recommend that comparison.
+
+- Remaining gap (Low): no test shows that a replay after reevaluation or closure returns the existing entry unchanged with no new decision, audit or notification. The existing duplicate test (`governance-service.int.spec.ts:56`) and the closure test (~l.294) cover the two cases separately. Suggested: add one combined test. A narrower check, "the summary's evaluation is one of this run's evaluations", is already done by `stageEvidence`.
+- Status: POSSIBLE, Low, Open (test gap only).
+
+New findings: none.
+
+**Decision: FAIL** - R184-01 is resolved by integration CI evidence, but R184-02 remains a blocking High: upstream #224 and #219, the policy-off fixture or E2E spec, and the live non-author acceptance are outstanding. Once those are done, re-review only R184-02, with R184-03 and R184-04 as non-blocking warnings.
