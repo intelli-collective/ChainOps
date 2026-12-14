@@ -88,8 +88,9 @@ export class RunsQueryService {
     if (!key) return ok({ text: "", truncated: false });
     try {
       return ok({ text: await this.logs.read(key), truncated: stage.row?.isLogTruncated ?? false });
-    } catch {
-      throw new UnavailableError("storage");
+    } catch (error) {
+      // The problem filter logs the cause once (LOG-07).
+      throw new UnavailableError("storage", { cause: error });
     }
   }
 

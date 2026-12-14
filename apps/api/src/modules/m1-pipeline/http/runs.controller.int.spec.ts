@@ -246,6 +246,23 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     expect(await response.json()).toEqual({ text: "compiled\n", truncated: true });
   });
 
+  it("[AC-M1.4.F02] answers 503 when a stored log cannot be read", async () => {
+    const db = app!.get(DatabaseService);
+    const [run] = await db.withTransaction((tx) =>
+      tx
+        .select({ id: pipelineRuns.id })
+        .from(pipelineRuns)
+        .where(and(eq(pipelineRuns.projectId, PROJECT_ID), eq(pipelineRuns.runNumber, 128))),
+    );
+    await db.withTransaction((tx) =>
+      tx
+        .update(pipelineStages)
+        .set({ logStorageKey: `logs/${PROJECT_ID}/${run!.id}/test.log` })
+        .where(and(eq(pipelineStages.runId, run!.id), eq(pipelineStages.name, "test"))),
+    );
+    expect((await get(`/${PROJECT_ID}/runs/128/log?stage=test`)).status).toBe(503);
+  });
+
   it("[TST-09] a stage log needs project.view and the run's own project", async () => {
     expect((await get(`/${OTHER_PROJECT_ID}/runs/128/log?stage=build`)).status).toBe(404);
     expect((await get(`/${PROJECT_ID}/runs/999/log?stage=build`)).status).toBe(404);
