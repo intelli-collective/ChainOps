@@ -1,6 +1,7 @@
 import type {
   CallContext,
   InitWatcherPayload,
+  JobId,
   RecoverWatchersPayload,
   m1,
   m5,
@@ -14,7 +15,11 @@ import { WatchersRepository } from "../infra/watchers.repository.js";
 import { WatchersHandler } from "./watchers.handler.js";
 
 function setup(enabled = true) {
-  const queue = { register: vi.fn(), providePeriodicPayloads: vi.fn(), every: vi.fn() };
+  const queue = {
+    register: vi.fn(),
+    providePeriodicPayloads: vi.fn(),
+    every: vi.fn<m1.QueueService["every"]>(),
+  };
   const forJob = vi.fn<() => Promise<CallContext>>().mockRejectedValue(new Error("Denied"));
   const initialize = vi.fn();
   const reconcile = vi.fn().mockResolvedValue(undefined);
@@ -57,4 +62,21 @@ it("[AC-M3.1.F01-01] denied recovery never starts loops", async () => {
   ).rejects.toThrow("Denied");
   expect(test.forJob).toHaveBeenCalledTimes(1);
   expect(test.reconcile).not.toHaveBeenCalled();
+});
+
+it("[AC-M3.1.F01-01] startup recovery reconciles the authorized tenant through the queue", async () => {
+  const test = setup();
+  test.forJob.mockResolvedValue({} as CallContext);
+  test.handler.onModuleInit();
+  expect(test.reconcile).not.toHaveBeenCalled();
+  const recover = test.queue.every.mock.calls[0]![2];
+  const payload = { orgId: fx.org.chainOpsTeam.id } as RecoverWatchersPayload;
+  await recover({
+    id: "019ae000-0000-7000-8000-000000000e01" as JobId,
+    queue: "m3.recover-watchers",
+    data: payload,
+    retryCount: 0,
+  });
+  expect(test.forJob).toHaveBeenCalledWith(payload, "system.watcher.lifecycle");
+  expect(test.reconcile).toHaveBeenCalledExactlyOnceWith(payload.orgId);
 });
