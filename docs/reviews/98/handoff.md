@@ -44,7 +44,7 @@
 - `pnpm --filter @chainops/web lint`: **PASS** (0 errors, 0 warnings)
 - `pnpm typecheck`: **PASS** (7/7 packages)
 - `pnpm test`: **PASS** (7/7 tasks; `@chainops/api` 78 files / 638 tests; `@chainops/web` passed including 2 tests in `public-pages.spec.mjs`)
-- **Not run:** Lighthouse accessibility audit / live browser rendering (stack not started here; semantic landmarks, skip link, `aria-current="page"`, and `:focus-visible` outlines are implemented and verified in `public-pages.spec.mjs`).
+- **Not run:** Lighthouse accessibility audit / live browser rendering (stack not started here; semantic landmarks, skip link, and `aria-current="page"` are verified in `public-pages.spec.mjs`; `:focus-visible` CSS rules are in `public-pages.module.css` and require a live browser check).
 
 ## Acceptance criteria (P-57 / #98)
 - Open all four pages signed out (`/`, `/workflow`, `/security`, `/docs`) — **Met** (static render verified in `public-pages.spec.mjs`; live browser check pending).
@@ -53,5 +53,23 @@
 - Match Figma public frames; Lighthouse accessibility >= target — **Partially met / Not verified for Lighthouse** (copy and layout match Figma frames; Lighthouse not run locally).
 
 ## ASSUMPTION
-- **ASSUMPTION (Sign in link in header):** The Figma frames (`6290:39579`, `6290:44191`, `6290:44224`, `6290:44258`) show only `Get Started` (`/sign-up`), whereas ticket P-57 requires both Sign in and Sign up links. Added `Sign in` (`/sign-in`) next to `Get Started` (`/sign-up`) in `PublicShell` on all four pages.
+- **ASSUMPTION (Header auth links):** Only the home Figma frame (`6290:39579`) shows `Get Started` (`/sign-up`) in the header, whereas `workflow` (`6290:44191`), `security` (`6290:44224`), and `docs` (`6290:44258`) have no header CTA buttons; ticket P-57 requires Sign in and Sign up links. Added `Sign in` (`/sign-in`) next to `Get Started` (`/sign-up`) in `PublicShell` on all four pages.
 - **ASSUMPTION (Lighthouse target):** Ticket P-57 states "Lighthouse accessibility >= target" without a numeric score; targeting >= 90.
+
+## Fix round
+
+- **Previous reviewed SHA:** `0a76931`
+- **New reviewed SHA:** `5037fc6`
+- **Fix commits:**
+  - `86cfeb9` `fix(m5): render 165x51 brand logo and header divider on subpages`
+  - `5037fc6` `fix(m5): use real artwork dimensions and assert sizes in spec`
+- **Findings addressed:**
+  - `R98-01`: Rendered `/chainops-brand.png` at `width={165} height={51}` with `alt="ChainOps"` and removed the duplicate `<span>ChainOps</span>` in `public-shell.tsx`.
+  - `R98-02`: Added `overflow-x: clip` on `.page`, `flex-wrap: wrap` + `max-width: 100%` on `.nav`, and narrower mobile padding (`@media (max-width: 560px)`) in `public-pages.module.css` for 360px/390px viewports.
+  - `R98-03`, `R98-04`: Corrected `:focus-visible` and header `"Get Started"` wording in `docs/reviews/98/handoff.md`.
+  - `R98-05`: Added `.headerDivided` (`border-bottom: 1px solid var(--co-border-divider)`) on `workflow`, `security`, and `docs`.
+  - `R98-06`: Updated `next/image` dimensions to real asset sizes (`home-hero.webp` `618x527`; `workflow-art.webp`, `security-art.webp`, `docs-art.webp` `1448x1086`) and asserted them in `public-pages.spec.mjs`.
+- **Verification & real results:**
+  - `pnpm --filter @chainops/web lint`: **PASS** (0 errors, 0 warnings)
+  - `pnpm typecheck`: **PASS** (7/7 packages)
+  - `pnpm --filter @chainops/web test`: **PASS** (183/183 tests, including 2/2 in `public-pages.spec.mjs`)
