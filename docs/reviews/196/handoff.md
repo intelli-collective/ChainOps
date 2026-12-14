@@ -19,7 +19,9 @@
   path has spaces. `pnpm typecheck` passed; eslint passed on `apps/api` and `apps/web`.
 - Rerun alone: `run-docker.client.int.spec.ts` passed (3 tests), so the timeout came from load.
 - Local stack on this branch: worker boots healthy and can write the storage volume.
-- Not run: `pnpm test:e2e`, full `pnpm test:int`, a real run viewed in a browser.
+- Not run: `pnpm test:e2e`, full `pnpm test:int`.
+- Author run on 2026-12-14 (local stack, push to `chainvault-demo`): reported as passed. Not a
+  non-author run, so DoD A19 is still open.
 
 ## Assumptions and limits
 - ASSUMPTION: a truncated log, or a log that cannot be stored, does not change the run's result.
