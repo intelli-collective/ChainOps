@@ -22,10 +22,11 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import type { CheckoutStageService } from "../application/checkout-stage.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
-import { LOG_CUT_MARKER } from "../domain/stage-log.js";
+import { LOG_CUT_MARKER, type StageLog } from "../domain/stage-log.js";
 import { RunLogStore, RunLogStoreError } from "../infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "../infra/run-execution.repository.js";
 import { RunsRepository } from "../infra/runs.repository.js";
@@ -91,6 +92,15 @@ describe("m1.execute-run", () => {
     };
   }
 
+  // The real checkout needs GitHub and Docker; its own spec covers it.
+  const checkout = {
+    checkout: vi.fn((_run: unknown, log: StageLog) => {
+      log.writeLine("This stage does not do any work yet.");
+      return Promise.resolve({ status: "passed", containerId: "d".repeat(64) });
+    }),
+    remove: vi.fn(() => Promise.resolve(true)),
+  };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
@@ -104,7 +114,7 @@ describe("m1.execute-run", () => {
       permissions,
       db,
       new RunExecutionRepository(),
-      new StageRunnerService(runRead, m4Stages),
+      new StageRunnerService(runRead, m4Stages, checkout as unknown as CheckoutStageService),
       logs,
       new ConfigService(config),
     );
@@ -213,6 +223,44 @@ describe("m1.execute-run", () => {
     await expect(logStore.read(key)).rejects.toThrow(RunLogStoreError);
   });
 
+  it("[AC-M1.4.F01] a failed checkout ends as Execution error and removes the container", async () => {
+    const payload = await newRun();
+    checkout.checkout.mockResolvedValueOnce({
+      status: "failed",
+      summary: "Commit not found on GitHub",
+      containerId: "e".repeat(64),
+    } as never);
+    checkout.remove.mockClear();
+    await worker().deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "execution_error" });
+    expect(stages.map(({ status }) => status)).toEqual([
+      "failed",
+      "skipped",
+      "skipped",
+      "skipped",
+      "skipped",
+      "passed",
+    ]);
+    expect(checkout.remove).toHaveBeenCalledExactlyOnceWith("e".repeat(64), payload.runId);
+  });
+
+  it("[AC-M1.4.F01] removes the container when the run ended while a stage ran", async () => {
+    const payload = await newRun();
+    checkout.checkout.mockImplementationOnce(async () => {
+      await db.withTransaction((tx) =>
+        tx
+          .update(pipelineRuns)
+          .set({ outcome: "cancelled", outcomeAt: new Date() })
+          .where(eq(pipelineRuns.id, payload.runId)),
+      );
+      return { status: "passed", containerId: "f".repeat(64) };
+    });
+    checkout.remove.mockClear();
+    await worker().deliver(payload);
+    expect(checkout.remove).toHaveBeenCalledExactlyOnceWith("f".repeat(64), payload.runId);
+  });
+
   it("[AC-M1.4.F01] records scanner failure, skips Policy and runs Cleanup", async () => {
     const payload = await newRun();
     const { deliver, m4Stages } = worker(
@@ -309,10 +357,10 @@ describe("m1.execute-run", () => {
     const { deliver, m4Stages } = worker(undefined, undefined, runRead);
     await deliver(payload);
     await expectFinished(payload.runId, "execution_error", [
-      "passed",
-      "passed",
-      "passed",
       "failed",
+      "skipped",
+      "skipped",
+      "skipped",
       "skipped",
       "passed",
     ]);

@@ -18,6 +18,7 @@ export type RepositoryRecord = typeof repositories.$inferSelect;
 export interface ProjectSourceRow {
   readonly repository: RepositoryRecord;
   readonly installationStatus: GithubInstallationRecord["status"];
+  readonly githubInstallationId: bigint;
 }
 
 export interface LinkedRepository {
@@ -264,6 +265,7 @@ export class GithubRepositoriesRepository {
         .select({
           repository: repositories,
           installationStatus: githubInstallations.status,
+          githubInstallationId: githubInstallations.githubInstallationId,
         })
         .from(repositories)
         .innerJoin(githubInstallations, eq(repositories.installationId, githubInstallations.id))
