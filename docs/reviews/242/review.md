@@ -83,3 +83,7 @@ Surfaces checked: B (authorization) and F (artifacts).
 - Re-run: typecheck and eslint PASS; integration 21/21; artifacts DOM 19/19; unit 14/14. CI for this SHA had not run when this was written.
 - New findings: none
 - Decision: **FAIL** - unchanged reason: DoD A19 is not met and the running app and Figma match are not verified. Open code warning: R242-06 (Low).
+
+## Review round 3 - 2026-12-14
+- Delta `e2dacf8..afa05c9`: `apps/api/openapi.json` only, `cursor` `maxLength` 2000 to 4000, generated. It fixes the `openapi-drift` failure that round 2 predated.
+- New findings: none. Decision unchanged: **FAIL** (DoD A19, running app and Figma not verified).
