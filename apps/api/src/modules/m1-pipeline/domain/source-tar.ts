@@ -3,16 +3,35 @@
 // `readTarFiles`, so links, devices and paths that leave the folder are refused (R1, R9).
 // ASSUMPTION: a repository needs no symlinks and no executable bit; with links it is refused.
 import { gunzipSync } from "node:zlib";
-import { readTarFiles, type TarFile, type TarLimits } from "./artifact-tar.js";
+import { ArtifactTarError, readTarFiles, type TarFile, type TarLimits } from "./artifact-tar.js";
 
 const BLOCK = 512;
 const RUNNER_ID = 10001;
 // Room for headers and padding on top of the file bytes.
 const HEADER_ALLOWANCE = 2 * BLOCK;
+// Repacking is synchronous, so its cost is bounded by these and not by the stage timeout.
+// ASSUMPTION: no repository nests deeper or has longer paths.
+const MAX_DEPTH = 64;
+const MAX_PATH_BYTES = 1024;
+
+const REFUSALS = {
+  symlink: "it contains a link",
+  unsupported_entry: "it contains a special file",
+  unsafe_path: "it contains an unsafe path",
+  too_large: "it is too large",
+  too_many_files: "it has too many files",
+  too_many_folders: "it has too many folders",
+  path_too_long: "it has a path that is too long or too deep",
+  malformed: "it cannot be read",
+} as const;
 
 export class SourceArchiveError extends Error {
-  constructor(cause?: unknown) {
-    super("The source archive cannot be used.", { cause });
+  /** Why, in words a member can read; never a path from the archive. */
+  readonly reason: string;
+
+  constructor(code: keyof typeof REFUSALS, cause?: unknown) {
+    super(`The source archive cannot be used: ${REFUSALS[code]}.`, { cause });
+    this.reason = REFUSALS[code];
     this.name = "SourceArchiveError";
   }
 }
@@ -66,21 +85,31 @@ function entry(path: string, type: "0" | "5", data: Uint8Array): Buffer[] {
   return blocks;
 }
 
-function pack(files: readonly TarFile[]): RepackedSource {
+function pack(files: readonly TarFile[], maxFolders: number): RepackedSource {
   const blocks: Buffer[] = [];
   const folders = new Set<string>();
   let fileCount = 0;
   for (const file of files) {
     const segments = file.path.split("/").slice(1); // GitHub's top folder
     if (segments.length === 0) continue;
-    // Folders are written out, or the daemon would create them owned by root.
-    for (let depth = 1; depth < segments.length; depth += 1) {
-      const folder = segments.slice(0, depth).join("/");
-      if (folders.has(folder)) continue;
+    const path = segments.join("/");
+    if (segments.length > MAX_DEPTH || Buffer.byteLength(path) > MAX_PATH_BYTES) {
+      throw new SourceArchiveError("path_too_long");
+    }
+    // Folders are written out, or the daemon would create them owned by root. The walk goes up
+    // from the deepest one and stops at the first already written, whose parents are written too.
+    const missing: string[] = [];
+    for (let end = path.lastIndexOf("/"); end > 0; end = path.lastIndexOf("/", end - 1)) {
+      const folder = path.slice(0, end);
+      if (folders.has(folder)) break;
       folders.add(folder);
+      missing.push(folder);
+    }
+    if (folders.size > maxFolders) throw new SourceArchiveError("too_many_folders");
+    for (const folder of missing.reverse()) {
       blocks.push(...entry(folder, "5", new Uint8Array()));
     }
-    blocks.push(...entry(segments.join("/"), "0", file.bytes));
+    blocks.push(...entry(path, "0", file.bytes));
     fileCount += 1;
   }
   return { tar: Buffer.concat([...blocks, Buffer.alloc(HEADER_ALLOWANCE)]), fileCount };
@@ -91,8 +120,10 @@ export function repackSource(gzipped: Uint8Array, limits: TarLimits): RepackedSo
     const tar = gunzipSync(gzipped, {
       maxOutputLength: limits.maxTotalBytes + limits.maxFiles * HEADER_ALLOWANCE,
     });
-    return pack(readTarFiles(tar, limits));
+    return pack(readTarFiles(tar, limits), limits.maxFiles);
   } catch (error) {
-    throw new SourceArchiveError(error);
+    if (error instanceof SourceArchiveError) throw error;
+    const code = error instanceof ArtifactTarError ? error.reason : "malformed";
+    throw new SourceArchiveError(code, error);
   }
 }

@@ -103,6 +103,16 @@ describe("CheckoutStageService", () => {
     expect(docker.create).not.toHaveBeenCalled();
   });
 
+  it("[AC-M1.4.F01] says why an archive is refused", async () => {
+    const { service, source, docker } = setup();
+    source.download.mockResolvedValue(Buffer.from("<html>"));
+    await expect(service.checkout(run, new StageLog(10_000))).resolves.toEqual({
+      status: "failed",
+      summary: "Source archive cannot be used: it cannot be read",
+    });
+    expect(docker.create).not.toHaveBeenCalled();
+  });
+
   it("[AC-M1.4.F01] keeps the token out of the stage log and the logger", async () => {
     const written: unknown[] = [];
     for (const level of ["log", "warn", "error"] as const) {
