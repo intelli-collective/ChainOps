@@ -72,3 +72,33 @@ Re-runs used the working tree at `6416fbf4`, whose `apps/` and `packages/` equal
 - DoD A19: no non-author run of the test steps yet. Owner: Trishan to arrange.
 - Figma frame `6290:40863` not compared (stated in the PR). Owner: Trishan.
 - The handoff says the LOG-10 deviation was approved in the F-01a plan; that plan is not in the repository. The LATER-M1-008 entry records the masker choice.
+
+## Review round 2 (2026-12-14, Claude, Sonnet 5.5)
+- Reviewed SHA: `9905bf72` (previous `3168dd14`). Base `cda177f9` unchanged. Only review documents follow it, up to branch head `424bcce6`.
+- Scope: `git diff 3168dd14..9905bf72`.
+
+| Finding | Outcome | Evidence |
+|---|---|---|
+| R196-01 | Accepted by @Trishan0 (2026-12-14): the fixture-echo criterion moves to F-01b | #210 lists it; PR #464 records the deferral |
+| R196-02 | Fixed and verified | `ANSI_PARTIAL` is bounded; spec "does not hold an unfinished code without limit" |
+| R196-03 | Fixed and verified | store spec (key pattern, symlinks), run-total, failed-write and 503 cases; M1 integration passes |
+| R196-04 | Fixed and verified | spec "removes short escape sequences, also when split" |
+| R196-05 | Fixed and verified | `event`, `runId`, `stage`, `err` logged; the problem filter logs the 503 cause |
+| R196-06 | Fixed and verified | LOG-10, LATER-M1-008 and the `maskSecrets()` comment name the streaming masker |
+| R196-07 | Fixed and verified | the unused log is removed. Only the delivery that claimed the run writes its logs, so no saved row can point at the removed file |
+| R196-08 | Fixed | sections added to the handoff; changed files are given as a git command, not a list |
+
+New findings: none.
+
+| Command | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | PASS |
+| Unit tests, all workspaces (`turbo run test --continue --force`) | API, contracts, api-client and config PASS; web: 1 failure, `#91 drift check` (known on a path with spaces) |
+| M1 integration | PASS: 207 passed, 1 skipped (the earlier rate-limit failure did not recur) |
+| CI on PR #464 at `424bcce6` | all 14 checks pass |
+
+### Decision
+**PASS WITH WARNINGS.** Replaces the FAIL of round 1. Open items, owner Trishan:
+- DoD A19: no non-author run of the test steps yet.
+- Figma frame `6290:40863` not compared.
+- #197 fixture-echo criterion not verified; deferred to F-01b (#210).
