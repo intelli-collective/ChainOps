@@ -182,3 +182,15 @@ Commands below ran inside the pinned local dev image; paths are relative to the 
 - Existing owner-run UI results remain valid: no UI code changed. Repeating those checks is unnecessary for this fix.
 - Still NOT VERIFIED: real Registry handoff and Local node outage/recovery after #244, non-author acceptance, lead hosting clarification and mandatory independent review. No real-chain acceptance or review approval is claimed.
 - PR #461 remains draft until those acceptance/review requirements are resolved. The updated CI run will validate the published fix; prior green checks must not be described as results for this new SHA.
+
+## Fix round 4 - lead approval and documentation-only main update
+- Trishan0 approved PR #461 on 2026-12-14 at 09:22:56 UTC, at published head `61e96f1b731237eb29d6113d60d4b10e7cfd0292`. The review body and inline comments were empty; this is human approval, not recorded live-chain acceptance or an explicit hosting-criterion amendment.
+- GitHub reported MERGEABLE / BEHIND, not a merge conflict. Main advanced by `d613587a` (#462), changing only two Antigravity rule documentation files.
+- Used the user's existing authorization to rebase and update this ticket branch. Preserved approved head as `backup-205-approved-before-update-20261214`.
+- Old base / published head: `cda177f9d8e52f28a0059db55318205721e396e7` / `61e96f1b731237eb29d6113d60d4b10e7cfd0292`.
+- New base / reviewed implementation: `d613587aa54f36f7c8cd767a6f082f60250839cb` / `9187044f1e71d0dbb243472443252e91a4983cd8`.
+- Rebased head before this documentation: `04839c10175310bea7c0156f2dd5b4f5a1cd0aeb`.
+- `git range-diff cda177f9..backup-205-approved-before-update-20261214 d613587a..04839c1`: all eight commits equivalent. Rebase completed without conflicts.
+- `git diff --exit-code backup-205-approved-before-update-20261214 04839c1 -- apps packages infra`: PASS, no changes to application code, contracts, generated API/client, infrastructure or migrations. Main introduced no schema or migration change; the existing generated migration is unchanged.
+- Before this rebase, all 14 PR checks passed at the approved head: CI run `49241994932` and e2e run `49241917297`. New CI results belong to the newly published head and are checked after pushing.
+- No application or manual UI change requires repeating owner UI checks. #244 remains OPEN; real-chain/non-author acceptance and mandatory independent review remain unverified. Confirm approval retention after the branch update; do not claim the previous approval covers a different SHA without checking GitHub.
