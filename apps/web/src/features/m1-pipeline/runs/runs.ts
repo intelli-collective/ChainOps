@@ -89,6 +89,16 @@ export function parseRunDetail(value: unknown): RunDetail {
   }
   return { ...value, stages: value["stages"] as RunStage[] };
 }
+export function parseStageLog(value: unknown): { text: string; truncated: boolean } {
+  if (
+    !record(value) ||
+    typeof value["text"] !== "string" ||
+    typeof value["truncated"] !== "boolean"
+  ) {
+    throw new Error("Unreadable log response");
+  }
+  return { text: value["text"], truncated: value["truncated"] };
+}
 export const isRunTerminal = (run: Pick<RunSummary, "status">) => run.status === "finished";
 export function formatRunDuration(ms: number | null): string {
   if (ms === null) return "—";

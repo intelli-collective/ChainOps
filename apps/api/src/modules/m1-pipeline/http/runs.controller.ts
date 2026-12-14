@@ -1,5 +1,5 @@
 // GET /api/v1/projects/{projectId}/runs and GET /api/v1/projects/{projectId}/runs/{runNumber}
-// (M1.4.F02, C-007, T-M1-022). Read-only, so an archived project still answers (ADR-024).
+// (M1.4.F02, C-007, T-M1-022), and .../{runNumber}/log for one stage's log (#196). Read-only, so an archived project still answers (ADR-024).
 import {
   Controller,
   Get,
@@ -10,13 +10,20 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
+import { ApiResponse } from "@nestjs/swagger";
 import { type CallContext, m1, m5, type Page, type ProjectId } from "@chainops/contracts";
 import { ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { Requires } from "../../../platform/http/requires.decorator.js";
 import { decodeRunCursor, type RunDetail } from "../application/run-read.service.js";
 import { RunsQueryService } from "../application/runs-query.service.js";
-import { type ListRunsQuery, listRunsQuery } from "./runs.schema.js";
+import {
+  type ListRunsQuery,
+  listRunsQuery,
+  type RunLogQuery,
+  runLogQuery,
+  runLogResponse,
+} from "./runs.schema.js";
 
 /** 404 for a missing run, another project's run, or a project the caller may not read (API-06). */
 const runNotFound = () =>
@@ -64,6 +71,22 @@ export class RunsController {
     const ctx = await this.projectContext(request, projectId);
     if (runNumber < 1) throw runNotFound();
     const result = await this.runs.getRun(ctx, projectId, runNumber);
+    if (!result.ok) throw toProblem(result.error);
+    return result.value;
+  }
+
+  @Requires("project.view")
+  @Get(":runNumber/log")
+  @ApiResponse({ status: 200, standardSchema: runLogResponse })
+  async log(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Param("runNumber", ParseIntPipe) runNumber: number,
+    @Query({ schema: runLogQuery }) query: RunLogQuery,
+    @Req() request: unknown,
+  ): Promise<{ text: string; truncated: boolean }> {
+    const ctx = await this.projectContext(request, projectId);
+    if (runNumber < 1) throw runNotFound();
+    const result = await this.runs.getStageLog(ctx, projectId, runNumber, query.stage);
     if (!result.ok) throw toProblem(result.error);
     return result.value;
   }

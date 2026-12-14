@@ -1,3 +1,7 @@
+import { ConfigService } from "@nestjs/config";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import type { ExecuteRunPayload, JobId, m1, m5, ProjectId, RunId } from "@chainops/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
@@ -21,6 +25,8 @@ import { fail, ok } from "../../../platform/errors/result.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
+import { LOG_CUT_MARKER } from "../domain/stage-log.js";
+import { RunLogStore, RunLogStoreError } from "../infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "../infra/run-execution.repository.js";
 import { RunsRepository } from "../infra/runs.repository.js";
 import { pipelineRuns } from "../infra/tables/pipeline-runs.table.js";
@@ -35,8 +41,13 @@ describe("m1.execute-run", () => {
   let db: DatabaseService;
   const runs = new RunsRepository();
   let runNumber = 128;
+  let storageDir: string;
+  let logStore: RunLogStore;
+  const logConfig = { CHAINOPS_RUN_LOG_STAGE_MAX_MB: 5, CHAINOPS_RUN_LOG_TOTAL_MAX_MB: 20 };
 
   beforeAll(async () => {
+    storageDir = await mkdtemp(join(tmpdir(), "chainops-logs-"));
+    logStore = new RunLogStore(new ConfigService({ CHAINOPS_STORAGE_DIR: storageDir }));
     database = await startTestDatabase();
     process.env.DATABASE_URL = database.databaseUrl;
     db = new DatabaseService("worker");
@@ -51,6 +62,7 @@ describe("m1.execute-run", () => {
       await db?.onApplicationShutdown();
     } finally {
       await database?.stop();
+      await rm(storageDir, { recursive: true, force: true });
     }
   });
 
@@ -83,6 +95,8 @@ describe("m1.execute-run", () => {
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
     runRead: m1.RunReadService = new RunReadServiceImpl(db, runs),
+    logs: RunLogStore = logStore,
+    config: Record<string, number> = logConfig,
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
     const handler = new ExecuteRunHandler(
@@ -91,6 +105,8 @@ describe("m1.execute-run", () => {
       db,
       new RunExecutionRepository(),
       new StageRunnerService(runRead, m4Stages),
+      logs,
+      new ConfigService(config),
     );
     handler.onModuleInit();
     expect(register).toHaveBeenCalledExactlyOnceWith("m1.execute-run", expect.any(Function));
@@ -125,6 +141,76 @@ describe("m1.execute-run", () => {
     );
     await first.deliver(payload);
     expect(await state(payload.runId)).toEqual(result);
+  });
+
+  it("[AC-M1.4.F02] stores a log for every stage that ran and none for a skipped one", async () => {
+    const payload = await newRun();
+    const { deliver } = worker(
+      new StageServiceStandIn({
+        slither: { ...cleanSlitherResult, status: "failed", failureReason: "timeout" },
+      }),
+    );
+    await deliver(payload);
+    const { stages } = await state(payload.runId);
+    expect(stages.map(({ logStorageKey }) => logStorageKey !== null)).toEqual([
+      true,
+      true,
+      true,
+      true,
+      false,
+      true,
+    ]);
+    const slither = stages.find(({ name }) => name === "slither");
+    await expect(logStore.read(slither?.logStorageKey ?? "")).resolves.toBe("Slither failed\n");
+  });
+
+  it("[AC-M1.4.F02] caps the logs of the whole run, not only of one stage", async () => {
+    const payload = await newRun();
+    // 50 bytes in total: room for one stub line.
+    const { deliver } = worker(undefined, undefined, undefined, undefined, {
+      ...logConfig,
+      CHAINOPS_RUN_LOG_TOTAL_MAX_MB: 50 / (1024 * 1024),
+    });
+    await deliver(payload);
+    const { stages } = await state(payload.runId);
+    expect(stages.map(({ isLogTruncated }) => isLogTruncated)).toEqual([
+      false,
+      true,
+      true,
+      true,
+      true,
+      true,
+    ]);
+    await expect(logStore.read(stages[1]?.logStorageKey ?? "")).resolves.toBe(LOG_CUT_MARKER);
+  });
+
+  it("[AC-M1.4.F02] a log that cannot be stored does not change the run's result", async () => {
+    const payload = await newRun();
+    const logs = new RunLogStore(new ConfigService({ CHAINOPS_STORAGE_DIR: storageDir }));
+    vi.spyOn(logs, "write").mockRejectedValue(new RunLogStoreError("EACCES"));
+    await worker(undefined, undefined, undefined, logs).deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "passed" });
+    expect(stages.map(({ logStorageKey }) => logStorageKey)).toEqual(STAGE_ORDER.map(() => null));
+  });
+
+  it("[AC-M1.4.F02] removes the log of a stage whose run ended meanwhile", async () => {
+    const payload = await newRun();
+    const logs = new RunLogStore(new ConfigService({ CHAINOPS_STORAGE_DIR: storageDir }));
+    let key = "";
+    vi.spyOn(logs, "write").mockImplementation(async (...args) => {
+      key = await logStore.write(...args);
+      await db.withTransaction((tx) =>
+        tx
+          .update(pipelineRuns)
+          .set({ outcome: "cancelled", outcomeAt: new Date() })
+          .where(eq(pipelineRuns.id, payload.runId)),
+      );
+      return key;
+    });
+    await worker(undefined, undefined, undefined, logs).deliver(payload);
+    expect(key).not.toBe("");
+    await expect(logStore.read(key)).rejects.toThrow(RunLogStoreError);
   });
 
   it("[AC-M1.4.F01] records scanner failure, skips Policy and runs Cleanup", async () => {

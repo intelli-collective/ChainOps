@@ -8,9 +8,12 @@ import {
   type Page,
   type ProjectId,
   type Result,
+  type StageName,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { ok } from "../../../platform/errors/result.js";
+import { RunLogStore } from "../infra/logs/run-log-store.fs.js";
 import { RunsRepository } from "../infra/runs.repository.js";
 import {
   encodeRunCursor,
@@ -25,6 +28,7 @@ export class RunsQueryService {
   constructor(
     private readonly database: DatabaseService,
     private readonly runs: RunsRepository,
+    private readonly logs: RunLogStore,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
   ) {}
 
@@ -60,6 +64,34 @@ export class RunsQueryService {
       const stages = await this.runs.stagesInTx(tx, projectId, run.id);
       return ok({ ...toRunSummary(run), stages: stages.map(toStageView) });
     });
+  }
+
+  /**
+   * The stored log of one stage, already masked and capped. A stage that has not finished, or was
+   * skipped, has an empty log.
+   */
+  async getStageLog(
+    ctx: CallContext,
+    projectId: ProjectId,
+    runNumber: number,
+    stageName: StageName,
+  ): Promise<Result<{ text: string; truncated: boolean }>> {
+    if (!(await this.canView(ctx, projectId))) return notFound();
+    const stage = await this.database.withTransaction(async (tx) => {
+      const run = await this.runs.findByNumberInTx(tx, projectId, runNumber);
+      if (!run) return null;
+      const stages = await this.runs.stagesInTx(tx, projectId, run.id);
+      return { row: stages.find((item) => item.name === stageName) };
+    });
+    if (!stage) return notFound();
+    const key = stage.row?.logStorageKey;
+    if (!key) return ok({ text: "", truncated: false });
+    try {
+      return ok({ text: await this.logs.read(key), truncated: stage.row?.isLogTruncated ?? false });
+    } catch (error) {
+      // The problem filter logs the cause once (LOG-07).
+      throw new UnavailableError("storage", { cause: error });
+    }
   }
 
   /**

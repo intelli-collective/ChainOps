@@ -1,4 +1,5 @@
-import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import {
   m1,
   m5,
@@ -14,16 +15,22 @@ import {
   type StageResult,
 } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
+import { StageLog } from "../domain/stage-log.js";
+import { RunLogStore } from "../infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "../infra/run-execution.repository.js";
 
 @Injectable()
 export class ExecuteRunHandler implements OnModuleInit {
+  private readonly logger = new Logger(ExecuteRunHandler.name);
+
   constructor(
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     private readonly database: DatabaseService,
     private readonly execution: RunExecutionRepository,
     private readonly runner: StageRunnerService,
+    private readonly logs: RunLogStore,
+    private readonly config: ConfigService,
   ) {}
 
   onModuleInit(): void {
@@ -42,12 +49,13 @@ export class ExecuteRunHandler implements OnModuleInit {
 
     try {
       const stages = this.runner.forRun(ctx, payload.runId);
+      const budget = { left: this.logLimit("CHAINOPS_RUN_LOG_TOTAL_MAX_MB") };
       for (const name of STAGE_ORDER) {
         if (name === "cleanup") break;
-        const result = await this.runStage(payload, stages, name, null);
+        const result = await this.runStage(payload, stages, budget, name, null);
         if (result === null) return;
         if (result !== undefined) {
-          await this.runStage(payload, stages, "cleanup", result);
+          await this.runStage(payload, stages, budget, "cleanup", result);
           return;
         }
       }
@@ -65,6 +73,7 @@ export class ExecuteRunHandler implements OnModuleInit {
   private async runStage(
     payload: ExecuteRunPayload,
     stages: RunStages,
+    budget: { left: number },
     name: StageName,
     expected: RunOutcome | null,
   ): Promise<RunOutcome | null | undefined> {
@@ -74,10 +83,12 @@ export class ExecuteRunHandler implements OnModuleInit {
     if (!startedAt) return null;
 
     // External stage work happens outside the transaction. Store a bounded summary only.
-    const result = await stages.run(name).catch((): StageResult => ({
-      status: "failed",
-      summary: "Stage unavailable",
-    }));
+    const log = new StageLog(Math.min(this.logLimit("CHAINOPS_RUN_LOG_STAGE_MAX_MB"), budget.left));
+    const result = await stages.run(name, log).catch((): StageResult => {
+      log.writeLine("Stage unavailable");
+      return { status: "failed", summary: "Stage unavailable" };
+    });
+    const stored = await this.storeLog(payload, name, log, budget);
     const outcome =
       name === "cleanup"
         ? undefined
@@ -87,11 +98,49 @@ export class ExecuteRunHandler implements OnModuleInit {
       this.execution.completeStageInTx(
         tx,
         payload,
-        { ...result, name, startedAt },
+        { ...result, ...stored, name, startedAt },
         expected,
         outcome,
       ),
     );
+    if (!saved) await this.removeUnusedLog(payload, name, stored.logStorageKey);
     return saved ? outcome : null;
+  }
+
+  /** The file is written before the stage row points at it. */
+  private async storeLog(
+    payload: ExecuteRunPayload,
+    name: StageName,
+    log: StageLog,
+    budget: { left: number },
+  ): Promise<{ logStorageKey?: string; isLogTruncated: boolean }> {
+    const { text, truncated } = log.finish();
+    budget.left = Math.max(0, budget.left - Buffer.byteLength(text));
+    try {
+      const logStorageKey = await this.logs.write(payload.projectId, payload.runId, name, text);
+      return { logStorageKey, isLogTruncated: truncated };
+    } catch (err) {
+      // ASSUMPTION: a log that cannot be stored does not change the run's result.
+      this.logger.error({ event: "run.log_not_stored", runId: payload.runId, stage: name, err });
+      return { isLogTruncated: truncated };
+    }
+  }
+
+  /** The run ended elsewhere while the stage ran, so the stage row never got the key. */
+  private async removeUnusedLog(
+    payload: ExecuteRunPayload,
+    name: StageName,
+    key: string | undefined,
+  ): Promise<void> {
+    if (!key) return;
+    try {
+      await this.logs.remove(key);
+    } catch (err) {
+      this.logger.warn({ event: "run.log_not_removed", runId: payload.runId, stage: name, err });
+    }
+  }
+
+  private logLimit(key: "CHAINOPS_RUN_LOG_STAGE_MAX_MB" | "CHAINOPS_RUN_LOG_TOTAL_MAX_MB"): number {
+    return this.config.getOrThrow<number>(key) * 1024 * 1024;
   }
 }

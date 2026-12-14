@@ -295,6 +295,11 @@
 .output p {
   color: var(--co-text-secondary);
 }
+.output .log {
+  max-height: 420px;
+  overflow: auto;
+  font-family: ui-monospace, monospace;
+}
 .output pre {
   padding: 16px;
   background: var(--co-bg-input);
