@@ -13,7 +13,7 @@ builder: it accepts strict worker-owned run identity, pinned image digest and
 deadline metadata. CPU, memory and PID limits come from the existing validated
 configuration. No command, secret, mount or privilege override is accepted.
 The image repository comes from `CHAINOPS_RUNNER_IMAGE`; its digest comes from
-the server-owned run record, not repository contents. Operators pre-pull images;
+`CHAINOPS_RUNNER_IMAGE_DIGEST` (decided 2026-12-14, #196), not repository contents. Operators pre-pull images;
 the worker has no image pull/build API.
 
 `RunDockerClient` is registered only in `PipelineJobsModule`. It accepts the

@@ -102,6 +102,7 @@ Values are Gate 1 starting values [OQ-13]; **recheck after F-2**. Exceeding any 
 | `CHAINOPS_RUN_ARTIFACT_MAX_FILES` (PROPOSED) | M1 | worker | integer | `2000` | No | `2000` | `2000` | `2000` |
 | `CHAINOPS_RUN_SOURCE_ARCHIVE_MAX_MB` (PROPOSED) | M1 | worker | integer | `100` | No | `100` | `100` | `100` |
 | `CHAINOPS_RUNNER_IMAGE` | M1 | worker | image reference without tag | `ghcr.io/<GITHUB_OWNER>/chainops-runner` | No | `ghcr.io/<GITHUB_OWNER>/chainops-runner` | same | same, by digest list |
+| `CHAINOPS_RUNNER_IMAGE_DIGEST` | M1 | worker | `sha256:<64 hex>` | unset | No | the local build's digest | the pre-pulled image's digest | same |
 | `CHAINOPS_RUNNER_DEFAULT_NODE` | M1 | api, worker | `22\|24\|26` | `24` | No | `24` | `24` | `24` |
 | `CHAINOPS_RUN_DOCKER_HOST` | M1 | worker | Docker endpoint URL (socket proxy) | `tcp://run-docker-proxy:2375` (service name PROPOSED) | No | `tcp://run-docker-proxy:2375` | proxy in front of Docker Desktop/Engine | proxy in front of the rootless run daemon |
 
