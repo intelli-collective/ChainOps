@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { ArtifactScreen } from "#m1/artifacts";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ArtifactPage() {
-  return <PlaceholderPage title="Artifact" />;
+export default async function ArtifactPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string; artifactId: string }>;
+}) {
+  const { orgSlug, projectId, artifactId } = await params;
+  return <ArtifactScreen orgSlug={orgSlug} projectId={projectId} artifactId={artifactId} />;
 }

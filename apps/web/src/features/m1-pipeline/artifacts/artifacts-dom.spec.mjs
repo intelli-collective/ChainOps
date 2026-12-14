@@ -1,4 +1,4 @@
-// Click-level tests for the run Artifacts tab (M1.5.F01, F-03a) in jsdom. The HTTP boundary
+// Click-level tests for the artifact screens (M1.5.F01 F-03a, M1.5.F02 F-03b) in jsdom. The HTTP boundary
 // (`#api/client`) is a stub; the panel, table and error display are real.
 import "../../../components/dom-env.mjs";
 import { registerHooks } from "node:module";
@@ -7,11 +7,12 @@ import assert from "node:assert/strict";
 import { URL } from "node:url";
 import { createElement, StrictMode } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 
 const at = (path) => new URL(path, import.meta.url).href;
 const replaced = {
   "next/link": at("../../m5-platform/orgs/test-stubs.mjs"),
+  "next/image": at("../runs/test-image-stub.mjs"),
   "#api/client": at("../../m5-platform/project-wizard/test-api-stub.mjs"),
 };
 registerHooks({
@@ -30,7 +31,8 @@ registerHooks({
   },
 });
 
-const { ArtifactsPanel, RunArtifactsScreen, RunTabs } = await import("./index.ts");
+const { ArtifactScreen, ArtifactsPanel, ProjectArtifactsScreen, RunArtifactsScreen, RunTabs } =
+  await import("./index.ts");
 const { calls, handlers } = await import("../../m5-platform/project-wizard/test-api-stub.mjs");
 const { Response, window } = globalThis;
 
@@ -68,7 +70,8 @@ function mount(element) {
   });
   render(createElement(StrictMode, null, createElement(QueryClientProvider, { client }, element)));
 }
-const panel = () => mount(createElement(ArtifactsPanel, { projectId: "p1", runNumber: 128 }));
+const panel = () =>
+  mount(createElement(ArtifactsPanel, { orgSlug: "acme", projectId: "p1", runNumber: 128 }));
 
 after(() => window.close());
 afterEach(() => {
@@ -186,4 +189,149 @@ test("[AC-M1.5.F01] on the run's Summary the Artifacts tab is a link to the arti
     within(tabs).getByRole("link", { name: "Artifacts" }).getAttribute("href"),
     "/orgs/acme/projects/p1/build/runs/7/artifacts",
   );
+});
+
+const LIST = "/api/v1/projects/{projectId}/artifacts";
+const ONE = "/api/v1/projects/{projectId}/artifacts/{artifactId}";
+const run = (overrides) => ({
+  runNumber: 128,
+  branch: "main",
+  commitSha: "a3f9c2e".padEnd(40, "0"),
+  status: "finished",
+  outcome: "passed",
+  ...overrides,
+});
+const listed = (artifactId, contractName, overrides) => ({
+  artifactId,
+  contractName,
+  sourcePath: `contracts/${contractName}.sol`,
+  kind: "deployable",
+  compilerVersion: "0.8.28",
+  createdAt: "2026-10-26T14:12:00.000Z",
+  run: run({ artifactCount: 2 }),
+  ...overrides,
+});
+const page = (overrides) => ({
+  items: [
+    listed("a3", "Royalty", {
+      run: run({ runNumber: 130, outcome: "test_failed", artifactCount: 1 }),
+    }),
+    listed("a1", "Escrow"),
+    listed("a2", "MockToken", { kind: "test_only" }),
+  ],
+  nextCursor: null,
+  counts: { total: 3, deployable: 2, testOnly: 1 },
+  runNumbers: [130, 128],
+  ...overrides,
+});
+const list = () =>
+  mount(createElement(ProjectArtifactsScreen, { orgSlug: "acme", projectId: "p1" }));
+const lastQuery = () => calls.at(-1).init.params.query;
+
+test("[AC-M1.5.F02-01] the project list groups every artifact under the run that built it", async () => {
+  handlers[`GET ${LIST}`] = () => reply(200, page());
+  list();
+  const table = await screen.findByRole("table");
+  const groups = within(table).getAllByRole("rowgroup").slice(1);
+  assert.equal(groups.length, 2);
+  assert.match(groups[0].textContent, /Run #130 · Commit a3f9c2e · Oct 26/);
+  assert.match(groups[0].textContent, /1 artifact · Run #130 test failed/);
+  assert.match(groups[1].textContent, /2 artifacts · Run #128 passed/);
+  assert.equal(
+    within(groups[1])
+      .getByRole("link", { name: "View record of Escrow, run #128" })
+      .getAttribute("href"),
+    "/orgs/acme/projects/p1/artifacts/a1",
+  );
+  assert.equal(
+    within(groups[0]).getByRole("link", { name: "View run #130 →" }).getAttribute("href"),
+    "/orgs/acme/projects/p1/build/runs/130",
+  );
+});
+
+test("[AC-M1.5.F02-02] search, Kind, run and the next page are sent to the server", async () => {
+  handlers[`GET ${LIST}`] = () => reply(200, page({ nextCursor: "c2" }));
+  list();
+  await screen.findByRole("table");
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await waitFor(() => assert.equal(lastQuery().cursor, "c2"));
+  fireEvent.change(screen.getByLabelText("Filter by kind"), { target: { value: "test_only" } });
+  // A new filter starts from the first page again.
+  await waitFor(() => assert.deepEqual(lastQuery(), { limit: 10, kind: "test_only" }));
+  fireEvent.change(screen.getByLabelText("Filter by run"), { target: { value: "128" } });
+  await waitFor(() => assert.equal(lastQuery().runNumber, 128));
+  fireEvent.change(screen.getByLabelText("Search artifacts"), { target: { value: " escrow " } });
+  await waitFor(() => assert.equal(lastQuery().q, "escrow"));
+});
+
+test("a project with no artifacts says so instead of showing filters", async () => {
+  handlers[`GET ${LIST}`] = () =>
+    reply(
+      200,
+      page({ items: [], counts: { total: 0, deployable: 0, testOnly: 0 }, runNumbers: [] }),
+    );
+  list();
+  await screen.findByText("No artifacts yet");
+  assert.equal(screen.queryByRole("table"), null);
+  assert.equal(screen.queryByLabelText("Search artifacts"), null);
+});
+
+const summary = (overrides) => ({
+  artifactId: "a1",
+  contractName: "Escrow",
+  sourcePath: "contracts/Escrow.sol",
+  kind: "deployable",
+  sha256: SHA_A,
+  sizeBytes: 400,
+  compilerVersion: "0.8.28",
+  createdAt: "2026-10-26T14:12:00.000Z",
+  integrity: "verified",
+  bytecodeBytes: { creation: 8090, deployed: 7270 },
+  run: run(),
+  ...overrides,
+});
+const one = () =>
+  mount(createElement(ArtifactScreen, { orgSlug: "acme", projectId: "p1", artifactId: "a1" }));
+
+test("[AC-M1.5.F02-03] one artifact shows its contract, commit, run and SHA-256", async () => {
+  handlers[`GET ${ONE}`] = () => reply(200, summary());
+  one();
+  await screen.findByRole("heading", { level: 1, name: "Escrow" });
+  assert.ok(screen.getByText("Escrow.sol"));
+  assert.ok(screen.getByText("a3f9c2e"));
+  assert.ok(screen.getByText(SHA_A));
+  assert.ok(screen.getByText("Creation 7.9 KB · deployed 7.1 KB"));
+  assert.equal(
+    screen.getByRole("link", { name: "#128" }).getAttribute("href"),
+    "/orgs/acme/projects/p1/build/runs/128",
+  );
+  assert.equal(screen.queryByRole("alert"), null);
+});
+
+test("[AC-M1.5.F02-04] a refused file is said on the artifact's page", async () => {
+  handlers[`GET ${ONE}`] = () => reply(200, summary({ integrity: "failed", bytecodeBytes: null }));
+  one();
+  const alert = await screen.findByRole("alert");
+  assert.match(alert.textContent, /no longer matches its SHA-256/);
+  assert.ok(screen.getByText("Check failed"));
+});
+
+test("[TST-09] an outsider sees not found on the list and on an artifact", async () => {
+  const missing = () =>
+    reply(404, { status: 404, code: "PLATFORM_NOT_FOUND", detail: "x", correlationId: "c-1" });
+  handlers[`GET ${LIST}`] = missing;
+  handlers[`GET ${ONE}`] = missing;
+  list();
+  await screen.findByText(/Not found, or you don't have access/);
+  cleanup();
+  one();
+  await screen.findByText(/Not found, or you don't have access/);
+  assert.equal(screen.queryByRole("button", { name: "Try again" }), null);
+});
+
+test("each row of the run's Artifacts tab links to the artifact's page", async () => {
+  handlers[`GET ${PATH}`] = () => reply(200, { runNumber: 128, items: [item()] });
+  panel();
+  const link = await screen.findByRole("link", { name: "View record of Escrow" });
+  assert.equal(link.getAttribute("href"), "/orgs/acme/projects/p1/artifacts/a1");
 });
