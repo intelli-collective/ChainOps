@@ -306,13 +306,36 @@ test("[AC-M1.5.F02-03] one artifact shows its contract, commit, run and SHA-256"
     "/orgs/acme/projects/p1/build/runs/128",
   );
   assert.equal(screen.queryByRole("alert"), null);
+  assert.ok(screen.getByText(/Pipeline run #128 passed/));
+});
+
+test("[AC-M1.5.F02-03] an artifact of a failed run says so on its page", async () => {
+  handlers[`GET ${ONE}`] = () =>
+    reply(200, summary({ run: run({ runNumber: 130, outcome: "test_failed" }) }));
+  one();
+  await screen.findByRole("heading", { level: 1, name: "Escrow" });
+  assert.ok(screen.getByText(/Pipeline run #130 test failed/));
+});
+
+test("[AC-M1.5.F02-02] undoing a filter starts again at page 1", async () => {
+  handlers[`GET ${LIST}`] = () => reply(200, page({ nextCursor: "c2" }));
+  list();
+  await screen.findByRole("table");
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await waitFor(() => assert.equal(lastQuery().cursor, "c2"));
+  const kind = screen.getByLabelText("Filter by kind");
+  fireEvent.change(kind, { target: { value: "test_only" } });
+  await waitFor(() => assert.equal(lastQuery().kind, "test_only"));
+  fireEvent.change(kind, { target: { value: "" } });
+  await waitFor(() => assert.deepEqual(lastQuery(), { limit: 10 }));
+  assert.ok(screen.getByText("Page 1"));
 });
 
 test("[AC-M1.5.F02-04] a refused file is said on the artifact's page", async () => {
   handlers[`GET ${ONE}`] = () => reply(200, summary({ integrity: "failed", bytecodeBytes: null }));
   one();
   const alert = await screen.findByRole("alert");
-  assert.match(alert.textContent, /no longer matches its SHA-256/);
+  assert.match(alert.textContent, /could not be verified against its SHA-256/);
   assert.ok(screen.getByText("Check failed"));
 });
 
