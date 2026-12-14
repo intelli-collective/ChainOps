@@ -100,3 +100,6 @@ A member can open one artifact and see its contract, commit, run and SHA-256, an
 | artifacts DOM spec; shell and artifacts unit specs | PASS 19/19; PASS 14/14 |
 
 - Not fixed: R242-06 (needs a migration; a follow-up for the M1 owner). The run tab keeps its #225 wording for a refused file.
+
+## Fix round 2 - 2026-12-14
+- CI `openapi-drift` failed on round 1: the longer `cursor` limit was not regenerated into `apps/api/openapi.json`. One-line generated change; new reviewed SHA: `afa05c9b9e4aafaca7eef73d93bbf8403d43bdc4` (previous `e2dacf86b4ae0391da58fe515bc788b022b8a586`).
