@@ -1,11 +1,9 @@
-import { createHash } from "node:crypto";
 import {
   links,
   m1,
   type m4,
   m5,
   type CallContext,
-  type NotificationEventId,
   type RunId,
   type Tx as ContractTx,
 } from "@chainops/contracts";
@@ -17,33 +15,13 @@ import { GovernanceRepository } from "../infra/governance.repository.js";
 import { runApprovals } from "../infra/tables/run-approvals.table.js";
 import { runGovernance } from "../infra/tables/run-governance.table.js";
 import { governanceView } from "./governance-view.js";
+import { runNotificationEventId } from "./run-notification-event-id.js";
 
 const noEntry: m4.RunFinalizedResult = {
   approvalEntryCreated: false,
   approvalStatus: null,
   approvalSource: null,
 };
-
-// Jobs-and-Events §4 derives one UUIDv5 from the event type and its business key.
-function awaitingApprovalEventId(runId: RunId): NotificationEventId {
-  const namespace = Buffer.from("6ba7b8109dad11d180b400c04fd430c8", "hex");
-  const bytes = createHash("sha1")
-    .update(namespace)
-    .update(`run.awaiting_approval:${runId}`)
-    .digest();
-  const version = bytes.readUInt8(6);
-  const variant = bytes.readUInt8(8);
-  bytes.writeUInt8((version & 0x0f) | 0x50, 6);
-  bytes.writeUInt8((variant & 0x3f) | 0x80, 8);
-  const hex = bytes.subarray(0, 16).toString("hex");
-  return [
-    hex.slice(0, 8),
-    hex.slice(8, 12),
-    hex.slice(12, 16),
-    hex.slice(16, 20),
-    hex.slice(20),
-  ].join("-") as NotificationEventId;
-}
 
 @Injectable()
 export class GovernanceService implements m4.GovernanceService {
@@ -167,7 +145,7 @@ export class GovernanceService implements m4.GovernanceService {
       );
     } else {
       await this.notifications.publishInTx(tx, ctx, {
-        eventId: awaitingApprovalEventId(runId),
+        eventId: runNotificationEventId("run.awaiting_approval", runId),
         type: "run.awaiting_approval",
         organizationId: ctx.organizationId,
         projectId,

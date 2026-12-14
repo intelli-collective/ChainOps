@@ -1,5 +1,12 @@
 // Real provider rows for the governance migration tests. Each caller rolls back its transaction.
-import type { CommitSha, m4, PipelineConfigVersionId, ProjectId, RunId } from "@chainops/contracts";
+import type {
+  CommitSha,
+  m4,
+  PipelineConfigVersionId,
+  ProjectId,
+  RunId,
+  UserId,
+} from "@chainops/contracts";
 import { eq } from "drizzle-orm";
 import { pipelineConfigs } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-configs.table.js";
 import { pipelineRuns } from "../../../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
@@ -124,13 +131,22 @@ export async function setGovernanceFixtureArchived(
 }
 
 /** A committed run for approval provider tests and the isolated development fixture. */
+export async function setGovernanceFixtureSelfApproval(
+  tx: Tx,
+  projectId: ProjectId,
+  allowSelfApproval: boolean,
+) {
+  await tx.update(projects).set({ allowSelfApproval }).where(eq(projects.id, projectId));
+}
+
 export async function seedApprovalFixtureRun(
   tx: Tx,
   runNumber: number,
   {
     branch = "main",
     outcome = "passed",
-  }: { branch?: string; outcome?: "passed" | "policy_blocked" } = {},
+    triggeredByUserId = fx.user.developer.id,
+  }: { branch?: string; outcome?: "passed" | "policy_blocked"; triggeredByUserId?: UserId } = {},
 ): Promise<Omit<m4.RunFinalizedSummary, "policyEvaluationId">> {
   const [run] = await tx
     .insert(pipelineRuns)
@@ -140,7 +156,7 @@ export async function seedApprovalFixtureRun(
       runNumber,
       branch,
       trigger: "manual",
-      triggeredByUserId: fx.user.developer.id,
+      triggeredByUserId,
       status: "finished",
       outcome,
       commitSha: run128Evidence.commitSha,
@@ -148,5 +164,5 @@ export async function seedApprovalFixtureRun(
     })
     .returning({ runId: pipelineRuns.id, projectId: pipelineRuns.projectId });
   if (!run) throw new Error("Expected an approval fixture run");
-  return { ...run, runNumber, branch, outcome, triggeredByUserId: fx.user.developer.id };
+  return { ...run, runNumber, branch, outcome, triggeredByUserId };
 }

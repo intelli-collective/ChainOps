@@ -47,7 +47,7 @@ test("[#221] renders the six Approvals columns and accessible status options and
   }
   assert.match(markup, /Auto-approved — Local only/);
   assert.match(markup, /for="approval-filter"/);
-  assert.match(markup, /href="\/orgs\/chainops-team\/projects\/project\/build\/runs\/128"/);
+  assert.match(markup, /href="\/orgs\/chainops-team\/projects\/project\/approvals\/128"/);
   assert.match(markup, /&lt;unsafe markup&gt;/);
   assert.doesNotMatch(markup, /<button[^>]*>Approve|<button[^>]*>Reject/);
 });
