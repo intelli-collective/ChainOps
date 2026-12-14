@@ -92,8 +92,9 @@ Code revision after lint correction: `abefb2b7f835cff193ba37ebddaf2ed0de6e6cde`.
 - Base SHA: `d613587aa54f36f7c8cd767a6f082f60250839cb`.
 - Branch: `184-add-run-governance`.
 - Original implementation head: `d7777152ee6299814a10667af8806a5a0e79ea60`.
-- Reviewed implementation SHA (last code commit): `abefb2b7f835cff193ba37ebddaf2ed0de6e6cde`.
-- Pushed to origin: yes. Local working-tree status: unknown (interrupted worktree unavailable).
+- Last code commit: `7e47fcf1e6912aa7097616e612026505f07c509b` (test only; see §11).
+- Last independently reviewed implementation SHA: `abefb2b7f835cff193ba37ebddaf2ed0de6e6cde`.
+- Pushed to origin: yes. Sections 6-8 describe the state before the review; §11 supersedes them where they differ.
 - PR: [#465](https://github.com/intelli-collective/ChainOps/pull/465), draft, requested reviewer @Trishan0. Do not merge.
 
 ## 10. Independent review instructions and downstream handoff
@@ -108,3 +109,36 @@ Use chainops-code-review for #184, with range `d613587aa54f36f7c8cd767a6f082f602
 6. Re-run focused governance-service PostgreSQL integration and approval-initialization unit tests plus relevant web lint/tests. Review final-head CI, local mandatory checks and non-author steps separately.
 
 For #208 after the authorized #184 integration: use the existing T-26 row lock/row-version protocol, append T-27 Human evidence atomically with the current-state transition, retain System history and exact evaluation/version binding, and replace only APPROVAL_SERVICE's stand-in. Extend the review destination and tests in #208. For #457, reuse the M4 evidence projection if appropriate, preserve its separately agreed denial envelope, and replace only DEPLOYMENT_GATE's stand-in. Coordinate shared module/binding files. C-012/C-013 implementation and the reevaluation writer are outside #184.
+
+## 11. Finalization pass - 2026-12-14
+
+### Change
+- `7e47fcf` extends the D1 closure case in `public/governance-service.int.spec.ts`: replaying `onRunFinalizedInTx` after closure returns the stored pending entry, leaves entry, decision, audit and job counts unchanged, and keeps the closure. Closes the R184-04 test gap. No production code changed since `abefb2b`.
+- This commit is not independently reviewed. `review.md` is unchanged and still records FAIL; a delta review of `abefb2b..HEAD` is required.
+
+### Verification at `7e47fcf`
+| Check | Result |
+|---|---|
+| `governance-service.int.spec.ts`, local, Testcontainers PostgreSQL 18 | PASS 13/13 |
+| `approval-initialization.spec.ts`, local | PASS 13/13 |
+| Web approvals component tests, local | PASS 2/2 |
+| Pre-commit hook (lint, typecheck), local | PASS |
+| [CI](https://github.com/intelli-collective/ChainOps/actions/runs/49295824301) and [E2E](https://github.com/intelli-collective/ChainOps/actions/runs/49295824326) | PASS, all 14 checks |
+
+Not run: full local suites, and F-06 in a running app. The demo database was not migrated.
+
+### Review findings
+| ID | State |
+|---|---|
+| R184-01 | Fixed (CI integration pass). |
+| R184-02 | BLOCKED, still blocking. |
+| R184-03 | Open, no change. C-011 states `UnavailableError` as its failure behaviour, and the list currently does the same. Omitting bad rows needs a lead decision. |
+| R184-04 | Test added; awaits delta review. |
+| R184-05 | Open: lead/M5 to confirm the notification link. |
+| R184-06 | Open: #461 (draft) also uses 0028. Whichever merges second regenerates its migrations. |
+
+### Live acceptance blockers
+- #224 and #219 are open. On this branch no M1 code calls `onRunFinalizedInTx`, and no production code writes a stage row to `governance.policy_evaluations`.
+- Ordering hazard for #224/#219: the real provider throws `UnavailableError` for a Passed `main` run whose `policyEvaluationId` is null, which rolls back M1's outcome transaction. The stand-in returns Pending for the same input, so the shared suite does not show the difference. #224 must not call C-010 for such a run before a bound evaluation exists, unless the lead decides otherwise.
+- No policy-off demo-seed step or F-06 Playwright spec is committed. A live Auto-approved run needs #219 and #224 first, and the fixture must not turn off human approval for the Pending scenario.
+- A non-author still has to run the ticket's test steps (DoD A19).
