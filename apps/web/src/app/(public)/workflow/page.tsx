@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { WorkflowPageView } from "#m5/public";
+
 export default function WorkflowPage() {
-  return <h1>Workflow</h1>;
+  return <WorkflowPageView />;
 }
