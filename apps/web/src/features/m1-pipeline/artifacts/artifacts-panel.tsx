@@ -1,12 +1,10 @@
 "use client";
-import type { ReactNode } from "react";
+import Link from "next/link";
+import { type ArtifactId, links, type ProjectId } from "@chainops/contracts";
 import { Check, TriangleAlert } from "lucide-react";
 import { CopyButton } from "#ui/copy-button";
 import { DataTable, type TableColumn } from "#ui/data-table";
-import { Button } from "#ui/button";
-import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
-import { ApiResponseError } from "#api/response-error";
-import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
+import { Empty, Loading } from "#ui/screen-states";
 import {
   type ArtifactItem,
   compiledFileName,
@@ -15,6 +13,7 @@ import {
   kindLabels,
   shortSha256,
 } from "./artifacts";
+import { Problem } from "./problem";
 import { useRunArtifacts } from "./use-run-artifacts";
 import styles from "./artifacts.module.css";
 
@@ -64,43 +63,13 @@ const columns: readonly [TableColumn<ArtifactItem>, ...TableColumn<ArtifactItem>
   { id: "generated", header: "Generated", cell: (row) => formatGenerated(row.createdAt) },
 ];
 
-function Problem({
-  error,
-  retry,
-}: {
-  readonly error: unknown;
-  readonly retry: () => void;
-}): ReactNode {
-  const action = (
-    <Button variant="secondary" onClick={retry}>
-      Try again
-    </Button>
-  );
-  if (
-    error instanceof ApiResponseError &&
-    error.problem &&
-    typeof error.problem === "object" &&
-    "code" in error.problem
-  ) {
-    const gone = error.response.status === 404 || error.response.status === 403;
-    return (
-      <ErrorDisplay problem={error.problem as ProblemDetails} action={gone ? undefined : action} />
-    );
-  }
-  return (
-    <ErrorPanel
-      title="Artifacts could not be loaded"
-      message="Try again shortly."
-      action={action}
-    />
-  );
-}
-
 /** The Artifacts tab of a run: every contract the build produced, with its SHA-256 and Kind. */
 export function ArtifactsPanel({
+  orgSlug,
   projectId,
   runNumber,
 }: {
+  readonly orgSlug: string;
   readonly projectId: string;
   readonly runNumber: number;
 }) {
@@ -133,7 +102,26 @@ export function ArtifactsPanel({
           caption={`Artifacts of run #${query.data.runNumber}`}
           rows={items}
           getRowId={(row) => row.artifactId}
-          columns={columns}
+          columns={[
+            ...columns,
+            {
+              id: "details",
+              header: "Details",
+              cell: (row) => (
+                <Link
+                  className={styles.record}
+                  href={links.artifact(
+                    orgSlug,
+                    projectId as ProjectId,
+                    row.artifactId as ArtifactId,
+                  )}
+                  aria-label={`View record of ${row.contractName}`}
+                >
+                  View record →
+                </Link>
+              ),
+            },
+          ]}
         />
       )}
       {items.length > 0 && failed === 0 && (

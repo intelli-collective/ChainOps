@@ -3,7 +3,7 @@ const implemented = {
   overview: false,
   build: true,
   "build-runs": true,
-  artifacts: false,
+  artifacts: true,
   scans: false,
   approvals: true,
   deployments: true,

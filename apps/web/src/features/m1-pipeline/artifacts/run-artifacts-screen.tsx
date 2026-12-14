@@ -26,7 +26,7 @@ export function RunArtifactsScreen({
       </nav>
       <h1>Pipeline Run #{runNumber}</h1>
       <RunTabs orgSlug={orgSlug} projectId={projectId} runNumber={runNumber} current="artifacts" />
-      <ArtifactsPanel projectId={projectId} runNumber={runNumber} />
+      <ArtifactsPanel orgSlug={orgSlug} projectId={projectId} runNumber={runNumber} />
       <Link className={styles.back} href={links.builds(orgSlug, project)}>
         ← All pipeline runs
       </Link>
