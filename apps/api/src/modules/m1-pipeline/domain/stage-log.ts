@@ -7,12 +7,13 @@ export const MAX_LOG_LINE_BYTES = 4096;
 export const LINE_CUT_MARKER = " [line truncated]";
 export const LOG_CUT_MARKER = "[log truncated: size limit reached]\n";
 
-// CSI, OSC and two-byte escape sequences.
+// CSI, OSC and the other escape sequences (`ESC [ -/]* [0-~]`, such as `ESC 7` and `ESC ( B`).
 // eslint-disable-next-line no-control-regex -- matching control characters is the point
-const ANSI = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[@-Z\\-_])/g;
-// An escape sequence that the next chunk may complete.
+const ANSI = /\u001b(?:\[[0-?]*[ -/]*[@-~]|\][^\u0007\u001b]*(?:\u0007|\u001b\\)|[ -/]*[0-Z\\-~])/g;
+// An escape sequence that the next chunk may complete. Every part is bounded: output that never
+// ends its code must not be held without limit, so past the bound it is kept as text.
 // eslint-disable-next-line no-control-regex
-const ANSI_PARTIAL = /\u001b(?:\[[0-?]*[ -/]*|\][^\u0007\u001b]{0,256})?$/;
+const ANSI_PARTIAL = /\u001b(?:\[[0-?]{0,256}[ -/]{0,16}|\][^\u0007\u001b]{0,256}|[ -/]{0,16})?$/;
 
 export interface FinishedStageLog {
   readonly text: string;
