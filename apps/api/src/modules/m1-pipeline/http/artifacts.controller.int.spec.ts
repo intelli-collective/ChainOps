@@ -1,7 +1,14 @@
-// HTTP tests for GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225, M1.5.F01).
+// HTTP tests for GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225, M1.5.F01) and
+// for the project's artifact list and detail (#242, M1.5.F02).
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { m5, type ProjectId } from "@chainops/contracts";
+import {
+  type ArtifactId,
+  type CommitSha,
+  m5,
+  type ProjectId,
+  type RunId,
+} from "@chainops/contracts";
 import { generateKeyPairSync } from "node:crypto";
 import { chmod, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -12,6 +19,7 @@ import { fx } from "../../../../test/support/fixtures/index.js";
 import { setGovernanceFixtureArchived } from "../../../../test/support/m1/governance-runs.js";
 import { seedStoredRun128Artifacts } from "../../../../test/support/m1/artifacts.js";
 import { seedRun128, seedRun129 } from "../../../../test/support/m1/runs.js";
+import { m1Ids } from "../../../../test/support/stand-ins/m1/index.js";
 import {
   seedOtherOrganizationProject,
   seedTenancy,
@@ -23,8 +31,9 @@ import {
   PermissionStandIn,
   NotificationStandIn,
   ProjectLifecycleStandIn,
+  STAND_IN_CORRELATION_ID,
 } from "../../../../test/support/stand-ins/m5/index.js";
-import { DatabaseService } from "../../../platform/db/database.service.js";
+import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import {
   GITHUB_APP_TOKEN_CLIENT,
@@ -35,6 +44,8 @@ import {
   type GitHubRepositoriesClient,
 } from "../application/repositories.service.js";
 import { ARTIFACT_STORE, type ArtifactStore } from "../public/artifact-store.js";
+import { artifacts } from "../infra/tables/artifacts.table.js";
+import { pipelineRuns } from "../infra/tables/pipeline-runs.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";
 import { INSTALL_SESSION_RESOLVER } from "./github-install.controller.js";
 
@@ -67,6 +78,44 @@ const unusedReposClient: GitHubRepositoriesClient = {
   listInstallationRepositories: () => Promise.reject(new Error("not used by the artifacts route")),
   hasBranch: () => Promise.resolve(false),
 };
+
+const RUN_130 = "019ae000-0000-7000-8000-000000000730" as RunId;
+const ROYALTY_ID = "019ae000-0000-7000-8000-000000000731" as ArtifactId;
+
+/** A newer run whose tests failed, with one built contract whose stored file is missing. */
+async function seedRun130(tx: Tx): Promise<void> {
+  const at = new Date("2026-12-06T10:00:00.000Z");
+  await tx.insert(pipelineRuns).values({
+    id: RUN_130,
+    projectId: PROJECT_ID,
+    runNumber: 130,
+    trigger: "manual",
+    triggeredByUserId: fx.user.developer.id,
+    commitSha: "b74a1d0".padEnd(40, "0") as CommitSha,
+    branch: "main",
+    configVersionId: m1Ids.configV1,
+    status: "finished",
+    outcome: "test_failed",
+    correlationId: STAND_IN_CORRELATION_ID,
+    createdAt: at,
+    startedAt: at,
+    outcomeAt: at,
+    finishedAt: at,
+  });
+  await tx.insert(artifacts).values({
+    id: ROYALTY_ID,
+    projectId: PROJECT_ID,
+    runId: RUN_130,
+    contractName: "Royalty_Splitter",
+    sourceFile: "contracts/Royalty.sol",
+    kind: "deployable",
+    storageKey: "artifact-fixture-missing",
+    sha256: "c".repeat(64),
+    sizeBytes: 8,
+    compilerVersion: "0.8.28",
+    compilerSettings: {},
+  });
+}
 
 @Global()
 @Module({
@@ -132,6 +181,7 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
       await seedOtherOrganizationProject(tx, OTHER_PROJECT_ID);
       await seedRun128(tx);
       await seedRun129(tx);
+      await seedRun130(tx);
     });
     const store = app.get<ArtifactStore>(ARTIFACT_STORE, { strict: false });
     escrowKey = (await seedStoredRun128Artifacts(db, store)).escrow.storageKey;
@@ -218,6 +268,123 @@ describe("GET /api/v1/projects/{projectId}/runs/{runNumber}/artifacts (#225)", (
     expect((await artifactsOf(999)).status).toBe(404);
     expect((await artifactsOf(0)).status).toBe(404);
     expect((await get(`/${PROJECT_ID}/runs/abc/artifacts`)).status).toBe(400);
+  });
+
+  interface ListBody {
+    items: {
+      artifactId: string;
+      contractName: string;
+      kind: string;
+      run: { runNumber: number; outcome: string; commitSha: string; artifactCount: number };
+    }[];
+    nextCursor: string | null;
+    counts: { total: number; deployable: number; testOnly: number };
+    runNumbers: number[];
+  }
+  const list = async (query = ""): Promise<ListBody> => {
+    const response = await get(`/${PROJECT_ID}/artifacts${query}`);
+    expect(response.status).toBe(200);
+    return (await response.json()) as ListBody;
+  };
+  const names = (body: ListBody) => body.items.map((item) => item.contractName);
+
+  it("[AC-M1.5.F02-01] lists every run's artifacts, newest run first, with the totals", async () => {
+    const body = await list();
+    expect(body.items.map((i) => [i.run.runNumber, i.contractName, i.run.artifactCount])).toEqual([
+      [130, "Royalty_Splitter", 1],
+      [128, "Escrow", 2],
+      [128, "MockToken", 2],
+    ]);
+    expect(body.items.map((i) => i.run.outcome)).toEqual(["test_failed", "passed", "passed"]);
+    expect(body.counts).toEqual({ total: 3, deployable: 2, testOnly: 1 });
+    expect(body.runNumbers).toEqual([130, 128]);
+    expect(body.nextCursor).toBeNull();
+    expect(JSON.stringify(body)).not.toMatch(/storageKey|bytecode|0x6080/);
+  });
+
+  it("[API-15] pages by cursor without repeating or skipping a row", async () => {
+    const first = await list("?limit=2");
+    expect(names(first)).toEqual(["Royalty_Splitter", "Escrow"]);
+    // The run's total does not depend on where the page ends.
+    expect(first.items[1]?.run.artifactCount).toBe(2);
+    const second = await list(`?limit=2&cursor=${first.nextCursor ?? ""}`);
+    expect(names(second)).toEqual(["MockToken"]);
+    expect(second.nextCursor).toBeNull();
+  });
+
+  it("[AC-M1.5.F02-02] filters by Kind and run, and searches name, file, source and commit", async () => {
+    expect(names(await list("?kind=test_only"))).toEqual(["MockToken"]);
+    expect(names(await list("?runNumber=128"))).toEqual(["Escrow", "MockToken"]);
+    expect(names(await list("?q=escrow.json"))).toEqual(["Escrow"]);
+    expect(names(await list("?q=contracts/Royalty"))).toEqual(["Royalty_Splitter"]);
+    expect(names(await list("?q=b74a1d0"))).toEqual(["Royalty_Splitter"]);
+    // "_" and "%" are text, not wildcards.
+    expect(names(await list("?q=_"))).toEqual(["Royalty_Splitter"]);
+    expect(names(await list("?q=%25"))).toEqual([]);
+    const filtered = await list("?kind=test_only");
+    expect(filtered.counts.total).toBe(3);
+  });
+
+  it("refuses a bad query or cursor", async () => {
+    for (const query of ["?cursor=nope", "?kind=released", "?limit=101", "?sort=name"]) {
+      expect((await get(`/${PROJECT_ID}/artifacts${query}`)).status).toBe(400);
+    }
+  });
+
+  it("[AC-M1.5.F02-03] one artifact shows its contract, commit, run and SHA-256", async () => {
+    const [, escrow] = (await list()).items;
+    const response = await get(`/${PROJECT_ID}/artifacts/${escrow?.artifactId ?? ""}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as Record<string, unknown>;
+    expect(body).toMatchObject({
+      contractName: "Escrow",
+      sourcePath: "contracts/Escrow.sol",
+      kind: "deployable",
+      compilerVersion: "0.8.28",
+      integrity: "verified",
+      bytecodeBytes: { creation: 17, deployed: 2 },
+      run: { runNumber: 128, outcome: "passed", branch: "main" },
+    });
+    expect(String(body.sha256)).toMatch(/^[0-9a-f]{64}$/);
+    expect((body.run as { commitSha: string }).commitSha).toMatch(/^[0-9a-f]{40}$/);
+    expect(JSON.stringify(body)).not.toMatch(/storageKey|0x6080/);
+  });
+
+  it("[AC-M1.5.F02-04] an artifact whose file is missing is shown as failed, without sizes", async () => {
+    const body = (await (await get(`/${PROJECT_ID}/artifacts/${ROYALTY_ID}`)).json()) as object;
+    expect(body).toMatchObject({ integrity: "failed", bytecodeBytes: null });
+  });
+
+  it("[TST-09] list and detail answer 404 to an outsider and to another project", async () => {
+    const detail = `/${PROJECT_ID}/artifacts/${ROYALTY_ID}`;
+    permissions = new PermissionStandIn({ deny: { "project.view": "NOT_PROJECT_MEMBER" } });
+    for (const path of [`/${PROJECT_ID}/artifacts`, detail]) {
+      const response = await get(path);
+      expect(response.status).toBe(404);
+      expect(await response.json()).toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+    }
+    permissions = new PermissionStandIn({ allow: ["project.view"] });
+    expect((await get(`/${OTHER_PROJECT_ID}/artifacts`)).status).toBe(404);
+    expect((await get(`/${OTHER_PROJECT_ID}/artifacts/${ROYALTY_ID}`)).status).toBe(404);
+    expect(
+      (await get(`/${PROJECT_ID}/artifacts/019ae000-0000-7000-8000-0000000007ff`)).status,
+    ).toBe(404);
+    sessionUserId = "019ae000-0000-7000-8000-0000000001fe" as typeof sessionUserId;
+    expect((await get(`/${PROJECT_ID}/artifacts`)).status).toBe(404);
+  });
+
+  it("[TST-09] list and detail still answer for an archived project (ADR-024)", async () => {
+    const db = app?.get(DatabaseService);
+    if (!db) throw new Error("app not ready");
+    await db.withTransaction((tx) =>
+      setGovernanceFixtureArchived(tx, PROJECT_ID, new Date("2026-12-05T10:00:00.000Z")),
+    );
+    try {
+      expect((await list()).items).toHaveLength(3);
+      expect((await get(`/${PROJECT_ID}/artifacts/${ROYALTY_ID}`)).status).toBe(200);
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, PROJECT_ID, null));
+    }
   });
 
   it("[AC-M1.5.F01-03] a stored file changed on disk is marked failed, the others stay verified", async () => {

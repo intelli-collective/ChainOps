@@ -75,6 +75,29 @@ export const buildInfoSchema = z.object({
   input: z.object({ settings: z.record(z.string(), z.unknown()) }),
 });
 
+const sizedArtifactSchema = z.object({
+  bytecode: hexBytes,
+  // ASSUMPTION: Hardhat writes `deployedBytecode`. A file without it shows no deployed size.
+  deployedBytecode: hexBytes.optional(),
+});
+
+/** Bytes of creation and deployed code in a stored artifact file, or null if it can't be read. */
+export function bytecodeSizes(
+  bytes: Uint8Array,
+): { creation: number; deployed: number | null } | null {
+  try {
+    const json: unknown = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(bytes));
+    const parsed = sizedArtifactSchema.parse(json);
+    const size = (hex: string) => (hex.length - 2) / 2;
+    return {
+      creation: size(parsed.bytecode),
+      deployed: parsed.deployedBytecode === undefined ? null : size(parsed.deployedBytecode),
+    };
+  } catch {
+    return null;
+  }
+}
+
 /** Parses the exact stored bytes of one artifact file. Throws a ZodError or SyntaxError. */
 export function parseStoredArtifact(bytes: Uint8Array): {
   abi: m1.AbiItem[];
