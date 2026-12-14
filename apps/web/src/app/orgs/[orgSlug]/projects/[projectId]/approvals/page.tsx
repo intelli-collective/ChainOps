@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { ApprovalsScreen } from "#m4/approvals";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ApprovalsPage() {
-  return <PlaceholderPage title="Approvals" />;
+export default async function ApprovalsPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <ApprovalsScreen orgSlug={orgSlug} projectId={projectId} />;
 }

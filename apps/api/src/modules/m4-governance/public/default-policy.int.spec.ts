@@ -6,7 +6,6 @@ import {
   type Tx,
 } from "@chainops/contracts";
 import type { INestApplicationContext } from "@nestjs/common";
-import { NestFactory } from "@nestjs/core";
 import { eq } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/node-postgres";
 import { afterAll, beforeAll, expect, it } from "vitest";
@@ -24,7 +23,7 @@ import {
 import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { createDatabasePool } from "../../../platform/db/database.pool.js";
 import type { Tx as DatabaseTx } from "../../../platform/db/database.service.js";
-import { GovernanceModule } from "../governance.module.js";
+import { createApi } from "../../../main.js";
 import { policyVersions } from "../infra/tables/policy-versions.table.js";
 
 const projectId = fx.project.chainVault.id;
@@ -40,7 +39,7 @@ const rules = {
 let app: INestApplicationContext;
 let policies: m4.PolicyService;
 beforeAll(async () => {
-  app = await NestFactory.createApplicationContext(GovernanceModule, { logger: false });
+  app = await createApi();
   policies = app.get(m4.POLICY_SERVICE);
 });
 afterAll(async () => app?.close());

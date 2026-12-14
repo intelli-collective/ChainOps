@@ -80,7 +80,7 @@ export class GovernanceServiceStandIn implements GovernanceService {
 }
 
 function defaultFinalize(summary: RunFinalizedSummary): RunFinalizedResult {
-  return summary.outcome === "passed"
+  return summary.outcome === "passed" && summary.branch === "main"
     ? { approvalEntryCreated: true, approvalStatus: "pending_approval", approvalSource: null }
     : { approvalEntryCreated: false, approvalStatus: null, approvalSource: null };
 }

@@ -5,7 +5,7 @@ const implemented = {
   "build-runs": true,
   artifacts: false,
   scans: false,
-  approvals: false,
+  approvals: true,
   deployments: true,
   registry: false,
   monitoring: false,

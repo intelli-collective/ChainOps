@@ -276,6 +276,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ApprovalsController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/sign-up": {
     parameters: {
       query?: never;
@@ -862,6 +878,53 @@ export interface operations {
           [name: string]: unknown;
         };
         content?: never;
+      };
+    };
+  };
+  ApprovalsController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        filter?: "pending" | "auto_approved_local_only" | "approved" | "rejected";
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              runId: string;
+              runNumber: number;
+              branch: string;
+              commitSha: string | null;
+              startedBy: string | null;
+              /** @enum {string} */
+              status: "pending_approval" | "approved" | "rejected";
+              /** @enum {string|null} */
+              source: "human" | "system" | null;
+              /** @enum {string|null} */
+              policyDecision: "allowed" | "review_required" | "blocked" | null;
+              policyVersion: number | null;
+              policyReasons: string[];
+              decidedBy: string | null;
+              /** Format: date-time */
+              decidedAt: string | null;
+              note: string | null;
+            }[];
+            nextCursor: string | null;
+          };
+        };
       };
     };
   };

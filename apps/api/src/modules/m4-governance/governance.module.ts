@@ -1,11 +1,18 @@
 import { Module } from "@nestjs/common";
 import { m4 } from "@chainops/contracts";
+import { GovernanceService } from "./application/governance.service.js";
+import { GovernanceRepository } from "./infra/governance.repository.js";
 import { PolicyService } from "./application/policy.service.js";
 import { tempStandInProviders, tempStandInTokens } from "./application/temp-stand-in.providers.js";
 
 // TEMP-STAND-IN (#113): every real-service ticket replaces its token's binding here.
 @Module({
-  providers: [...tempStandInProviders, { provide: m4.POLICY_SERVICE, useClass: PolicyService }],
-  exports: [...tempStandInTokens, m4.POLICY_SERVICE],
+  providers: [
+    ...tempStandInProviders,
+    GovernanceRepository,
+    { provide: m4.GOVERNANCE_SERVICE, useClass: GovernanceService },
+    { provide: m4.POLICY_SERVICE, useClass: PolicyService },
+  ],
+  exports: [...tempStandInTokens, m4.POLICY_SERVICE, m4.GOVERNANCE_SERVICE, GovernanceRepository],
 })
 export class GovernanceModule {}
