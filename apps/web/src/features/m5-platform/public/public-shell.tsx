@@ -29,10 +29,9 @@ export function PublicShell({
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
-      <header className={styles.header}>
+      <header className={`${styles.header} ${active !== "product" ? styles.headerDivided : ""}`}>
         <Link href="/" className={styles.brand}>
-          <Image src="/chainops-brand.png" alt="ChainOps" width={32} height={32} priority />
-          <span>ChainOps</span>
+          <Image src="/chainops-brand.png" alt="ChainOps" width={165} height={51} priority />
         </Link>
 
         <nav className={styles.nav} aria-label="Public navigation">
