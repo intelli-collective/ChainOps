@@ -37,9 +37,21 @@ test("[T-P-003 pr-body] accepts Closes #n anywhere in the body", () => {
   assert.deepEqual(checkBody("closes #80"), []);
 });
 
+test("[T-P-003 pr-body] accepts Refs #n for partial delivery, in any case", () => {
+  for (const body of ["## Summary\nPart one.\n\nRefs #80\n", "refs #80", "REFS #80"]) {
+    assert.deepEqual(checkBody(body), [], body);
+  }
+});
+
 const badBodies = {
   "an empty body": "",
-  "no closing keyword": "Refs #80",
+  "a whitespace-only body": " \n\t\n",
+  "a number without a keyword": "Fixes the thing from #80",
+  "a keyword without a number": "Refs #",
+  "a malformed issue number": "Refs #12abc",
+  "a partial reference placeholder": "Refs #<n>",
+  "a partial reference only inside an HTML comment": "<!-- Refs #80 -->\nSummary",
+  "a partial keyword glued to a word": "Prefs #80",
   "a template placeholder": "Closes #<n>",
   "a reference only inside an HTML comment": "<!-- Closes #80 -->\nSummary",
   "a keyword glued to a word": "Encloses #80",
