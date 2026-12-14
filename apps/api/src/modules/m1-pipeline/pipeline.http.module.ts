@@ -18,6 +18,7 @@ import { GithubInstallController } from "./http/github-install.controller.js";
 import { GithubInstallationController } from "./http/github-installation.controller.js";
 import { GithubRepositoriesController } from "./http/github-repositories.controller.js";
 import { GithubSetupController } from "./http/github-setup.controller.js";
+import { ProjectArtifactsController } from "./http/project-artifacts.controller.js";
 import { RunsController } from "./http/runs.controller.js";
 import { WebhookController } from "./http/webhook.controller.js";
 import { ArtifactsRepository } from "./infra/artifacts.repository.js";
@@ -39,6 +40,7 @@ import { PipelineModule } from "./pipeline.module.js";
     EnvironmentsController,
     RunsController,
     ArtifactsController,
+    ProjectArtifactsController,
   ],
   providers: [
     GithubInstallationsRepository,
