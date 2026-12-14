@@ -80,7 +80,14 @@ export class RunExecutionRepository {
   async completeStageInTx(
     tx: Tx,
     run: RunKey,
-    stage: { name: StageName; status: "passed" | "failed"; startedAt: Date; summary?: string },
+    stage: {
+      name: StageName;
+      status: "passed" | "failed";
+      startedAt: Date;
+      summary?: string;
+      logStorageKey?: string;
+      isLogTruncated?: boolean;
+    },
     expected: RunOutcome | null,
     outcome?: RunOutcome,
   ): Promise<boolean> {
@@ -91,6 +98,8 @@ export class RunExecutionRepository {
       .set({
         status: stage.status,
         summary: stage.summary,
+        logStorageKey: stage.logStorageKey,
+        isLogTruncated: stage.isLogTruncated,
         finishedAt: now,
         updatedAt: now,
         durationMs: Math.max(0, now.getTime() - stage.startedAt.getTime()),

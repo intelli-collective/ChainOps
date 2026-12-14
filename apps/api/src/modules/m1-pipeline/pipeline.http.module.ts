@@ -23,6 +23,7 @@ import { ArtifactsRepository } from "./infra/artifacts.repository.js";
 import { FilesystemArtifactStore } from "./infra/artifact-store.fs.js";
 import { GithubInstallationsRepository } from "./infra/github-installations.repository.js";
 import { WebhookDeliveriesRepository } from "./infra/webhook-deliveries.repository.js";
+import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
 import { ARTIFACT_STORE } from "./public/artifact-store.js";
 import { PipelineModule } from "./pipeline.module.js";
 
@@ -43,6 +44,7 @@ import { PipelineModule } from "./pipeline.module.js";
     InstallationService,
     InstallationStatusService,
     RunsQueryService,
+    RunLogStore,
     ArtifactsQueryService,
     // Stateless; the store and repository stay private to M1, so PipelineModule does not export them.
     ArtifactsRepository,

@@ -1,4 +1,11 @@
 // HTTP tests for GET /api/v1/projects/{projectId}/runs[/{runNumber}] (T-M1-022, M1.4.F02).
+import { and, eq } from "drizzle-orm";
+import { mkdtemp, rm } from "node:fs/promises";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { RunLogStore } from "../infra/logs/run-log-store.fs.js";
+import { pipelineRuns } from "../infra/tables/pipeline-runs.table.js";
+import { pipelineStages } from "../infra/tables/pipeline-stages.table.js";
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { m5, type ProjectId } from "@chainops/contracts";
@@ -96,6 +103,7 @@ class RunsTestDepsModule {}
 class RunsHttpTestModule {}
 
 describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
+  let storageDir: string | undefined;
   let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
   let app: INestApplication | undefined;
   let origin: string;
@@ -106,6 +114,8 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     // A private database: the seed is committed and must not reach other suites (#353).
     database = await startTestDatabase();
     process.env.DATABASE_URL = database.databaseUrl;
+    storageDir = await mkdtemp(join(tmpdir(), "chainops-runs-"));
+    process.env.CHAINOPS_STORAGE_DIR = storageDir;
     process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
     process.env.CHAINOPS_GITHUB_APP_ID = "12345";
     process.env.CHAINOPS_GITHUB_APP_PRIVATE_KEY = privateKey;
@@ -132,6 +142,7 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
       await app?.close();
     } finally {
       await database?.stop();
+      if (storageDir) await rm(storageDir, { recursive: true, force: true });
     }
   });
 
@@ -207,6 +218,41 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
 
     expect((await get(`/${PROJECT_ID}/runs`)).status).toBe(404);
     expect((await get(`/${PROJECT_ID}/runs/128`)).status).toBe(404);
+  });
+
+  it("[AC-M1.4.F02] returns a stage's stored log, and an empty one before there is any", async () => {
+    const empty = await get(`/${PROJECT_ID}/runs/128/log?stage=checkout`);
+    expect(empty.status).toBe(200);
+    expect(await empty.json()).toEqual({ text: "", truncated: false });
+
+    const db = app!.get(DatabaseService);
+    const [run] = await db.withTransaction((tx) =>
+      tx
+        .select({ id: pipelineRuns.id })
+        .from(pipelineRuns)
+        .where(and(eq(pipelineRuns.projectId, PROJECT_ID), eq(pipelineRuns.runNumber, 128))),
+    );
+    const key = await app!
+      .get(RunLogStore, { strict: false })
+      .write(PROJECT_ID, run!.id, "build", "compiled\n");
+    await db.withTransaction((tx) =>
+      tx
+        .update(pipelineStages)
+        .set({ logStorageKey: key, isLogTruncated: true })
+        .where(and(eq(pipelineStages.runId, run!.id), eq(pipelineStages.name, "build"))),
+    );
+
+    const response = await get(`/${PROJECT_ID}/runs/128/log?stage=build`);
+    expect(await response.json()).toEqual({ text: "compiled\n", truncated: true });
+  });
+
+  it("[TST-09] a stage log needs project.view and the run's own project", async () => {
+    expect((await get(`/${OTHER_PROJECT_ID}/runs/128/log?stage=build`)).status).toBe(404);
+    expect((await get(`/${PROJECT_ID}/runs/999/log?stage=build`)).status).toBe(404);
+    expect((await get(`/${PROJECT_ID}/runs/128/log?stage=deploy`)).status).toBe(400);
+    expect((await get(`/${PROJECT_ID}/runs/128/log`)).status).toBe(400);
+    permissions = new PermissionStandIn({ deny: { "project.view": "NOT_PROJECT_MEMBER" } });
+    expect((await get(`/${PROJECT_ID}/runs/128/log?stage=build`)).status).toBe(404);
   });
 
   it("refuses a bad cursor, limit or run number", async () => {
