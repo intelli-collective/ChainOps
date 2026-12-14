@@ -218,7 +218,7 @@ PR to main
      ├─ migrations-check        (apply to empty PG 18 + drizzle-kit check)
      ├─ openapi-drift
      ├─ pr-title                (title format)
-     ├─ pr-body                 ("Closes #<n>" in the body)
+     ├─ pr-body                 ("Closes #<n>" or "Refs #<n>" in the body)
      ├─ commitlint              (every commit: Conventional Commits, ADR-030 r2)
      ├─ commit-hygiene          (human linked authors, no bots/web-flow; no AI co-author trailers, ADR-030 r3)
      └─ build                   (apps + images, amd64, no push)

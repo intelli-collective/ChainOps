@@ -72,7 +72,7 @@ Accepts: IMP-X-050, IMP-X-051, IMP-X-052, IMP-X-053, IMP-C-044
 - The contracts check reads reviews only; it never runs PR code with write permissions.
 
 ## Verification
-- On the first day: open a test PR without `Closes #n` → `pr-body` fails; a contract change without the lead's approval cannot merge (ADR-030 r5.3).
+- On the first day: open a test PR without `Closes #n` or `Refs #n` (amended 14 Dec 2026, #469) → `pr-body` fails; a contract change without the lead's approval cannot merge (ADR-030 r5.3).
 - `images.yml` produces a manifest with `linux/amd64` and `linux/arm64` (`docker buildx imagetools inspect`).
 - Week-1 spike: build and run the runner image on arm64, compiling a Hardhat 2 and a Hardhat 3 sample (ADR-015).
 
