@@ -68,6 +68,7 @@
     "#m5/notifications": "./src/features/m5-platform/notifications/index.ts",
     "#m5/orgs": "./src/features/m5-platform/orgs/index.ts",
     "#m5/project-wizard": "./src/features/m5-platform/project-wizard/index.ts",
+    "#m5/public": "./src/features/m5-platform/public/index.ts",
     "#dev/ui-showcase": "./src/app/dev/ui/ui-showcase.tsx",
     "#shell/navigation": "./src/shell/navigation.ts",
     "#shell/shell-context": "./src/shell/shell-context.ts",

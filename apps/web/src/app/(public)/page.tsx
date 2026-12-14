@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { HomePageView } from "#m5/public";
+
 export default function HomePage() {
-  return <h1>Home</h1>;
+  return <HomePageView />;
 }
