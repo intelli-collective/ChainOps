@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { SecurityPageView } from "#m5/public";
+
 export default function SecurityPage() {
-  return <h1>Security</h1>;
+  return <SecurityPageView />;
 }
