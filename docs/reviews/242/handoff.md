@@ -81,3 +81,22 @@ A member can open one artifact and see its contract, commit, run and SHA-256, an
 - Documentation consistency check needed: no
 - Commands to re-run: the artifacts integration spec and the artifacts DOM spec
 - Out of scope, don't review: generated `openapi.json` and api-client schema
+
+## Fix round 1 - 2026-12-14
+- Previous reviewed SHA: `6f0e34a8cbd2b547f796823cb44cfa11f2ad26fd`; new reviewed SHA: `e2dacf86b4ae0391da58fe515bc788b022b8a586`; same base
+
+| Finding | What changed | Files (in the M1 artifact folders) | Test evidence |
+|---|---|---|---|
+| R242-01 | The page shows the run's result beside its number | `artifact-screen.tsx`, `project-artifacts.ts` | `an artifact of a failed run says so on its page` |
+| R242-02 | Pages of old filters are forgotten | `project-artifacts-screen.tsx` | `undoing a filter starts again at page 1` |
+| R242-03 | The page says the file "could not be verified" | `artifact-screen.tsx` | `[AC-M1.5.F02-04]` |
+| R242-04 | `cursor` limit raised to 4000 | `artifacts.schema.ts` | `accepts the cursor of the longest non-ASCII source path` |
+| R242-05 | Two contracts in one source file, walked one row a page | `artifacts.controller.int.spec.ts` | `pages by cursor without repeating or skipping a row` |
+
+| Command | Result |
+|---|---|
+| `pnpm typecheck`, `eslint` on the web app and the M1 module | PASS |
+| artifacts integration spec + `test/demo-seed-artifacts.int.spec.ts` | PASS 21/21 |
+| artifacts DOM spec; shell and artifacts unit specs | PASS 19/19; PASS 14/14 |
+
+- Not fixed: R242-06 (needs a migration; a follow-up for the M1 owner). The run tab keeps its #225 wording for a refused file.
