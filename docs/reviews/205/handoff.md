@@ -162,3 +162,23 @@ Commands below ran inside the pinned local dev image; paths are relative to the 
 
 - PR: https://github.com/intelli-collective/ChainOps/pull/461, remains DRAFT. Publishing follows this documentation commit using the exact old-head lease.
 - Historical pre-review remains pinned to its original revision. No new independent/Claude review or live-chain acceptance is claimed. #244 is still OPEN; #459 is now part of this branch.
+
+## Fix round 3 - CI worker startup regression
+- Previous reviewed implementation: `5655c8d2afd0397e34b567be323ccbc86905e4d0`; previous published head: `d3d7b508857aaee2bd67a0894ed24c05b4e5eea6`.
+- New reviewed implementation: `b0c363c951ec85757834f4550569bb10e39a2083`; base remains `cda177f9d8e52f28a0059db55318205721e396e7`.
+- CI run `49168393952`, job `151253361118`, reproduced a timeout in `src/worker.spec.ts`. Other PR checks passed at the previous published head.
+- Cause: M3's Nest bootstrap hook queried recovery data before the worker connected its database and started its queue, including in offline application contexts.
+- Removed that duplicate hook. The existing `m3.recover-watchers` periodic queue already dispatches on worker startup, with a restart-specific job ID, and enforces tenant permissions before reconciliation. No shared contract, scheduler, cadence or worker composition change was needed.
+- Added a no-database-query assertion to the offline worker startup/shutdown test and a positive authorized recovery-handler regression.
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `vitest run --project unit --maxWorkers=1 src/worker.spec.ts src/modules/m3-monitoring src/platform/queue/periodic-queue.spec.ts` | Worker, M3 and startup scheduler | PASS | 46/46; worker startup completed without a database query. |
+| `vitest run --project unit --maxWorkers=1` | Full API unit suite | PASS | 620/620 across 74 files, including the previously failing worker test. |
+| `vitest run --project unit src/modules/m3-monitoring/jobs/watchers.handler.spec.ts` | Final typed queue mock | PASS | 5/5 after fixing two test-only lint errors; production code unchanged after the full run. |
+| Normal pre-commit / commit-msg hooks | All three changed files and all workspaces | PASS | Formatting, ESLint, seven typecheck/build tasks and commitlint passed. |
+
+- Full-repository lint first found two unsafe mock-call errors in the new regression test; both were fixed with the public queue method type. All other lint tasks passed; final changed-file ESLint passed in the normal commit hook.
+- Existing owner-run UI results remain valid: no UI code changed. Repeating those checks is unnecessary for this fix.
+- Still NOT VERIFIED: real Registry handoff and Local node outage/recovery after #244, non-author acceptance, lead hosting clarification and mandatory independent review. No real-chain acceptance or review approval is claimed.
+- PR #461 remains draft until those acceptance/review requirements are resolved. The updated CI run will validate the published fix; prior green checks must not be described as results for this new SHA.
