@@ -80,3 +80,25 @@ Not counted as requirements (proposals or open questions): FR-M5-082 search and 
 - The full integration suite on 1393bb7: CI after the push.
 - The screen in a running browser against the stack.
 - The non-author run of the ticket's test steps (DoD A19).
+
+---
+
+## Review round 2 - 2026-12-14
+
+- Previous reviewed SHA: 1393bb7; new reviewed SHA: 108c591; delta reviewed: a150647..108c591
+- Same session as the implementation, so still not an independent review.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R147-01 | Open | Partially fixed: header and columns match; the detail drawer, resource names, paging footer and sortable headers are missing | `audit-screen.tsx`, spec |
+| R147-02 | Open | Not fixed: waits for #208 | - |
+| R147-03 | Open | Fixed and verified | distinct-labels test |
+| R147-04 | Open | Not fixed: runs show "—" in the View column | `audit.ts` |
+| R147-05 | Open | Fixed and verified | later-page test |
+| R147-06 | Open | Not fixed | - |
+| R147-07 | Open | Not fixed; the new tests are tagged `#147` | - |
+
+- New finding R147-08 (Low, CONFIRMED): the frame's subtitle says "across your workspace", but the page lists one project. The frame's breadcrumb also says "Operate" while its sidebar group is "Manage". Both copy the frame; raise as a design note.
+- CI on a150647 (before this delta): all reported test jobs PASS, including `test-integration`. The delta changes only the web audit feature.
+- Not verified: the screen in a running browser.
+- Decision: **FAIL** - R147-01 and R147-02 are still open.
