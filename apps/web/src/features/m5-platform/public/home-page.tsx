@@ -37,6 +37,7 @@ export function HomePageView() {
             alt="ChainOps smart contract operations"
             width={618}
             height={527}
+            sizes="(max-width: 900px) 100vw, 560px"
             className={styles.artwork}
             priority
           />

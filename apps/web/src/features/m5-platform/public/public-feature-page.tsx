@@ -55,6 +55,7 @@ export function PublicFeaturePage({
             alt={artworkAlt}
             width={1448}
             height={1086}
+            sizes="(max-width: 900px) 100vw, 560px"
             className={styles.artwork}
             priority
           />
