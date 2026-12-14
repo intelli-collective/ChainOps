@@ -36,33 +36,54 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
       active: "Product",
       heading: "Build. Validate.",
       art: "/public-pages/home-hero.webp",
+      width: 618,
+      height: 527,
+      divided: false,
     },
     {
       Component: WorkflowPageView,
       active: "Workflow",
       heading: "From commit to contract.",
       art: "/public-pages/workflow-art.webp",
+      width: 1448,
+      height: 1086,
+      divided: true,
     },
     {
       Component: SecurityPageView,
       active: "Security",
       heading: "Security built into every release.",
       art: "/public-pages/security-art.webp",
+      width: 1448,
+      height: 1086,
+      divided: true,
     },
     {
       Component: DocsPageView,
       active: "Docs",
       heading: "Understand every part of ChainOps.",
       art: "/public-pages/docs-art.webp",
+      width: 1448,
+      height: 1086,
+      divided: true,
     },
   ];
 
-  for (const { Component, active, heading, art } of cases) {
+  for (const { Component, active, heading, art, width, height, divided } of cases) {
     const html = render(Component);
     assert.match(html, /href="#main-content"/);
     assert.match(html, /<main id="main-content"/);
-    assert.match(html, /src="\/chainops-brand\.png"/);
-    assert.match(html, new RegExp(`src="${art.replaceAll("/", "\\/")}"`));
+    assert.match(html, /src="\/chainops-brand\.png"[^>]*width="165"[^>]*height="51"/);
+    assert.doesNotMatch(html, /<span>ChainOps<\/span>/);
+    assert.match(
+      html,
+      new RegExp(`src="${art.replaceAll("/", "\\/")}"[^>]*width="${width}"[^>]*height="${height}"`),
+    );
+    if (divided) {
+      assert.match(html, /headerDivided/);
+    } else {
+      assert.doesNotMatch(html, /headerDivided/);
+    }
     assert.match(html, /href="\/sign-in"[^>]*>Sign in<\/a>/);
     assert.match(html, /href="\/sign-up"[^>]*>Get Started/);
     assert.match(html, new RegExp(`aria-current="page"[^>]*>${active}<\\/a>`));
