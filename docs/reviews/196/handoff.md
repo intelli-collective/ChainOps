@@ -17,7 +17,9 @@
   `run-docker.client.int.spec.ts` timed out in its setup hook (file not changed here).
 - Web: second test half 79 passed. First half 71 of 72; `#91 drift check` fails because the checkout
   path has spaces. `pnpm typecheck` passed; eslint passed on `apps/api` and `apps/web`.
-- Not run: `pnpm test:e2e`, full `pnpm test:int`, any check in a running browser.
+- Rerun alone: `run-docker.client.int.spec.ts` passed (3 tests), so the timeout came from load.
+- Local stack on this branch: worker boots healthy and can write the storage volume.
+- Not run: `pnpm test:e2e`, full `pnpm test:int`, a real run viewed in a browser.
 
 ## Assumptions and limits
 - ASSUMPTION: a truncated log, or a log that cannot be stored, does not change the run's result.
