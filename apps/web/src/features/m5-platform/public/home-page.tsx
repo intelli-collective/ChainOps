@@ -35,8 +35,8 @@ export function HomePageView() {
           <Image
             src="/public-pages/home-hero.webp"
             alt="ChainOps smart contract operations"
-            width={640}
-            height={480}
+            width={618}
+            height={527}
             className={styles.artwork}
             priority
           />

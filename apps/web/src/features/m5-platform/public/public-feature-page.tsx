@@ -53,8 +53,8 @@ export function PublicFeaturePage({
           <Image
             src={artworkSrc}
             alt={artworkAlt}
-            width={640}
-            height={520}
+            width={1448}
+            height={1086}
             className={styles.artwork}
             priority
           />
