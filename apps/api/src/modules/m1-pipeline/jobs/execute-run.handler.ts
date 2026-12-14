@@ -47,8 +47,8 @@ export class ExecuteRunHandler implements OnModuleInit {
     );
     if (!claimed) return;
 
+    const stages = this.runner.forRun(ctx, payload.runId);
     try {
-      const stages = this.runner.forRun(ctx, payload.runId);
       const budget = { left: this.logLimit("CHAINOPS_RUN_LOG_TOTAL_MAX_MB") };
       for (const name of STAGE_ORDER) {
         if (name === "cleanup") break;
@@ -67,6 +67,9 @@ export class ExecuteRunHandler implements OnModuleInit {
         "Run interrupted after claim",
         { cause: error },
       );
+    } finally {
+      // Also after a cancel or an error, where the Cleanup stage did not run.
+      await stages.dispose();
     }
   }
 

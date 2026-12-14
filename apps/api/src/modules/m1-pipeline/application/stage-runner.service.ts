@@ -9,6 +9,7 @@ import {
 } from "@chainops/contracts";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import type { StageLog } from "../domain/stage-log.js";
+import { CheckoutStageService } from "./checkout-stage.service.js";
 
 export interface StageResult {
   readonly status: "passed" | "failed";
@@ -19,6 +20,8 @@ export interface StageResult {
 export interface RunStages {
   /** `log` is what the member reads on the run page; nothing secret is written unmasked. */
   run(name: StageName, log: StageLog): Promise<StageResult>;
+  /** Removes the run container, if one is left. Safe to call again; never throws. */
+  dispose(): Promise<void>;
 }
 
 function unavailableSandbox(runId: RunId): m1.RunSandbox {
@@ -31,15 +34,51 @@ export class StageRunnerService {
   constructor(
     @Inject(m1.RUN_READ_SERVICE) private readonly runs: m1.RunReadService,
     @Inject(m4.STAGE_SERVICE) private readonly stages: m4.StageService,
+    private readonly checkout: CheckoutStageService,
   ) {}
 
   forRun(ctx: CallContext, runId: RunId): RunStages {
     let scanId: Awaited<ReturnType<m4.StageService["runSlither"]>>["scanId"] | undefined;
+    let containerId: string | undefined;
+    const removeContainer = async (): Promise<boolean> => {
+      if (containerId === undefined) return true;
+      const removed = await this.checkout.remove(containerId, runId);
+      containerId = undefined;
+      return removed;
+    };
     return {
+      dispose: async () => {
+        await removeContainer();
+      },
       run: async (name, log) => {
-        if (name !== "slither" && name !== "policy") {
+        if (name === "cleanup") {
+          if (containerId === undefined) {
+            log.writeLine("No run container to remove.");
+            return { status: "passed" };
+          }
+          if (!(await removeContainer())) {
+            log.writeLine("The run container could not be removed.");
+            return { status: "failed", summary: "Cleanup failed" };
+          }
+          log.writeLine("Run container removed.");
+          return { status: "passed" };
+        }
+        if (name === "build" || name === "test") {
           log.writeLine("This stage does not do any work yet.");
           return { status: "passed", summary: "Stub stage" };
+        }
+        if (name === "checkout") {
+          const evidence = await this.runs.getEvidence(ctx, runId);
+          if (!evidence.ok) {
+            log.writeLine("Run evidence unavailable");
+            return this.failed("Run evidence unavailable");
+          }
+          const { projectId, commitSha } = evidence.value;
+          const result = await this.checkout.checkout({ projectId, runId, commitSha }, log);
+          containerId = result.containerId;
+          return result.status === "passed"
+            ? { status: "passed" }
+            : this.failed(result.summary ?? "Checkout failed");
         }
         const failed = (summary: string) => {
           log.writeLine(summary);

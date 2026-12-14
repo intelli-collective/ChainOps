@@ -2,6 +2,7 @@ import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
+import { CheckoutStageService } from "./application/checkout-stage.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
 import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
@@ -9,6 +10,10 @@ import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
 import { RunDockerClient } from "./infra/docker/run-docker.client.js";
+import {
+  FetchSourceArchiveClient,
+  SOURCE_ARCHIVE_CLIENT,
+} from "./infra/github/source-archive.client.js";
 
 @Module({})
 export class PipelineJobsModule {
@@ -31,6 +36,8 @@ export class PipelineJobsModule {
         },
         RunExecutionRepository,
         RunLogStore,
+        { provide: SOURCE_ARCHIVE_CLIENT, useFactory: () => new FetchSourceArchiveClient() },
+        CheckoutStageService,
         StageRunnerService,
         ExecuteRunHandler,
         GenerateWalletHandler,
