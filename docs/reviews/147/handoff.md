@@ -76,3 +76,17 @@ The project audit page lists who did what and when, for the PM and org Owner/Adm
 - Documentation consistency check needed: yes, ADR-027 r5 and FR-M5-083
 - Commands to re-run: the two int specs, the web audit spec
 - Out of scope, don't review: M1-M4 audit writers
+
+## Fix round 1
+
+- Previous reviewed SHA: 1393bb7c3a27f8a98c4b4245d0a3c8685ef6b2d4; new reviewed SHA: 108c5919dee156385466f94218edcba542ea33f5
+- Delta: `git diff a150647..108c591` (web audit feature only)
+
+| Finding | Change | Path | Evidence |
+|---|---|---|---|
+| R147-01 (part) | Title, breadcrumb, subtitle, column names, Project and View columns, time format | `audit-screen.tsx`, `audit.ts` | `audit.spec.mjs` header and columns test |
+| R147-03 | Label uses the last 8 characters of the ID | `audit.ts` | distinct-labels test |
+| R147-05 | Previous control kept when a later page fails | `audit-screen.tsx` | later-page test |
+
+- Re-run: web audit spec PASS 10/10; `pnpm typecheck` PASS; `pnpm test` in `apps/web` 71 passed, 1 failed (`[#91]`)
+- Not fixed: R147-01 (drawer, resource names, paging footer, sortable headers), R147-02 (waits for #208), R147-04, R147-06, R147-07
