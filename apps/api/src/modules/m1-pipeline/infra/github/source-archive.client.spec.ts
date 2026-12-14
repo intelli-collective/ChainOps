@@ -1,0 +1,65 @@
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { FetchSourceArchiveClient, SourceUnavailableError } from "./source-archive.client.js";
+
+const SHA = "a".repeat(40);
+const SIGNED = "https://codeload.github.com/o/r/legacy.tar.gz/sha?token=signed-placeholder";
+const request = {
+  token: "ghs_placeholder",
+  fullName: "owner/repo",
+  commitSha: SHA,
+  maxBytes: 16,
+  signal: new AbortController().signal,
+};
+
+describe("FetchSourceArchiveClient", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  function github(...responses: Response[]) {
+    const calls: Array<{ url: string; authorization: string | null; redirect?: string }> = [];
+    vi.stubGlobal("fetch", (url: string, init: RequestInit) => {
+      calls.push({
+        url,
+        authorization: new Headers(init.headers).get("authorization"),
+        redirect: init.redirect,
+      });
+      return Promise.resolve(responses.shift()!);
+    });
+    return calls;
+  }
+  const redirect = () => new Response(null, { status: 302, headers: { location: SIGNED } });
+
+  it("[AC-M1.4.F01] asks for the exact commit and sends no token to the signed address", async () => {
+    const calls = github(redirect(), new Response("tarball"));
+    const bytes = await new FetchSourceArchiveClient().download(request);
+    expect(Buffer.from(bytes).toString()).toBe("tarball");
+    expect(calls).toEqual([
+      {
+        url: `https://api.github.com/repos/owner/repo/tarball/${SHA}`,
+        authorization: "Bearer ghs_placeholder",
+        redirect: "manual",
+      },
+      { url: SIGNED, authorization: null, redirect: "error" },
+    ]);
+  });
+
+  it.each([
+    ["a commit that no longer exists", [new Response(null, { status: 404 })]],
+    [
+      "a redirect to another host",
+      [new Response(null, { status: 302, headers: { location: "https://example.com/x" } })],
+    ],
+    ["an archive over the cap", [redirect(), new Response("x".repeat(17))]],
+  ])("[AC-M1.4.F01] refuses %s", async (_name, responses) => {
+    github(...responses);
+    await expect(new FetchSourceArchiveClient().download(request)).rejects.toThrow(
+      SourceUnavailableError,
+    );
+  });
+
+  it("[AC-M1.4.F01] never puts an address or the token in the error", async () => {
+    vi.stubGlobal("fetch", () => Promise.reject(new Error(`failed: ${SIGNED}`)));
+    const error = await new FetchSourceArchiveClient().download(request).catch((e: unknown) => e);
+    expect(String(error)).not.toContain("signed-placeholder");
+    expect((error as Error).cause).toBeUndefined();
+  });
+});
