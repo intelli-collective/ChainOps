@@ -13,12 +13,17 @@ const KEY_PATTERN = new RegExp(
   `^logs/(${UUID})/(${UUID})/(?:checkout|build|test|slither|policy|cleanup)\\.log$`,
 );
 
-/** The message never carries a host path. */
+/** The message never carries a host path: only the system error code, such as `ENOENT`. */
 export class RunLogStoreError extends Error {
-  constructor() {
-    super("The stage log could not be read or written.");
+  constructor(readonly reason?: string) {
+    super(`The stage log could not be read or written${reason ? ` (${reason})` : ""}.`);
     this.name = "RunLogStoreError";
   }
+}
+
+function storeError(error: unknown): RunLogStoreError {
+  if (error instanceof RunLogStoreError) return error;
+  return new RunLogStoreError((error as NodeJS.ErrnoException).code);
 }
 
 @Injectable()
@@ -44,8 +49,8 @@ export class RunLogStore {
         await rm(temporary, { force: true });
       }
       return key;
-    } catch {
-      throw new RunLogStoreError();
+    } catch (error) {
+      throw storeError(error);
     }
   }
 
@@ -54,8 +59,19 @@ export class RunLogStore {
     try {
       await this.refuseSymlinks(key);
       return await readFile(path, "utf8");
-    } catch {
-      throw new RunLogStoreError();
+    } catch (error) {
+      throw storeError(error);
+    }
+  }
+
+  /** Removes a log that no stage row points at. */
+  async remove(key: string): Promise<void> {
+    const path = this.pathOf(key);
+    try {
+      await this.refuseSymlinks(key);
+      await rm(path, { force: true });
+    } catch (error) {
+      throw storeError(error);
     }
   }
 

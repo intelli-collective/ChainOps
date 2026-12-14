@@ -103,6 +103,7 @@ export class ExecuteRunHandler implements OnModuleInit {
         outcome,
       ),
     );
+    if (!saved) await this.removeUnusedLog(payload, name, stored.logStorageKey);
     return saved ? outcome : null;
   }
 
@@ -118,10 +119,24 @@ export class ExecuteRunHandler implements OnModuleInit {
     try {
       const logStorageKey = await this.logs.write(payload.projectId, payload.runId, name, text);
       return { logStorageKey, isLogTruncated: truncated };
-    } catch {
+    } catch (err) {
       // ASSUMPTION: a log that cannot be stored does not change the run's result.
-      this.logger.error(`Stage log not stored for run ${payload.runId}, stage ${name}`);
+      this.logger.error({ event: "run.log_not_stored", runId: payload.runId, stage: name, err });
       return { isLogTruncated: truncated };
+    }
+  }
+
+  /** The run ended elsewhere while the stage ran, so the stage row never got the key. */
+  private async removeUnusedLog(
+    payload: ExecuteRunPayload,
+    name: StageName,
+    key: string | undefined,
+  ): Promise<void> {
+    if (!key) return;
+    try {
+      await this.logs.remove(key);
+    } catch (err) {
+      this.logger.warn({ event: "run.log_not_removed", runId: payload.runId, stage: name, err });
     }
   }
 
