@@ -49,6 +49,8 @@ export class FetchSourceArchiveClient implements SourceArchiveClient {
         throw new SourceUnavailableError("unreachable");
       }
       const archive = await fetch(location.href, { redirect: "error", signal });
+      // For a commit that does not exist, the API redirects and the signed address answers 404.
+      if (archive.status === 404) throw new SourceUnavailableError("not_found");
       if (!archive.ok || !archive.body) throw new SourceUnavailableError("unreachable");
       const chunks: Uint8Array[] = [];
       let size = 0;

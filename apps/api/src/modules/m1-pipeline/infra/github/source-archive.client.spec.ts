@@ -56,6 +56,13 @@ describe("FetchSourceArchiveClient", () => {
     );
   });
 
+  it("[AC-M1.4.F01] reports a 404 from the signed address as a missing commit", async () => {
+    github(redirect(), new Response(null, { status: 404 }));
+    await expect(new FetchSourceArchiveClient().download(request)).rejects.toMatchObject({
+      reason: "not_found",
+    });
+  });
+
   it("[AC-M1.4.F01] never puts an address or the token in the error", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error(`failed: ${SIGNED}`)));
     const error = await new FetchSourceArchiveClient().download(request).catch((e: unknown) => e);
