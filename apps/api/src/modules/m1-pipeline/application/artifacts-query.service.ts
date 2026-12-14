@@ -262,10 +262,14 @@ export function decodeArtifactCursor(cursor: string): ArtifactPosition | null {
     const value: unknown = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
     if (!Array.isArray(value) || value.length !== 3) return null;
     const [runNumber, sourceFile, contractName] = value as unknown[];
-    return Number.isSafeInteger(runNumber) &&
+    // Values Postgres would reject (an int4 overflow, a NUL byte) are a bad cursor, not a 500.
+    const storable = (text: unknown): text is string =>
+      typeof text === "string" && !text.includes("\0");
+    return Number.isInteger(runNumber) &&
       (runNumber as number) > 0 &&
-      typeof sourceFile === "string" &&
-      typeof contractName === "string"
+      (runNumber as number) <= 2_147_483_647 &&
+      storable(sourceFile) &&
+      storable(contractName)
       ? { runNumber: runNumber as number, sourceFile, contractName }
       : null;
   } catch {

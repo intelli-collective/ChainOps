@@ -235,8 +235,8 @@ test("[AC-M1.5.F02-01] the project list groups every artifact under the run that
   const groups = within(table).getAllByRole("rowgroup").slice(1);
   assert.equal(groups.length, 2);
   assert.match(groups[0].textContent, /Run #130 · Commit a3f9c2e · Oct 26/);
-  assert.match(groups[0].textContent, /1 artifact · Run #130 test failed/);
-  assert.match(groups[1].textContent, /2 artifacts · Run #128 passed/);
+  assert.match(groups[0].textContent, /1 contract artifact · Run #130 test failed/);
+  assert.match(groups[1].textContent, /2 contract artifacts · Run #128 passed/);
   assert.equal(
     within(groups[1])
       .getByRole("link", { name: "View record of Escrow, run #128" })
