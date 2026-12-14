@@ -69,6 +69,29 @@ export class RunDockerClient {
     await this.call("POST", `/containers/${id}/start`, undefined, [204, 304]);
   }
 
+  /** Unpacks `tar` into the run's `/workspace` volume (ADR-015 rule 8.2). */
+  async putArchive(id: string, runId: string, tar: Uint8Array, signal: AbortSignal): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    let response: Response;
+    try {
+      response = await this.request(
+        new URL(`/v1.47/containers/${id}/archive?path=%2Fworkspace`, this.endpoint),
+        {
+          method: "PUT",
+          headers: { "content-type": "application/x-tar" },
+          body: tar as Uint8Array<ArrayBuffer>,
+          signal,
+          redirect: "error",
+        },
+      );
+      await response.body?.cancel();
+    } catch {
+      throw new UnavailableError("docker");
+    }
+    if (response.status !== 200) throw new UnavailableError("docker");
+  }
+
   async remove(id: string, runId: string): Promise<void> {
     this.assertId(id);
     this.assertRunId(runId);
