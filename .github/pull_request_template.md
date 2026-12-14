@@ -6,9 +6,17 @@ Open as DRAFT after the first commit. Mark "Ready for review" only when the Defi
 -->
 
 Closes #<ticket-number>
+<!-- Final delivery: Closes. Approved partial delivery: use Refs instead (the issue stays open) and fill in "Partial delivery". A passing pr-body check is not acceptance or merge authorization. -->
 
 ## Summary
 <!-- 2–5 short lines: what changed and why. Link the ACs. Say what is ASSUMPTION or OPEN. -->
+
+## Partial delivery (only with `Refs #<n>`; remove for final delivery)
+- Scope delivered: ……
+- Remaining acceptance criteria: ……
+- Outstanding dependencies: …… / none
+- Lead approval of partial integration (where required): @…… · link: …… / pending
+- Follow-up work: ……
 
 ## Testable module (DoD A19–A23)
 - Ticket: `<S-/C-/F-/G-/P-id>` · Module: `TM<n>`
