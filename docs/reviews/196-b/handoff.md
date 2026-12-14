@@ -67,3 +67,14 @@ Checkout puts the exact pushed commit into a run container without the installat
 - ASSUMPTION: at most 64 folders deep, 1,024-byte paths and 20,000 folders.
 - Verification: M1 unit 368 passed, 1 skipped; M1 integration 209 passed, 1 skipped; lint and typecheck pass.
 - Written by the same tool that reviews it; see review round 2.
+
+## Rebase onto main (2026-12-14)
+- Previous base/head: `cda177f9d8e52f28a0059db55318205721e396e7` / `f5dabea7cc8daef7b52d08579bf37a535228d542`; part B started after `53720db3e1c0c955efb674e1c653b313277772d0`.
+- New base: `7ff64c74c04d19f7ffc47112ba3e47f87cf566fd`; rebased implementation head: `050892d873f4f2f047fe23f17c2b2a62e73e97f0`; last code commit: `0742af6`.
+- Replayed only the 11 part B commits after #464's integrated dependency. All original authors, messages and patches are preserved; the 26 checkout-specific file blobs match the previous branch head before this handoff update.
+- Every other tracked file matches main, including M4 governance, migrations, OpenAPI and generated API-client types. No contracts, sandbox limits or security controls changed.
+- Delta review: `git range-diff 53720db3..f5dabea7 7ff64c74..050892d` (all 11 entries equal). The following handoff-only commit records this rebase.
+- Verification: `pnpm lint` PASS; `pnpm typecheck` PASS; `pnpm test` PASS (API: 78 files, 638 tests; contracts: 622 tests; API client: 2; config: 24; web: 253).
+- M1 integration: `pnpm --filter @chainops/api test:int src/modules/m1-pipeline --maxWorkers=2` initially passed 25 files / 191 tests; webhook setup (30 seconds) and the Docker foreign-container refusal test (5 seconds) timed out under concurrent lint/unit load. Both complete files passed sequentially with `--maxWorkers=1` (20/20), without changing timeouts or assertions. Across the original run and rerun, all 209 runnable M1 tests passed; one existing test remains skipped.
+- Local tooling: Node `24.22.3`, pnpm `11.25.0` (the environment's installed versions; package engines request Node `24.23.0` and packageManager pins pnpm `12.25.1`). Reused the provisioned dependency tree in the isolated worktree; no dependency manifests or lockfiles changed.
+- Acceptance limitations remain as recorded above: no new non-author end-to-end ticket run, and the orphan sweeper remains outside this PR.
