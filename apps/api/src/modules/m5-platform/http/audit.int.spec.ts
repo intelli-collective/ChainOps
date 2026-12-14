@@ -1,14 +1,15 @@
 // Integration tests for GET /projects/{projectId}/audit (M5.8.F01, M5.8.F02, #147).
 // Real PostgreSQL (TST-04) and the real Nest pipeline: CSRF guard, session guard, schema pipe,
 // call context, permission service (`audit.view`, Permission-Catalogue #9), problem filter.
-// The audit table is append-only (ADR-021), so these rows cannot be removed afterwards: every
-// name carries a per-run suffix, and only the sessions are cleaned up.
+// The audit table is append-only (ADR-021), so seeded rows and the organizations they point at can
+// never be deleted. The file therefore starts its own database and drops it afterwards: leaving
+// them in the shared one breaks suites that count live organizations.
 import { randomUUID } from "node:crypto";
 import { type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { inArray, like } from "drizzle-orm";
-import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
-import { testDatabase } from "../../../../test/support/db/test-database.js";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { hashPassword } from "../application/password-hashing.js";
 import { auditEvents } from "../infra/tables/audit-events.table.js";
@@ -16,7 +17,6 @@ import { organizationMembers } from "../infra/tables/organization-members.table.
 import { organizations } from "../infra/tables/organizations.table.js";
 import { projectMembers } from "../infra/tables/project-members.table.js";
 import { projects } from "../infra/tables/projects.table.js";
-import { sessions } from "../infra/tables/sessions.table.js";
 import { users } from "../infra/tables/users.table.js";
 import { PlatformAccessHttpModule } from "../platform-access.http.module.js";
 
@@ -48,6 +48,7 @@ interface PageBody {
 }
 
 describe("project audit log: GET /projects/{projectId}/audit", () => {
+  let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
   let app: INestApplication;
   let base: string;
   let orgId: string;
@@ -70,10 +71,13 @@ describe("project audit log: GET /projects/{projectId}/audit", () => {
   };
 
   beforeAll(async () => {
-    process.env.DATABASE_URL = inject("databaseUrl");
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.databaseUrl;
     process.env.CHAINOPS_PUBLIC_URL = PUBLIC_URL;
     process.env.CHAINOPS_COOKIE_SECURE = "auto";
-    const db = testDatabase();
+    app = await NestFactory.create(AuditTestModule, { logger: false });
+    app.setGlobalPrefix("api/v1");
+    const db = app.get(DatabaseService).db;
     const passwordHash = await hashPassword(PASSWORD);
     for (const name of PEOPLE) {
       const [row] = await db
@@ -202,8 +206,6 @@ describe("project audit log: GET /projects/{projectId}/audit", () => {
       },
     ]);
 
-    app = await NestFactory.create(AuditTestModule, { logger: false });
-    app.setGlobalPrefix("api/v1");
     await app.listen(0, "127.0.0.1");
     base = `${await app.getUrl()}/api/v1`;
     for (const name of PEOPLE) {
@@ -218,14 +220,12 @@ describe("project audit log: GET /projects/{projectId}/audit", () => {
   });
 
   afterAll(async () => {
-    await app?.close();
     delete process.env.CHAINOPS_COOKIE_SECURE;
-    const db = testDatabase();
-    const ours = db
-      .select({ id: users.id })
-      .from(users)
-      .where(like(users.email, `%@${emailDomain}`));
-    await db.delete(sessions).where(inArray(sessions.userId, ours));
+    try {
+      await app?.close();
+    } finally {
+      await database?.stop();
+    }
   });
 
   it("[AC-M5.8.F01-01] lists approval and deployment entries newest first with actor names", async () => {
