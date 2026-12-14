@@ -111,3 +111,8 @@ No security surface touched: static pages, no API, auth, permission or data chan
 - UNVERIFIED (owner: Dulmina03): the "reported" rows above. No report files or screenshots were saved. CI does not run these checks. The non-author run of the test steps (DoD A19) is still pending.
 - For the design check: "Sign in" (all pages) and "Get Started" (three subpages) are not in the Figma headers.
 - Decision: **PASS WITH WARNINGS** - no open code finding; the browser and Lighthouse results rest on the developer's report.
+
+## After review round 3 - 2026-12-15
+- CI e2e failed on PR #472: `apps/web/e2e/smoke.e2e.ts` still expected the placeholder heading "Home".
+- Commit c0ec353, written by the reviewer (Claude), changes that one assertion to the real heading. It was not reviewed independently; the module owner should check it.
+- All CI checks on c0ec353 pass, including e2e. The decision is unchanged.
