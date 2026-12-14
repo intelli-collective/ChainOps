@@ -1,8 +1,10 @@
 import { createElement } from "react";
 
-export default function NextStub({ href, src, alt, children, className, width, height }) {
+export default function NextStub({ href, src, alt, children, ...props }) {
+  const clean = { ...props };
+  delete clean.priority;
   if (src !== undefined) {
-    return createElement("img", { src, alt, className, width, height });
+    return createElement("img", { src, alt, ...clean });
   }
-  return createElement("a", { href, className }, children);
+  return createElement("a", { href, ...clean }, children);
 }
