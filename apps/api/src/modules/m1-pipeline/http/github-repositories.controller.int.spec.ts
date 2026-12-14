@@ -56,6 +56,7 @@ const permissions = {
 } satisfies m5.PermissionService;
 
 const tokenClient: GitHubAppTokenClient = {
+  revokeInstallationToken: () => Promise.resolve(),
   createInstallationToken: () =>
     Promise.resolve({ token: SECRET_INSTALL_TOKEN, expiresAt: "2026-12-06T22:00:00Z" }),
 };

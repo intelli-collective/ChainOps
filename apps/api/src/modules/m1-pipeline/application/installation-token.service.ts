@@ -13,11 +13,18 @@ export interface InstallationTokenResult {
   readonly expiresAt: string;
 }
 
+/** Narrows a token to one repository with `contents: read` (ADR-015 rule 8.1). */
+export interface CheckoutTokenScope {
+  readonly repositoryId: bigint;
+}
+
 export interface GitHubAppTokenClient {
   createInstallationToken(
     appJwt: string,
     githubInstallationId: bigint,
+    scope?: CheckoutTokenScope,
   ): Promise<InstallationTokenResult>;
+  revokeInstallationToken(token: string): Promise<void>;
 }
 
 export const GITHUB_APP_TOKEN_CLIENT: unique symbol = Symbol.for(
@@ -50,6 +57,7 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
   async createInstallationToken(
     appJwt: string,
     githubInstallationId: bigint,
+    scope?: CheckoutTokenScope,
   ): Promise<InstallationTokenResult> {
     let response: Response;
     try {
@@ -62,6 +70,13 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
             Authorization: `Bearer ${appJwt}`,
             "X-GitHub-Api-Version": "2022-11-28",
           },
+          // ASSUMPTION: GitHub repository ids fit a JavaScript safe integer.
+          ...(scope && {
+            body: JSON.stringify({
+              repository_ids: [Number(scope.repositoryId)],
+              permissions: { contents: "read" },
+            }),
+          }),
           signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
         },
       );
@@ -72,6 +87,24 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
     const data = (await response.json()) as { token?: string; expires_at?: string };
     if (!data.token || !data.expires_at) throw new UnavailableError("github");
     return { token: data.token, expiresAt: data.expires_at };
+  }
+
+  async revokeInstallationToken(token: string): Promise<void> {
+    let response: Response;
+    try {
+      response = await fetch("https://api.github.com/installation/token", {
+        method: "DELETE",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${token}`,
+          "X-GitHub-Api-Version": "2022-11-28",
+        },
+        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+      });
+    } catch {
+      throw new UnavailableError("github");
+    }
+    if (!response.ok) throw new UnavailableError("github");
   }
 }
 
@@ -96,14 +129,33 @@ export class InstallationTokenService {
     if (cached && Date.parse(cached.expiresAt) - REFRESH_BEFORE_EXPIRY_MS > Date.now()) {
       return cached;
     }
+    const minted = await this.mint(githubInstallationId);
+    this.apiTokens.set(githubInstallationId, minted);
+    return minted;
+  }
+
+  /** A new token for one run's checkout: never cached; revoke it after use (ADR-018 rule 4.1). */
+  async mintCheckoutToken(
+    githubInstallationId: bigint,
+    repositoryId: bigint,
+  ): Promise<InstallationTokenResult> {
+    return this.mint(githubInstallationId, { repositoryId });
+  }
+
+  async revoke(token: string): Promise<void> {
+    await this.tokenClient.revokeInstallationToken(token);
+  }
+
+  private async mint(
+    githubInstallationId: bigint,
+    scope?: CheckoutTokenScope,
+  ): Promise<InstallationTokenResult> {
     const creds = await this.setup.getCredentials();
     if (!creds) {
       throw new UnavailableError("github");
     }
     const appJwt = signAppJwt(creds.appId, creds.privateKey);
-    const minted = await this.tokenClient.createInstallationToken(appJwt, githubInstallationId);
-    this.apiTokens.set(githubInstallationId, minted);
-    return minted;
+    return this.tokenClient.createInstallationToken(appJwt, githubInstallationId, scope);
   }
 
   /** Call when GitHub refuses the token, so that the next read mints a new one. */
