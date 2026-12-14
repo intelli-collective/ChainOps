@@ -3,6 +3,7 @@
 Repo path: `docs/predev/06-AI-Dev-Kit/Definition-of-Done.md` (this pack is copied to `docs/predev/`). Linked from `AGENTS.md` §7 and the PR template.
 Labels: DECIDED (cited) · PROPOSED (this file's detail; the team confirms at the first sync on 5 Dec 2026).
 Amended 12 Dec 2026 (#413, W-01): §A lines 19–22, §B module sign-off and §C release DoD replace the 17 Dec milestone DoD. Extended the same day to the full product: §A line 23 and §D.
+Amended 14 Dec 2026 (#469): §A lines 15 and 18, partial-delivery references (owner-reported lead authorization, ADR-030 rule 4.1).
 
 ## A. Ticket-level DoD (every PR)
 
@@ -31,10 +32,10 @@ A ticket is **Done** only when every line is true.
 
 **Git and review**
 14. Every commit follows Conventional Commits with `Refs #<n>`; no `wip`/`fix typo` commits; no AI attribution (ADR-030 rules 2–3). CI `commitlint` and `commit-hygiene` green.
-15. PR body follows the template and contains `Closes #<n>` (ADR-030 rule 4.1).
+15. PR body follows the template and contains `Closes #<n>` for final delivery, or `Refs #<n>` for an approved partial delivery (A22–A23) with its partial-delivery section filled in. A passing `pr-body` check is not acceptance or authorization to integrate (ADR-030 rule 4.1).
 16. Approved by the module owner of every module changed (backup if the owner is the author); the lead approved lead paths; contract PRs tagged the provider + consumer owners (ADR-030 rule 5).
 17. Merged by the author with **Rebase and merge** on an up-to-date branch (ADR-030 rule 6).
-18. Issue closed by the merge; board item in **Done**; follow-up issues opened for anything found but not done (PROPOSED).
+18. Issue closed by the merge of the final delivery (a partial delivery leaves it open and not **Done**); board item in **Done**; follow-up issues opened for anything found but not done (PROPOSED).
 
 **Testable module (DECIDED, lead, 11 Dec 2026; `07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md` §1, §8)**
 19. Someone who is not the author has run the ticket's "How to test" steps and recorded the result (commit, name, date) on the issue or PR.

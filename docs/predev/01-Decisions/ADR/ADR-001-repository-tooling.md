@@ -1,6 +1,6 @@
 # ADR-001 — Repository, package manager, Node, TypeScript, lint and hooks
 
-Status: Accepted (owner, 2026-12-03, Gate 1) · **Amended by ADR-029 (3 Dec 2026)** · **Amended by ADR-030 (4 Dec 2026): rules 10–12, Git workflow**
+Status: Accepted (owner, 2026-12-03, Gate 1) · **Amended by ADR-029 (3 Dec 2026)** · **Amended by ADR-030 (4 Dec 2026): rules 10–12, Git workflow** · **Amended 14 Dec 2026 (#469): rule 11, partial-delivery references**
 
 Terms used here:
 - **Monorepo**: one Git repository that holds all apps and shared packages.
@@ -11,7 +11,7 @@ Terms used here:
 ## Context
 - One codebase that runs with `docker compose up` (services `web`, `api`, `worker`, `postgres`, `hardhat-node`) and as a team-hosted instance. Modules M1–M5 are ownership slices, not microservices (DECIDED, master prompt §1.3; S-CTX).
 - Five members, five AI agents, working in parallel on Windows, macOS or Linux with Docker Desktop (DECIDED, master prompt §3.1).
-- Git workflow: **ADR-030** (owner, 4 Dec): `main` only, one branch per ticket from `main`, Conventional Commits on every commit, rebase and merge, `Closes #<n>`, module owner reviews every PR of their module.
+- Git workflow: **ADR-030** (owner, 4 Dec): `main` only, one branch per ticket from `main`, Conventional Commits on every commit, rebase and merge, `Closes #<n>` (or `Refs #<n>` for approved partial delivery), module owner reviews every PR of their module.
 - Gate 1: backend NestJS 12 [Gate1 OQ-01, 2026-12-03]; frontend Next.js 16 [Gate1 OQ-02]; runner images per Node major 22/24/26, default 24 [Gate1 OQ-14]; contract changes need CODEOWNERS routing plus a required CI check that both named owners approved [Gate1 OQ-40]; licence Apache-2.0 [Gate1 OQ-07].
 - Requirements served: SYS-003, NFR-011, FR-M1-032, FR-M1-072, FR-M1-073, NFR-002, NFR-018, FR-M5-080, FR-M1-070, DEC-M1-001, DEC-M5-009.
 
@@ -41,7 +41,7 @@ Terms used here:
    - `packages/contracts` imports nothing from `apps/*`.
    dependency-cruiser may be added in CI later if the ESLint rule proves too slow (LATER).
 10. **Commit hooks.** husky 9.1.7 + lint-staged: pre-commit runs Prettier and ESLint on staged files; `commit-msg` runs commitlint (`@commitlint/config-conventional` 21.3.0, scopes from ADR-030 rule 2.1). CI re-checks every PR commit (ADR-030 rule 7.1).
-11. **PR checks** (wired in CI, ADR-011, ADR-030 rule 7): `pr-title` — the title must match `<type>(<scope>): <description>` with the ADR-030 rule 2.1 types and scopes; `pr-body` — the body must contain `Closes #<n>`; `commitlint` and `commit-hygiene` on every commit.
+11. **PR checks** (wired in CI, ADR-011, ADR-030 rule 7): `pr-title` — the title must match `<type>(<scope>): <description>` with the ADR-030 rule 2.1 types and scopes; `pr-body` — the body must contain `Closes #<n>` (final delivery) or `Refs #<n>` (approved partial delivery), per ADR-030 rule 4.1; `commitlint` and `commit-hygiene` on every commit.
 12. **CODEOWNERS** (file `.github/CODEOWNERS`):
     - `packages/contracts/src/<mX>/**` → owner of module X (provider). Consumers are added as reviewers through the PR template rule; the required "both owners approved" CI check is defined in ADR-011 (IMP-C-044) [Gate1 OQ-40].
     - `apps/api/db/migrations/**` → lead (M1) + owner of the module the migration touches (ADR-004).
