@@ -5,12 +5,14 @@ import { AuditLogService } from "./application/audit-log.service.js";
 import { CreateProjectService } from "./application/create-project.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
+import { SelfApprovalService } from "./application/self-approval.service.js";
 import { SessionService } from "./application/session.service.js";
 import { SignInService } from "./application/sign-in.service.js";
 import { SignUpService } from "./application/sign-up.service.js";
 import { AuditController } from "./http/audit.controller.js";
 import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
+import { GovernanceController } from "./http/governance.controller.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
 import { NotificationsController } from "./http/notifications.controller.js";
 import { OrgsController } from "./http/orgs.controller.js";
@@ -46,6 +48,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     OrgsController,
     NotificationsController,
     AuditController,
+    GovernanceController,
   ],
   providers: [
     SessionsRepository,
@@ -59,6 +62,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     OrganizationsRepository,
     ProjectsRepository,
     OrgsService,
+    SelfApprovalService,
     NotificationsRepository,
     NotificationInboxService,
     AuditEventsRepository,

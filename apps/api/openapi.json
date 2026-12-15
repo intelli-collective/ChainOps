@@ -1685,6 +1685,93 @@
         },
         "tags": ["Audit"]
       }
+    },
+    "/api/v1/projects/{projectId}/governance": {
+      "get": {
+        "operationId": "GovernanceController_settings",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowSelfApproval": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["allowSelfApproval"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Governance"]
+      }
+    },
+    "/api/v1/projects/{projectId}/governance/set-self-approval": {
+      "post": {
+        "operationId": "GovernanceController_setSelfApproval",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "allow": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["allow"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "allowSelfApproval": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": ["allowSelfApproval"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Governance"]
+      }
     }
   },
   "info": {

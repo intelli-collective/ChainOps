@@ -4,7 +4,9 @@
 // They are NOT the test stand-ins (test/support/stand-ins/m5/): src must not import test code.
 // Fail-closed (R1): every call throws, so no change can commit without its audit event or
 // notification (C-004, C-005). The permission (#131), audit (#132), notification (#133),
-// members directory and call context (#134), and project lifecycle (#143) bindings now use real services.
+// members directory and call context (#134), and project lifecycle (#143) bindings now use real
+// services. MEMBERSHIP_COMMANDS is bound in PlatformAccessModule: `setSelfApproval` is real (#414),
+// the other five methods still fail closed through `notReady`.
 import type { Provider } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 
@@ -41,17 +43,6 @@ export const tempStandInProviders: Provider[] = [
       "deleteProject",
       "deleteOrganization",
       "transferOwnership",
-    ]),
-  },
-  {
-    provide: m5.MEMBERSHIP_COMMANDS,
-    useValue: notReady<m5.MembershipCommands>("MembershipCommands", [
-      "removeProjectMember",
-      "removeOrgMember",
-      "leaveOrganization",
-      "changeProjectRole",
-      "setRunApprovers",
-      "setSelfApproval",
     ]),
   },
 ];
