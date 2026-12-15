@@ -1,6 +1,6 @@
 # ADR-015 — Run sandbox: runner images, rootless Docker, hardening, limits, network, checkout, artifact extraction, cleanup
 
-Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). Amended 2026-12-07 (Trishan0, M1 owner and lead, with M4 concurrence; SP-05a disposition on PR #381): rules 2.3 and 5.4 decided, rule 2.5 added. OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; per-run disk cap mechanism (rule 6.3) depends on spike results.
+Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). Amended 2026-12-07 (Trishan0, M1 owner and lead, with M4 concurrence; SP-05a disposition on PR #381): rules 2.3 and 5.4 decided, rule 2.5 added. Amended 2026-12-15 (Trishan0, M1 owner and lead; #210): rule 4.1 decided. OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; per-run disk cap mechanism (rule 6.3) depends on spike results.
 
 Terms used here:
 - **Run container**: the fresh Docker container in which one pipeline run executes repository code (FR-M1-032). The code inside it is **untrusted**.
@@ -49,7 +49,7 @@ Terms used here:
 3.7 The container-create request is built by **one function** in M1 with no user-controlled fields. A unit test snapshots it and fails if a forbidden field appears. This matters because the socket proxy does **not** filter request bodies.
 
 ### 4. Stage execution model (IMP-S-008)
-4.1 One container per run. PID 1 is `tini` running `sleep`, as user `runner`. Each stage is one exec as `runner`.
+4.1 One container per run. PID 1 is a `sh` loop that waits on `sleep`, as user `runner`. Each stage is one exec as `runner`. (Amended 2026-12-15, M1 owner and lead, #210: with `tini` running `sleep`, the kill of rule 4.2 also killed the `sleep` and so stopped the container.)
 4.2 Between stages the worker runs a fixed ChainOps command as user `runner`: `kill -KILL -1`. On Linux this signals every process the caller may signal, except the namespace's PID 1 and the caller itself. This removes background processes left by repo code. (No root exec is needed, since all capabilities are dropped.)
 4.3 Slither (M4's stage) is an exec in the same container (FR-M1-037). Whether M4 code is called directly or as an awaited job is decided in ADR-022/ADR-008, not here.
 

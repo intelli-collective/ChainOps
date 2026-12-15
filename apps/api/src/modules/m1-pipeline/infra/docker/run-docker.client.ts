@@ -5,11 +5,14 @@ import {
   UnavailableError,
 } from "../../../../platform/errors/platform.error.js";
 import { containerSpec, type RunnerRun, type RunnerSettings } from "./container-spec.js";
+import { killExecSpec, type ExecSpec } from "./exec-spec.js";
+import { openExecStream, readExecOutput, type OpenExecStream } from "./exec-stream.js";
 
 const labelsSchema = z.record(z.string(), z.string());
 const inspectSchema = z.object({ Config: z.object({ Labels: labelsSchema }) });
 const volumeSchema = z.object({ Name: z.string(), Labels: labelsSchema });
 const createdSchema = z.object({ Id: z.string().regex(/^[0-9a-f]{64}$/) });
+const exitSchema = z.object({ Running: z.boolean(), ExitCode: z.number().int() });
 type Fetch = typeof globalThis.fetch;
 
 export class RunDockerClient {
@@ -19,6 +22,7 @@ export class RunDockerClient {
     endpoint: string,
     private readonly settings: RunnerSettings,
     private readonly request: Fetch = globalThis.fetch,
+    private readonly openStream: OpenExecStream = openExecStream,
   ) {
     let url: URL;
     try {
@@ -92,12 +96,46 @@ export class RunDockerClient {
     if (response.status !== 200) throw new UnavailableError("docker");
   }
 
+  /**
+   * Runs one fixed-shape command and returns its exit code. When `signal` aborts, the command is
+   * still running: the caller kills it by removing the container.
+   */
+  async exec(
+    id: string,
+    runId: string,
+    spec: ExecSpec,
+    onOutput: (text: string) => void,
+    signal: AbortSignal,
+  ): Promise<number> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    const created = this.decode(
+      createdSchema,
+      await this.call("POST", `/containers/${id}/exec`, spec),
+    );
+    try {
+      const url = new URL(`/v1.47/exec/${created.Id}/start`, this.endpoint);
+      await readExecOutput(await this.openStream(url, signal), onOutput);
+    } catch {
+      throw new UnavailableError("docker");
+    }
+    const state = this.decode(exitSchema, await this.call("GET", `/exec/${created.Id}/json`));
+    // A stream that ended early must not pass as a finished command.
+    if (signal.aborted || state.Running) throw new UnavailableError("docker");
+    return state.ExitCode;
+  }
+
+  /** Kills what a stage left running. The exit code says nothing: nothing to kill is not an error. */
+  async killProcesses(id: string, runId: string): Promise<void> {
+    await this.exec(id, runId, killExecSpec(), () => undefined, AbortSignal.timeout(10_000));
+  }
+
   async remove(id: string, runId: string): Promise<void> {
     this.assertId(id);
     this.assertRunId(runId);
     const inspected = await this.inspectOwned(id, runId, true);
     if (inspected) {
-      await this.call("POST", `/containers/${id}/stop?t=5`, undefined, [204, 304, 404]);
+      await this.call("POST", `/containers/${id}/stop?t=0`, undefined, [204, 304, 404]);
       await this.call("DELETE", `/containers/${id}?v=true`, undefined, [204, 404]);
     }
     const name = `chainops-${this.settings.installId}-${runId}-workspace`;

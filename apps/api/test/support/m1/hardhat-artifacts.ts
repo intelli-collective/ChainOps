@@ -1,5 +1,5 @@
-// Hardhat 2 artifact files for tests (ASSUMPTION in domain/artifact-extraction.ts): artifact JSON,
-// the `.dbg.json` that points at the build-info, and the build-info itself.
+// Hardhat artifact files for tests (layouts in domain/artifact-extraction.ts): Hardhat 2 has a
+// `.dbg.json` that points at the build-info; Hardhat 3 names it with `buildInfoId`.
 import { posix } from "node:path";
 import { type TarEntry } from "./tar.js";
 
@@ -58,5 +58,48 @@ export function hardhatArtifactEntries(contracts: ReadonlyArray<FixtureContract>
       input: { language: "Solidity", settings: { optimizer: { enabled: true, runs: 200 } } },
     }),
   });
+  return entries;
+}
+
+/** The files Hardhat 3.24 wrote for a compile of the sample repository. */
+export function hardhat3ArtifactEntries(contracts: ReadonlyArray<FixtureContract>): TarEntry[] {
+  const id = `solc-0_8_31-${BUILD_INFO}`;
+  const entries: TarEntry[] = [
+    { path: "artifacts/", type: "5" },
+    { path: "artifacts/artifacts.d.ts", content: "export {};" },
+  ];
+  for (const contract of contracts) {
+    entries.push({
+      path: `artifacts/${contract.sourceName}/${contract.contractName}.json`,
+      content: JSON.stringify({
+        _format: "hh3-artifact-1",
+        contractName: contract.contractName,
+        sourceName: contract.sourceName,
+        inputSourceName: `project/${contract.sourceName}`,
+        buildInfoId: id,
+        abi: contract.abi ?? escrowAbi,
+        bytecode: contract.bytecode ?? "0x6080604052348015600f57600080fd5b50",
+        deployedBytecode: "0x6080",
+        linkReferences: {},
+        deployedLinkReferences: {},
+        immutableReferences: {},
+      }),
+    });
+  }
+  entries.push(
+    {
+      path: `artifacts/build-info/${id}.json`,
+      content: JSON.stringify({
+        _format: "hh3-sol-build-info-1",
+        id,
+        solcVersion: "0.8.31",
+        input: { language: "Solidity", settings: { optimizer: { enabled: true, runs: 200 } } },
+      }),
+    },
+    {
+      path: `artifacts/build-info/${id}.output.json`,
+      content: JSON.stringify({ _format: "hh3-sol-build-info-output-1", id, output: {} }),
+    },
+  );
   return entries;
 }

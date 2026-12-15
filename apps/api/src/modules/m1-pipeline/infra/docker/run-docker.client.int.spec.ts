@@ -9,7 +9,9 @@ import { randomUUID } from "node:crypto";
 import { gzipSync } from "node:zlib";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
+import { StageCommandService } from "../../application/stage-command.service.js";
 import { repackSource } from "../../domain/source-tar.js";
+import { StageLog } from "../../domain/stage-log.js";
 import { containerSpec, type RunnerSettings } from "./container-spec.js";
 import { RunDockerClient } from "./run-docker.client.js";
 
@@ -207,6 +209,60 @@ describe("Docker runner control plane", () => {
     expect((await fetch(`${endpoint}/v1.47/containers/${id}/json`)).status).toBe(404);
     expect((await fetch(`${endpoint}/v1.47/volumes/${workspace}`)).status).toBe(404);
   }, 30_000);
+
+  it("[ADR-015 r4, r9] runs stage commands through the proxy, masked, and kills leftovers", async () => {
+    id = await client.create(run);
+    await client.start(id, run.runId);
+    const target = { containerId: id, runId: run.runId };
+    const commands = new StageCommandService(client);
+    // A test-only value, not a credential.
+    const env = { DEMO_VALUE: "fixture-value-1234" };
+    const execute = async (command: string, limitMs = 10_000) => {
+      const log = new StageLog(1024 * 1024);
+      const result = await commands.run(
+        target,
+        { command, rootDirectory: "./", env },
+        log,
+        AbortSignal.timeout(limitMs),
+      );
+      return { result, text: log.finish().text };
+    };
+
+    const echoed = await execute(
+      'id -u; echo "$DEMO_VALUE"; printf %s "$DEMO_VALUE" | base64; echo warned >&2; exit 3',
+    );
+    expect(echoed.result).toBe("failed");
+    expect(echoed.text).toContain("10001");
+    expect(echoed.text).toContain("warned");
+    expect(echoed.text).toContain("***");
+    expect(echoed.text).not.toContain(env.DEMO_VALUE);
+    expect(echoed.text).not.toContain(Buffer.from(env.DEMO_VALUE).toString("base64"));
+    expect((await execute("exit 70")).result).toBe("cache_rejected");
+
+    const sleepers = () =>
+      docker(
+        "exec",
+        target.containerId,
+        "sh",
+        "-c",
+        "cat /proc/[0-9]*/cmdline | tr '\\0' '\\n' | grep -c '^77$' || true",
+      );
+    expect((await execute("sleep 77 >/dev/null 2>&1 &")).result).toBe("succeeded");
+    expect(await sleepers()).toBe("1");
+    await client.killProcesses(id, run.runId);
+    expect(await sleepers()).toBe("0");
+
+    // Repository code must not be able to stop the container by signalling PID 1.
+    await execute("kill -HUP 1; kill -INT 1; kill -TERM 1; sleep 1");
+    expect((await execute("echo still-up")).result).toBe("succeeded");
+
+    // An install script may leave a process holding the output open, or close its own output early.
+    expect((await execute("sleep 77 & echo left")).result).toBe("succeeded");
+    await client.killProcesses(id, run.runId);
+    expect((await execute("exec >/dev/null 2>&1; sleep 3")).result).toBe("succeeded");
+    expect((await execute("sleep 30", 1_000)).result).toBe("timed_out");
+    await client.remove(id, run.runId);
+  }, 60_000);
 
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
     for (const path of [

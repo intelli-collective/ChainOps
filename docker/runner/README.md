@@ -45,11 +45,14 @@ It fixes XDG_CACHE_HOME to that executable workspace path and HOME to the writab
 `/home/runner` tmpfs. An integrity failure exits **70** with an **Execution error**
 diagnostic and never executes the command. `chainops-verify-cache` exposes the
 same verification gate for the tampered-copy test; it never refreshes a bad copy.
+Both wrappers run Python with `-I`, so nothing an earlier stage wrote to `$HOME`
+(a `usercustomize.py`, for example) is loaded by the cache check.
 
 The RunSandbox/stage implementation (#226 and stage tickets) must invoke this
 wrapper for every stage and map exit 70 to run outcome `execution_error`. This
 image PR does not wire the executor's current stub stages or claim hostile
-Hardhat-config integrity (SP-09). The default container stays under tini/sleep;
+Hardhat-config integrity (SP-09). The image's default command stays under tini/sleep, but the run container spec replaces it with a
+reaping `sh` loop (ADR-015 r4.1);
 stages are controlled exec calls. It must have a runner-owned workspace volume
 and writable noexec tmpfs at `/tmp` and `/home/runner`, as in #173.
 

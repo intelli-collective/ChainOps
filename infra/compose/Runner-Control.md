@@ -26,7 +26,7 @@ leave labelled resources for reconciliation rather than deleting blindly.
 This ticket supplies the control-plane adapter. The existing executor still has
 stub stages. The RunSandbox/stage tickets wire actual run execution, per-stage
 network changes and compiler-cache integrity checks. The runner image is #96;
-it must provide `runner` (UID/GID 10001), `/usr/bin/tini`, and a runner-owned
+it must provide `runner` (UID/GID 10001), `/bin/sh`, and a runner-owned
 `/workspace`. A workspace volume is not a hard disk quota: disk measurement/quota
 and orphan sweeping remain in their respective tickets. Hosted deployment must
 use the separate rootless daemon and verify cgroup v2/systemd in SP-02.

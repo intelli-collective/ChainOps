@@ -11,6 +11,7 @@ import {
   ArtifactExtractionError,
   type ExtractedArtifact,
   extractHardhatArtifacts,
+  isUnreadArtifactFile,
 } from "../domain/artifact-extraction.js";
 import { ArtifactTarError, readTarFiles, type TarLimits } from "../domain/artifact-tar.js";
 import { type ArtifactRow, ArtifactsRepository } from "../infra/artifacts.repository.js";
@@ -80,7 +81,7 @@ export class ArtifactIngestService {
 
     let extracted;
     try {
-      extracted = extractHardhatArtifacts(readTarFiles(tar, this.limits()));
+      extracted = extractHardhatArtifacts(readTarFiles(tar, this.limits(), isUnreadArtifactFile));
     } catch (error) {
       if (error instanceof ArtifactTarError) {
         const tooLarge = error.reason === "too_large" || error.reason === "too_many_files";

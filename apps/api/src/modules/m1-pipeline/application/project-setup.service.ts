@@ -22,6 +22,7 @@ import {
 import type { Tx } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { isRootDirectory } from "../domain/root-directory.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
 import { RunsRepository } from "../infra/runs.repository.js";
 import { PipelineConfigService } from "./pipeline-config.service.js";
@@ -30,20 +31,11 @@ import { notGranted, RepositoriesService } from "./repositories.service.js";
 /** Decided in LATER-M1-001. */
 export const COMMAND_MAX_LENGTH = 500;
 
-/**
- * The one key M1 reads from the draft's `settings` (decided in LATER-M1-001): a relative path of
- * plain folder names, at most 200 characters; widen the pattern if a real repository needs more.
- */
-const ROOT_DIRECTORY = /^(?:\.\/?|(?:\.\/)?[\w.][\w.-]*(?:\/[\w.][\w.-]*)*\/?)$/;
-const ROOT_DIRECTORY_MAX_LENGTH = 200;
-
+/** The one key M1 reads from the draft's `settings` is `rootDirectory` (LATER-M1-001). */
 function rootDirectoryProblem(value: unknown): string | undefined {
   const path = typeof value === "string" ? value.trim() : undefined;
   if (path === "") return undefined;
-  return path !== undefined &&
-    path.length <= ROOT_DIRECTORY_MAX_LENGTH &&
-    ROOT_DIRECTORY.test(path) &&
-    !path.split("/").includes("..")
+  return path !== undefined && isRootDirectory(path)
     ? undefined
     : "Root directory: use a folder inside the repository, for example ./contracts.";
 }
