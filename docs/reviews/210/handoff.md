@@ -113,3 +113,8 @@ Not fixed (Low, owner Trishan):
 - R210-04: message wording only.
 
 Open: whether ADR-015 r2.5 should require isolated Python. The ADR is unchanged.
+
+## History rewrite after review round 2
+- 2026-12-15: the `fixup!` commit was autosquashed (R210-06) and the branch force-pushed with lease. The tree did not change.
+- Old to new: head 699decba to bef9b4aa; reviewed commit e7a798b1 to 1c3472d6; first reviewed commit 46b54726 to 08f63892. Base unchanged: 8255946c.
+- Open Low findings, owner Trishan: R210-03, R210-04, R210-05.

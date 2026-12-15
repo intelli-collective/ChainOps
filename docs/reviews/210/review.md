@@ -70,3 +70,49 @@ Decisions needed (owner: Trishan, M1 owner and lead): whether the R210-02 fix in
 - R210-03: needs a silent command longer than 10 minutes through the proxy.
 - ChainVault itself was not compiled; the real-archive check used two small contracts.
 - amd64 only, on a local Docker daemon; rootless and arm64 behaviour was not checked.
+
+## Review round 2
+
+- Reviewed revision: e7a798b13c151a7a92810a06975363ff83d89807 (delta from 46b54726202118ef571e5123b980d203cbcd324a). Base unchanged: 8255946c43487da6d0dd781358938e9838fb9e99.
+- Revision check: the delta matches the "Fix round 1" table; only `docs/reviews/210/` changed after the reviewed SHA.
+- Reviewer: Claude (claude-sonnet-5-5), 2026-12-15
+
+### Decision
+**PASS WITH WARNINGS** - both Medium findings are fixed and verified; four Low findings are open: R210-03, R210-04, R210-05 and R210-06 (owner: Trishan, M1).
+Blocking items: none. This still judges part a only; the three ticket criteria stay deferred to part b.
+
+### Earlier findings
+| ID | Outcome | Evidence |
+|---|---|---|
+| R210-01 | Fixed and verified (signal path) | In a freshly built runner image (`/bin/sh` is dash) with the new `Cmd`, signals 1-64 and `kill -KILL -1` sent from inside left the container running; PID 1 handles only SIGCHLD and ignores SIGINT. A second way to stop PID 1 is R210-05 |
+| R210-02 | Fixed and verified | New `smoke.py` passes on an image built from e7a798b1 and fails on the pre-fix image at `test ! -e /workspace/user-site-loaded`. CI `runner-amd64` prints the `[ADR-015 r2.5]` line. `cache.py` calls `sha256sum` through PATH, but no PATH directory is writable in the runner image, and `exec-spec.ts` refuses caller values for `HOME`, `PATH`, `XDG_CACHE_HOME`, `LD_*` and `PYTHON*` |
+| R210-03 | Not fixed (Low, owner Trishan) | Belongs with part b's stage time limits |
+| R210-04 | Not fixed (Low, owner Trishan) | Message wording only |
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R210-05 | Low | apps/api/src/modules/m1-pipeline/infra/docker/container-spec.ts:59-63 | Repository code can still stop the run container: if it holds every process slot when PID 1 starts its next `sleep`, dash exits 2 with `Cannot fork`. Seen at `--pids-limit 64` with a command that kept taking free slots for 75 s. So the comment "repository code cannot stop the container" is too strong. It only affects the repository's own run. Low, not Medium like R210-01: it needs a sustained race for the last process slot, not one command. It came with 4b3ebc6a, so round 1 missed it; the fix delta did not add it. Owner: Trishan (M1) | Correct the comment. In part b, report a stopped container as an Execution error, never a retry (K1). A PID 1 that reaps without forking would close it (not tried) | CONFIRMED | Open |
+| R210-06 | Low | commit 9a73705c | `fixup! fix(m1): keep the run container up between stages` is still on the branch and has no `Refs #210`. ADR-030 requires autosquash before re-review and no fixup commits on `main`; CI does not catch it | Before merge: `GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`, then `git push --force-with-lease`. SHAs change, so record the new ones and check with `git range-diff` | CONFIRMED | Open |
+
+### Testing
+| Command | Result |
+|---|---|
+| `pnpm exec vitest run m1-pipeline` (clean worktree of e7a798b1) | PASS, 52 files, 384 passed, 1 skipped |
+| `python3 docker/runner/test/smoke.py` (image built from e7a798b1, amd64) | PASS |
+| Same smoke test, pre-fix image | Fails as expected on the user-site check |
+| `pnpm lint`, `pnpm typecheck` | Not re-run; CI passes |
+| CI on PR #473 (head 699decba) | All 15 checks pass |
+
+### Still open or unverified
+- R210-03 is still POSSIBLE: no silent command longer than 10 minutes was run through the proxy.
+- R210-05 was reproduced with plain `docker run` using the new `Entrypoint` and `Cmd`, not the full container spec.
+- A host with `kernel.yama.ptrace_scope=0` was not checked (this host has 1); there a process with the same user might attach to PID 1 and stop it.
+- arm64 and rootless Docker were not checked.
+- Owner question, unchanged: should ADR-015 r2.5 require isolated Python?
+
+### R210-06 update (2026-12-15)
+- Fixed and verified: autosquashed and pushed with `--force-with-lease`; head is now bef9b4aa. No `fixup!` commit is left and every commit has `Refs #210`.
+- The tree is the same as the old head 699decba (826e27a1894c7e3212c95ae6fd3afaa921562576), checked with `git diff` and `git range-diff`. The PID 1 test lines moved into the test commit 08f63892.
+- The reviewed commit e7a798b1 is now 1c3472d6, with the same content outside `docs/reviews/210/`. The handoff still cites the old SHAs.
+- CI had not finished on bef9b4aa when this was written. Open Low findings: R210-03, R210-04, R210-05.
