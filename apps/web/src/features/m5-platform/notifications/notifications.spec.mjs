@@ -104,3 +104,14 @@ test("[AC-M5.7.F02] inbox time is a fixed UTC format", () => {
   assert.equal(formatInboxTime("2026-10-26T00:05:00.000Z"), "Oct 26, 00:05 UTC");
   assert.equal(formatInboxTime("not a date"), "");
 });
+
+test("[AC-172] parses nextCursor and preserves it on withRead", () => {
+  const parsed = parseNotificationList({ items: [row()], nextCursor: "cursor-1", unreadCount: 1 });
+  assert.equal(parsed.nextCursor, "cursor-1");
+  const updated = withRead(parsed, "n1", "2026-10-26T15:00:00.000Z");
+  assert.equal(updated.nextCursor, "cursor-1");
+  assert.throws(
+    () => parseNotificationList({ items: [], nextCursor: 123, unreadCount: 0 }),
+    UnreadableNotificationsError,
+  );
+});
