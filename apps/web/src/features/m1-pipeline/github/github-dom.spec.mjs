@@ -272,4 +272,11 @@ test("[AC-#180] unmatched or failed install shows a clear message and next step"
     screen.getByRole("link", { name: "Back to Integrations" }).getAttribute("href"),
     "/orgs/acme/integrations",
   );
+
+  cleanup();
+  stored.install = { state: "s1", orgId: "o1", orgSlug: "acme" };
+  handlers[`POST ${CALLBACK}`] = () => problem(500, "PLATFORM_INTERNAL_ERROR");
+  mount(createElement(SetupScreen, { query: { code: "c1", state: "s1", installationId: "7" } }));
+  await screen.findByText(/Try again in a moment/i);
+  assert.equal(screen.queryByText(/Check your GitHub permissions/i), null);
 });
