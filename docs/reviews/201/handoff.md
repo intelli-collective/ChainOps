@@ -66,3 +66,10 @@ The PM can edit an environment, run Test connection with a time limit, and refre
 - Documentation consistency check needed: yes, Error-Codes `M1_RPC_TIMEOUT` says 10 s while test uses 5 s (LATER-M1-013).
 - Commands to re-run: the two api int specs, `pnpm test` in apps/web.
 - Out of scope: `docs/reviews/209`, `docs/reviews/98`.
+
+## Fix round 1
+- New reviewed commit SHA: ca44aea. Previous reviewed SHA: ae2508e.
+| Finding | What changed | Path | Evidence |
+|---|---|---|---|
+| R201-01 | Added service-level tests for developer role and archived project on update and test connection | apps/api/src/modules/m1-pipeline/application/environments.service.int.spec.ts | `[AC-201-08]`, int spec 10/10 PASS |
+- R201-02/03/04 are Low and tracked, not fixed here.
