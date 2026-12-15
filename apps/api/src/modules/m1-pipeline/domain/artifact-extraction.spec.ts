@@ -62,6 +62,13 @@ describe("extractHardhatArtifacts (ADR-026 rule 6)", () => {
     expect(() => extract(entries)).toThrowError(ArtifactExtractionError);
   });
 
+  it("says No build-info when a Hardhat 2 artifact has no .dbg.json", () => {
+    const entries = hardhatArtifactEntries(contracts.slice(0, 1)).filter(
+      (entry) => !entry.path.endsWith(".dbg.json"),
+    );
+    expect(() => extract(entries)).toThrowError(/^No build-info for /);
+  });
+
   it("fails when an artifact says it belongs elsewhere", () => {
     const entries = hardhatArtifactEntries(contracts.slice(0, 1)).map((entry) =>
       entry.path.endsWith("Escrow.json")
