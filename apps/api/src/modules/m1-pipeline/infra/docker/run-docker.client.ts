@@ -6,12 +6,27 @@ import {
 } from "../../../../platform/errors/platform.error.js";
 import { containerSpec, type RunnerRun, type RunnerSettings } from "./container-spec.js";
 import { killExecSpec, type ExecSpec } from "./exec-spec.js";
+import {
+  BUILD_NETWORK_LABEL,
+  BUILD_NETWORK_ROLE,
+  buildNetworkName,
+  connectBody,
+  disconnectBody,
+} from "./network-spec.js";
 import { openExecStream, readExecOutput, type OpenExecStream } from "./exec-stream.js";
 
 const labelsSchema = z.record(z.string(), z.string());
 const inspectSchema = z.object({ Config: z.object({ Labels: labelsSchema }) });
 const volumeSchema = z.object({ Name: z.string(), Labels: labelsSchema });
 const createdSchema = z.object({ Id: z.string().regex(/^[0-9a-f]{64}$/) });
+const networkSchema = z.object({
+  Id: z.string().regex(/^[0-9a-f]{64}$/),
+  Driver: z.string(),
+  Labels: z.record(z.string(), z.string()).nullable(),
+});
+const attachedSchema = z.object({
+  NetworkSettings: z.object({ Networks: z.record(z.string(), z.unknown()).nullable() }),
+});
 const exitSchema = z.object({ Running: z.boolean(), ExitCode: z.number().int() });
 type Fetch = typeof globalThis.fetch;
 
@@ -23,6 +38,8 @@ export class RunDockerClient {
     private readonly settings: RunnerSettings,
     private readonly request: Fetch = globalThis.fetch,
     private readonly openStream: OpenExecStream = openExecStream,
+    /** Name of the egress-only network of the Build stage (ADR-015 rule 7.2). */
+    private readonly buildNetwork?: string,
   ) {
     let url: URL;
     try {
@@ -123,6 +140,47 @@ export class RunDockerClient {
     // A stream that ended early must not pass as a finished command.
     if (signal.aborted || state.Running) throw new UnavailableError("docker");
     return state.ExitCode;
+  }
+
+  /**
+   * Gives the container the Build network. A container made with `NetworkMode: none` cannot join
+   * a second network, so `none` is left first. The network must be a bridge with the Build label.
+   */
+  async attachBuildNetwork(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    if (this.buildNetwork === undefined) throw new UnavailableError("docker");
+    const name = buildNetworkName(this.buildNetwork);
+    const network = this.decode(networkSchema, await this.call("GET", `/networks/${name}`));
+    if (
+      network.Driver !== "bridge" ||
+      network.Labels?.[BUILD_NETWORK_LABEL] !== BUILD_NETWORK_ROLE
+    ) {
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Not a Build network");
+    }
+    await this.call("POST", "/networks/none/disconnect", disconnectBody(id), [200]);
+    await this.call("POST", `/networks/${network.Id}/connect`, connectBody(id), [200]);
+  }
+
+  /** Removes every network from the container and checks that none is left (ADR-015 rule 7.3). */
+  async detachNetworks(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    for (const name of await this.attachedNetworks(id)) {
+      await this.call(
+        "POST",
+        `/networks/${encodeURIComponent(name)}/disconnect`,
+        disconnectBody(id),
+        [200],
+      );
+    }
+    // A 200 from the daemon is not proof: read the container back.
+    if ((await this.attachedNetworks(id)).length > 0) throw new UnavailableError("docker");
+  }
+
+  private async attachedNetworks(id: string): Promise<string[]> {
+    const state = this.decode(attachedSchema, await this.call("GET", `/containers/${id}/json`));
+    return Object.keys(state.NetworkSettings.Networks ?? {}).filter((name) => name !== "none");
   }
 
   /** Kills what a stage left running. The exit code says nothing: nothing to kill is not an error. */
@@ -228,6 +286,8 @@ export class RunDockerClient {
         }
         chunks.push(value);
       }
+      // Network connect and disconnect answer 200 with no body.
+      if (size === 0) return undefined;
       return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
     } catch {
       throw new UnavailableError("docker");
