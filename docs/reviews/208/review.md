@@ -68,3 +68,23 @@ Approval surface checked: permission re-check on replay, self-approval, tenant a
 
 ## 10. Partial integration readiness
 The backend, contract and screen are ready for owner review and for integration into the draft PR once R208-01 and R208-02 are cleared; it can be integrated as partial delivery (`Refs #208`). It is not ready to close #208 or sign off TM6.
+
+## Review round 2 (targeted follow-up)
+- Reviewed revision: `655c5ab77fdb32750ce433500108754d1f25ba3c` (PR head). Base unchanged `3bf2bc0`; code head still `968e60b`. Fix commits `0e229e2`, `655c5ab`. PR is draft and BEHIND `main` (mergeable).
+- Code unchanged: `git diff --stat 968e60b 655c5ab` shows only `docs/reviews/208/handoff.md` and `review.md`. No production, test or contract file changed since the round 1 revision.
+- CI on `655c5ab`: 14 of 14 checks PASS (read via `gh pr checks 467`; includes `test-integration`, `test-unit`, `lint`, `typecheck`, `openapi-drift`, `contract-names`, `e2e`). Nothing was re-run locally; there is still no local integration verification.
+
+| ID | Outcome | Evidence |
+|---|---|---|
+| R208-02 | **Fixed and verified** | Handoff §4 now states the M5 and `packages/contracts` changes; §7 separates code head `7db4e54` from branch heads; §10 gives base `3bf2bc0`, reviewed head `968e60b` and a changed-file list whose count (43) matches `git diff --name-status 3bf2bc0...968e60b`. A fix-round section records that only the handoff changed. Test evidence and open acceptance are preserved. |
+| R208-01 | Open (human) | No M5 owner or lead confirmation of C-039 has been recorded on the PR or issue. |
+| R208-03 | Open (Low) | Code unchanged; the `completeInTx` result is still ignored at `decide-approval.service.ts:310`. |
+| R208-04 | Accepted limitation | Local integration not run; CI is the only integration evidence. |
+
+New findings: none.
+
+**Decision: FAIL (unchanged).** No open Critical or High finding remains, but required acceptance is still Not verified, and R208-01 awaits the owners. Round 1 blocked on live acceptance, so this does not become a PASS.
+
+**Partial integration readiness: yes, conditional.** The backend, C-039 contract and review screen are correct as reviewed and CI is green. They can be integrated as partial delivery under `Refs #208` once the M5 owner and lead confirm C-039 (R208-01) and the PR is updated from `main`. This is not final feature acceptance.
+
+**Final acceptance still needs** (not waived): #184, #219 and #224; a non-author run of the F-07 test steps with two eligible reviewers; Figma frames 6290:41579, 41659, 41693 and 6801:23125 checked in a running browser; the approval E2E scenario; lead disposition of D1 (C-011 closure ownership); the TM6 gate; and PR approval by the module owner, M5 owner and lead per CODEOWNERS. The PR stays draft.
