@@ -280,22 +280,31 @@ export class RequestDeploymentService {
       args: input.constructorArgs,
     });
 
-    let chainId: number;
-    let estimate: bigint;
-    let feeData: m1.FeeData;
-    let balanceWei: bigint;
-    try {
-      [chainId, estimate, feeData, balanceWei] = await Promise.all([
-        rpc.getChainId(),
-        rpc.estimateGas({ from: walletAddress, data, valueWei: input.valueWei }),
-        rpc.getFeeData(),
-        rpc.getBalance(walletAddress),
-      ]);
-    } catch (error) {
+    // The four reads run together, but each outcome is kept apart so that only a node error on
+    // the estimate itself is reported as ESTIMATE_FAILED (review R212-02).
+    const [chainRead, estimateRead, feeRead, balanceRead] = await Promise.allSettled([
+      rpc.getChainId(),
+      rpc.estimateGas({ from: walletAddress, data, valueWei: input.valueWei }),
+      rpc.getFeeData(),
+      rpc.getBalance(walletAddress),
+    ]);
+    if (
+      chainRead.status === "rejected" ||
+      feeRead.status === "rejected" ||
+      balanceRead.status === "rejected" ||
+      estimateRead.status === "rejected"
+    ) {
+      const othersFailed =
+        chainRead.status === "rejected" ||
+        feeRead.status === "rejected" ||
+        balanceRead.status === "rejected";
       // ASSUMPTION: M1_RPC_ERROR is what the RPC client returns when the node answers with an
       // error (for example a revert during estimation); timeouts and unreachable nodes use other
       // codes. If M1 later splits revert from other node errors, only this check changes.
-      const nodeAnswered = (error as { code?: unknown } | null)?.code === "M1_RPC_ERROR";
+      const estimateError: unknown =
+        estimateRead.status === "rejected" ? estimateRead.reason : null;
+      const nodeAnswered =
+        (estimateError as { code?: unknown } | null)?.code === "M1_RPC_ERROR" && !othersFailed;
       reasons.push(
         nodeAnswered
           ? {
@@ -306,6 +315,10 @@ export class RequestDeploymentService {
       );
       return fail("ineligible", "M2_PREFLIGHT_FAILED", "Deployment preflight failed.", reasons);
     }
+    const chainId = chainRead.value;
+    const estimate = estimateRead.value;
+    const feeData = feeRead.value;
+    const balanceWei = balanceRead.value;
     // ADR-025 rule 8.2: gasLimit = estimate x 1.2.
     const gasLimit = withGasBuffer(estimate);
     if (gasLimit > DEFAULT_GAS_CAP) {

@@ -46,6 +46,7 @@ function makeSetup(overrides?: {
   rpcFail?: boolean;
   gasEstimate?: bigint;
   estimateFails?: boolean;
+  balanceFails?: boolean;
   projectLifecycle?: "active" | "archived";
 }) {
   const ctx = userCtx(fx.user.developer.id, fx.project.chainVault.id);
@@ -106,6 +107,16 @@ function makeSetup(overrides?: {
       value: {
         ...real,
         estimateGas: () => Promise.reject(new UnavailableError("rpc", { code: "M1_RPC_ERROR" })),
+      },
+    });
+  }
+  if (overrides?.balanceFails) {
+    const real = chain.deployClient(localEnvironment.id);
+    vi.spyOn(rpcFactory, "clientFor").mockResolvedValue({
+      ok: true,
+      value: {
+        ...real,
+        getBalance: () => Promise.reject(new UnavailableError("rpc", { code: "M1_RPC_ERROR" })),
       },
     });
   }
@@ -317,6 +328,15 @@ describe("RequestDeploymentService", () => {
     expect(res.ok).toBe(false);
     if (!res.ok) {
       expect(res.error.reasons?.map((r) => r.code)).toEqual(["ESTIMATE_FAILED"]);
+    }
+  });
+
+  it("[AC-#212-03] a node error on a balance read is an RPC outage, not a failed estimate", async () => {
+    const failing = makeSetup({ balanceFails: true });
+    const res = await failing.service.preflight(failing.ctx, failing.validInput);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.reasons?.map((r) => r.code)).toEqual(["RPC_UNAVAILABLE"]);
     }
   });
 
