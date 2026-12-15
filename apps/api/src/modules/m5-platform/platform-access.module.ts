@@ -12,6 +12,8 @@ import { ProjectLifecycleService } from "./application/project-lifecycle.service
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
 import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
+import { InvitationEmailTokenStore } from "./infra/invitation-email-token.store.js";
+import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { MembersRepository } from "./infra/members.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
@@ -63,8 +65,14 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // C-003 (#134): the real call context factory.
     { provide: m5.CALL_CONTEXT_FACTORY, useClass: CallContextFactoryFacade },
     // `m5.send-email` token stores (#148). Each token-table ticket adds its store here:
-    // email_verification (T-M5-021), password_reset (T-M5-022), invitation (invitations ticket).
-    { provide: EMAIL_TOKEN_STORES, useValue: [] },
+    // email_verification (T-M5-021) and password_reset (T-M5-022) still to come; invitation (#167).
+    InvitationsRepository,
+    InvitationEmailTokenStore,
+    {
+      provide: EMAIL_TOKEN_STORES,
+      useFactory: (invitation: InvitationEmailTokenStore) => [invitation],
+      inject: [InvitationEmailTokenStore],
+    },
   ],
   exports: [
     m5.PERMISSION_SERVICE,
