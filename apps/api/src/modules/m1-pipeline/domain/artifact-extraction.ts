@@ -1,10 +1,10 @@
 // From the files of the Build archive to the artifacts a run produced (ADR-015 rule 11, ADR-026
 // rule 6). Pure: no disk, no database. The worker never loads `hardhat.config` or repository code
 // (ADR-015 rule 11.4); it only reads JSON written by the repository's own toolchain.
-// ASSUMPTION: Hardhat 2 layout: `artifacts/<source>.sol/<Name>.json`, a sibling `<Name>.dbg.json`
-// that points at `artifacts/build-info/<hash>.json`, which holds `solcVersion` and `input.settings`.
-// A Hardhat 3 layout (separate build-info output files) is not read yet; it fails closed with
-// "build-info missing" (rule 6.4: a run with unreadable artifacts ends as Execution error).
+// Both layouts put a contract in `artifacts/<source>.sol/<Name>.json` and `solcVersion` and
+// `input.settings` in `artifacts/build-info/<id>.json`. Hardhat 3 names that file with `buildInfoId`;
+// Hardhat 2 points at it from a sibling `<Name>.dbg.json`. Hardhat 3 also writes the compiler output
+// to `<id>.output.json`, which is large and not read.
 import {
   type ArtifactKind,
   classifyArtifactKind,
@@ -17,6 +17,11 @@ import { normaliseArchivePath, type TarFile } from "./artifact-tar.js";
 
 const ARTIFACTS_ROOT = "artifacts";
 const BUILD_INFO_DIR = `${ARTIFACTS_ROOT}/build-info`;
+
+/** Archive entries that are never read, so they do not count against the artifact size limits. */
+export function isUnreadArtifactFile(path: string): boolean {
+  return path.startsWith(`${BUILD_INFO_DIR}/`) && path.endsWith(".output.json");
+}
 
 export class ArtifactExtractionError extends Error {
   constructor(
@@ -90,7 +95,7 @@ export function extractHardhatArtifacts(files: ReadonlyArray<TarFile>): Extracte
     }
     if (artifact.bytecode === "0x") continue;
 
-    const compiler = compilerOf(file.path, byPath, buildInfos);
+    const compiler = compilerOf(file.path, artifact.buildInfoId, byPath, buildInfos);
     const sha256 = sha256OfStoredBytes(file.bytes);
     extracted.push({
       contractName: artifact.contractName,
@@ -113,43 +118,40 @@ export function extractHardhatArtifacts(files: ReadonlyArray<TarFile>): Extracte
 
 function compilerOf(
   artifactPath: string,
+  buildInfoId: string | undefined,
   byPath: ReadonlyMap<string, TarFile>,
   cache: Map<string, { version: string; settings: Record<string, unknown> }>,
 ): { version: string; settings: Record<string, unknown> } {
-  const debugFile = byPath.get(`${artifactPath.slice(0, -".json".length)}.dbg.json`);
-  const debug = debugFile ? hardhatDebugSchema.safeParse(parseJson(debugFile)) : null;
-  if (!debugFile || !debug?.success) {
-    throw new ArtifactExtractionError("build_info_missing", `No build-info for ${artifactPath}.`);
-  }
-  let buildInfoPath: string | null;
-  try {
-    buildInfoPath = normaliseArchivePath(
-      posix.join(posix.dirname(artifactPath), debug.data.buildInfo),
-    );
-  } catch {
-    throw new ArtifactExtractionError(
-      "build_info_missing",
-      `Bad build-info path for ${artifactPath}.`,
-    );
-  }
+  const missing = (message: string) =>
+    new ArtifactExtractionError("build_info_missing", `${message} for ${artifactPath}.`);
+  const buildInfoPath = buildInfoId
+    ? `${BUILD_INFO_DIR}/${buildInfoId}.json`
+    : debugBuildInfoPath(artifactPath, byPath);
   if (buildInfoPath === null || !buildInfoPath.startsWith(`${BUILD_INFO_DIR}/`)) {
-    throw new ArtifactExtractionError(
-      "build_info_missing",
-      `Bad build-info path for ${artifactPath}.`,
-    );
+    throw missing("Bad build-info path");
   }
   const cached = cache.get(buildInfoPath);
   if (cached) return cached;
 
   const file = byPath.get(buildInfoPath);
   const info = file ? buildInfoSchema.safeParse(parseJson(file)) : null;
-  if (!info?.success) {
-    throw new ArtifactExtractionError(
-      "build_info_missing",
-      `Build-info missing for ${artifactPath}.`,
-    );
-  }
+  if (!info?.success) throw missing("Build-info missing");
   const value = { version: info.data.solcVersion, settings: info.data.input.settings };
   cache.set(buildInfoPath, value);
   return value;
+}
+
+/** Hardhat 2: the build-info path that `<Name>.dbg.json` points at, else null. */
+function debugBuildInfoPath(
+  artifactPath: string,
+  byPath: ReadonlyMap<string, TarFile>,
+): string | null {
+  const debugFile = byPath.get(`${artifactPath.slice(0, -".json".length)}.dbg.json`);
+  const debug = debugFile ? hardhatDebugSchema.safeParse(parseJson(debugFile)) : null;
+  if (!debug?.success) return null;
+  try {
+    return normaliseArchivePath(posix.join(posix.dirname(artifactPath), debug.data.buildInfo));
+  } catch {
+    return null;
+  }
 }
