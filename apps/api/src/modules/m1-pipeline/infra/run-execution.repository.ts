@@ -1,5 +1,11 @@
 import { Injectable } from "@nestjs/common";
-import type { ExecuteRunPayload, RunOutcome, StageName } from "@chainops/contracts";
+import type {
+  ExecuteRunPayload,
+  RunOutcome,
+  RunTrigger,
+  StageName,
+  UserId,
+} from "@chainops/contracts";
 import { and, eq, isNull, ne } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
@@ -14,6 +20,14 @@ const runScope = ({ projectId, runId }: RunKey) =>
 const stageScope = ({ projectId, runId }: RunKey) =>
   and(eq(pipelineStages.projectId, projectId), eq(pipelineStages.runId, runId));
 
+export interface FinalizeFacts {
+  readonly runNumber: number;
+  readonly branch: string;
+  readonly triggeredByUserId: UserId | null;
+  readonly commitSha: string | null;
+  readonly trigger: RunTrigger;
+}
+
 @Injectable()
 export class RunExecutionRepository {
   async claimInTx(tx: Tx, run: RunKey): Promise<boolean> {
@@ -26,6 +40,21 @@ export class RunExecutionRepository {
     if (!claimed) return false;
     await this.ensureStagesInTx(tx, run);
     return true;
+  }
+
+  /** The run's own facts for the approval handoff and the failure notice (C-010). */
+  async findFinalizeFactsInTx(tx: Tx, run: RunKey): Promise<FinalizeFacts | undefined> {
+    const [row] = await tx
+      .select({
+        runNumber: pipelineRuns.runNumber,
+        branch: pipelineRuns.branch,
+        triggeredByUserId: pipelineRuns.triggeredByUserId,
+        commitSha: pipelineRuns.commitSha,
+        trigger: pipelineRuns.trigger,
+      })
+      .from(pipelineRuns)
+      .where(runScope(run));
+    return row;
   }
 
   private async ensureStagesInTx(tx: Tx, { projectId, runId }: RunKey): Promise<void> {

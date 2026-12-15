@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import {
   m1,
   m5,
+  type CallContext,
   type ExecuteRunPayload,
   type RunOutcome,
   type StageName,
@@ -16,6 +17,7 @@ import {
 } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
 import { StageLog } from "../domain/stage-log.js";
+import { RunFinalizeService } from "../application/run-finalize.service.js";
 import { RunLogStore } from "../infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "../infra/run-execution.repository.js";
 
@@ -29,6 +31,7 @@ export class ExecuteRunHandler implements OnModuleInit {
     private readonly database: DatabaseService,
     private readonly execution: RunExecutionRepository,
     private readonly runner: StageRunnerService,
+    private readonly finalize: RunFinalizeService,
     private readonly logs: RunLogStore,
     private readonly config: ConfigService,
   ) {}
@@ -52,10 +55,10 @@ export class ExecuteRunHandler implements OnModuleInit {
       const budget = { left: this.logLimit("CHAINOPS_RUN_LOG_TOTAL_MAX_MB") };
       for (const name of STAGE_ORDER) {
         if (name === "cleanup") break;
-        const result = await this.runStage(payload, stages, budget, name, null);
+        const result = await this.runStage(ctx, payload, stages, budget, name, null);
         if (result === null) return;
         if (result !== undefined) {
-          await this.runStage(payload, stages, budget, "cleanup", result);
+          await this.runStage(ctx, payload, stages, budget, "cleanup", result);
           return;
         }
       }
@@ -74,6 +77,7 @@ export class ExecuteRunHandler implements OnModuleInit {
   }
 
   private async runStage(
+    ctx: CallContext,
     payload: ExecuteRunPayload,
     stages: RunStages,
     budget: { left: number },
@@ -97,15 +101,26 @@ export class ExecuteRunHandler implements OnModuleInit {
         ? undefined
         : (result.outcome ??
           (result.status === "failed" || name === "policy" ? "execution_error" : undefined));
-    const saved = await this.database.withTransaction((tx) =>
-      this.execution.completeStageInTx(
+    const saved = await this.database.withTransaction(async (tx) => {
+      const done = await this.execution.completeStageInTx(
         tx,
         payload,
         { ...result, ...stored, name, startedAt },
         expected,
         outcome,
-      ),
-    );
+      );
+      // Only the transaction that wrote the outcome hands the run on, and only once.
+      if (done && outcome !== undefined) {
+        await this.finalize.finalizeInTx(
+          tx,
+          ctx,
+          payload,
+          outcome,
+          result.policyEvaluationId ?? null,
+        );
+      }
+      return done;
+    });
     if (!saved) await this.removeUnusedLog(payload, name, stored.logStorageKey);
     return saved ? outcome : null;
   }

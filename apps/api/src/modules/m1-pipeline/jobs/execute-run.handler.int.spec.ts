@@ -2,7 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExecuteRunPayload, JobId, m1, m5, ProjectId, RunId } from "@chainops/contracts";
+import type { ExecuteRunPayload, JobId, m1, m4, m5, ProjectId, RunId } from "@chainops/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -28,6 +28,7 @@ import { StageCommandService } from "../application/stage-command.service.js";
 import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
 import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js";
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
+import { RunFinalizeService } from "../application/run-finalize.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
@@ -114,6 +115,15 @@ describe("m1.execute-run", () => {
     }),
   };
 
+  // M4's real hook is covered by its own spec; here only M1's call to it is checked.
+  const noEntry = { approvalEntryCreated: false, approvalStatus: null, approvalSource: null };
+  const governance = {
+    onRunFinalizedInTx: vi.fn<m4.GovernanceService["onRunFinalizedInTx"]>(() =>
+      Promise.resolve(noEntry),
+    ),
+    getRunGovernance: vi.fn(),
+  };
+
   // The real Test stage needs Docker; its own spec covers it.
   const testStage = {
     test: vi.fn((_run: unknown, log: StageLog) => {
@@ -144,6 +154,7 @@ describe("m1.execute-run", () => {
         buildStage,
         testStageService,
       ),
+      new RunFinalizeService(new RunExecutionRepository(), governance),
       logs,
       new ConfigService(config),
     );
@@ -449,6 +460,51 @@ describe("m1.execute-run", () => {
     expect(result.run).toMatchObject({ status: "finished", outcome });
     expect(result.stages.map(({ status }) => status)).toEqual(statuses);
   }
+
+  it("[AC-M1.4.F01] a passed run is handed to M4 once, with the policy evaluation id", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockClear();
+    await worker().deliver(payload);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ projectId }),
+      expect.objectContaining({
+        runId: payload.runId,
+        projectId,
+        outcome: "passed",
+        policyEvaluationId: allowedPolicyResult.policyEvaluationId,
+      }),
+    );
+  });
+
+  it("[AC-M1.4.F01] a blocked run is handed to M4 as policy_blocked, which makes no entry", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockClear();
+    await worker(
+      new StageServiceStandIn({ policy: ok({ ...allowedPolicyResult, decision: "blocked" }) }),
+    ).deliver(payload);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ outcome: "policy_blocked" }),
+    );
+  });
+
+  it("[AC-M1.7.F01] a run that ended another way is not handed on again", async () => {
+    const payload = await newRun();
+    await worker().deliver(payload);
+    governance.onRunFinalizedInTx.mockClear();
+    await worker().deliver(payload);
+    expect(governance.onRunFinalizedInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-M1.4.F01] if M4 cannot take the run, the outcome is not written", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockRejectedValueOnce(new UnavailableError("database"));
+    await expect(worker().deliver(payload)).rejects.toThrow();
+    const { run } = await state(payload.runId);
+    expect(run?.outcome).toBeNull();
+  });
 
   it("[AC-M1.4.F01] maps a blocked policy decision to policy_blocked and runs Cleanup", async () => {
     const payload = await newRun();
