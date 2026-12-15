@@ -64,3 +64,17 @@ No security code touched. The probe was read before running: one temporary netwo
 - Whether the api refusal means a route exists (needs a healthy api or a plain test container).
 - SP-05a trials on Docker Desktop (needs disk space).
 - DoD A19: a non-author has not run the steps.
+
+---
+
+## Review round 2 - 2026-12-15
+- Previous reviewed SHA: 5f6affdf; delta: `5f6affdf..HEAD` of this branch (adds the SP-05a laptop section, the SP-08 wording fix and this note). Not an independent review: the same session wrote the change and this round.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R443-01 | Open | Fixed, not independently verified | SP-05a section 15 added from 11 trials run on 15 Dec (image rebuilt, `dd-` prefix). Reviewer read each trial record: pass/fail matches section 7 of the Linux record; both Slither comparisons reported `equivalent: true` (8 and 6 findings). Timings are one run each. |
+| R443-02 | Open | Not fixed | Still Docker Desktop for Linux. Needs the lead's decision or a Windows or macOS run. |
+| R443-03 | Open | Not fixed | Needs the follow-up probe and the lead. |
+| R443-04 | Open | Fixed and verified | `SP-08.md` now cites rule 7.4 and 7.5. |
+| R443-05 | Open | Fixed and verified | Output posted on #443. |
+- New findings: none. Note: the harness sets no CPU, memory or PID limits, so those stay NOT VERIFIED (unchanged from the Linux record).
+- Decision: **PASS WITH WARNINGS if the lead accepts Docker Desktop for Linux as the #443 scope (R443-02); otherwise FAIL.** Every ticket criterion now has a result. R443-03 stays open for the lead. Needs a non-author run of the steps (DoD A19).
