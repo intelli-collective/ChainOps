@@ -53,12 +53,17 @@ export const abiSchema = z
 
 export const hexBytes = z.string().regex(/^0x([0-9a-fA-F]{2})*$/);
 
-/** The parts of a Hardhat artifact file ChainOps reads (ASSUMPTION: Hardhat 2 layout). */
+/** The parts of a Hardhat 2 or 3 artifact file ChainOps reads. */
 export const hardhatArtifactSchema = z.object({
   contractName: identifier,
   sourceName: z.string().min(1).max(512),
   abi: abiSchema,
   bytecode: hexBytes,
+  // Hardhat 3 names its build-info file here. A file name only, so it cannot leave the folder.
+  buildInfoId: z
+    .string()
+    .regex(/^[A-Za-z0-9._+-]{1,128}$/)
+    .optional(),
 });
 
 /** `artifacts/<source>/<Name>.dbg.json` → relative path of the build-info file. */

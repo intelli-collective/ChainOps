@@ -104,8 +104,15 @@ export function normaliseArchivePath(raw: string): string | null {
   return segments.length === 0 ? null : segments.join("/");
 }
 
-/** Reads every regular file of the archive. Never touches the disk. */
-export function readTarFiles(tar: Uint8Array, limits: TarLimits): TarFile[] {
+/**
+ * Reads every regular file of the archive. Never touches the disk. A file that `skip` names is
+ * checked like any other entry but is neither returned nor counted against the limits.
+ */
+export function readTarFiles(
+  tar: Uint8Array,
+  limits: TarLimits,
+  skip: (path: string) => boolean = () => false,
+): TarFile[] {
   const files: TarFile[] = [];
   const seen = new Set<string>();
   let total = 0;
@@ -159,6 +166,7 @@ export function readTarFiles(tar: Uint8Array, limits: TarLimits): TarFile[] {
     if (seen.has(path)) throw new ArtifactTarError("malformed", "Archive repeats a path.");
     seen.add(path);
     if (size !== data.length) throw new ArtifactTarError("malformed", "Bad entry size.");
+    if (skip(path)) continue;
     if (size > limits.maxFileBytes) throw new ArtifactTarError("too_large", "File is too large.");
     total += size;
     if (total > limits.maxTotalBytes)

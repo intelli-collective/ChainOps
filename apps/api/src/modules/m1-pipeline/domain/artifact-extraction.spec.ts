@@ -1,11 +1,16 @@
 import { sha256OfStoredBytes } from "@chainops/contracts";
 import { describe, expect, it } from "vitest";
 import {
+  hardhat3ArtifactEntries,
   hardhatArtifactEntries,
   SOLC_VERSION,
 } from "../../../../test/support/m1/hardhat-artifacts.js";
 import { makeTar } from "../../../../test/support/m1/tar.js";
-import { ArtifactExtractionError, extractHardhatArtifacts } from "./artifact-extraction.js";
+import {
+  ArtifactExtractionError,
+  extractHardhatArtifacts,
+  isUnreadArtifactFile,
+} from "./artifact-extraction.js";
 import { readTarFiles } from "./artifact-tar.js";
 
 const LIMITS = { maxTotalBytes: 1_000_000, maxFileBytes: 100_000, maxFiles: 100 };
@@ -94,6 +99,40 @@ describe("extractHardhatArtifacts (ADR-026 rule 6)", () => {
         abi: [{ type: "function", name: "f", inputs: [parameter] }],
       },
     ]);
+    expect(() => extract(entries)).toThrowError(ArtifactExtractionError);
+  });
+
+  it("[AC-M1.5.F01-01] reads the Hardhat 3 layout", () => {
+    const result = extract(hardhat3ArtifactEntries(contracts));
+    expect(result.map((a) => [a.sourceFile, a.contractName, a.kind, a.compilerVersion])).toEqual([
+      ["contracts/Escrow.sol", "Escrow", "deployable", "0.8.31"],
+      ["contracts/mocks/MockToken.sol", "MockToken", "test_only", "0.8.31"],
+      ["test/Vault.t.sol", "VaultTest", "test_only", "0.8.31"],
+    ]);
+  });
+
+  it("a Hardhat 3 compiler output file over the size limit does not fail the build", () => {
+    const entries = hardhat3ArtifactEntries(contracts.slice(0, 1)).map((entry) =>
+      entry.path.endsWith(".output.json")
+        ? { ...entry, content: "x".repeat(LIMITS.maxFileBytes + 1) }
+        : entry,
+    );
+    const files = readTarFiles(makeTar(entries), LIMITS, isUnreadArtifactFile);
+    expect(extractHardhatArtifacts(files)).toHaveLength(1);
+  });
+
+  it.each([
+    ["names a missing file", "nothing"],
+    ["is a path", "../../etc/passwd"],
+  ])("refuses a Hardhat 3 buildInfoId that %s", (_label, buildInfoId) => {
+    const entries = hardhat3ArtifactEntries(contracts.slice(0, 1)).map((entry) =>
+      entry.path.endsWith("Escrow.json")
+        ? {
+            ...entry,
+            content: entry.content!.toString().replace(/solc-0_8_31-[0-9a-f]+/, buildInfoId),
+          }
+        : entry,
+    );
     expect(() => extract(entries)).toThrowError(ArtifactExtractionError);
   });
 
