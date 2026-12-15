@@ -4,6 +4,7 @@ import { randomBytes } from "node:crypto";
 import { afterEach, describe, expect, inject, it } from "vitest";
 import { AppModule } from "./app.module.js";
 import { StageRunnerService } from "./modules/m1-pipeline/application/stage-runner.service.js";
+import { DeploymentGateService } from "./modules/m4-governance/application/deployment-gate.service.js";
 import { SlitherStageService } from "./modules/m4-governance/application/slither-stage.service.js";
 import { WalletKeyEncryptionService } from "./modules/m1-pipeline/infra/wallet-key-encryption.service.js";
 import { GenerateWalletHandler } from "./modules/m1-pipeline/jobs/generate-wallet.handler.js";
@@ -35,6 +36,10 @@ describe("Worker wallet wiring (T-M1-026)", () => {
       await expect((stages as SlitherStageService).evaluatePolicy()).rejects.toMatchObject({
         code: "PLATFORM_UNAVAILABLE",
       });
+      // C-013: the pre-sign re-check runs in the worker and must reach the real gate (#457).
+      expect(app.get<m4.DeploymentGate>(m4.DEPLOYMENT_GATE, { strict: false })).toBeInstanceOf(
+        DeploymentGateService,
+      );
       expect((handler as unknown as { permissions: unknown }).permissions).toBe(permissions);
       expect(app.get(WalletKeyEncryptionService, { strict: false })).toBeInstanceOf(
         WalletKeyEncryptionService,
