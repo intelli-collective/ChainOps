@@ -10,6 +10,7 @@ import {
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import type { StageLog } from "../domain/stage-log.js";
 import { BuildStageService } from "./build-stage.service.js";
+import { TestStageService } from "./test-stage.service.js";
 import { CheckoutStageService } from "./checkout-stage.service.js";
 
 export interface StageResult {
@@ -37,6 +38,7 @@ export class StageRunnerService {
     @Inject(m4.STAGE_SERVICE) private readonly stages: m4.StageService,
     private readonly checkout: CheckoutStageService,
     private readonly build: BuildStageService,
+    private readonly testStage: TestStageService,
   ) {}
 
   forRun(ctx: CallContext, runId: RunId): RunStages {
@@ -84,8 +86,22 @@ export class StageRunnerService {
             : { status: "failed", summary: built.summary, outcome: built.outcome };
         }
         if (name === "test") {
-          log.writeLine("This stage does not do any work yet.");
-          return { status: "passed", summary: "Stub stage" };
+          const evidence = await this.runs.getEvidence(ctx, runId);
+          if (!evidence.ok) {
+            log.writeLine("Run evidence unavailable");
+            return this.failed("Run evidence unavailable");
+          }
+          if (containerId === undefined) {
+            log.writeLine("The run container is missing.");
+            return this.failed("Run container missing");
+          }
+          const tested = await this.testStage.test(
+            { projectId: evidence.value.projectId, runId, containerId },
+            log,
+          );
+          return tested.status === "passed"
+            ? { status: "passed" }
+            : { status: "failed", summary: tested.summary, outcome: tested.outcome };
         }
         if (name === "checkout") {
           const evidence = await this.runs.getEvidence(ctx, runId);
