@@ -3,6 +3,7 @@ import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
 import { AuditLogService } from "./application/audit-log.service.js";
 import { CreateProjectService } from "./application/create-project.service.js";
+import { InvitationsService } from "./application/invitations.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
 import { SelfApprovalService } from "./application/self-approval.service.js";
@@ -14,6 +15,7 @@ import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-t
 import { CsrfGuard } from "./http/csrf.guard.js";
 import { GovernanceController } from "./http/governance.controller.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
+import { InvitationsController } from "./http/invitations.controller.js";
 import { NotificationsController } from "./http/notifications.controller.js";
 import { OrgsController } from "./http/orgs.controller.js";
 import { ProjectsController } from "./http/projects.controller.js";
@@ -21,6 +23,7 @@ import { SessionGuard } from "./http/session.guard.js";
 import { SignInController } from "./http/sign-in.controller.js";
 import { SignUpController } from "./http/sign-up.controller.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
+import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
@@ -46,6 +49,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SignUpController,
     SignInController,
     OrgsController,
+    InvitationsController,
     NotificationsController,
     AuditController,
     GovernanceController,
@@ -62,6 +66,8 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     OrganizationsRepository,
     ProjectsRepository,
     OrgsService,
+    InvitationsRepository,
+    InvitationsService,
     SelfApprovalService,
     NotificationsRepository,
     NotificationInboxService,
