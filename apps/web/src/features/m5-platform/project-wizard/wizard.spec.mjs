@@ -284,6 +284,10 @@ test("[#156] M1 refusals go to the step that can fix them", () => {
     }),
     { step: "pipeline", errors: { rootDirectory: "Root directory: no." } },
   );
+  assert.equal(
+    placeM1Refusal({ code: "M1_RELEASE_BRANCH_MISSING" })?.errors.repositoryId,
+    "This repository has no main branch yet. Add a first commit on main and try again",
+  );
   assert.equal(placeM1Refusal({ code: "M1_RUNS_DISABLED" }), undefined);
   assert.equal(placeM1Refusal({ code: "toString" }), undefined);
   assert.equal(placeM1Refusal(undefined), undefined);
