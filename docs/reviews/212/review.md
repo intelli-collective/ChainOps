@@ -65,3 +65,23 @@ No signer, wallet, sandbox or approval surface touched. The new route `GET .../d
 - Visual match to Figma frames `6290:45319`, `6290:41847`, `6290:45386` (needs a browser run).
 - Real hardhat-node estimate through the real `RpcClientFactoryImpl` (needs `CHAINOPS_LOCAL_RPC_URL`).
 - The non-author run of the ticket's test steps (DoD A19).
+
+---
+
+## Review round 2 - 2026-12-15
+- Previous reviewed SHA: c865a87ef09cf61e25d8ef5f7618726ace715224; new reviewed SHA: aa41ea3c89e7099ec5286bad3f54832ddc128c59 (base unchanged, no rebase); delta reviewed: `c865a87e..aa41ea3c` (6 code files). After `aa41ea3c` the branch has only the handoff fix-round commit (`git diff --stat aa41ea3c HEAD` shows `docs/reviews/212/handoff.md` only). No AI trailers.
+- Reviewer: Claude (Sonnet 5.5), same model as the author; not an independent model review.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R212-01 | Open | Not fixed (left open by request) | Figma comparison not done. The hardhat-node test now exists (`estimate.hardhat.int.spec.ts`) but is skipped without `CHAINOPS_LOCAL_RPC_URL` (2 skipped), so TST-12 is still not run. The reviewer did not run it either; its two assumptions (empty contract estimate 55,354; reverting init code rejected) were checked by hand on the compose node per the handoff. |
+| R212-02 | Open | Fixed and verified | `request-deployment.service.ts` now uses `Promise.allSettled`. `ESTIMATE_FAILED` needs an `M1_RPC_ERROR` on the estimate and no other read failing; any other failure is `RPC_UNAVAILABLE`. New test "a node error on a balance read is an RPC outage" passes; the earlier estimate-failed test still passes. |
+| R212-03 | Open | Fixed and verified | `deployments-request.controller.int.spec.ts`: `POST .../preflight` with estimate 25,000,001 gives 409 with `GAS_LIMIT_EXCEEDED`; a bad address gives `CONSTRUCTOR_ARGS_INVALID` with an "Argument 1 (arbiter, address)" message. The test restores `chain.gasEstimate` in `finally`. |
+| R212-04 | Open | Fixed and verified | `parameters-dom.spec.mjs` uses 409. |
+| R212-05 | Open | Fixed and verified | Handoff "Fix round 1" records the push state, PR #489, and closes the artifact-scoping limitation. Sections 1-10 were left as written, as the template requires. |
+| R212-06 | Open | Fixed and verified | `leaveParameters` removed; `onBack` calls `setStep("environment")`. |
+
+- New findings: none. The delta adds no contract, enum, error-code or table change, no new route, and no `.skip`/`.only` (only `describe.skipIf` on the hardhat-node spec, the pattern used by the C-019 suite).
+- Re-run by reviewer: M2 unit 40 PASS; M2 integration 30 PASS, 2 skipped; web tests 92 + 228 PASS; api and web lint PASS. CI on PR #489 (head after the fix round): build, commit-hygiene, commitlint, contract-names, e2e, install, lint, migrations-check, openapi-drift, pr-body, pr-title, test-integration, test-unit and typecheck all pass.
+- Still unverified: visual match to Figma frames `6290:45319`, `6290:41847`, `6290:45386`; a live run of the hardhat-node estimate test; the non-author run of the ticket's test steps (DoD A19).
+- Decision: **FAIL** - R212-01 (High) is open, and two required criteria (Figma match, hardhat-node estimate) are still not verified. All other findings are fixed. To reach PASS WITH WARNINGS: attach screenshots of the three steps and run the hardhat-node test once (or have the M2 owner accept the follow-up in writing).
