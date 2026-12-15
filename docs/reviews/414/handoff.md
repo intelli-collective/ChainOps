@@ -82,3 +82,21 @@ The project PM can switch "Allow self-approval" on the Governance tab; the setti
 - Documentation consistency check needed: yes - Permission-Catalogue row 17 and K9 vs Figma copy; C-030 wording vs the partial real binding
 - Commands to re-run: the governance int spec; `pnpm --filter @chainops/web test`; `pnpm openapi:generate` (expect no diff)
 - Out of scope, don't review: `docs/reviews/209`, `docs/reviews/98`, generated `schema.ts` beyond the two new paths
+
+## Fix round 1
+- Previous reviewed SHA: 57565182682be5fcdf11fd9654ca06881730049d (base fb5d81130e0d97f3a7b24187d469a9f78e18ac91)
+- New reviewed SHA: 5d758640a56ccc04dab348cdd17baf51cefcb436 (base 3650f4dfd6486a2fa633427097fd303a24487282). Branch rebased onto `origin/main`; compare with `git range-diff fb5d8113..57565182 3650f4df..5d758640`. The fix is folded into `0364c2fc` (fixup, autosquashed).
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R414-01 | `get()` now calls `assertCan(ctx, "project.view", project)` before reading | `apps/api/src/modules/m5-platform/application/self-approval.service.ts` | new int test [AC-M5.4.G01-11] (org Member with no project role): FAILS without the fix, PASSES with it; spec now 11 / 11 |
+| R414-02 | Rebased onto 3650f4df. Conflicts: `platform-access.http.module.ts` (both `AuditController` and `GovernanceController` kept), `apps/web/package.json` test script (audit and governance specs both kept), `openapi.json` and `schema.ts` taken from main and regenerated | those four files | `pnpm openapi:generate` gives no diff after the rebase |
+
+Commands re-run on the rebased tree:
+- `pnpm typecheck`: PASS
+- governance + audit int specs (api): 21 / 21 PASS
+- `pnpm test` (api): 686 PASS
+- `pnpm --filter @chainops/web test`: PASS (77 + 218 tests)
+- `pnpm lint`: FAIL on the root Prettier check of `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`, a git-ignored local file that is not in the repo or this diff. All package lints passed.
+
+Not fixed: R414-03 (permission check before the transaction, Low, same pattern as `create-project.service.ts`) and R414-04 (info). Owner decision pending: Fazreen / Trishan.
