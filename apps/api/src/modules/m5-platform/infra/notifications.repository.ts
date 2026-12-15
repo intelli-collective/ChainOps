@@ -2,7 +2,7 @@
 // inserts, through NotificationService; the inbox reads and sets `read_at` for the recipient
 // only (M5.7.F02). Producers never reach this table.
 import { Injectable } from "@nestjs/common";
-import { and, count, desc, eq, isNull, sql } from "drizzle-orm";
+import { and, count, desc, eq, getTableColumns, isNull, sql } from "drizzle-orm";
 import type { UserId } from "@chainops/contracts";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { notifications } from "./tables/notifications.table.js";
@@ -13,6 +13,19 @@ export type NewNotificationRow = Omit<
 >;
 
 export type InboxRow = typeof notifications.$inferSelect;
+
+export type InboxRowWithCursor = InboxRow & { readonly createdAtText: string };
+
+export interface InboxCursor {
+  readonly createdAt: string;
+  readonly id: string;
+}
+
+export interface ListInboxOptions {
+  readonly limit: number;
+  readonly unreadOnly?: boolean;
+  readonly cursor?: InboxCursor;
+}
 
 @Injectable()
 export class NotificationsRepository {
@@ -32,13 +45,32 @@ export class NotificationsRepository {
   }
 
   /** The recipient's newest rows first, ties by id (API-17). Uses the inbox index. */
-  listForRecipientInTx(tx: Tx, recipientUserId: UserId, limit: number): Promise<InboxRow[]> {
+  listForRecipientInTx(
+    tx: Tx,
+    recipientUserId: UserId,
+    limitOrOptions: number | ListInboxOptions,
+  ): Promise<InboxRowWithCursor[]> {
+    const opts: ListInboxOptions =
+      typeof limitOrOptions === "number" ? { limit: limitOrOptions } : limitOrOptions;
+    const conditions = [eq(notifications.recipientUserId, recipientUserId)];
+    if (opts.unreadOnly) {
+      conditions.push(isNull(notifications.readAt));
+    }
+    if (opts.cursor) {
+      const c = opts.cursor;
+      conditions.push(
+        sql`(${notifications.createdAt}, ${notifications.id}) < (${c.createdAt}::timestamptz, ${c.id}::uuid)`,
+      );
+    }
     return tx
-      .select()
+      .select({
+        ...getTableColumns(notifications),
+        createdAtText: sql<string>`to_char(${notifications.createdAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+      })
       .from(notifications)
-      .where(eq(notifications.recipientUserId, recipientUserId))
+      .where(and(...conditions))
       .orderBy(desc(notifications.createdAt), desc(notifications.id))
-      .limit(limit);
+      .limit(opts.limit);
   }
 
   async countUnreadInTx(tx: Tx, recipientUserId: UserId): Promise<number> {
@@ -60,5 +92,18 @@ export class NotificationsRepository {
       .where(and(eq(notifications.id, id), eq(notifications.recipientUserId, recipientUserId)))
       .returning({ id: notifications.id });
     return updated.length > 0;
+  }
+
+  /**
+   * Marks every unread notification for `recipientUserId` as read, leaving already-read rows
+   * and other users' rows untouched. Returns how many rows were updated.
+   */
+  async markAllReadInTx(tx: Tx, recipientUserId: UserId): Promise<number> {
+    const updated = await tx
+      .update(notifications)
+      .set({ readAt: sql`now()` })
+      .where(and(eq(notifications.recipientUserId, recipientUserId), isNull(notifications.readAt)))
+      .returning({ id: notifications.id });
+    return updated.length;
   }
 }
