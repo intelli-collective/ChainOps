@@ -3,18 +3,21 @@
 ## Metadata
 
 - **Issue:** #167 (absorbs #188 in part, see Open questions)
-- **Branch:** `167-invite-people-organization` · **Draft PR:** #488
-- **Base SHA:** `b513deeae2697b704fc26284f2819f4830eb5cb6`
-- **Reviewed SHA:** see the last commit of the PR (a live-check fix was added after `ecf512a`, see Live stack check)
+- **Branch:** `167-invite-people-organization` · **PR:** #488 (ready for review)
+- **Base SHA:** `80c3456` (`origin/main` at the rebase, 15 Dec 2026)
+- **Reviewed SHA:** `b1382df` (the last code commit; later commits only touch `docs/reviews/167/`)
 - **Size / paths:** L. Lead paths touched: a migration, a security path (`org.manage`, invitation tokens), `openapi.json`.
 - **Scope (approved by the developer):** organization invitations only. Project invitations are not built.
 - **Commits:**
-  - `135e17c` `feat(m5): add invitations and invitation tokens tables`
-  - `7f03ed6` `feat(m5): add invitation create, resend and revoke service`
-  - `15c54e8` `feat(m5): expose organization invitation routes`
-  - `1766112` `build(m5): regenerate openapi and api-client for invitations`
-  - `1403add` `fix(m5): declare the slug path parameter on invitation routes`
-  - `ecf512a` `feat(m5): add people page with invite, resend and revoke`
+  - `b9835e0` `feat(m5): add invitations and invitation tokens tables`
+  - `efabbf4` `feat(m5): add invitation create, resend and revoke service`
+  - `a2af542` `feat(m5): expose organization invitation routes`
+  - `0bf51d9` `build(m5): regenerate openapi and api-client for invitations`
+  - `de78175` `fix(m5): declare the slug path parameter on invitation routes`
+  - `95e0078` `feat(m5): add people page with invite, resend and revoke`
+  - `4e3fd32` `docs(m5): add review handoff for #167`
+  - `b1382df` `fix(m5): close the invitation link panel when it is revoked`
+- **Rebase (15 Dec 2026):** rebased onto `origin/main` (`80c3456`). One conflict, in `apps/web/package.json` (main's `#m2/wizard` alias and m2 wizard specs against this branch's `#m5/people` alias and people specs); both kept. `pnpm openapi:generate` produced no diff, `pnpm typecheck` passes, the people specs and the rest of the web test script pass (the one `[#91]` Windows path failure is unchanged and unrelated).
 
 ## Summary of changes
 
@@ -36,7 +39,7 @@
 - **R11 rollback:** a failing queue send leaves no invitation and no audit row.
 - **Secrets:** the test asserts the raw token is nowhere in the token table or the job payload, and the list never carries a link.
 - **Job delivered twice:** no new handler. The existing `m5.send-email` handler is reused; the store's retry behaviour is tested ("e-mail token store" block).
-- **Web:** `people.spec.mjs` (9 pure tests) and `people-screens.spec.mjs` (8 render tests).
+- **Web:** `people.spec.mjs` (10 pure tests) and `people-screens.spec.mjs` (8 render tests).
 
 ## Verification
 
