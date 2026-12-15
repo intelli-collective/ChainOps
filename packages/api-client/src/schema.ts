@@ -851,6 +851,9 @@ export interface operations {
       query?: {
         limit?: number;
         cursor?: string;
+        status?: "pending" | "confirmed" | "failed" | "unknown";
+        network?: "local_hardhat" | "sepolia";
+        sort?: "newest" | "oldest";
       };
       header?: never;
       path: {

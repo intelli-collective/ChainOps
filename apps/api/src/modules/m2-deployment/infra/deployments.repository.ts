@@ -1,7 +1,14 @@
 // M2 repository for deploy.deployments and deploy.transactions (T-28, T-29).
 import { Injectable } from "@nestjs/common";
-import type { Address, ChainId, DeploymentAttemptId, ProjectId } from "@chainops/contracts";
-import { and, desc, eq, inArray, lt, or } from "drizzle-orm";
+import type {
+  Address,
+  ChainId,
+  DeploymentAttemptId,
+  DeploymentStatus,
+  Network,
+  ProjectId,
+} from "@chainops/contracts";
+import { and, asc, desc, eq, gt, inArray, lt, or, type SQL, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { deployments } from "./tables/deployments.table.js";
@@ -99,25 +106,39 @@ export class DeploymentsRepository {
     projectId: ProjectId,
     limit: number,
     cursor?: { readonly createdAt: Date; readonly id: DeploymentAttemptId },
+    filter: DeploymentListFilter = {},
   ): Promise<ReadonlyArray<DeploymentRow>> {
     try {
-      const whereClause = cursor
-        ? and(
-            eq(deployments.projectId, projectId),
-            or(
-              lt(deployments.createdAt, cursor.createdAt),
-              and(eq(deployments.createdAt, cursor.createdAt), lt(deployments.id, cursor.id)),
-            ),
-          )
-        : eq(deployments.projectId, projectId);
+      const oldestFirst = filter.sort === "oldest";
+      const conditions: SQL[] = [eq(deployments.projectId, projectId)];
+      if (filter.status) conditions.push(eq(deployments.status, filter.status));
+      if (filter.network) conditions.push(eq(deployments.network, filter.network));
+      // The cursor carries milliseconds (JS Date) but the column has microseconds. Sort and compare
+      // on the millisecond value so the key the cursor holds is the key the rows are ordered by.
+      const createdMs = sql`date_trunc('milliseconds', ${deployments.createdAt})`;
+      if (cursor) {
+        const after = oldestFirst ? gt : lt;
+        const keyset = or(
+          after(createdMs, cursor.createdAt),
+          and(sql`${createdMs} = ${cursor.createdAt}`, after(deployments.id, cursor.id)),
+        );
+        if (keyset) conditions.push(keyset);
+      }
+      const direction = oldestFirst ? asc : desc;
       return await tx
         .select()
         .from(deployments)
-        .where(whereClause)
-        .orderBy(desc(deployments.createdAt), desc(deployments.id))
+        .where(and(...conditions))
+        .orderBy(direction(createdMs), direction(deployments.id))
         .limit(limit);
     } catch {
       throw new UnavailableError("database");
     }
   }
+}
+
+export interface DeploymentListFilter {
+  readonly status?: DeploymentStatus;
+  readonly network?: Network;
+  readonly sort?: "newest" | "oldest";
 }

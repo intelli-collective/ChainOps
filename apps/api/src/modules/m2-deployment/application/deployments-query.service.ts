@@ -25,6 +25,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import {
   type DeploymentRow,
+  type DeploymentListFilter,
   DeploymentsRepository,
   type TransactionRow,
 } from "../infra/deployments.repository.js";
@@ -195,11 +196,15 @@ export class DeploymentsQueryService {
   async listDeployments(
     ctx: CallContext,
     projectId: ProjectId,
-    page: { readonly limit: number; readonly cursor?: DeploymentCursor },
+    page: { readonly limit: number; readonly cursor?: DeploymentCursor } & DeploymentListFilter,
   ): Promise<Result<Page<DeploymentSummary>>> {
     if (!(await this.canView(ctx, projectId))) return deploymentNotFound();
     const rows = await this.db.withTransaction((tx) =>
-      this.repo.listByProjectInTx(tx, projectId, page.limit + 1, page.cursor),
+      this.repo.listByProjectInTx(tx, projectId, page.limit + 1, page.cursor, {
+        ...(page.status ? { status: page.status } : {}),
+        ...(page.network ? { network: page.network } : {}),
+        ...(page.sort ? { sort: page.sort } : {}),
+      }),
     );
     const items = rows.slice(0, page.limit);
     const last = items.at(-1);
