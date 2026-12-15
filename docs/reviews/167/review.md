@@ -100,3 +100,24 @@ Surfaces checked: permissions and tenant isolation, tokens and secrets, audit, i
 - New findings:
   - **R167-08 (Low, CONFIRMED, open):** `docs/reviews/167/handoff.md` metadata says Base SHA `80c3456`, but the branch is based on `756a84b` (`80c3456` is only an ancestor; `main` had moved by the time of the rebase). Fix: set the Base SHA to `756a84b` and the "rebased onto" note to match. Documentation only; it does not affect the code range reviewed above.
 - Decision: **FAIL** - the code is clean and CI is green, but R167-01 stays open until a human owner accepts the cut of the #188 Figma parts (or builds them). Once that is recorded in the PR (and R167-08 is fixed in the handoff), this becomes **PASS WITH WARNINGS** with R167-04 to R167-07 as tracked Low items. A non-author must still run the ticket's four test steps (DoD A19).
+
+---
+
+## Review round 3 - 2026-12-15
+- Previous reviewed SHA: `b1382df`; new reviewed SHA: `0bcb200` (branch head). Delta reviewed: `git diff b1382df 0bcb200` touches only `docs/reviews/167/handoff.md` and `docs/reviews/167/review.md`. No code changed since round 2.
+- Evidence of the owner decision: the PR body line on #188 now reads "DECIDED (cut accepted by @Fazreen11, M5 owner, 15 Dec 2026)", and PR comment https://github.com/intelli-collective/ChainOps/pull/488#issuecomment-7744893161 records the same, with the follow-ups (members table and role cards in #150 / P-06, the "Invite to" project option in the project-invite ticket) and `Refs #188`, so #188 is not closed by this PR.
+- CI on the PR: every check name has a `SUCCESS` run on the current head (14 names). Five names (`build`, `lint`, `migrations-check`, `test-integration`, `test-unit`) also show a `CANCELLED` run, which I read as the run for the earlier docs-only push (`77eade4`) that a newer push replaced. I did not open the runs to confirm this.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R167-01 | Open (High) | **Accepted by @Fazreen11 (M5 owner), 2026-12-15** | The PR body and comment above. The ticket's visible result is met; the Figma parts of [#188] are moved to #150 and the project-invite ticket. The lead was not asked, and no contract, shared table or security path is involved. |
+| R167-02 | Fixed and verified (round 2) | unchanged | |
+| R167-03 | Partly fixed (round 2) | **Fixed and verified** | The handoff has the pinned reviewed SHA, the current commit list and the correct base. |
+| R167-04 | Open (Low) | Not fixed (unchanged, optional) | `actorUserId` still throws a plain `Error`; unreachable from routes. |
+| R167-05 | Open (Low) | Not fixed (owner decision) | Existing-member error code. |
+| R167-06 | Open (Low) | Not fixed (owner decision) | No throttle on create and resend. |
+| R167-07 | Tracked (Low) | Tracked | Org delete and P-05 must handle pending invitations and deleted organizations. |
+| R167-08 | Open (Low) | **Fixed and verified** | `docs/reviews/167/handoff.md` now gives Base SHA `756a84b`, which equals `git merge-base origin/main HEAD` at round 2. |
+
+- New findings: none.
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding, every required acceptance line is Met or has an owner-accepted cut, and only Low items remain (R167-04 to R167-07, each with an owner). A non-author must still run the ticket's four test steps and record the result in the PR (DoD A19); this review does not replace that run.
