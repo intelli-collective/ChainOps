@@ -16,6 +16,7 @@ import {
   progressSteps,
   requiredConfirmations,
   shortHex,
+  statusHistory,
   type DeploymentDetail,
   type StepState,
 } from "./deployments";
@@ -64,15 +65,7 @@ function Evidence({ deployment }: { readonly deployment: DeploymentDetail }) {
   const confirmations = tx?.confirmations
     ? `${tx.confirmations} (${requiredConfirmations[deployment.network]} required)`
     : null;
-  const timeline = [
-    { id: "created", label: "Prepared", value: deployment.createdAt },
-    { id: "signed", label: "Signed", value: deployment.signedAt },
-    { id: "submitted", label: "Submitted", value: deployment.submittedAt },
-    { id: "mined", label: "Mined", value: tx?.receiptAt ?? null },
-    { id: "confirmed", label: "Confirmed", value: deployment.confirmedAt },
-    { id: "failed", label: "Failed", value: deployment.failedAt },
-    { id: "unknown", label: "Outcome unknown", value: deployment.unknownAt },
-  ].filter((entry) => entry.value !== null);
+  const timeline = statusHistory(deployment);
 
   return (
     <div className={styles.panels}>
@@ -115,7 +108,7 @@ function Evidence({ deployment }: { readonly deployment: DeploymentDetail }) {
       />
       <KeyValuePanel
         title="Timeline (UTC)"
-        items={timeline.map(({ id, label, value }) => ({ id, label, value: time(value) }))}
+        items={timeline.map(({ id, label, at }) => ({ id, label, value: time(at) }))}
       />
     </div>
   );

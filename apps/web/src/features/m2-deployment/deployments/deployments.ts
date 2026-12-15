@@ -377,3 +377,82 @@ export function outcome(deployment: DeploymentSummary): Outcome {
       };
   }
 }
+
+/** Filters and sort sent to the list API (LATER-M2-007). `undefined` means "all". */
+export type DeploymentFilters = {
+  readonly status?: DeploymentStatus;
+  readonly network?: Network;
+  readonly sort: "newest" | "oldest";
+};
+
+export const defaultFilters: DeploymentFilters = { sort: "newest" };
+
+export const statusOptions: ReadonlyArray<{ value: DeploymentStatus; label: string }> = [
+  { value: "pending", label: "Pending" },
+  { value: "confirmed", label: "Confirmed" },
+  { value: "failed", label: "Failed" },
+  { value: "unknown", label: "Unknown / Reconciliation Needed" },
+];
+
+export const hasActiveFilters = (filters: DeploymentFilters): boolean =>
+  filters.status !== undefined || filters.network !== undefined;
+
+export type HistoryEntry = { readonly id: string; readonly label: string; readonly at: string };
+
+/**
+ * ASSUMPTION (LATER-M2-008): the status history is derived from the timestamps already stored on
+ * the attempt and its transaction; there is no events table. Only moments that happened are listed,
+ * oldest first. A moment the data does not hold (for example a missed "Mined" time) is left out
+ * rather than guessed. If a separate events table is approved later, this reads from it instead.
+ */
+export function statusHistory(deployment: DeploymentDetail): readonly HistoryEntry[] {
+  const entries: Array<HistoryEntry | null> = [
+    { id: "created", label: "Prepared", at: deployment.createdAt },
+    deployment.signedAt ? { id: "signed", label: "Signed", at: deployment.signedAt } : null,
+    deployment.submittedAt
+      ? { id: "submitted", label: "Submitted", at: deployment.submittedAt }
+      : null,
+    deployment.transaction?.receiptAt
+      ? { id: "mined", label: "Mined", at: deployment.transaction.receiptAt }
+      : null,
+    deployment.confirmedAt
+      ? { id: "confirmed", label: "Confirmed", at: deployment.confirmedAt }
+      : null,
+    deployment.failedAt ? { id: "failed", label: "Failed", at: deployment.failedAt } : null,
+    deployment.unknownAt
+      ? { id: "unknown", label: "Outcome unknown", at: deployment.unknownAt }
+      : null,
+  ];
+  const known = entries.filter((entry): entry is HistoryEntry => entry !== null);
+  // Stable sort: equal times keep the lifecycle order above.
+  return known
+    .map((entry, index) => ({ entry, index, time: Date.parse(entry.at) }))
+    .filter(({ time }) => Number.isFinite(time))
+    .sort((a, b) => a.time - b.time || a.index - b.index)
+    .map(({ entry }) => entry);
+}
+
+/** A cursor belongs to one filter and sort, so any filter change starts again on page 1. */
+export function firstPageOf(filters: DeploymentFilters): {
+  readonly filters: DeploymentFilters;
+  readonly cursors: readonly string[];
+} {
+  return { filters, cursors: [] };
+}
+
+/** One control changed: keep the other filters, drop a cleared one (`""` = all). */
+export function withFilter(
+  filters: DeploymentFilters,
+  change: { status: string } | { network: string } | { sort: string },
+): DeploymentFilters {
+  const status = "status" in change ? change.status : filters.status;
+  const network = "network" in change ? change.network : filters.network;
+  const sort = "sort" in change ? change.sort : filters.sort;
+  return {
+    sort: sort === "oldest" ? "oldest" : "newest",
+    ...(statusOptions.some((option) => option.value === status)
+      ? { status: status as DeploymentStatus }
+      : {}),
+    ...(network === "local_hardhat" || network === "sepolia" ? { network } : {}),
+  };
+}

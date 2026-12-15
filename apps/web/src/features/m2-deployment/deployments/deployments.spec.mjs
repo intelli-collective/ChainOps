@@ -25,8 +25,16 @@ registerHooks({
 });
 
 const { DeploymentDetailView, DeploymentsView } = await import("#m2/deployments");
-const { isFinal, parseDetail, parsePage, formatGwei, UnreadableDeploymentError } =
-  await import("./deployments.ts");
+const {
+  isFinal,
+  parseDetail,
+  parsePage,
+  formatGwei,
+  statusHistory,
+  withFilter,
+  firstPageOf,
+  UnreadableDeploymentError,
+} = await import("./deployments.ts");
 const { ApiResponseError } = await import("#api/response-error");
 
 const hash = `0x${"8f3a".repeat(16)}`;
@@ -190,4 +198,81 @@ test("[AC-M2.3.F01-05] an unexpected response shape is refused, not rendered", (
     assert.throws(() => parseDetail(detail(over)), UnreadableDeploymentError);
   }
   assert.equal(formatGwei("1000000000000000000001"), "1000000000000.000000001 gwei");
+});
+
+test("[AC-#215-01] the list shows status, target and sort controls with the chosen values", () => {
+  const html = list({
+    data: parsePage({ items: [detail()], nextCursor: null }),
+    filters: { status: "failed", network: "sepolia", sort: "oldest" },
+    onFilters: noop,
+  });
+  assert.match(html, /aria-label="Filter deployments"/);
+  assert.match(html, /<option value="failed" selected="">Failed<\/option>/);
+  assert.match(html, /<option value="sepolia" selected="">Sepolia Testnet<\/option>/);
+  assert.match(html, /<option value="oldest" selected="">Oldest first<\/option>/);
+});
+
+test("[AC-#215-02] filters with no match say so and keep the controls; no filters keeps the plain empty state", () => {
+  const empty = { items: [], nextCursor: null };
+  const filtered = list({
+    data: empty,
+    filters: { status: "failed", sort: "newest" },
+    onFilters: noop,
+  });
+  assert.match(filtered, /No deployments match these filters/);
+  assert.match(filtered, /Filter deployments/);
+  const plain = list({ data: empty, onFilters: noop });
+  assert.match(plain, /No deployments yet/);
+  assert.doesNotMatch(plain, /Filter deployments/);
+});
+
+test("[AC-#215-03] the status history lists only what happened, oldest first", () => {
+  const history = statusHistory(
+    parseDetail(
+      detail({
+        status: "confirmed",
+        stage: null,
+        signedAt: "2026-12-10T14:32:03.000Z",
+        submittedAt: "2026-12-10T14:32:05.000Z",
+        confirmedAt: "2026-12-10T14:32:47.000Z",
+        transaction: {
+          signerAddress: `0x${"4c".repeat(20)}`,
+          blockNumber: "1",
+          confirmations: "2",
+          receiptStatus: "success",
+          gasUsed: "1",
+          effectiveGasPriceWei: "1",
+          feeWei: "1",
+          receiptAt: "2026-12-10T14:32:23.000Z",
+        },
+      }),
+    ),
+  );
+  assert.deepEqual(
+    history.map((entry) => entry.label),
+    ["Prepared", "Signed", "Submitted", "Mined", "Confirmed"],
+  );
+  // Out-of-order data is still shown in time order, and a missing moment is not invented.
+  const odd = statusHistory(
+    parseDetail(detail({ failedAt: "2026-12-10T14:00:00.000Z", submittedAt: null })),
+  );
+  assert.deepEqual(
+    odd.map((entry) => entry.label),
+    ["Failed", "Prepared"],
+  );
+  assert.match(show({ signedAt: "2026-12-10T14:32:03.000Z" }), /Signed/);
+});
+
+test("[AC-#215-04] changing one filter keeps the others, clears on All, and returns to page 1", () => {
+  const start = { status: "failed", network: "sepolia", sort: "newest" };
+  assert.deepEqual(withFilter(start, { sort: "oldest" }), {
+    status: "failed",
+    network: "sepolia",
+    sort: "oldest",
+  });
+  assert.deepEqual(withFilter(start, { status: "" }), { network: "sepolia", sort: "newest" });
+  assert.deepEqual(withFilter(start, { network: "" }), { status: "failed", sort: "newest" });
+  // A value the API does not know is dropped, never sent.
+  assert.deepEqual(withFilter(start, { status: "bogus" }), { network: "sepolia", sort: "newest" });
+  assert.deepEqual(firstPageOf(start), { filters: start, cursors: [] });
 });

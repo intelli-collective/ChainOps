@@ -173,3 +173,9 @@
   clip-path: inset(50%);
   white-space: nowrap;
 }
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  align-items: end;
+}

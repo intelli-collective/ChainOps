@@ -5,13 +5,80 @@ import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { links, type DeploymentAttemptId, type ProjectId } from "@chainops/contracts";
 import { DataTable } from "#ui/data-table";
+import { Select } from "#ui/fields";
 import { Pagination } from "#ui/pagination";
 import { Empty, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { formatDate, formatUtc, networkNames, shortHex, type DeploymentPage } from "./deployments";
+import {
+  defaultFilters,
+  firstPageOf,
+  formatDate,
+  formatUtc,
+  hasActiveFilters,
+  networkNames,
+  shortHex,
+  statusOptions,
+  type DeploymentFilters,
+  type DeploymentPage,
+  withFilter,
+} from "./deployments";
 import { LoadError, losesAccess } from "./load-error";
 import { useDeployments } from "./use-deployments";
 import styles from "./deployments.module.css";
+
+const networkChoices = Object.entries(networkNames) as ReadonlyArray<
+  [keyof typeof networkNames, string]
+>;
+
+/** Status, target and sort controls (LATER-M2-007). Choosing one goes back to the first page. */
+export function DeploymentFiltersBar({
+  filters,
+  onChange,
+}: {
+  readonly filters: DeploymentFilters;
+  readonly onChange: (filters: DeploymentFilters) => void;
+}) {
+  return (
+    <form
+      className={styles.filters}
+      aria-label="Filter deployments"
+      onSubmit={(e) => e.preventDefault()}
+    >
+      <Select
+        label="Status"
+        value={filters.status ?? ""}
+        onChange={(e) => onChange(withFilter(filters, { status: e.target.value }))}
+      >
+        <option value="">All statuses</option>
+        {statusOptions.map((option) => (
+          <option key={option.value} value={option.value}>
+            {option.label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Target"
+        value={filters.network ?? ""}
+        onChange={(e) => onChange(withFilter(filters, { network: e.target.value }))}
+      >
+        <option value="">All targets</option>
+        {networkChoices.map(([value, label]) => (
+          <option key={value} value={value}>
+            {label}
+          </option>
+        ))}
+      </Select>
+      <Select
+        label="Sort"
+        value={filters.sort}
+        onChange={(e) => onChange(withFilter(filters, { sort: e.target.value }))}
+      >
+        <option value="newest">Newest first</option>
+        <option value="oldest">Oldest first</option>
+      </Select>
+    </form>
+  );
+}
 
 export function DeploymentsView({
   orgSlug,
@@ -21,6 +88,8 @@ export function DeploymentsView({
   onRetry,
   previous,
   next,
+  filters = defaultFilters,
+  onFilters,
 }: {
   readonly orgSlug: string;
   readonly projectId: string;
@@ -29,9 +98,11 @@ export function DeploymentsView({
   readonly onRetry: () => void;
   readonly previous?: () => void;
   readonly next?: () => void;
+  readonly filters?: DeploymentFilters;
+  readonly onFilters?: (filters: DeploymentFilters) => void;
 }) {
   if (error && (!data || losesAccess(error))) return <LoadError error={error} onRetry={onRetry} />;
-  if (!data) return <Loading message="Loading deployments…" />;
+  const bar = onFilters ? <DeploymentFiltersBar filters={filters} onChange={onFilters} /> : null;
 
   const href = (id: string) =>
     links.deployment(orgSlug, projectId as ProjectId, id as DeploymentAttemptId);
@@ -44,13 +115,27 @@ export function DeploymentsView({
       <h1 id="deployments-heading">Deployments</h1>
       <p className={styles.intro}>View and manage contract deployments for this project.</p>
       {error ? <p role="status">Could not refresh. Showing the last result.</p> : null}
-      {data.items.length === 0 && !previous ? (
+      {!data ? (
+        <>
+          {bar}
+          <Loading message="Loading deployments…" />
+        </>
+      ) : data.items.length === 0 && !previous && hasActiveFilters(filters) ? (
+        <>
+          {bar}
+          <Empty
+            title="No deployments match these filters"
+            message="Change or clear the filters to see more."
+          />
+        </>
+      ) : data.items.length === 0 && !previous ? (
         <Empty
           title="No deployments yet"
           message="Deployments from approved runs will appear here."
         />
       ) : (
         <>
+          {bar}
           <DataTable
             caption="Deployments"
             rows={data.items}
@@ -106,7 +191,8 @@ export function DeploymentsListScreen({
 }) {
   // Cursor history; the last entry is the page on screen (none = first page).
   const [cursors, setCursors] = useState<readonly string[]>([]);
-  const { data, error, refetch } = useDeployments(projectId, cursors.at(-1));
+  const [filters, setFilters] = useState<DeploymentFilters>(defaultFilters);
+  const { data, error, refetch } = useDeployments(projectId, cursors.at(-1), filters);
   const nextCursor = data?.nextCursor;
   return (
     <DeploymentsView
@@ -117,6 +203,12 @@ export function DeploymentsListScreen({
       onRetry={() => void refetch()}
       previous={cursors.length ? () => setCursors(cursors.slice(0, -1)) : undefined}
       next={nextCursor ? () => setCursors([...cursors, nextCursor]) : undefined}
+      filters={filters}
+      onFilters={(next) => {
+        const reset = firstPageOf(next);
+        setCursors([...reset.cursors]);
+        setFilters(reset.filters);
+      }}
     />
   );
 }
