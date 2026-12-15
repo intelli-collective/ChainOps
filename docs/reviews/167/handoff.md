@@ -4,7 +4,7 @@
 
 - **Issue:** #167 (absorbs #188 in part, see Open questions)
 - **Branch:** `167-invite-people-organization` · **PR:** #488 (ready for review)
-- **Base SHA:** `80c3456` (`origin/main` at the rebase, 15 Dec 2026)
+- **Base SHA:** `756a84b` (`origin/main` at the rebase, 15 Dec 2026)
 - **Reviewed SHA:** `b1382df` (the last code commit; later commits only touch `docs/reviews/167/`)
 - **Size / paths:** L. Lead paths touched: a migration, a security path (`org.manage`, invitation tokens), `openapi.json`.
 - **Scope (approved by the developer):** organization invitations only. Project invitations are not built.
@@ -17,7 +17,7 @@
   - `95e0078` `feat(m5): add people page with invite, resend and revoke`
   - `4e3fd32` `docs(m5): add review handoff for #167`
   - `b1382df` `fix(m5): close the invitation link panel when it is revoked`
-- **Rebase (15 Dec 2026):** rebased onto `origin/main` (`80c3456`). One conflict, in `apps/web/package.json` (main's `#m2/wizard` alias and m2 wizard specs against this branch's `#m5/people` alias and people specs); both kept. `pnpm openapi:generate` produced no diff, `pnpm typecheck` passes, the people specs and the rest of the web test script pass (the one `[#91]` Windows path failure is unchanged and unrelated).
+- **Rebase (15 Dec 2026):** rebased onto `origin/main` (`756a84b`). One conflict, in `apps/web/package.json` (main's `#m2/wizard` alias and m2 wizard specs against this branch's `#m5/people` alias and people specs); both kept. `pnpm openapi:generate` produced no diff, `pnpm typecheck` passes, the people specs and the rest of the web test script pass (the one `[#91]` Windows path failure is unchanged and unrelated).
 
 ## Summary of changes
 
