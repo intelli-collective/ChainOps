@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Mail } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { TextInput } from "#ui/fields";
@@ -46,26 +47,27 @@ export function SignInForm() {
   }
 
   return (
-    <AuthShell
-      headline="Smart contract delivery, connected."
-      points={["Build and security checks", "Controlled deployments", "Release history"]}
-    >
+    <AuthShell>
       <form onSubmit={(event) => void submit(event)} noValidate className={styles.form}>
         <h1>Welcome back</h1>
-        <p className={styles.lead}>Sign in to your ChainOps workspace</p>
-        <TextInput
-          label="Email address"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          errors={errorsFor("email")}
-          onChange={(event) => {
-            setLocal((previous) => ({ ...previous, email: undefined }));
-            setEmail(event.target.value);
-          }}
-        />
+        <p className={styles.lead}>Sign in to your ChainOps workspace.</p>
+        <div className={styles.iconField}>
+          <Mail className={styles.leadIcon} size={20} aria-hidden="true" />
+          <TextInput
+            label="Email address"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            required
+            value={email}
+            errors={errorsFor("email")}
+            onChange={(event) => {
+              setLocal((previous) => ({ ...previous, email: undefined }));
+              setEmail(event.target.value);
+            }}
+          />
+        </div>
         <PasswordField
           label="Password"
           name="password"
@@ -88,7 +90,7 @@ export function SignInForm() {
           handledByFields={failure.fields !== undefined}
         />
         <Button type="submit" disabled={pending} aria-busy={pending} className={styles.submit}>
-          {pending ? "Signing in…" : "Sign in →"}
+          {pending ? "Signing in…" : "Sign in"}
         </Button>
         <p className={styles.switch}>
           New to ChainOps? <Link href="/sign-up">Create an account</Link>

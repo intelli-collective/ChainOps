@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, type FormEvent } from "react";
+import { Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox, TextInput } from "#ui/fields";
@@ -62,43 +63,44 @@ export function SignUpForm() {
   }
 
   return (
-    <AuthShell
-      headline="Bring your team’s releases together."
-      points={[
-        "Collaborate across teams",
-        "Automated testing and verification",
-        "Clear deployment audit trail",
-      ]}
-    >
+    <AuthShell>
       <form onSubmit={(event) => void submit(event)} noValidate className={styles.form}>
         <h1>Create your account</h1>
-        <p className={styles.lead}>Start building with ChainOps</p>
-        <TextInput
-          label="Full name"
-          name="fullName"
-          autoComplete="name"
-          maxLength={200}
-          required
-          value={fullName}
-          errors={errorsFor("fullName")}
-          onChange={(event) => {
-            clear("fullName");
-            setFullName(event.target.value);
-          }}
-        />
-        <TextInput
-          label="Email address"
-          name="email"
-          type="email"
-          autoComplete="email"
-          required
-          value={email}
-          errors={errorsFor("email")}
-          onChange={(event) => {
-            clear("email");
-            setEmail(event.target.value);
-          }}
-        />
+        <p className={styles.lead}>Start running your contract releases through ChainOps.</p>
+        <div className={styles.iconField}>
+          <User className={styles.leadIcon} size={20} aria-hidden="true" />
+          <TextInput
+            label="Full name"
+            name="fullName"
+            autoComplete="name"
+            placeholder="Ada Lovelace"
+            maxLength={200}
+            required
+            value={fullName}
+            errors={errorsFor("fullName")}
+            onChange={(event) => {
+              clear("fullName");
+              setFullName(event.target.value);
+            }}
+          />
+        </div>
+        <div className={styles.iconField}>
+          <Mail className={styles.leadIcon} size={20} aria-hidden="true" />
+          <TextInput
+            label="Email address"
+            name="email"
+            type="email"
+            autoComplete="email"
+            placeholder="you@company.com"
+            required
+            value={email}
+            errors={errorsFor("email")}
+            onChange={(event) => {
+              clear("email");
+              setEmail(event.target.value);
+            }}
+          />
+        </div>
         <PasswordField
           label="Password"
           name="password"
@@ -130,7 +132,7 @@ export function SignUpForm() {
           handledByFields={failure.fields !== undefined}
         />
         <Button type="submit" disabled={pending} aria-busy={pending} className={styles.submit}>
-          {pending ? "Creating account…" : "Create account →"}
+          {pending ? "Creating account…" : "Create account"}
         </Button>
         <p className={styles.switch}>
           Already have an account? <Link href="/sign-in">Sign in</Link>

@@ -1,177 +1,271 @@
-/* Layout from finalized Figma 6290:39716 (sign in) and 6290:39780 (sign up). */
+/* Sign in and sign up: the approved split-screen design. Brand layer from public/brand-theme.module.css. */
 .screen {
-  position: relative;
+  composes: theme from "../public/brand-theme.module.css";
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   min-height: 100dvh;
   overflow-x: clip;
-  /* Figma frames sit on pure black so the exported artwork blends in. */
-  background: #000;
 }
-.nav {
+
+/* ---------- Left: brand panel ---------- */
+.visual {
   position: relative;
-  z-index: 1;
   display: flex;
-  align-items: center;
+  flex-direction: column;
   justify-content: space-between;
-  min-block-size: 96px;
-  padding: 0 clamp(16px, 5vw, 72px);
+  min-block-size: 100dvh;
+  padding: clamp(24px, 3.2vw, 48px) clamp(24px, 5.8vw, 96px) clamp(40px, 6vw, 96px)
+    clamp(24px, 3.2vw, 56px);
+  background: linear-gradient(180deg, #0a0f11 0%, #06090b 100%);
+  overflow: hidden;
 }
 .logo {
-  display: inline-flex;
-}
-.logo img {
-  inline-size: auto;
-  block-size: 51px;
-}
-.menu {
-  position: absolute;
-  inset-inline: 0;
-  margin-inline: auto;
-  inline-size: max-content;
-  display: flex;
-  gap: 4px;
-  padding: 6px;
-  border: 1px solid var(--co-border-divider);
-  border-radius: var(--co-radius-pill);
-}
-.menu a {
-  padding: 8px 22px;
-  border: 1px solid transparent;
-  border-radius: var(--co-radius-pill);
-  color: var(--co-text-secondary);
-  font-size: var(--co-type-small-size);
-  text-decoration: none;
-}
-.menu a:hover {
-  color: var(--co-text-primary);
-}
-.menu .menuFirst {
-  border-color: var(--co-text-link);
-  color: var(--co-text-primary);
-}
-.page {
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(320px, 470px);
-  align-items: center;
-  gap: 48px;
-  min-height: calc(100dvh - 96px);
-  padding: 24px clamp(16px, 10vw, 141px) 48px clamp(16px, 7vw, 100px);
-}
-.brand {
-  position: relative;
-  min-block-size: 650px;
-}
-.artwork {
-  position: absolute;
-  inset-block-start: -58px;
-  inset-inline-start: -75px;
-  max-inline-size: none;
-  inline-size: 1021px;
-  block-size: auto;
-  pointer-events: none;
-  z-index: 0;
-}
-.brand h2,
-.brand ul {
-  position: relative;
-}
-.brand h2 {
-  max-inline-size: 14ch;
-  margin: 298px 0 16px;
-  color: var(--co-text-primary);
-  font-size: 32px;
-  font-weight: 700;
-  line-height: 1.25;
-}
-.brand ul {
-  display: grid;
-  gap: 16px;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-  color: var(--co-text-secondary);
-  font-size: var(--co-type-body-size);
-}
-.card {
   position: relative;
   z-index: 1;
-  box-sizing: border-box;
-  padding: 24px;
-  border: 1px solid var(--co-border-divider);
-  border-radius: var(--co-radius-md);
-  background: var(--co-shell-content-bg);
+  align-self: flex-start;
+  inline-size: auto;
+}
+.logo img {
+  inline-size: 46px;
+}
+.logo > span {
+  font-size: 28px;
+}
+.art {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: clamp(80px, 11vh, 120px);
+  pointer-events: none;
+}
+.artImage {
+  display: block;
+  inline-size: 100%;
+  block-size: auto;
+  /* Fade the lower edge into the panel so the tagline sits on clean ground. */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 76%, transparent 100%);
+  mask-image: linear-gradient(180deg, transparent 0%, #000 14%, #000 76%, transparent 100%);
+}
+.tagline {
+  position: relative;
+  z-index: 1;
+  margin-top: auto;
+  padding-inline-start: clamp(0px, 2.4vw, 40px);
+}
+.tagline h2 {
+  margin: 0;
+  color: #f2f4f3;
+  font-size: clamp(30px, 3.4vw, 50px);
+  font-weight: 600;
+  line-height: 1.1;
+  letter-spacing: -0.025em;
+}
+.tagline p {
+  margin: 12px 0 0;
+  color: #98a29f;
+  font-size: clamp(16px, 1.5vw, 22px);
+  line-height: 1.4;
+}
+
+/* ---------- Right: form panel ---------- */
+.formSide {
+  /* Local overrides for the shared controls on this panel. */
+  --au-green: #21cc96;
+  --au-green-text: #34d8a3;
+  --au-field-bg: #12161a;
+  --au-field-border: #4a5258;
+  --au-muted: #9aa4a1;
+  --input-h: 56px;
+  --label-h: 28px;
+  --co-action-primary-bg: var(--au-green);
+  --co-action-primary-fg: #04130e;
+  --co-text-link: var(--au-green-text);
+  --co-bg-section: var(--au-field-bg);
+  --co-form-control-border: var(--au-field-border);
+
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  padding: clamp(24px, 5vw, 64px);
+  background: linear-gradient(160deg, #15191e 0%, #0f1319 100%);
+}
+.mobileLogo {
+  display: none;
+}
+.formWrap {
+  inline-size: min(100%, 500px);
 }
 .form {
   display: grid;
-  gap: 16px;
+  gap: 22px;
 }
 .form h1 {
   margin: 0;
-  color: var(--co-text-primary);
-  font-size: 28px;
+  color: #f4f5f5;
+  font-size: clamp(34px, 3.4vw, 48px);
   font-weight: 700;
-  line-height: 1.3;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
 }
 .lead {
-  margin: 0;
-  color: var(--co-text-secondary);
-  font-size: var(--co-type-body-size);
+  margin: -12px 0 6px;
+  color: var(--au-muted);
+  font-size: clamp(16px, 1.4vw, 19px);
+  line-height: 1.4;
 }
+
+/* Field labels and inputs. */
+.form label {
+  color: #eef1f0;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 20px;
+}
+/* The design shows labels without the required asterisk; the field stays required for assistive tech. */
+.form label > span[aria-hidden="true"] {
+  display: none;
+}
+.form input:not([type="checkbox"]) {
+  min-block-size: var(--input-h);
+  padding-inline: 48px 16px;
+  border-radius: 10px;
+  background: var(--au-field-bg);
+  font-size: 16px;
+}
+.form input::placeholder {
+  color: #7f8885;
+}
+.form input:not([type="checkbox"]):hover {
+  border-color: #6b747a;
+}
+.form input:not([type="checkbox"]):focus-visible {
+  border-color: var(--au-green);
+  outline: 2px solid rgb(33 204 150 / 35%);
+  outline-offset: 0;
+}
+.form [id$="-description"],
+.form [id$="-errors"] {
+  font-size: 14px;
+  line-height: 1.5;
+}
+.form [id$="-description"] {
+  color: var(--au-muted);
+}
+
+/* Fields with a leading icon, and the password toggle at the end. */
+.iconField {
+  position: relative;
+}
+.leadIcon {
+  position: absolute;
+  z-index: 1;
+  inset-inline-start: 16px;
+  inset-block-start: calc(var(--label-h) + (var(--input-h) - 20px) / 2);
+  color: var(--au-muted);
+  pointer-events: none;
+}
+.reveal {
+  position: absolute;
+  z-index: 1;
+  inset-block-start: var(--label-h);
+  inset-inline-end: 4px;
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: var(--input-h);
+  padding: 0;
+  border: 0;
+  border-radius: 10px;
+  background: transparent;
+  color: var(--au-muted);
+  cursor: pointer;
+}
+.reveal:hover {
+  color: #f4f5f5;
+}
+.reveal:focus-visible {
+  outline: 2px solid var(--au-green);
+  outline-offset: -2px;
+}
+
+/* Links, button, footer line. */
 .link,
 .switch a,
 .form a {
-  color: var(--co-text-link);
-  font-size: var(--co-type-small-size);
+  color: var(--au-green-text);
+  font-size: 15px;
+  text-underline-offset: 4px;
+}
+.link {
+  justify-self: end;
+  margin-top: -10px;
+}
+.form .submit {
+  inline-size: 100%;
+  min-block-size: var(--input-h);
+  margin-top: 4px;
+  border: 0;
+  border-radius: 10px;
+  background: var(--au-green);
+  color: #04130e;
+  font-family: var(--lp-font);
+  font-size: 18px;
+  font-weight: 600;
+  transition: background-color var(--lp-fast) var(--lp-ease);
+}
+.form .submit:hover:not(:disabled) {
+  background: #3de0ab;
+}
+.form .submit:disabled {
+  background: #1a6e56;
+  color: #9fd9c8;
+  cursor: progress;
 }
 .switch {
-  margin: 0;
-  color: var(--co-text-secondary);
-  font-size: var(--co-type-small-size);
-}
-.submit {
-  inline-size: 100%;
+  margin: 8px 0 0;
+  padding-top: 26px;
+  border-top: 1px solid #232a2f;
+  color: var(--au-muted);
+  font-size: 16px;
+  text-align: center;
 }
 .summary {
-  color: var(--co-status-error-fg);
-  font-size: var(--co-type-small-size);
+  padding: 12px 14px;
+  border: 1px solid #5a2a2d;
+  border-radius: 10px;
+  background: #1d0f11;
+  color: #ff9ea2;
+  font-size: 14px;
+  line-height: 1.5;
 }
 .summary p {
   margin: 0;
 }
-.passwordWrap {
-  position: relative;
-}
-.reveal {
-  position: absolute;
-  inset-block-start: 28px;
-  inset-inline-end: 8px;
-  display: flex;
-  align-items: center;
-  block-size: 48px;
-  padding: 4px 8px;
-  border: 0;
-  background: transparent;
-  color: var(--co-text-link);
-  font-size: var(--co-type-small-size);
-  cursor: pointer;
-}
-.srOnly {
-  position: absolute;
-  inline-size: 1px;
-  block-size: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-}
-@media (max-width: 800px) {
-  .page {
+
+/* ---------- Phones and small tablets: only the form ---------- */
+@media (max-width: 900px) {
+  .screen {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
   }
-  .brand {
+  .visual {
     display: none;
   }
-  .menu {
-    display: none;
+  .formSide {
+    align-content: start;
+    justify-items: stretch;
+    min-block-size: 100dvh;
+    padding-block: 28px 56px;
+  }
+  .mobileLogo {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    justify-self: start;
+    margin-bottom: 40px;
+    color: #f4f5f5;
+    text-decoration: none;
+  }
+  .formWrap {
+    inline-size: min(100%, 480px);
+    justify-self: center;
   }
 }

@@ -1,73 +1,45 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
-import Link from "next/link";
 import { ApiResponseError } from "#api/response-error";
 import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
 import { mapProblemFields } from "../../../components/forms/problem-fields";
 import { authMessages } from "./auth";
+import { BrandLink } from "../public/public-shell";
 import styles from "./auth.module.css";
 
-const NAV = [
-  { href: "/", label: "Product" },
-  { href: "/workflow", label: "Workflow" },
-  { href: "/security", label: "Security" },
-  { href: "/docs", label: "Docs" },
-] as const;
+/** One message for both screens, so signing in and signing up say the same thing. */
+export const AUTH_HEADLINE = "Engineered for reliability.";
+export const AUTH_SUBLINE = "Build better. Release with confidence.";
 
-/** Top bar of the Figma frames (6290:39717): logo left, public links in a pill. */
-function AuthNav() {
-  return (
-    <header className={styles.nav}>
-      <Link href="/" className={styles.logo}>
-        <Image src="/chainops-brand.png" alt="ChainOps" width={165} height={51} priority />
-      </Link>
-      <nav aria-label="Public" className={styles.menu}>
-        {NAV.map((item, index) => (
-          <Link
-            key={item.href}
-            href={item.href}
-            className={index === 0 ? styles.menuFirst : undefined}
-          >
-            {item.label}
-          </Link>
-        ))}
-      </nav>
-    </header>
-  );
-}
-
-/** Two-column layout of the Figma Sign in / Sign up frames: brand panel left, form card right. */
-export function AuthShell({
-  headline,
-  points,
-  children,
-}: {
-  readonly headline: string;
-  readonly points: readonly string[];
-  readonly children: ReactNode;
-}) {
+/**
+ * Final sign-in and sign-up layout: two equal halves. The left half is the brand panel with the
+ * artwork, the right half holds the form. On a phone only the form is shown, under the logo.
+ */
+export function AuthShell({ children }: { readonly children: ReactNode }) {
   return (
     <div className={styles.screen}>
-      <AuthNav />
-      <main className={styles.page}>
-        <section className={styles.brand} aria-label="About ChainOps">
-          {/* Decorative: exported from Figma 6290:39722 (hex mark with orbits). */}
+      <section className={styles.visual} aria-label="About ChainOps">
+        <BrandLink className={styles.logo} />
+        <div className={styles.art}>
+          {/* Decorative artwork from the approved design. */}
           <Image
-            src="/auth-brand-artwork.webp"
+            src="/landing/auth-art.webp"
             alt=""
-            width={1021}
-            height={542}
-            className={styles.artwork}
+            width={836}
+            height={594}
+            sizes="(max-width: 900px) 0px, 50vw"
+            className={styles.artImage}
             priority
           />
-          <h2>{headline}</h2>
-          <ul>
-            {points.map((point) => (
-              <li key={point}>{point}</li>
-            ))}
-          </ul>
-        </section>
-        <div className={styles.card}>{children}</div>
+        </div>
+        <div className={styles.tagline}>
+          <h2>{AUTH_HEADLINE}</h2>
+          <p>{AUTH_SUBLINE}</p>
+        </div>
+      </section>
+      <main className={styles.formSide}>
+        <BrandLink className={styles.mobileLogo} />
+        <div className={styles.formWrap}>{children}</div>
       </main>
     </div>
   );
@@ -107,7 +79,7 @@ export function FailureNotice({
   }
   if (!error || handledByFields) return null;
   return (
-    <div role="alert">
+    <div role="alert" className={styles.summary}>
       {problem ? (
         <ErrorDisplay
           problem={problem}
@@ -117,7 +89,7 @@ export function FailureNotice({
           )}
         />
       ) : (
-        <p className={styles.summary}>Something went wrong. Try again.</p>
+        <p>Something went wrong. Try again.</p>
       )}
     </div>
   );
