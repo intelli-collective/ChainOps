@@ -17,6 +17,7 @@ import {
   canManageInvitations,
   expiryLabel,
   INVITATION_ROLES,
+  linkAfterRevoke,
   looksLikeEmail,
   roleLabel,
   type Invitation,
@@ -197,10 +198,12 @@ function PendingInvitations({
   orgSlug,
   invitations,
   onIssued,
+  onRevoked,
 }: {
   readonly orgSlug: string;
   readonly invitations: readonly Invitation[];
   readonly onIssued: (issued: IssuedInvitation) => void;
+  readonly onRevoked: (invitationId: string) => void;
 }) {
   const resend = useResendInvitation(orgSlug);
   const revoke = useRevokeInvitation(orgSlug);
@@ -255,7 +258,10 @@ function PendingInvitations({
                   onClick={() => {
                     setNotice(undefined);
                     revoke.mutate(row.id, {
-                      onSuccess: () => setNotice(`Invitation to ${row.email} was revoked.`),
+                      onSuccess: () => {
+                        setNotice(`Invitation to ${row.email} was revoked.`);
+                        onRevoked(row.id);
+                      },
                     });
                   }}
                 >
@@ -344,7 +350,12 @@ export function PeopleScreen({ orgSlug }: { readonly orgSlug: string }) {
           }
         />
       ) : (
-        <PendingInvitations orgSlug={orgSlug} invitations={invitations.data} onIssued={setIssued} />
+        <PendingInvitations
+          orgSlug={orgSlug}
+          invitations={invitations.data}
+          onIssued={setIssued}
+          onRevoked={(id) => setIssued((current) => linkAfterRevoke(current, id))}
+        />
       )}
     </div>
   );

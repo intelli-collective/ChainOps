@@ -4,6 +4,7 @@ import {
   UnreadableInvitationError,
   canManageInvitations,
   expiryLabel,
+  linkAfterRevoke,
   looksLikeEmail,
   parseInvitation,
   parseInvitationList,
@@ -93,4 +94,12 @@ test("[#167] looksLikeEmail catches obvious typos only", () => {
   for (const bad of ["", "plain", "a@b", "@b.co", "a b@c.co", "a@b..co"]) {
     assert.equal(looksLikeEmail(bad), false, bad);
   }
+});
+
+test("[#167] revoking an invitation closes its own link panel and keeps another's", () => {
+  const link = "http://localhost:3000/invitations/accept?token=abc";
+  const issued = { invitation: parseInvitation(invitation()), link };
+  assert.equal(linkAfterRevoke(issued, "i1"), undefined);
+  assert.equal(linkAfterRevoke(issued, "i2"), issued);
+  assert.equal(linkAfterRevoke(undefined, "i1"), undefined);
 });
