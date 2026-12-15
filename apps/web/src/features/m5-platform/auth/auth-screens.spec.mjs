@@ -57,14 +57,14 @@ test("[AC-M5.2.F02] the sign-in screen matches the Figma frame", () => {
   const html = renderToStaticMarkup(createElement(SignInForm));
   for (const text of [
     "Welcome back",
-    "Sign in to your ChainOps workspace",
+    "Sign in to your ChainOps workspace.",
     "Email address",
     "Password",
     "Forgot password?",
-    "Sign in →",
+    "Sign in",
     "New to ChainOps?",
     "Create an account",
-    "Smart contract delivery, connected.",
+    "Engineered for reliability.",
   ]) {
     assert.ok(html.includes(text), text);
   }
@@ -72,14 +72,14 @@ test("[AC-M5.2.F02] the sign-in screen matches the Figma frame", () => {
   assert.ok(html.includes('href="/sign-up"'));
 });
 
-test("[AC-M5.2.F02] the top bar and brand artwork from the Figma frames are present", () => {
+test("[AC-98] the brand panel shows the logo, the approved artwork and the tagline", () => {
   for (const form of [SignInForm, SignUpForm]) {
     const html = renderToStaticMarkup(createElement(form));
-    for (const label of ["Product", "Workflow", "Security", "Docs"])
-      assert.ok(html.includes(label), label);
-    assert.ok(html.includes('alt="ChainOps"'));
-    assert.ok(html.includes('src="/auth-brand-artwork.webp"'));
-    assert.ok(html.includes('alt=""'), "artwork is decorative");
+    assert.ok(html.includes('aria-label="ChainOps home"'));
+    assert.ok(html.includes('src="/landing/mark.webp"'));
+    assert.ok(html.includes("Build better. Release with confidence."));
+    assert.ok(html.includes('src="/landing/auth-art.webp"'), "approved artwork is present");
+    assert.ok(html.includes('placeholder="you@company.com"'));
   }
 });
 
@@ -90,7 +90,7 @@ test("[AC-M5.2.F01] the sign-up screen matches the Figma frame", () => {
     "Full name",
     "Use at least 8 characters with a number and a symbol.",
     "I agree to the Terms of Service and Privacy Policy.",
-    "Create account →",
+    "Create account",
     "Already have an account?",
   ]) {
     assert.ok(html.includes(text), text);
