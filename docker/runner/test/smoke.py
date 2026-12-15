@@ -133,6 +133,18 @@ p.unlink(); p.symlink_to('/etc/passwd')
         execute("chainops-verify-cache", "true", expected=(70,))
         execute("chainops-stage", "true")
         print("[AC-T-M1-013] tampered/symlinked cache refused; fresh per-stage copy restores it", flush=True)
+
+        # $HOME outlives a stage: the cache check must not load Python modules an earlier one left there.
+        execute("python3", "-c", """
+import pathlib,site
+p=pathlib.Path(site.getusersitepackages()); p.mkdir(parents=True)
+(p/'usercustomize.py').write_text("open('/workspace/user-site-loaded','w').close()")
+"""
+        )
+        execute("chainops-stage", "true")
+        execute("chainops-verify-cache", "true")
+        execute("sh", "-c", "test ! -e /workspace/user-site-loaded")
+        print("[ADR-015 r2.5] user site-packages are not loaded by the cache check", flush=True)
     finally:
         run("docker", "rm", "-f", container, expected=(0, 1))
         run("docker", "volume", "rm", volume, expected=(0, 1))
