@@ -252,6 +252,14 @@ describe("Docker runner control plane", () => {
     await client.killProcesses(id, run.runId);
     expect(await sleepers()).toBe("0");
 
+    // Repository code must not be able to stop the container by signalling PID 1.
+    await execute("kill -HUP 1; kill -INT 1; kill -TERM 1; sleep 1");
+    expect((await execute("echo still-up")).result).toBe("succeeded");
+
+    // An install script may leave a process holding the output open, or close its own output early.
+    expect((await execute("sleep 77 & echo left")).result).toBe("succeeded");
+    await client.killProcesses(id, run.runId);
+    expect((await execute("exec >/dev/null 2>&1; sleep 3")).result).toBe("succeeded");
     expect((await execute("sleep 30", 1_000)).result).toBe("timed_out");
     await client.remove(id, run.runId);
   }, 60_000);

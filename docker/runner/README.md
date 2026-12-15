@@ -49,7 +49,8 @@ same verification gate for the tampered-copy test; it never refreshes a bad copy
 The RunSandbox/stage implementation (#226 and stage tickets) must invoke this
 wrapper for every stage and map exit 70 to run outcome `execution_error`. This
 image PR does not wire the executor's current stub stages or claim hostile
-Hardhat-config integrity (SP-09). The default container stays under tini/sleep;
+Hardhat-config integrity (SP-09). The image's default command stays under tini/sleep, but the run container spec replaces it with a
+reaping `sh` loop (ADR-015 r4.1);
 stages are controlled exec calls. It must have a runner-owned workspace volume
 and writable noexec tmpfs at `/tmp` and `/home/runner`, as in #173.
 
