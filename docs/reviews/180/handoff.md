@@ -50,3 +50,14 @@
 
 - **ASSUMPTION (LATER-M1-019, #156):** An empty repository has no `main`, so creating the project is refused with `M1_RELEASE_BRANCH_MISSING` and no project or run is saved. This satisfies "the first run ends with a clear reason" at Create. If wrong, Trishan decides a run outcome later.
 - **OPEN:** Tunnel (`smee.io`) setup note from the legacy `T-M1-046` scope: `setup-screen.tsx` already shows the `CHAINOPS_WEBHOOK_PROXY_URL` prompt when `needsTunnel` is true, and no dedicated end-user tunnel docs page exists in `docs/`. Left out of docs pending a decision on where user-facing setup docs live.
+
+## Fix round 1
+
+- **Previous reviewed SHA:** `1d4cd7a271b5d741d96a3203f27d0bc944a7283a`
+- **New reviewed SHA:** `770841224df3568d1375d0a6e611d29188251a97`
+- **Commit:** `7708412` `fix(m1): tidy install failure and empty repo messages` (`Refs #180`)
+- **Changes:**
+  - `wizard.ts` / `wizard.spec.mjs`: added trailing full stop to `REPOSITORY_REFUSALS.M1_RELEASE_BRANCH_MISSING`.
+  - `setup-screen.tsx` / `github-dom.spec.mjs`: show `"Check your GitHub permissions and try again."` only when the problem code is `M1_INSTALLATION_NOT_ACCESSIBLE`, and `"Try again in a moment."` for other failures (verified with `problem(500, "PLATFORM_INTERNAL_ERROR")`).
+- **Verification:** `pnpm --filter @chainops/web lint` (PASS), `pnpm typecheck` (PASS, 7/7), `pnpm --filter @chainops/web test` (PASS, 72 pure unit + 185 DOM/component = 257 tests).
+
