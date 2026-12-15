@@ -24,7 +24,14 @@ import type {
 import type { ErrorMessageTable } from "#api/error-display";
 import { formatEth } from "#format/eth-wei";
 
-export type WizardStep = "choose_artifact" | "environment";
+export type WizardStep = "choose_artifact" | "environment" | "parameters" | "review";
+
+export const WIZARD_STEP_ORDER: ReadonlyArray<WizardStep> = [
+  "choose_artifact",
+  "environment",
+  "parameters",
+  "review",
+];
 
 export interface CandidateRun {
   readonly runId: RunId;

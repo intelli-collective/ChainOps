@@ -269,3 +269,184 @@
   font-weight: 600;
   cursor: pointer;
 }
+
+/* Parameters and Review steps (F-09, #212; Figma 6290:45319, 6290:41847, 6290:45386). */
+.stepError {
+  color: var(--co-status-error-fg);
+  font-weight: 600;
+}
+
+.stepError .stepCircle {
+  border-color: var(--co-status-error-fg);
+  background: var(--co-status-error-bg);
+  color: var(--co-status-error-fg);
+}
+
+.twoColumns {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: var(--co-space-md);
+}
+
+.panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--co-space-sm);
+  padding: 16px;
+  background: var(--co-bg-section);
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+}
+
+.panel h2 {
+  margin: 0;
+  font-size: var(--co-type-body-size);
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.fieldLabel {
+  font-weight: 600;
+  color: var(--co-text-white);
+}
+
+.fieldInput {
+  height: var(--co-button-height);
+  padding: 0 12px;
+  background: var(--co-bg-input);
+  color: var(--co-text-primary);
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  font-family: inherit;
+}
+
+.fieldInput:focus-visible {
+  outline: 2px solid var(--co-border-focus);
+  outline-offset: 1px;
+}
+
+.fieldInputInvalid {
+  border-color: var(--co-status-error-fg);
+}
+
+.fieldError {
+  margin: 0;
+  color: var(--co-status-error-fg);
+  font-size: var(--co-type-description-size);
+}
+
+.fieldOk {
+  margin: 0;
+  color: var(--co-status-success-fg);
+  font-size: var(--co-type-description-size);
+}
+
+.abiBox {
+  margin: 0;
+  padding: 12px;
+  overflow: auto;
+  background: var(--co-bg-nested);
+  border-radius: var(--co-radius-md);
+  font-size: var(--co-type-description-size);
+  color: var(--co-text-secondary);
+}
+
+.costHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: var(--co-space-md);
+}
+
+.costGrid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--co-space-sm);
+}
+
+.costCard {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 12px;
+  background: var(--co-bg-nested);
+  border-radius: var(--co-radius-md);
+}
+
+.costLabel {
+  font-size: var(--co-type-description-size);
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--co-text-secondary);
+}
+
+.costValue {
+  font-weight: 600;
+  color: var(--co-text-white);
+}
+
+.costSub {
+  font-size: var(--co-type-description-size);
+  color: var(--co-text-secondary);
+}
+
+.fundsOk {
+  color: var(--co-status-success-fg);
+}
+
+.fundsBad {
+  color: var(--co-status-error-fg);
+}
+
+.reasonList {
+  margin: 0;
+  padding-left: 18px;
+  color: var(--co-status-error-fg);
+}
+
+.detailList {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  margin: 0;
+}
+
+.detailList dt {
+  font-size: var(--co-type-description-size);
+  color: var(--co-text-secondary);
+}
+
+.detailList dd {
+  margin: 2px 0 0;
+  color: var(--co-text-white);
+  overflow-wrap: anywhere;
+}
+
+.checkList {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.checkList li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+@media (max-width: 900px) {
+  .twoColumns {
+    grid-template-columns: 1fr;
+  }
+
+  .costGrid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
