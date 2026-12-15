@@ -1637,7 +1637,16 @@
     "/api/v1/orgs/{slug}/invitations": {
       "get": {
         "operationId": "InvitationsController_list",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "responses": {
           "200": {
             "description": ""
@@ -1647,7 +1656,16 @@
       },
       "post": {
         "operationId": "InvitationsController_create",
-        "parameters": [],
+        "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
         "requestBody": {
           "required": true,
           "content": {
@@ -1683,6 +1701,14 @@
         "operationId": "InvitationsController_resend",
         "parameters": [
           {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
             "name": "invitationId",
             "required": true,
             "in": "path",
@@ -1703,6 +1729,14 @@
       "delete": {
         "operationId": "InvitationsController_revoke",
         "parameters": [
+          {
+            "name": "slug",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
           {
             "name": "invitationId",
             "required": true,

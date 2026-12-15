@@ -1,7 +1,9 @@
 // POST/GET /api/v1/orgs/{slug}/invitations, POST .../{id}/resend, DELETE .../{id} (M5.5.F02,
 // ADR-027 rule 2, #167). The organization and the caller come from the session and the route
-// (BE-20). `org.manage` is checked by the service (`@Requires` is the route marker, ADR-020
-// rule 1.4): Owner and Admin pass; a PM, Member or Developer gets 403 ROLE_INSUFFICIENT.
+// (BE-20): `:slug` is declared with @Param so OpenAPI documents it, and read from the request by
+// the call-context factory, never from here. `org.manage` is checked by the service (`@Requires`
+// is the route marker, ADR-020 rule 1.4): Owner and Admin pass; a PM, Member or Developer gets
+// 403 M5_FORBIDDEN.
 // The copyable link is in the create and resend answers only, never in the list (ADR-027 r2.3).
 import { Body, Controller, Delete, Get, HttpCode, Inject, Param, Post, Req } from "@nestjs/common";
 import { type InvitationId, m5 } from "@chainops/contracts";
@@ -26,7 +28,10 @@ export class InvitationsController {
 
   @Requires("org.manage")
   @Get()
-  async list(@Req() request: unknown): Promise<{ readonly items: ReadonlyArray<InvitationItem> }> {
+  async list(
+    @Param("slug") _slug: string,
+    @Req() request: unknown,
+  ): Promise<{ readonly items: ReadonlyArray<InvitationItem> }> {
     // An unknown slug, a deleted organization and a non-member are the same 404 (API-06).
     const ctx = await this.contexts.fromRequest(request);
     const result = await this.invitations.list(ctx);
@@ -38,6 +43,7 @@ export class InvitationsController {
   @Post()
   @HttpCode(201)
   async create(
+    @Param("slug") _slug: string,
     @Body({ schema: createInvitationBody }) body: CreateInvitationBody,
     @Req() request: unknown,
   ): Promise<IssuedInvitation> {
@@ -56,6 +62,7 @@ export class InvitationsController {
   @Post(":invitationId/resend")
   @HttpCode(200)
   async resend(
+    @Param("slug") _slug: string,
     @Param("invitationId") invitationId: string,
     @Req() request: unknown,
   ): Promise<IssuedInvitation> {
@@ -69,6 +76,7 @@ export class InvitationsController {
   @Delete(":invitationId")
   @HttpCode(204)
   async revoke(
+    @Param("slug") _slug: string,
     @Param("invitationId") invitationId: string,
     @Req() request: unknown,
   ): Promise<void> {
