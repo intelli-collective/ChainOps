@@ -15,6 +15,7 @@ import { Reflector } from "@nestjs/core";
 import type { UserId } from "@chainops/contracts";
 import type { IncomingMessage } from "node:http";
 import { catchError, from, mergeMap, type Observable, of, throwError } from "rxjs";
+import { IDEMPOTENCY_DELEGATED } from "../../../platform/http/idempotency-delegated.decorator.js";
 import { PlatformError, ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import {
   IdempotencyService,
@@ -65,6 +66,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
     if (context.getType() !== "http") return next.handle();
     const request = context.switchToHttp().getRequest<IdempotentHttpRequest>();
     if (request.method !== "POST") return next.handle();
+    // The route's command claims the key itself in its own transaction (C-039, `@IdempotencyDelegated`).
+    if (this.reflector.get<boolean | undefined>(IDEMPOTENCY_DELEGATED, context.getHandler())) {
+      return next.handle();
+    }
     const header = request.headers[HEADER];
     if (header === undefined) return next.handle();
     const session = sessionOf(request);

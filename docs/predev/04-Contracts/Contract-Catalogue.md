@@ -206,7 +206,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 **Provider:** M4 **Consumers:** web (HTTP `POST /api/v1/projects/{projectId}/runs/{runId}/approvals`, shape per feature); M5 (receives audit + notification) **Kind:** in-process + HTTP
 **Interface:** `ApprovalService.decideRun(ctx, DecideRunInput) → Result<ApprovalDecisionRecord, PermissionDenyReason>`; token `APPROVAL_SERVICE`.
 **Authorization:** `can(ctx, 'run.approve', run, { runInitiatorUserId })` — PM or listed Developer; self-approval only if the option is on; org roles never (FR-M4-046). Refusals are audited standalone as `m4.run.approval_refused`.
-**Idempotency:** `requestKey` (Idempotency-Key header) returns the original success; business uniqueness = one Human decision row per run (partial unique key, IMP-D-018).
+**Idempotency:** `requestKey` (Idempotency-Key header) returns the original success; business uniqueness = one Human decision row per run (partial unique key, IMP-D-018). **C-012 owns its key** for the HTTP route and the facade alike through C-039, inside the decision transaction: claim under the T-26 lock, store the success with the decision, audit and notification (amended 15 Dec 2026, #208 comment 7725067372; owner-reported authorization of M5 owner and lead). Same actor + key + operation + scope + payload replays the stored `ApprovalDecisionRecord` and writes nothing; another operation, run or payload under the key is `PLATFORM_IDEMPOTENCY_KEY_REUSED` (422); another user's key is independent. A replay still needs `run.approve` now. Any refusal rolls the transaction back, so it leaves no claim. The route is marked `@IdempotencyDelegated()` so the global interceptor does not claim the key.
 **Sync/async:** sync, one transaction: lifecycle check → lock entry → state check → policy/branch check → permission → reason check → write decision log + `run_governance` + audit + notification (ADR-022 r4.1).
 **Errors:** `M5_PROJECT_ARCHIVED`, `M4_ALREADY_DECIDED` (with current state), `M4_NO_APPROVAL_ENTRY`, `M4_POLICY_BLOCKED`, `M4_NOT_RELEASE_BRANCH`, `M4_APPROVAL_NOT_ALLOWED` (+ `ROLE_INSUFFICIENT` / `NOT_ON_APPROVER_LIST` / `SELF_APPROVAL_DISABLED`), `M4_REASON_REQUIRED`.
 **Failure behaviour:** first valid decision wins under concurrency (row lock); loser gets `M4_ALREADY_DECIDED`. Approved + System → Human approve (Sepolia-eligible) or Human reject (loses Local too); both log rows kept. Approved + Human and Rejected are final.
@@ -482,6 +482,18 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 **Rules:** expected outcomes are returned; infrastructure failures are thrown (ADR-002 r7); controllers convert with the shared `toProblem()` helper (BE-17); codes are never invented inline (BE-16).
 **Versioning/change rule:** Rule 1–5; a code is never reused with a different meaning.
 **Serves:** ADR-002 r7, ADR-007 r6–9, P-CONTRACT-002; IMP-C-003, IMP-C-043.
+
+### Contract C-039 — Idempotency store (transaction-aware)
+**Provider:** M5 **Consumers:** M4 (C-012) **Kind:** in-process
+**Interface:** `IdempotencyStore.claimInTx(tx, ctx, IdempotentCommand) → IdempotencyClaim` and `completeInTx(tx, ctx, requestKey, response) → boolean`; token `IDEMPOTENCY_STORE` (`packages/contracts/src/m5/idempotency.ts`; contracts.d.ts §7a). `IdempotencyClaim` is `claimed | replay{response} | reused | in_progress`. PROPOSED (#208): the signature was derived from the existing T-12 service and `…InTx` conventions; owners confirm it in review.
+**Authorization:** none of its own; the caller authorizes. Needs a signed-in user actor (T-12 `actor_user_id`); a system actor is a programmer error.
+**Idempotency:** unique `(actor_user_id, key)` in T-12. Fingerprint = SHA-256 of the canonical JSON (sorted keys) of operation, organization, project, resource and payload. A concurrent claim of the same key waits for the first transaction, then replays or, after a rollback, claims afresh. The row is stored with `method = COMMAND` and `path = <operation>`; a row not completed in its own transaction does not exist.
+**Sync/async:** sync, in the caller's transaction (ADR-008 r19). The row, its response and the caller's business effects commit or roll back together.
+**Errors:** none thrown for conflicts: the caller maps `reused` → `PLATFORM_IDEMPOTENCY_KEY_REUSED`, `in_progress` → `PLATFORM_IDEMPOTENCY_IN_PROGRESS`.
+**Failure behaviour:** a response over the T-12 cap (64 KiB, UTF-8 JSON) is not stored and the claim is released; `completeInTx` returns false and a retry runs again.
+**Rules:** the 24-hour retention and the cleanup job (T-12, `m5.cleanup-idempotency-keys`) are unchanged. A route that uses this contract carries `@IdempotencyDelegated()` and validates the header itself; the global interceptor (ADR-007 r12) stays in charge of every other POST.
+**Versioning/change rule:** Rule 1–5.
+**Serves:** ADR-007 r12, API-19, T-12, C-012; #208.
 
 ---
 

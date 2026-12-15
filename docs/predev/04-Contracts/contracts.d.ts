@@ -889,6 +889,34 @@ export interface NotificationService {
   publishInTx<T extends NotificationType>(tx: Tx, ctx: CallContext, input: NotificationPublishInput<T>): Promise<JobId>;
 }
 
+/** One idempotent command, identified by the signed-in user (`ctx.actor`) and `requestKey`. */
+export interface IdempotentCommand {
+  readonly requestKey: RequestKey;
+  /** Stable command name, e.g. `m4.decide-run`. A key reused for another operation is `reused`. */
+  readonly operation: string;
+  readonly organizationId: OrganizationId;
+  readonly projectId: ProjectId;
+  readonly resource: ResourceRef;
+  /** JSON value; its canonical form is fingerprinted with operation, organization, project and resource. */
+  readonly payload: unknown;
+}
+export type IdempotencyClaim =
+  | { readonly kind: 'claimed' }
+  | { readonly kind: 'replay'; readonly response: unknown }
+  | { readonly kind: 'reused' }
+  | { readonly kind: 'in_progress' };
+
+/**
+ * C-039 — Idempotency store (transaction-aware), over T-12.
+ * @provider m5  @consumers m4
+ * @mode sync, inside the caller's business transaction. DI token: IDEMPOTENCY_STORE.
+ */
+export interface IdempotencyStore {
+  claimInTx(tx: Tx, ctx: CallContext, command: IdempotentCommand): Promise<IdempotencyClaim>;
+  /** False when the response is over the T-12 size cap: the claim is released and a retry runs again. */
+  completeInTx(tx: Tx, ctx: CallContext, requestKey: RequestKey, response: unknown): Promise<boolean>;
+}
+
 // =====================================================================
 // 8. M1 — Queue service, job envelope, job payloads per queue (C-006, C-021, C-023; ADR-008)
 // =====================================================================
@@ -1939,6 +1967,7 @@ export declare const AUDIT_SERVICE: unique symbol;
 export declare const NOTIFICATION_SERVICE: unique symbol;
 export declare const PROJECT_LIFECYCLE_COMMANDS: unique symbol;
 export declare const MEMBERSHIP_COMMANDS: unique symbol;
+export declare const IDEMPOTENCY_STORE: unique symbol;
 export declare const QUEUE_SERVICE: unique symbol;
 export declare const RUN_READ_SERVICE: unique symbol;
 export declare const ARTIFACT_READ_SERVICE: unique symbol;

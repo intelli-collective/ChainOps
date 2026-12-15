@@ -2,8 +2,8 @@
 // same key with the same request gets the first response back instead of a second effect.
 import { createHash } from "node:crypto";
 import { Injectable } from "@nestjs/common";
-import type { UserId } from "@chainops/contracts";
-import { DatabaseService } from "../../../platform/db/database.service.js";
+import type { CallContext, m5, RequestKey, UserId } from "@chainops/contracts";
+import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import {
   type IdempotencyKeyRow,
   IdempotencyKeysRepository,
@@ -37,6 +37,44 @@ export function requestFingerprint(method: string, path: string, body: unknown):
   return createHash("sha256")
     .update(`${method.toUpperCase()}\n${path}\n${JSON.stringify(body ?? null)}`, "utf8")
     .digest("hex");
+}
+
+/** JSON with object keys sorted, so equal payloads fingerprint equally whatever their key order. */
+function canonicalJson(value: unknown): string {
+  if (value === undefined) return "null";
+  return JSON.stringify(value, (_key, item: unknown) =>
+    item !== null && typeof item === "object" && !Array.isArray(item)
+      ? Object.fromEntries(Object.entries(item).sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0)))
+      : item,
+  );
+}
+
+/** Fingerprint of a C-039 command: operation, organization, project, resource and payload. */
+export function commandFingerprint(command: m5.IdempotentCommand): string {
+  return createHash("sha256")
+    .update(
+      canonicalJson([
+        command.operation,
+        command.organizationId,
+        command.projectId,
+        command.resource,
+        command.payload ?? null,
+      ]),
+      "utf8",
+    )
+    .digest("hex");
+}
+
+/** T-12 `method` of a C-039 row; `path` holds the operation name. */
+const COMMAND_METHOD = "COMMAND";
+/** Status stored with a C-039 response. */
+const COMMAND_STATUS = 200;
+
+function userActor(ctx: CallContext): UserId {
+  if (ctx.actor.kind !== "user") {
+    throw new Error("Idempotency keys belong to a signed-in user (T-12 actor_user_id)");
+  }
+  return ctx.actor.userId;
 }
 
 export type ExistingKeyDecision =
@@ -110,5 +148,50 @@ export class IdempotencyService {
 
   async release(actorUserId: UserId, key: string): Promise<void> {
     await this.keys.release(this.database.db, actorUserId, key);
+  }
+
+  /**
+   * C-039: claims the key in the caller's transaction. A concurrent claim of the same key waits for
+   * this transaction (unique key), then sees `completed` and replays, or inserts after a rollback.
+   */
+  async claimInTx(
+    tx: Tx,
+    ctx: CallContext,
+    command: m5.IdempotentCommand,
+    now: Date = new Date(),
+  ): Promise<m5.IdempotencyClaim> {
+    const actorUserId = userActor(ctx);
+    const fingerprint = commandFingerprint(command);
+    const claimed = await this.keys.claim(tx, {
+      actorUserId,
+      key: command.requestKey,
+      requestFingerprint: fingerprint,
+      method: COMMAND_METHOD,
+      path: command.operation,
+      createdAt: now,
+      expiresAt: new Date(now.getTime() + IDEMPOTENCY_TTL_MS),
+    });
+    if (claimed) return { kind: "claimed" };
+    const existing = await this.keys.find(tx, actorUserId, command.requestKey);
+    if (!existing) return { kind: "in_progress" };
+    const decision = decideExisting(existing, fingerprint);
+    return decision.kind === "replay" ? { kind: "replay", response: decision.body } : decision;
+  }
+
+  /** C-039: stores the response in the caller's transaction; false (and released) when over the cap. */
+  async completeInTx(
+    tx: Tx,
+    ctx: CallContext,
+    requestKey: RequestKey,
+    response: unknown,
+  ): Promise<boolean> {
+    const actorUserId = userActor(ctx);
+    const stored = response === undefined ? null : response;
+    if (Buffer.byteLength(JSON.stringify(stored), "utf8") > IDEMPOTENCY_MAX_BODY_BYTES) {
+      await this.keys.release(tx, actorUserId, requestKey);
+      return false;
+    }
+    await this.keys.complete(tx, actorUserId, requestKey, COMMAND_STATUS, stored);
+    return true;
   }
 }
