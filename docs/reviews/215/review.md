@@ -54,3 +54,17 @@ No security surface changed. Route keeps `@Requires('project.view')`; cross-proj
 - Running screen against Figma 6290:41811 and 6290:42121, and the "How to test" steps by a non-author on `main`-based stack.
 - CI results for the PR (checks not yet seen).
 - Root `pnpm lint` fails on an unrelated `.github/modernize` file; confirm CI on `main` is not affected.
+
+---
+
+## Review round 2 - 2026-12-15
+- Previous reviewed SHA: 2eb2901 (before rebase); new reviewed SHA: 4669783 (rebased on main `4009556`); delta reviewed: `git range-diff` of the two code commits plus the new fix-up (web only: `deployments.ts`, `deployments-list-screen.tsx`, `deployments.spec.mjs`).
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R215-01 | Open | Fixed and verified | `withFilter` / `firstPageOf` in `deployments.ts`, test `[AC-#215-04]`; web specs 14/14 PASS |
+| R215-02 | Open | Accepted by Dulmina (M2 owner), 2026-12-15 | author and Trishan ran all steps and report pass; owner-reported, no screenshot in the PR |
+| R215-03 | Open | Not fixed (accepted as a note) | no index existed before; revisit when lists grow |
+| R215-04 | Open | Not fixed (accepted as a note) | web resets the cursor on every filter change |
+| R215-05 | Open | Fixed (PROPOSED until lead confirms) | `Deferred-Decisions/M2.md` LATER-M2-007 and 008 |
+- New findings: none. The delta only moves existing logic into pure functions; behaviour and API are unchanged.
+- Decision: **PASS WITH WARNINGS** - no Critical or High finding; R215-03 and R215-04 stay as Low notes; the lead must confirm the recorded decisions and the author's/Trishan's manual run is owner-reported. Still a self-review.

@@ -2,7 +2,7 @@
 
 ## 1. Phase
 - Ticket #215 / P-44, TM15, size M. Module M2. Developer Dulmina (built with Claude Code). Date 2026-12-15.
-- Branch `215-deployment-history-filters`. Base `4333deebab99c593315a75c5ffe1b1c67722168d` (main). Reviewed SHA `2eb290191abb1c0780c3ad7d0db5c9fa8037a8f6`. PR: draft, see PR list for the branch.
+- Branch `215-deployment-history-filters`. Base `4333dee` (original; rebased later, see section 9). Reviewed SHA `2eb2901` (round 1), `4669783` (after fix round 1). PR: draft, see PR list for the branch.
 - Starts after #203 (merged, PR #450).
 
 ## 2. Objective
@@ -43,3 +43,9 @@ A member can find a past deployment: filters (status, target), stable paging, an
 
 ## 8. Git
 `257ba26 feat(m2): filter and sort deployment history by status and target`, `2eb2901 feat(m2): add deployment history filters and ordered status history`. Both `Refs #215`. No AI trailers (`git log --format=%B 4333dee..2eb2901 | grep -ci co-authored-by` = 0).
+
+## 9. Fix round 1 (2026-12-15)
+- Rebased onto `main` (`4009556`). Code SHAs changed: `f5a9294` (API) and `4669783` (web, includes the fix-up below). New reviewed SHA `4669783`; later commits are docs only (`docs/reviews/215/*`, `Deferred-Decisions/M2.md`).
+- R215-01: filter-change rules moved into pure `withFilter` and `firstPageOf` in `deployments.ts`; test `[AC-#215-04]`. Web specs now 14/14 PASS; web lint and typecheck PASS.
+- R215-05: LATER-M2-007 and LATER-M2-008 recorded in `Deferred-Decisions/M2.md` (PROPOSED until the lead confirms; lead path).
+- R215-02: the screen was run by the author and Trishan; both report all test steps pass, including the Figma comparison (owner-reported, not a GitHub approval).
