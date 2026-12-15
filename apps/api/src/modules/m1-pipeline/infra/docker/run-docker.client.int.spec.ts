@@ -7,9 +7,11 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { gzipSync } from "node:zlib";
-import type { RunId } from "@chainops/contracts";
+import type { ProjectId, RunId } from "@chainops/contracts";
+import { ConfigService } from "@nestjs/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
+import { BuildStageService } from "../../application/build-stage.service.js";
 import { StageCommandService } from "../../application/stage-command.service.js";
 import { repackSource } from "../../domain/source-tar.js";
 import { StageLog } from "../../domain/stage-log.js";
@@ -388,6 +390,79 @@ describe("Docker runner control plane", () => {
       if (container) await client.remove(container, runId).catch(() => undefined);
     }
   }, 60_000);
+
+  it("[#210] the container has a network during install and compile and none after Build", async () => {
+    const network = `chainops-test-stage-${suffix}`;
+    const runId = randomUUID();
+    await docker("network", "create", "--label", "chainops.role=build-egress", network);
+    let container: string | undefined;
+    try {
+      const builder = new RunDockerClient(endpoint, settings, undefined, undefined, network);
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      let archive: Uint8Array | undefined;
+      const service = new BuildStageService(
+        { withTransaction: (fn: (tx: unknown) => unknown) => Promise.resolve(fn({})) } as never,
+        { findByIdsInTx: () => Promise.resolve([{ configVersionId: "v1" }]) } as never,
+        {
+          findByIdInTx: () =>
+            Promise.resolve({
+              rootDirectory: "./",
+              installCommand: "ls /sys/class/net > /workspace/net-install",
+              // The fixture image has no compiler: the command makes what a compile would.
+              buildCommand:
+                "ls /sys/class/net > /workspace/net-compile && mkdir artifacts && echo '{}' > artifacts/x.json",
+            }),
+        } as never,
+        new StageCommandService(builder),
+        builder,
+        {
+          ingestFromTar: (_project: unknown, _run: unknown, tar: Uint8Array) => {
+            archive = tar;
+            return Promise.resolve({ ok: true, artifacts: [], reused: false });
+          },
+        } as never,
+        new ConfigService({
+          CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES: 1,
+          CHAINOPS_RUN_ARTIFACTS_MAX_MB: 5,
+        }),
+        {},
+      );
+      const log = new StageLog(65536);
+      const result = await service.build(
+        { projectId: "p" as ProjectId, runId: runId as RunId, containerId: container },
+        log,
+      );
+      expect(result, log.finish().text).toEqual({ status: "passed" });
+
+      const target = { containerId: container, runId: runId as RunId };
+      const output = async (command: string) => {
+        const text = new StageLog(65536);
+        await new StageCommandService(builder).run(
+          target,
+          { command, rootDirectory: "./", env: {} },
+          text,
+          AbortSignal.timeout(10_000),
+        );
+        return text.finish().text.trim();
+      };
+      expect(await output("cat /workspace/net-install")).toMatch(/eth0/);
+      expect(await output("cat /workspace/net-compile")).toMatch(/eth0/);
+      // What Test would see: loopback only, and the daemon agrees.
+      expect(await output("ls /sys/class/net")).toBe("lo");
+      expect(
+        (await docker("inspect", "-f", "{{len .NetworkSettings.Networks}}", container)).trim(),
+      ).toBe("0");
+      expect(
+        readTarFiles(archive!, { maxTotalBytes: 1e6, maxFileBytes: 1e6, maxFiles: 10 }).map(
+          (f) => f.path,
+        ),
+      ).toEqual(["artifacts/x.json"]);
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
+      await docker("network", "rm", network).catch(() => undefined);
+    }
+  }, 90_000);
 
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
     for (const path of [
