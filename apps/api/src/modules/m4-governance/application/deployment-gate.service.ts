@@ -51,6 +51,8 @@ export class DeploymentGateService implements m4.DeploymentGate {
   ): Promise<Result<m4.GateAnswer>> {
     const notFound = (): Result<never> => fail("notFound", "PLATFORM_NOT_FOUND", "Run not found.");
     if (ctx.projectId === undefined) return notFound();
+    // ASSUMPTION: a run's project and branch never change, so this C-007 read may differ in time from
+    // the one inside C-011. If that is wrong, a branch change between the reads could mis-report it.
     const run = (await this.runs.getRunSummaries(ctx, [runId])).get(runId);
     if (!run || run.projectId !== ctx.projectId) return notFound();
     // C-011 reads governance rows first and refuses contradictory evidence. It also hides a run in

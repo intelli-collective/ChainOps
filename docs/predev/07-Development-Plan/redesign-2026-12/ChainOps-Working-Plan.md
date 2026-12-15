@@ -15,7 +15,7 @@ The mentor's request: build testable modules (screen and API together), test one
 
 **The main rule: every ticket ends in something a person can see and test.** A product ticket delivers the screen, the API and the data it needs in one go. There are no backend-only or screen-only tickets. Each ticket names its **visible result** and gives steps that someone else can follow.
 
-The only exception is an **enabler**: work with no product screen, such as CI, the server or a release. It still has a check a person can run. These are all of them: S-01 to S-05, W-01, F-17, P-60 to P-64 and P-66. Adding another one needs the lead's approval.
+The only exception is an **enabler**: work with no product screen, such as CI, the server or a release. It still has a check a person can run. These are all of them: S-01 to S-05, W-01, F-17, P-60 to P-64 and P-66, plus #457 (the real C-013 provider extracted from #209 and F-08, delivered with `Refs #457`; lead verbal approval recorded on #457 on 15 Dec 2026; the issue stays open until #209, F-10a and the signer re-check are accepted). Adding another one needs the lead's approval.
 
 1. A **module** here is a user feature (TM0 to TM19), not a code module (M1 to M5).
 2. **Build in parallel.** Owners start later tickets early on seed data.

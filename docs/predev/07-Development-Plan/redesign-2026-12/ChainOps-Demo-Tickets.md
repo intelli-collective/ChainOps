@@ -663,6 +663,7 @@ How to test:
 3. An auto-approved run cannot target Sepolia.
 
 Replaces: #209 (T-M4-009), #214 (T-M2-009)
+Note: the real C-013 gate (T-M4-009 gate part) is delivered separately as #457 (`Refs #457`, PR #482, partial delivery approved by the lead on 15 Dec 2026). Live acceptance of this ticket still needs it on `main`.
 
 Original acceptance:
 - [#209] Table test: Approved/System allows Local only; Rejected blocks every target; non-main → NOT_RELEASE_BRANCH
