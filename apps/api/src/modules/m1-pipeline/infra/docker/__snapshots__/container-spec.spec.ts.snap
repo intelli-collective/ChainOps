@@ -4,12 +4,11 @@ exports[`run container boundary > [AC-T-M1-014] fixes the complete create reques
 {
   "body": {
     "Cmd": [
-      "sleep",
-      "infinity",
+      "trap '' INT; while :; do sleep 60 & wait $!; done",
     ],
     "Entrypoint": [
-      "/usr/bin/tini",
-      "--",
+      "/bin/sh",
+      "-c",
     ],
     "Env": [
       "HOME=/home/runner",

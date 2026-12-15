@@ -56,9 +56,11 @@ export function containerSpec(settings: RunnerSettings, input: unknown) {
       Image: `${imageRepository}@${imageDigest}`,
       User: "runner",
       WorkingDir: "/workspace",
-      // ASSUMPTION: #96's distro tini is at this standard path; its image must provide it.
-      Entrypoint: ["/usr/bin/tini", "--"],
-      Cmd: ["sleep", "infinity"],
+      // PID 1 reaps orphans and stays up through `kill -KILL -1` between stages (ADR-015 r4.2).
+      // A signal from inside the container reaches PID 1 only if it has a handler, and `sh` sets one
+      // for SIGINT, so that is ignored: repository code cannot stop the container.
+      Entrypoint: ["/bin/sh", "-c"],
+      Cmd: ["trap '' INT; while :; do sleep 60 & wait $!; done"],
       Env: ["HOME=/home/runner", "XDG_CACHE_HOME=/workspace/.cache"],
       Labels: labels,
       HostConfig: {
