@@ -26,6 +26,21 @@ export function buildNetworkName(name: unknown): string {
 
 const idSchema = z.string().regex(/^[0-9a-f]{64}$/);
 
+/**
+ * `POST /networks/create`: a plain bridge. Containers on it cannot reach each other, and the
+ * label is what `attachBuildNetwork` checks. Reaching the host and the LAN from it is #73.
+ */
+export function createNetworkBody(name: string) {
+  return {
+    Name: buildNetworkName(name),
+    Driver: "bridge",
+    Internal: false,
+    Attachable: false,
+    Labels: { [BUILD_NETWORK_LABEL]: BUILD_NETWORK_ROLE },
+    Options: { "com.docker.network.bridge.enable_icc": "false" },
+  };
+}
+
 /** `POST /networks/{id}/connect`: the container only, with no address, alias or endpoint config. */
 export function connectBody(containerId: string) {
   return { Container: idSchema.parse(containerId) };

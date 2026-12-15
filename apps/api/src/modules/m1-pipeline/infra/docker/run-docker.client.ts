@@ -11,6 +11,7 @@ import {
   BUILD_NETWORK_ROLE,
   buildNetworkName,
   connectBody,
+  createNetworkBody,
   disconnectBody,
 } from "./network-spec.js";
 import { openExecStream, readExecOutput, type OpenExecStream } from "./exec-stream.js";
@@ -151,14 +152,22 @@ export class RunDockerClient {
     await this.inspectOwned(id, runId);
     if (this.buildNetwork === undefined) throw new UnavailableError("docker");
     const name = buildNetworkName(this.buildNetwork);
-    const network = this.decode(networkSchema, await this.call("GET", `/networks/${name}`));
+    let found = await this.call("GET", `/networks/${name}`, undefined, [200, 404]);
+    if (found === undefined) {
+      // 409: another worker created it first. Read it back below either way.
+      await this.call("POST", "/networks/create", createNetworkBody(name), [201, 409]);
+      found = await this.call("GET", `/networks/${name}`);
+    }
+    const network = this.decode(networkSchema, found);
     if (
       network.Driver !== "bridge" ||
       network.Labels?.[BUILD_NETWORK_LABEL] !== BUILD_NETWORK_ROLE
     ) {
       throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Not a Build network");
     }
-    await this.call("POST", "/networks/none/disconnect", disconnectBody(id), [200]);
+    if ((await this.networkNames(id)).includes("none")) {
+      await this.call("POST", "/networks/none/disconnect", disconnectBody(id), [200]);
+    }
     await this.call("POST", `/networks/${network.Id}/connect`, connectBody(id), [200]);
   }
 
@@ -178,9 +187,13 @@ export class RunDockerClient {
     if ((await this.attachedNetworks(id)).length > 0) throw new UnavailableError("docker");
   }
 
-  private async attachedNetworks(id: string): Promise<string[]> {
+  private async networkNames(id: string): Promise<string[]> {
     const state = this.decode(attachedSchema, await this.call("GET", `/containers/${id}/json`));
-    return Object.keys(state.NetworkSettings.Networks ?? {}).filter((name) => name !== "none");
+    return Object.keys(state.NetworkSettings.Networks ?? {});
+  }
+
+  private async attachedNetworks(id: string): Promise<string[]> {
+    return (await this.networkNames(id)).filter((name) => name !== "none");
   }
 
   /** Kills what a stage left running. The exit code says nothing: nothing to kill is not an error. */
