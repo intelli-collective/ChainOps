@@ -1,0 +1,74 @@
+// Feature-local HTTP schemas like M5's projects.schema.ts; no shared facade change.
+import { ALERT_SEVERITY_VALUES } from "@chainops/contracts";
+import { z } from "zod";
+
+export const createAlertRuleBody = z.strictObject({
+  name: z.string().trim().min(1).max(100),
+  description: z.string().trim().max(500).default(""),
+  type: z.literal("event"),
+  severity: z.enum(ALERT_SEVERITY_VALUES),
+  registryEntryId: z.uuidv7(),
+  eventSignature: z.string().min(3).max(2048),
+  threshold: z
+    .string()
+    .regex(/^(0|[1-9][0-9]{0,18})$/)
+    .refine(
+      (value) => /^(0|[1-9][0-9]{0,18})$/.test(value) && BigInt(value) <= 9223372036854775807n,
+      "Use a nonnegative whole count within the storage limit.",
+    ),
+  windowMinutes: z.number().int().positive().max(2147483647),
+  enabled: z.boolean(),
+  recipientEmails: z
+    .array(
+      z
+        .email()
+        .max(254)
+        .transform((value) => value.toLowerCase()),
+    )
+    .max(100)
+    .default([]),
+});
+export type CreateAlertRuleBody = z.output<typeof createAlertRuleBody>;
+export const alertRuleStatusBody = z.strictObject({ enabled: z.boolean() });
+export type AlertRuleStatusBody = z.output<typeof alertRuleStatusBody>;
+
+export const listAlertRulesQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(25),
+  cursor: z.string().min(1).max(200).optional(),
+});
+export type ListAlertRulesQuery = z.output<typeof listAlertRulesQuery>;
+
+export const alertRuleResponse = z.strictObject({
+  id: z.uuidv7(),
+  name: z.string(),
+  description: z.string(),
+  type: z.literal("event"),
+  severity: z.enum(ALERT_SEVERITY_VALUES),
+  registryEntryId: z.uuidv7(),
+  contractName: z.string(),
+  contractAddress: z.string(),
+  eventSignature: z.string(),
+  threshold: z.string(),
+  windowMinutes: z.number().int(),
+  enabled: z.boolean(),
+  version: z.number().int(),
+  createdAt: z.iso.datetime(),
+});
+export const alertRulesResponse = z.strictObject({
+  items: z.array(alertRuleResponse),
+  nextCursor: z.string().nullable(),
+  canManage: z.boolean(),
+});
+export const alertRuleTargetsResponse = z.strictObject({
+  items: z.array(
+    z.strictObject({
+      registryEntryId: z.uuidv7(),
+      contractName: z.string(),
+      contractAddress: z.string(),
+      events: z.array(z.string()),
+    }),
+  ),
+});
+export type AlertRuleView = z.output<typeof alertRuleResponse>;
+export type AlertRulesView = z.output<typeof alertRulesResponse>;
+export type AlertRuleTargetsView = z.output<typeof alertRuleTargetsResponse>;

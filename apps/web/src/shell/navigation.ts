@@ -63,7 +63,19 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
               },
             ],
           }
-        : {}),
+        : id === "alerts"
+          ? {
+              children: [
+                {
+                  id: "alert-rules",
+                  label: "Rules",
+                  section,
+                  icon: "alerts",
+                  href: links.alertRules(org, project),
+                },
+              ],
+            }
+          : {}),
   }));
 }
 

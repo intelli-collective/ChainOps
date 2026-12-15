@@ -484,6 +484,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/alert-rules": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["AlertRulesController_list"];
+    put?: never;
+    post: operations["AlertRulesController_create"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/alert-rules/targets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["AlertRulesController_targets"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/alert-rules/{ruleId}/status": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["AlertRulesController_status"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -1576,6 +1624,195 @@ export interface operations {
               signature: string;
               enabled: boolean;
             }[];
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+              description: string;
+              /** @enum {string} */
+              type: "event";
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** Format: uuid */
+              registryEntryId: string;
+              contractName: string;
+              contractAddress: string;
+              eventSignature: string;
+              threshold: string;
+              windowMinutes: number;
+              enabled: boolean;
+              version: number;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            nextCursor: string | null;
+            canManage: boolean;
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_create: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+          /** @default  */
+          description?: string;
+          /** @enum {string} */
+          type: "event";
+          /** @enum {string} */
+          severity: "critical" | "warning" | "info";
+          /** Format: uuid */
+          registryEntryId: string;
+          eventSignature: string;
+          threshold: string;
+          windowMinutes: number;
+          enabled: boolean;
+          recipientEmails?: string[];
+        };
+      };
+    };
+    responses: {
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            /** @enum {string} */
+            type: "event";
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** Format: uuid */
+            registryEntryId: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            threshold: string;
+            windowMinutes: number;
+            enabled: boolean;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_targets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              registryEntryId: string;
+              contractName: string;
+              contractAddress: string;
+              events: string[];
+            }[];
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_status: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        projectId: string;
+        ruleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          enabled: boolean;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            /** @enum {string} */
+            type: "event";
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** Format: uuid */
+            registryEntryId: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            threshold: string;
+            windowMinutes: number;
+            enabled: boolean;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
           };
         };
       };
