@@ -519,7 +519,7 @@ describe("m1.execute-run", () => {
     expect(notifications.publishInTx).not.toHaveBeenCalled();
   });
 
-  it("[AC-M1.7.F01] a run that ended another way is not handed on again", async () => {
+  it("[AC-M1.7.F01] a second delivery of a finished run does not hand it on again", async () => {
     const payload = await newRun();
     await worker().deliver(payload);
     governance.onRunFinalizedInTx.mockClear();
