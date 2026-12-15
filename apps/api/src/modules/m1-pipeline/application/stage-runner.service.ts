@@ -3,6 +3,7 @@ import {
   m1,
   m4,
   type CallContext,
+  type PolicyEvaluationId,
   type RunId,
   type RunOutcome,
   type StageName,
@@ -17,6 +18,8 @@ export interface StageResult {
   readonly status: "passed" | "failed";
   readonly summary?: string;
   readonly outcome?: RunOutcome;
+  /** Set by the Policy stage; M4 needs it when the run is handed to approval. */
+  readonly policyEvaluationId?: PolicyEvaluationId;
 }
 
 export interface RunStages {
@@ -137,6 +140,7 @@ export class StageRunnerService {
         return {
           status: "passed",
           outcome: policy.value.decision === "blocked" ? "policy_blocked" : "passed",
+          policyEvaluationId: policy.value.policyEvaluationId,
         };
       },
     };
