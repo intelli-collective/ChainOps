@@ -48,7 +48,7 @@ Read with: ADR-015…021 (security), ADR-006, 008, 012, 017, 022, 024, 025, and 
   |---|---|---|
   | CPU / memory (no swap) | 2 / 4 GB | 1 / 3 GB |
   | Processes / workspace disk | 512 / 3 GB | 256 / 2 GB |
-  | Stage time (Checkout/Build/Test/Slither) | 2/10/10/10 min | same |
+  | Stage time (Checkout/Build/Test/Slither) | 2/9/9/9 min (rule 6.0) | same |
   | Whole run | 30 min | 20 min |
   | Logs | 5 MB/stage, 20 MB/run | same |
   | Artifacts | 50 MB/run | same |
