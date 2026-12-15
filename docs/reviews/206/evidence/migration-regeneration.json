@@ -1,0 +1,8 @@
+{
+  "baseCommit": "97cbe7acfd4d440a5d6fa2a7558a0f6e589bc4fc",
+  "generatedSqlMatches": true,
+  "schemaSnapshotsMatch": true,
+  "baselineSnapshotMatches": true,
+  "journalShapeMatches": true,
+  "metadata": "Existing generated snapshot IDs and journal timestamps retained: latest-main baseline is unchanged and fresh offline regeneration produces identical SQL and schema. Custom integrity SQL was copied into the newly generated custom migration."
+}
