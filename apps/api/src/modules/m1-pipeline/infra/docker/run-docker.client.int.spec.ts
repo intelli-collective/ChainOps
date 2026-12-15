@@ -7,13 +7,15 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import type { RunId } from "@chainops/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
 import { StageCommandService } from "../../application/stage-command.service.js";
 import { repackSource } from "../../domain/source-tar.js";
 import { StageLog } from "../../domain/stage-log.js";
+import { readTarFiles, ArtifactTarError } from "../../domain/artifact-tar.js";
 import { containerSpec, type RunnerSettings } from "./container-spec.js";
-import { RunDockerClient } from "./run-docker.client.js";
+import { ArchiveTooLargeError, RunDockerClient } from "./run-docker.client.js";
 
 const exec = promisify(execFile);
 const docker = async (...args: string[]) =>
@@ -325,6 +327,65 @@ describe("Docker runner control plane", () => {
     } finally {
       if (container) await client.remove(container, runId).catch(() => undefined);
       await docker("network", "rm", network, plain).catch(() => undefined);
+    }
+  }, 60_000);
+
+  it("[ADR-015 r11] reads a folder of the workspace with a byte cap and refuses a symlink", async () => {
+    const runId = randomUUID();
+    let container: string | undefined;
+    try {
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      const commands = new StageCommandService(client);
+      const target = { containerId: container, runId: runId as RunId };
+      const sh = (command: string) =>
+        commands.run(
+          target,
+          { command, rootDirectory: "./", env: {} },
+          new StageLog(65536),
+          AbortSignal.timeout(10_000),
+        );
+      await sh(
+        "mkdir -p out/a && head -c 200000 /dev/zero > out/a/big.bin && echo '{}' > out/small.json",
+      );
+      const signal = AbortSignal.timeout(10_000);
+      const tar = await client.getArchive(container, runId, "/workspace/out", 1_000_000, signal);
+      const files = readTarFiles(tar!, {
+        maxTotalBytes: 1_000_000,
+        maxFileBytes: 1_000_000,
+        maxFiles: 10,
+      });
+      expect(files.map((file) => file.path).sort()).toEqual(["out/a/big.bin", "out/small.json"]);
+
+      await expect(
+        client.getArchive(container, runId, "/workspace/out", 50_000, signal),
+      ).rejects.toBeInstanceOf(ArchiveTooLargeError);
+      expect(
+        await client.getArchive(container, runId, "/workspace/missing", 1_000_000, signal),
+      ).toBeUndefined();
+      for (const bad of [
+        "/etc",
+        "/workspace/../etc",
+        "/workspace/a b",
+        "workspace/out",
+        "/workspace/",
+      ]) {
+        await expect(client.getArchive(container, runId, bad, 1_000_000, signal)).rejects.toThrow();
+      }
+
+      await sh("ln -s /etc linked");
+      const linked = await client.getArchive(
+        container,
+        runId,
+        "/workspace/linked",
+        1_000_000,
+        signal,
+      );
+      expect(() =>
+        readTarFiles(linked!, { maxTotalBytes: 1_000_000, maxFileBytes: 1_000_000, maxFiles: 10 }),
+      ).toThrow(ArtifactTarError);
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
     }
   }, 60_000);
 
