@@ -501,7 +501,7 @@ describe("real provider on PostgreSQL 18", () => {
     );
     return rows;
   }
-  async function pending(selfApproval = false) {
+  async function pendingRun(selfApproval = false) {
     const { summary } = await fixture("allowed", true, "main", fx.user.pm.id);
     await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
     if (selfApproval) {
@@ -609,7 +609,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] replays the original success for a direct same-key retry and writes nothing twice", async () => {
-    const summary = await pending();
+    const summary = await pendingRun();
     const requestKey = newKey();
     const first = await decide(summary.runId, { requestKey, note: "Looks right." });
     expect(first).toMatchObject({ ok: true, value: { approvalStatus: "approved" } });
@@ -630,7 +630,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] same-key concurrency: both callers get the one original success", async () => {
-    const summary = await pending();
+    const summary = await pendingRun();
     const requestKey = newKey();
     const [a, b] = await Promise.all([
       decide(summary.runId, { requestKey }),
@@ -648,7 +648,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] different-key decisions race: one wins and the loser leaves no claim", async () => {
-    const summary = await pending();
+    const summary = await pendingRun();
     const [k1, k2] = [newKey(), newKey()];
     const results = await Promise.all([
       decide(summary.runId, { requestKey: k1 }),
@@ -669,7 +669,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] refuses the same key for a different decision, with no second effect", async () => {
-    const summary = await pending();
+    const summary = await pendingRun();
     const requestKey = newKey();
     await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({ ok: true });
     await expect(
@@ -679,7 +679,7 @@ describe("real provider on PostgreSQL 18", () => {
       error: { code: "PLATFORM_IDEMPOTENCY_KEY_REUSED", category: "invalidInput" },
     });
     // The same key on another run is another scope, also refused.
-    const other = await pending();
+    const other = await pendingRun();
     await expect(decide(other.runId, { requestKey })).resolves.toMatchObject({
       ok: false,
       error: { code: "PLATFORM_IDEMPOTENCY_KEY_REUSED" },
@@ -689,7 +689,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] never replays across actors, and replay checks the current permission", async () => {
-    const summary = await pending(true);
+    const summary = await pendingRun(true);
     try {
       const requestKey = newKey();
       const first = await decide(summary.runId, { requestKey });
@@ -712,7 +712,7 @@ describe("real provider on PostgreSQL 18", () => {
   });
 
   it("[C-012] a refused request leaves no claim, and its key works for a later valid one", async () => {
-    const summary = await pending();
+    const summary = await pendingRun();
     const requestKey = newKey();
     await expect(
       decide(summary.runId, { requestKey }, userCtx(fx.user.owner.id)),
