@@ -1,5 +1,5 @@
 // Browser API calls for the Deploy Wizard through @chainops/api-client (ADR-003 r4).
-import type { ProjectId, RunId } from "@chainops/contracts";
+import type { ArtifactId, EnvironmentId, ProjectId, RunId } from "@chainops/contracts";
 import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import {
@@ -10,6 +10,13 @@ import {
   parseOptions,
   parseRunsPage,
 } from "./wizard";
+import {
+  type ConstructorInfo,
+  type PreflightAnswer,
+  type PreflightReasonView,
+  parseConstructorInfo,
+  parsePreflightAnswer,
+} from "./parameters";
 
 type Result = { readonly data?: unknown; readonly error?: unknown; readonly response: Response };
 
@@ -70,4 +77,62 @@ export async function fetchDeploymentOptions(
   );
   if (!parsed) throw new Error("Malformed deployment options response.");
   return parsed;
+}
+
+export async function fetchConstructorInfo(
+  projectId: ProjectId,
+  artifactId: ArtifactId,
+  signal?: AbortSignal,
+): Promise<ConstructorInfo> {
+  const parsed = parseConstructorInfo(
+    body(
+      await api.GET("/api/v1/projects/{projectId}/deployments/constructor", {
+        params: { path: { projectId }, query: { artifactId } },
+        signal,
+      }),
+    ),
+  );
+  if (!parsed) throw new Error("Malformed constructor response.");
+  return parsed;
+}
+
+export interface PreflightInput {
+  readonly runId: RunId;
+  readonly artifactId: ArtifactId;
+  readonly environmentId: EnvironmentId;
+  readonly constructorArgs: ReadonlyArray<unknown>;
+}
+
+/** Reads the estimate and the funding check. valueWei is 0: sending value is a separate ticket (#246). */
+export async function runPreflight(
+  projectId: ProjectId,
+  input: PreflightInput,
+  signal?: AbortSignal,
+): Promise<PreflightAnswer> {
+  const parsed = parsePreflightAnswer(
+    body(
+      await api.POST("/api/v1/projects/{projectId}/deployments/preflight", {
+        params: { path: { projectId } },
+        body: { ...input, constructorArgs: [...input.constructorArgs], valueWei: "0" },
+        signal,
+      }),
+    ),
+  );
+  if (!parsed) throw new Error("Malformed preflight response.");
+  return parsed;
+}
+
+/** The reasons a refused preflight carries (problem `denialReasons`), or an empty list. */
+export function preflightReasons(error: unknown): ReadonlyArray<PreflightReasonView> {
+  if (!(error instanceof ApiResponseError)) return [];
+  const raw = error.problem as { denialReasons?: unknown } | null | undefined;
+  const list = raw?.denialReasons;
+  if (!Array.isArray(list)) return [];
+  const reasons: PreflightReasonView[] = [];
+  for (const item of list as ReadonlyArray<Partial<PreflightReasonView> | null>) {
+    if (typeof item?.code === "string" && typeof item.message === "string") {
+      reasons.push({ code: item.code, message: item.message });
+    }
+  }
+  return reasons;
 }

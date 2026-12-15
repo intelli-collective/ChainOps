@@ -15,9 +15,19 @@ import { ApiResponseError } from "#api/response-error";
 import { Empty, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import styles from "./deploy-wizard.module.css";
-import { useDeploymentOptions, useProjectRuns, useRunEligibilityByPage } from "./use-deploy-wizard";
+import { ParametersStep, ReviewStep } from "./parameters-step";
+import { parseArguments, serverFieldErrors } from "./parameters";
+import { preflightReasons } from "./wizard-api";
+import {
+  useConstructorInfo,
+  useDeploymentOptions,
+  usePreflight,
+  useProjectRuns,
+  useRunEligibilityByPage,
+} from "./use-deploy-wizard";
 import {
   WIZARD_ERROR_MESSAGES,
+  WIZARD_STEP_ORDER,
   type WizardStep,
   artifactRowState,
   environmentRowState,
@@ -59,6 +69,14 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
   const [selectedArtifactId, setSelectedArtifactId] = useState<ArtifactId | null>(null);
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
 
+  const [raws, setRaws] = useState<ReadonlyArray<string>>([]);
+  const [showLocalErrors, setShowLocalErrors] = useState(false);
+  const preflight = usePreflight(projectId);
+  const constructorQuery = useConstructorInfo(
+    projectId,
+    step === "parameters" || step === "review" ? selectedArtifactId : null,
+  );
+
   const runsQuery = useProjectRuns(projectId);
   const pages = runsQuery.data?.pages ?? [];
   const allRuns = pages.flatMap((p) => p.items);
@@ -79,6 +97,69 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
   const optionsError = asProblemError(optionsQuery.error);
 
   const canContinueToNetwork = selectedRun !== null && selectedArtifact !== null;
+  const canContinueToParameters =
+    selectedEnvironment !== null &&
+    environmentRowState(selectedEnvironment, selectedEligibility).selectable;
+
+  const info = constructorQuery.data;
+  const parsedArguments = info ? parseArguments(info.inputs, raws) : null;
+  const refusedReasons = preflightReasons(preflight.error);
+  const serverErrors = serverFieldErrors(refusedReasons);
+  const fieldErrors = { ...(showLocalErrors ? parsedArguments?.errors : {}), ...serverErrors };
+  const preflightProblem =
+    refusedReasons.length === 0 ? (asProblemError(preflight.error)?.problem ?? null) : null;
+
+  function changeArgument(index: number, value: string) {
+    setRaws((current) => {
+      const next = [...current];
+      next[index] = value;
+      return next;
+    });
+    preflight.reset();
+  }
+
+  function validateParameters() {
+    setShowLocalErrors(true);
+    if (
+      !parsedArguments?.valid ||
+      !selectedRunId ||
+      !selectedArtifactId ||
+      !selectedEnvironmentId
+    ) {
+      preflight.reset();
+      return;
+    }
+    preflight.mutate({
+      runId: selectedRunId,
+      artifactId: selectedArtifactId,
+      environmentId: selectedEnvironmentId,
+      constructorArgs: parsedArguments.values,
+    });
+  }
+
+  function leaveParameters(to: WizardStep) {
+    setStep(to);
+  }
+
+  const stepIndex = WIZARD_STEP_ORDER.indexOf(step);
+  const parametersInvalid =
+    step === "parameters" && (preflight.isError || (showLocalErrors && !parsedArguments?.valid));
+  const stepClass = (target: WizardStep) =>
+    WIZARD_STEP_ORDER.indexOf(target) < stepIndex
+      ? styles.stepDone
+      : target === step
+        ? parametersInvalid
+          ? styles.stepError
+          : styles.stepActive
+        : "";
+  const stepIcon = (target: WizardStep) =>
+    WIZARD_STEP_ORDER.indexOf(target) < stepIndex ? (
+      <Check size={14} />
+    ) : target === step && parametersInvalid ? (
+      <CircleX size={14} />
+    ) : (
+      <Minus size={14} />
+    );
 
   return (
     <div className={styles.root}>
@@ -102,36 +183,42 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
         <p className={styles.subtitle}>
           {step === "choose_artifact"
             ? "Deploy a contract from a run that passed policy and was approved."
-            : "Choose where to deploy. The environment decides the network, the signing account and the rules."}
+            : step === "environment"
+              ? "Choose where to deploy. The environment decides the network, the signing account and the rules."
+              : step === "parameters"
+                ? `Configure constructor parameters for ${selectedArtifact?.contractName ?? "the contract"}.`
+                : "Review all details before deploying to the selected network."}
         </p>
       </header>
 
       <ol className={styles.stepper} aria-label="Deployment steps">
-        <li
-          className={`${styles.stepItem} ${
-            step === "choose_artifact" ? styles.stepActive : styles.stepDone
-          }`}
-        >
+        <li className={`${styles.stepItem} ${stepClass("choose_artifact")}`}>
           <span className={styles.stepCircle} aria-hidden="true">
-            {step === "choose_artifact" ? <Minus size={14} /> : <Check size={14} />}
+            {stepIcon("choose_artifact")}
           </span>
-          <span>{step === "choose_artifact" ? "Choose artifact" : "Artifact selected"}</span>
+          <span>{stepIndex > 0 ? "Artifact selected" : "Choose artifact"}</span>
         </li>
-        <li className={`${styles.stepItem} ${step === "environment" ? styles.stepActive : ""}`}>
+        <li className={`${styles.stepItem} ${stepClass("environment")}`}>
           <span className={styles.stepCircle} aria-hidden="true">
-            <Minus size={14} />
+            {stepIcon("environment")}
           </span>
-          <span>Environment</span>
+          <span>{stepIndex > 1 ? "Environment set" : "Environment"}</span>
         </li>
-        <li className={styles.stepItem}>
+        <li className={`${styles.stepItem} ${stepClass("parameters")}`}>
           <span className={styles.stepCircle} aria-hidden="true">
-            <Minus size={14} />
+            {stepIcon("parameters")}
           </span>
-          <span>Parameters</span>
+          <span>
+            {stepIndex > 2
+              ? "Parameters valid"
+              : parametersInvalid
+                ? "Parameters invalid"
+                : "Parameters"}
+          </span>
         </li>
-        <li className={styles.stepItem}>
+        <li className={`${styles.stepItem} ${stepClass("review")}`}>
           <span className={styles.stepCircle} aria-hidden="true">
-            <Minus size={14} />
+            {stepIcon("review")}
           </span>
           <span>Review</span>
         </li>
@@ -218,6 +305,9 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
                                     setSelectedRunId(run.runId);
                                     setSelectedArtifactId(null);
                                     setSelectedEnvironmentId(null);
+                                    setRaws([]);
+                                    setShowLocalErrors(false);
+                                    preflight.reset();
                                   }}
                                 />
                                 <span>Run #{run.runNumber}</span>
@@ -344,7 +434,12 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
                                 value={artifact.artifactId}
                                 checked={checked}
                                 disabled={!state.selectable}
-                                onChange={() => setSelectedArtifactId(artifact.artifactId)}
+                                onChange={() => {
+                                  setSelectedArtifactId(artifact.artifactId);
+                                  setRaws([]);
+                                  setShowLocalErrors(false);
+                                  preflight.reset();
+                                }}
                               />
                               <span>{artifact.contractName}</span>
                             </label>
@@ -390,6 +485,37 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
             </button>
           </footer>
         </>
+      ) : step === "parameters" && selectedArtifact && selectedEnvironment ? (
+        <ParametersStep
+          info={info}
+          loading={constructorQuery.isLoading}
+          loadProblem={asProblemError(constructorQuery.error)?.problem ?? null}
+          raws={raws}
+          onChange={changeArgument}
+          fieldErrors={fieldErrors}
+          validated={preflight.isSuccess}
+          validating={preflight.isPending}
+          onValidate={validateParameters}
+          onBack={() => leaveParameters("environment")}
+          onContinue={() => setStep("review")}
+          canContinue={preflight.isSuccess}
+          artifact={selectedArtifact}
+          environment={selectedEnvironment}
+          answer={preflight.data ?? null}
+          reasons={refusedReasons}
+          problem={preflightProblem}
+        />
+      ) : step === "review" && selectedArtifact && selectedEnvironment && info && preflight.data ? (
+        <ReviewStep
+          runNumber={selectedRun?.runNumber ?? 0}
+          commitShort={shortSha(selectedRun?.commitSha ?? null)}
+          artifact={selectedArtifact}
+          environment={selectedEnvironment}
+          info={info}
+          raws={raws}
+          answer={preflight.data}
+          onBack={() => setStep("parameters")}
+        />
       ) : (
         <>
           <section className={styles.section}>
@@ -449,7 +575,10 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
                                 value={env.id}
                                 checked={checked}
                                 disabled={!state.selectable}
-                                onChange={() => setSelectedEnvironmentId(env.id)}
+                                onChange={() => {
+                                  setSelectedEnvironmentId(env.id);
+                                  preflight.reset();
+                                }}
                               />
                               <span>{env.name}</span>
                             </label>
@@ -508,7 +637,12 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
               <ArrowLeft size={14} aria-hidden="true" />
               Back
             </button>
-            <button type="button" className={styles.primaryButton} disabled>
+            <button
+              type="button"
+              className={styles.primaryButton}
+              disabled={!canContinueToParameters}
+              onClick={() => setStep("parameters")}
+            >
               Continue to Parameters <ArrowRight size={14} aria-hidden="true" />
             </button>
           </footer>

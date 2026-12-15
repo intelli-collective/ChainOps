@@ -1,9 +1,16 @@
 "use client";
 
-import type { ProjectId, RunId } from "@chainops/contracts";
-import { useInfiniteQuery, useQueries, useQuery } from "@tanstack/react-query";
+import type { ArtifactId, ProjectId, RunId } from "@chainops/contracts";
+import { useInfiniteQuery, useMutation, useQueries, useQuery } from "@tanstack/react-query";
 import { isEligibilityCandidate, type CandidateRun, type RunEligibility } from "./wizard";
-import { fetchDeploymentOptions, fetchProjectRuns, fetchRunEligibility } from "./wizard-api";
+import {
+  type PreflightInput,
+  fetchConstructorInfo,
+  fetchDeploymentOptions,
+  fetchProjectRuns,
+  fetchRunEligibility,
+  runPreflight,
+} from "./wizard-api";
 
 export const deployWizardKeys = {
   runs: (projectId: ProjectId) => ["m2", "wizard", projectId, "runs"] as const,
@@ -11,6 +18,8 @@ export const deployWizardKeys = {
     ["m2", "wizard", projectId, "eligibility", ...runIds] as const,
   options: (projectId: ProjectId, runId: RunId) =>
     ["m2", "wizard", projectId, "options", runId] as const,
+  constructorInfo: (projectId: ProjectId, artifactId: ArtifactId) =>
+    ["m2", "wizard", projectId, "constructor", artifactId] as const,
 };
 
 export function useProjectRuns(projectId: ProjectId) {
@@ -56,5 +65,20 @@ export function useDeploymentOptions(projectId: ProjectId, runId: RunId | null) 
     queryKey: deployWizardKeys.options(projectId, runId ?? ("" as RunId)),
     queryFn: ({ signal }) => fetchDeploymentOptions(projectId, runId!, signal),
     enabled: runId !== null,
+  });
+}
+
+export function useConstructorInfo(projectId: ProjectId, artifactId: ArtifactId | null) {
+  return useQuery({
+    queryKey: deployWizardKeys.constructorInfo(projectId, artifactId ?? ("" as ArtifactId)),
+    queryFn: ({ signal }) => fetchConstructorInfo(projectId, artifactId!, signal),
+    enabled: artifactId !== null,
+  });
+}
+
+/** The estimate is a read, but it is sent as a POST because the arguments can be long. */
+export function usePreflight(projectId: ProjectId) {
+  return useMutation({
+    mutationFn: (input: PreflightInput) => runPreflight(projectId, input),
   });
 }
