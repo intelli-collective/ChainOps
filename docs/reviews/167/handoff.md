@@ -5,7 +5,7 @@
 - **Issue:** #167 (absorbs #188 in part, see Open questions)
 - **Branch:** `167-invite-people-organization` · **Draft PR:** #488
 - **Base SHA:** `b513deeae2697b704fc26284f2819f4830eb5cb6`
-- **Reviewed SHA:** `ecf512aedb0461504975fd00710af78f6a536f9c`
+- **Reviewed SHA:** see the last commit of the PR (a live-check fix was added after `ecf512a`, see Live stack check)
 - **Size / paths:** L. Lead paths touched: a migration, a security path (`org.manage`, invitation tokens), `openapi.json`.
 - **Scope (approved by the developer):** organization invitations only. Project invitations are not built.
 - **Commits:**
@@ -58,8 +58,21 @@
 - **OPEN:** the ticket text says "owner, admin or PM". The Permission-Catalogue gives `org.manage` to Owner and Admin only; PMs invite to their own project with `project.member.manage`, which is project scope and not built here.
 - The generated client had no typed `slug` for these routes, so the controller declares `@Param("slug")`; the call context still reads the slug from the request.
 
+## Live stack check (Compose dev stack, headless Chrome, 15 Dec 2026)
+
+A throwaway account signed up, created an organization (so it is Owner) and used the real People page:
+
+- Invite shows one pending row and a copyable link; the worker logged the e-mail link for the recipient (3 `email.job_done` for invite, re-invite and resend).
+- Re-inviting the same address keeps one pending row (role changed to Admin) with a different link; Resend gives yet another link; Revoke empties the list and shows the notice.
+- A malformed address is refused in the form; the Owner's own address is refused with "This person is already a member of the organization." (400 on `email`).
+- Database after the run: all tokens of the revoked invitations have `voided_at` set; audit rows `sent` ×2, `resent` ×1, `revoked` ×2 (one `replaced`, one `user`).
+- **Found and fixed:** after Revoke the "Invitation link for …" panel stayed on screen for a dead invitation. `linkAfterRevoke` (with a unit test) now closes it. The integration and render tests did not catch this.
+- **Environment notes (not part of the change):** (1) the running `api` and `worker` containers did not restart on the new build (file watch does not cross the Windows bind mount), so they served 404 until restarted; (2) after the branch update the worker refused to start because the local `.env` has `CHAINOPS_STAGE_TIMEOUT_BUILD/TEST/SLITHER_MINUTES` outside the schema's 1–9 range; it was recreated with a shell override of 9, `.env` was not read or edited; (3) the web container needed a restart to resolve the new `#m5/people` import alias, and its first cold compile of the org route took about 3 minutes.
+- Throwaway rows (`people-qa-*` users and organizations) remain in the local dev database: audit rows are append-only.
+
 ## Not done
 
-- Not run against a live Compose stack or in a browser; no screenshots; the screen was not compared pixel by pixel with the Figma frame (only the invite card and the pending table are built).
+- Not compared pixel by pixel with the Figma frame (only the invite card and the pending table are built). No screenshots are committed.
+- Not run live as a Member or Developer: the demo accounts' password is set interactively, so the hidden-form state is covered by `people-screens.spec.mjs` and the 403 integration tests only.
 - `pnpm test:e2e`, `pnpm --filter @chainops/web build`, and full `pnpm test:int` across other modules were not run.
 - A non-author has not yet run the ticket's test steps (DoD A19). Accepting an invitation is P-05 (`/invitations/accept` is still a placeholder), so "the link stops working" is verified through the token table, not through the accept screen.

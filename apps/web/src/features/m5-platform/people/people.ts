@@ -84,6 +84,17 @@ export function parseIssuedInvitation(value: unknown): IssuedInvitation {
   return { invitation: parseInvitation(value["invitation"]), link: value["link"] };
 }
 
+/**
+ * The link panel after a revoke: a revoked invitation's link no longer works, so its panel goes.
+ * A panel for another invitation stays.
+ */
+export function linkAfterRevoke(
+  issued: IssuedInvitation | undefined,
+  revokedId: string,
+): IssuedInvitation | undefined {
+  return issued?.invitation.id === revokedId ? undefined : issued;
+}
+
 /** "Expires Dec 22, 2026" (Figma 6800:23490), or "Expired Dec 8, 2026" once past. */
 export function expiryLabel(invitation: Invitation): string {
   const date = new Date(invitation.expiresAt).toLocaleDateString("en-US", {
