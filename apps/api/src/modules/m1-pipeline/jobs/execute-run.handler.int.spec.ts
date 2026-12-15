@@ -82,6 +82,7 @@ describe("m1.execute-run", () => {
           runNumber: ++runNumber,
           trigger: "manual",
           branch: "main",
+          commitSha: "a".repeat(40),
           configVersionId: m1Ids.configV1,
           correlationId: STAND_IN_CORRELATION_ID,
         })
@@ -124,6 +125,12 @@ describe("m1.execute-run", () => {
     getRunGovernance: vi.fn(),
   };
 
+  const notifications = {
+    publishInTx: vi.fn<m5.NotificationService["publishInTx"]>(() =>
+      Promise.resolve("job" as JobId),
+    ),
+  };
+
   // The real Test stage needs Docker; its own spec covers it.
   const testStage = {
     test: vi.fn((_run: unknown, log: StageLog) => {
@@ -154,7 +161,7 @@ describe("m1.execute-run", () => {
         buildStage,
         testStageService,
       ),
-      new RunFinalizeService(new RunExecutionRepository(), governance),
+      new RunFinalizeService(new RunExecutionRepository(), governance, notifications),
       logs,
       new ConfigService(config),
     );
@@ -488,6 +495,28 @@ describe("m1.execute-run", () => {
       expect.anything(),
       expect.objectContaining({ outcome: "policy_blocked" }),
     );
+  });
+
+  it("[AC-M1.4.F01] a failed run announces run.failed once, to its author", async () => {
+    const payload = await newRun();
+    notifications.publishInTx.mockClear();
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, {
+      test: () =>
+        Promise.resolve({ status: "failed", summary: "Tests failed", outcome: "test_failed" }),
+    } as unknown as TestStageService).deliver(payload);
+    expect(notifications.publishInTx).toHaveBeenCalledTimes(1);
+    expect(notifications.publishInTx.mock.calls[0]?.[2]).toMatchObject({
+      type: "run.failed",
+      projectId,
+      data: { runId: payload.runId, outcome: "test_failed", commitSha: "a".repeat(40) },
+    });
+  });
+
+  it("[AC-M1.4.F01] a passed run announces no failure", async () => {
+    const payload = await newRun();
+    notifications.publishInTx.mockClear();
+    await worker().deliver(payload);
+    expect(notifications.publishInTx).not.toHaveBeenCalled();
   });
 
   it("[AC-M1.7.F01] a run that ended another way is not handed on again", async () => {
