@@ -2,7 +2,7 @@ import { ConfigService } from "@nestjs/config";
 import { mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { ExecuteRunPayload, JobId, m1, m5, ProjectId, RunId } from "@chainops/contracts";
+import type { ExecuteRunPayload, JobId, m1, m4, m5, ProjectId, RunId } from "@chainops/contracts";
 import { eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -22,7 +22,13 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { BuildStageService } from "../application/build-stage.service.js";
+import type { TestStageService } from "../application/test-stage.service.js";
+import { StageCommandService } from "../application/stage-command.service.js";
+import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
+import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js";
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
+import { RunFinalizeService } from "../application/run-finalize.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
@@ -76,6 +82,7 @@ describe("m1.execute-run", () => {
           runNumber: ++runNumber,
           trigger: "manual",
           branch: "main",
+          commitSha: "a".repeat(40),
           configVersionId: m1Ids.configV1,
           correlationId: STAND_IN_CORRELATION_ID,
         })
@@ -101,12 +108,45 @@ describe("m1.execute-run", () => {
     remove: vi.fn(() => Promise.resolve(true)),
   };
 
+  // The real Build stage needs Docker; its own specs cover it.
+  const build = {
+    build: vi.fn((_run: unknown, log: StageLog) => {
+      log.writeLine("Build stand-in.");
+      return Promise.resolve({ status: "passed" });
+    }),
+  };
+
+  // M4's real hook is covered by its own spec; here only M1's call to it is checked.
+  const noEntry = { approvalEntryCreated: false, approvalStatus: null, approvalSource: null };
+  const governance = {
+    onRunFinalizedInTx: vi.fn<m4.GovernanceService["onRunFinalizedInTx"]>(() =>
+      Promise.resolve(noEntry),
+    ),
+    getRunGovernance: vi.fn(),
+  };
+
+  const notifications = {
+    publishInTx: vi.fn<m5.NotificationService["publishInTx"]>(() =>
+      Promise.resolve("job" as JobId),
+    ),
+  };
+
+  // The real Test stage needs Docker; its own spec covers it.
+  const testStage = {
+    test: vi.fn((_run: unknown, log: StageLog) => {
+      log.writeLine("Test stand-in.");
+      return Promise.resolve({ status: "passed" });
+    }),
+  };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
     runRead: m1.RunReadService = new RunReadServiceImpl(db, runs),
     logs: RunLogStore = logStore,
     config: Record<string, number> = logConfig,
+    buildStage: BuildStageService = build as unknown as BuildStageService,
+    testStageService: TestStageService = testStage as unknown as TestStageService,
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
     const handler = new ExecuteRunHandler(
@@ -114,7 +154,14 @@ describe("m1.execute-run", () => {
       permissions,
       db,
       new RunExecutionRepository(),
-      new StageRunnerService(runRead, m4Stages, checkout as unknown as CheckoutStageService),
+      new StageRunnerService(
+        runRead,
+        m4Stages,
+        checkout as unknown as CheckoutStageService,
+        buildStage,
+        testStageService,
+      ),
+      new RunFinalizeService(new RunExecutionRepository(), governance, notifications),
       logs,
       new ConfigService(config),
     );
@@ -204,6 +251,139 @@ describe("m1.execute-run", () => {
     expect(stages.map(({ logStorageKey }) => logStorageKey)).toEqual(STAGE_ORDER.map(() => null));
   });
 
+  /** The real Build stage and command runner over a Docker client that answers like a container. */
+  function realBuild(exit: (command: string) => number, echo?: string) {
+    const docker = {
+      attachBuildNetwork: vi.fn(() => Promise.resolve()),
+      killProcesses: vi.fn(() => Promise.resolve()),
+      detachNetworks: vi.fn(() => Promise.resolve()),
+      getArchive: vi.fn(() => Promise.resolve(new Uint8Array([1]))),
+      exec: vi.fn(
+        (
+          _id: string,
+          _runId: string,
+          spec: { Cmd: string[]; Env: string[] },
+          onOutput: (text: string) => void,
+        ) => {
+          const value = spec.Env.find((entry) => entry.startsWith("DEMO_VALUE="))?.slice(11);
+          if (echo !== undefined && value !== undefined) {
+            // The value is split across two chunks, plain and as base64.
+            onOutput(`plain ${value.slice(0, 6)}`);
+            onOutput(`${value.slice(6)}\nbase64 ${Buffer.from(value).toString("base64")}\n`);
+          }
+          return Promise.resolve(exit(spec.Cmd.at(-1) ?? ""));
+        },
+      ),
+    };
+    const ingest = {
+      ingestFromTar: vi.fn(() =>
+        Promise.resolve({ ok: true as const, artifacts: [], reused: false }),
+      ),
+    };
+    return new BuildStageService(
+      db,
+      runs,
+      new PipelineConfigRepository(),
+      new StageCommandService(docker as unknown as RunDockerClient),
+      docker as unknown as RunDockerClient,
+      ingest as never,
+      new ConfigService({
+        CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES: 9,
+        CHAINOPS_RUN_ARTIFACTS_MAX_MB: 50,
+      }),
+      echo === undefined ? {} : { DEMO_VALUE: echo },
+    );
+  }
+
+  it("[#197] a secret echoed by a build command is masked in the stored log", async () => {
+    const payload = await newRun();
+    // A test-only value, not a credential.
+    const echoed = "fixture-value-1234";
+    await worker(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      realBuild(() => 0, echoed),
+    ).deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "passed" });
+    const stored = await logStore.read(
+      stages.find(({ name }) => name === "build")?.logStorageKey ?? "",
+    );
+    expect(stored).toContain("***");
+    expect(stored).not.toContain(echoed);
+    expect(stored).not.toContain(Buffer.from(echoed).toString("base64"));
+  });
+
+  it("[AC-M1.4.F01] a compile error ends Compile failed and the later stages are skipped", async () => {
+    const payload = await newRun();
+    await worker(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      realBuild((command) => (command.includes("compile") ? 1 : 0)),
+    ).deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "compile_failed" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:passed",
+      "build:failed",
+      "test:skipped",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+    expect(stages.find(({ name }) => name === "build")?.summary).toBe("Compile failed");
+  });
+
+  it("[AC-M1.4.F01] a failing test ends Test failed and the later stages are skipped", async () => {
+    const payload = await newRun();
+    const failing = {
+      test: () =>
+        Promise.resolve({
+          status: "failed",
+          summary: "Tests failed",
+          outcome: "test_failed",
+        }),
+    } as unknown as TestStageService;
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, failing).deliver(
+      payload,
+    );
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "test_failed" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:passed",
+      "build:passed",
+      "test:failed",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+    expect(stages.find(({ name }) => name === "test")?.summary).toBe("Tests failed");
+  });
+
+  it("[AC-M1.4.F01] a test past its time limit ends Execution error", async () => {
+    const payload = await newRun();
+    const slow = {
+      test: () =>
+        Promise.resolve({
+          status: "failed",
+          summary: "Test timed out",
+          outcome: "execution_error",
+        }),
+    } as unknown as TestStageService;
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, slow).deliver(
+      payload,
+    );
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "execution_error" });
+    expect(stages.find(({ name }) => name === "test")?.summary).toBe("Test timed out");
+  });
+
   it("[AC-M1.4.F02] removes the log of a stage whose run ended meanwhile", async () => {
     const payload = await newRun();
     const logs = new RunLogStore(new ConfigService({ CHAINOPS_STORAGE_DIR: storageDir }));
@@ -287,6 +467,73 @@ describe("m1.execute-run", () => {
     expect(result.run).toMatchObject({ status: "finished", outcome });
     expect(result.stages.map(({ status }) => status)).toEqual(statuses);
   }
+
+  it("[AC-M1.4.F01] a passed run is handed to M4 once, with the policy evaluation id", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockClear();
+    await worker().deliver(payload);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.objectContaining({ projectId }),
+      expect.objectContaining({
+        runId: payload.runId,
+        projectId,
+        outcome: "passed",
+        policyEvaluationId: allowedPolicyResult.policyEvaluationId,
+      }),
+    );
+  });
+
+  it("[AC-M1.4.F01] a blocked run is handed to M4 as policy_blocked, which makes no entry", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockClear();
+    await worker(
+      new StageServiceStandIn({ policy: ok({ ...allowedPolicyResult, decision: "blocked" }) }),
+    ).deliver(payload);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ outcome: "policy_blocked" }),
+    );
+  });
+
+  it("[AC-M1.4.F01] a failed run announces run.failed once, to its author", async () => {
+    const payload = await newRun();
+    notifications.publishInTx.mockClear();
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, {
+      test: () =>
+        Promise.resolve({ status: "failed", summary: "Tests failed", outcome: "test_failed" }),
+    } as unknown as TestStageService).deliver(payload);
+    expect(notifications.publishInTx).toHaveBeenCalledTimes(1);
+    expect(notifications.publishInTx.mock.calls[0]?.[2]).toMatchObject({
+      type: "run.failed",
+      projectId,
+      data: { runId: payload.runId, outcome: "test_failed", commitSha: "a".repeat(40) },
+    });
+  });
+
+  it("[AC-M1.4.F01] a passed run announces no failure", async () => {
+    const payload = await newRun();
+    notifications.publishInTx.mockClear();
+    await worker().deliver(payload);
+    expect(notifications.publishInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-M1.7.F01] a second delivery of a finished run does not hand it on again", async () => {
+    const payload = await newRun();
+    await worker().deliver(payload);
+    governance.onRunFinalizedInTx.mockClear();
+    await worker().deliver(payload);
+    expect(governance.onRunFinalizedInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-M1.4.F01] if M4 cannot take the run, the outcome is not written", async () => {
+    const payload = await newRun();
+    governance.onRunFinalizedInTx.mockRejectedValueOnce(new UnavailableError("database"));
+    await expect(worker().deliver(payload)).rejects.toThrow();
+    const { run } = await state(payload.runId);
+    expect(run?.outcome).toBeNull();
+  });
 
   it("[AC-M1.4.F01] maps a blocked policy decision to policy_blocked and runs Cleanup", async () => {
     const payload = await newRun();

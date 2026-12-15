@@ -7,13 +7,18 @@ import { resolve } from "node:path";
 import { promisify } from "node:util";
 import { randomUUID } from "node:crypto";
 import { gzipSync } from "node:zlib";
+import type { ProjectId, RunId } from "@chainops/contracts";
+import { ConfigService } from "@nestjs/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
+import { BuildStageService } from "../../application/build-stage.service.js";
+import { TestStageService } from "../../application/test-stage.service.js";
 import { StageCommandService } from "../../application/stage-command.service.js";
 import { repackSource } from "../../domain/source-tar.js";
 import { StageLog } from "../../domain/stage-log.js";
+import { readTarFiles, ArtifactTarError } from "../../domain/artifact-tar.js";
 import { containerSpec, type RunnerSettings } from "./container-spec.js";
-import { RunDockerClient } from "./run-docker.client.js";
+import { ArchiveTooLargeError, RunDockerClient } from "./run-docker.client.js";
 
 const exec = promisify(execFile);
 const docker = async (...args: string[]) =>
@@ -262,6 +267,252 @@ describe("Docker runner control plane", () => {
     expect((await execute("exec >/dev/null 2>&1; sleep 3")).result).toBe("succeeded");
     expect((await execute("sleep 30", 1_000)).result).toBe("timed_out");
     await client.remove(id, run.runId);
+  }, 60_000);
+
+  it("[ADR-015 r7] gives the container the Build network and takes every network away again", async () => {
+    const network = `chainops-test-build-${suffix}`;
+    const plain = `chainops-test-plain-${suffix}`;
+    await docker("network", "create", "--label", "chainops.role=build-egress", network);
+    await docker("network", "create", plain);
+    const runId = randomUUID();
+    const networks = async (container: string) =>
+      (
+        await docker(
+          "inspect",
+          "-f",
+          "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}",
+          container,
+        )
+      ).trim();
+    let container: string | undefined;
+    try {
+      const builder = new RunDockerClient(endpoint, settings, undefined, undefined, network);
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      expect(await networks(container)).toBe("none");
+
+      await builder.attachBuildNetwork(container, runId);
+      expect(await networks(container)).toBe(network);
+
+      await builder.detachNetworks(container, runId);
+      expect(await networks(container)).toBe("");
+      // Safe to repeat: a cleanup after a failure must not raise.
+      await builder.detachNetworks(container, runId);
+
+      // The worker creates the network on first use, with the label, and uses it.
+      const created = `${network}-new`;
+      const fresh = new RunDockerClient(endpoint, settings, undefined, undefined, created);
+      try {
+        await fresh.attachBuildNetwork(container, runId);
+        expect(await networks(container)).toBe(created);
+        expect(
+          await docker(
+            "network",
+            "inspect",
+            "-f",
+            '{{index .Labels "chainops.role"}} {{.Driver}}',
+            created,
+          ),
+        ).toBe("build-egress bridge");
+        await fresh.detachNetworks(container, runId);
+      } finally {
+        await docker("network", "rm", created).catch(() => undefined);
+      }
+
+      // A network without the Build label, and the platform's own names, are refused.
+      for (const name of [plain, "bridge", "none"]) {
+        const refused = new RunDockerClient(endpoint, settings, undefined, undefined, name);
+        await expect(refused.attachBuildNetwork(container, runId)).rejects.toThrow();
+      }
+      expect(await networks(container)).toBe("");
+      // A container of another run is not touched.
+      await expect(builder.attachBuildNetwork(container, randomUUID())).rejects.toThrow();
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
+      await docker("network", "rm", network, plain).catch(() => undefined);
+    }
+  }, 60_000);
+
+  it("[ADR-015 r11] reads a folder of the workspace with a byte cap and refuses a symlink", async () => {
+    const runId = randomUUID();
+    let container: string | undefined;
+    try {
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      const commands = new StageCommandService(client);
+      const target = { containerId: container, runId: runId as RunId };
+      const sh = (command: string) =>
+        commands.run(
+          target,
+          { command, rootDirectory: "./", env: {} },
+          new StageLog(65536),
+          AbortSignal.timeout(10_000),
+        );
+      await sh(
+        "mkdir -p out/a && head -c 200000 /dev/zero > out/a/big.bin && echo '{}' > out/small.json",
+      );
+      const signal = AbortSignal.timeout(10_000);
+      const tar = await client.getArchive(container, runId, "/workspace/out", 1_000_000, signal);
+      const files = readTarFiles(tar!, {
+        maxTotalBytes: 1_000_000,
+        maxFileBytes: 1_000_000,
+        maxFiles: 10,
+      });
+      expect(files.map((file) => file.path).sort()).toEqual(["out/a/big.bin", "out/small.json"]);
+
+      await expect(
+        client.getArchive(container, runId, "/workspace/out", 50_000, signal),
+      ).rejects.toBeInstanceOf(ArchiveTooLargeError);
+      expect(
+        await client.getArchive(container, runId, "/workspace/missing", 1_000_000, signal),
+      ).toBeUndefined();
+      for (const bad of [
+        "/etc",
+        "/workspace/../etc",
+        "/workspace/a b",
+        "workspace/out",
+        "/workspace/",
+      ]) {
+        await expect(client.getArchive(container, runId, bad, 1_000_000, signal)).rejects.toThrow();
+      }
+
+      await sh("ln -s /etc linked");
+      const linked = await client.getArchive(
+        container,
+        runId,
+        "/workspace/linked",
+        1_000_000,
+        signal,
+      );
+      expect(() =>
+        readTarFiles(linked!, { maxTotalBytes: 1_000_000, maxFileBytes: 1_000_000, maxFiles: 10 }),
+      ).toThrow(ArtifactTarError);
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
+    }
+  }, 60_000);
+
+  it("[#210] the container has a network during install and compile and none after Build", async () => {
+    const network = `chainops-test-stage-${suffix}`;
+    const runId = randomUUID();
+    await docker("network", "create", "--label", "chainops.role=build-egress", network);
+    let container: string | undefined;
+    try {
+      const builder = new RunDockerClient(endpoint, settings, undefined, undefined, network);
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      let archive: Uint8Array | undefined;
+      const service = new BuildStageService(
+        { withTransaction: (fn: (tx: unknown) => unknown) => Promise.resolve(fn({})) } as never,
+        { findByIdsInTx: () => Promise.resolve([{ configVersionId: "v1" }]) } as never,
+        {
+          findByIdInTx: () =>
+            Promise.resolve({
+              rootDirectory: "./",
+              installCommand: "ls /sys/class/net > /workspace/net-install",
+              // The fixture image has no compiler: the command makes what a compile would.
+              buildCommand:
+                "ls /sys/class/net > /workspace/net-compile && mkdir artifacts && echo '{}' > artifacts/x.json",
+            }),
+        } as never,
+        new StageCommandService(builder),
+        builder,
+        {
+          ingestFromTar: (_project: unknown, _run: unknown, tar: Uint8Array) => {
+            archive = tar;
+            return Promise.resolve({ ok: true, artifacts: [], reused: false });
+          },
+        } as never,
+        new ConfigService({
+          CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES: 1,
+          CHAINOPS_RUN_ARTIFACTS_MAX_MB: 5,
+        }),
+        {},
+      );
+      const log = new StageLog(65536);
+      const result = await service.build(
+        { projectId: "p" as ProjectId, runId: runId as RunId, containerId: container },
+        log,
+      );
+      expect(result, log.finish().text).toEqual({ status: "passed" });
+
+      const target = { containerId: container, runId: runId as RunId };
+      const output = async (command: string) => {
+        const text = new StageLog(65536);
+        await new StageCommandService(builder).run(
+          target,
+          { command, rootDirectory: "./", env: {} },
+          text,
+          AbortSignal.timeout(10_000),
+        );
+        return text.finish().text.trim();
+      };
+      expect(await output("cat /workspace/net-install")).toMatch(/eth0/);
+      expect(await output("cat /workspace/net-compile")).toMatch(/eth0/);
+      // What Test would see: loopback only, and the daemon agrees.
+      expect(await output("ls /sys/class/net")).toBe("lo");
+      expect(
+        (await docker("inspect", "-f", "{{len .NetworkSettings.Networks}}", container)).trim(),
+      ).toBe("0");
+      expect(
+        readTarFiles(archive!, { maxTotalBytes: 1e6, maxFileBytes: 1e6, maxFiles: 10 }).map(
+          (f) => f.path,
+        ),
+      ).toEqual(["artifacts/x.json"]);
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
+      await docker("network", "rm", network).catch(() => undefined);
+    }
+  }, 90_000);
+
+  it("[#224] Test: a failing test is Test failed; a sleeping test is killed at the limit", async () => {
+    const runId = randomUUID() as RunId;
+    const container = await client.create({ ...run, runId });
+    try {
+      await client.start(container, runId);
+      const testWith = (testCommand: string) =>
+        new TestStageService(
+          { withTransaction: (fn: (tx: unknown) => unknown) => Promise.resolve(fn({})) } as never,
+          { findByIdsInTx: () => Promise.resolve([{ configVersionId: "v1" }]) } as never,
+          { findByIdInTx: () => Promise.resolve({ rootDirectory: "./", testCommand }) } as never,
+          new StageCommandService(client),
+          client,
+          // 0.03 minutes is under two seconds: the limit is real, only shorter.
+          new ConfigService({ CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES: 0.03 }),
+        );
+      const stage = async (testCommand: string) => {
+        const log = new StageLog(65536);
+        const result = await testWith(testCommand).test(
+          { projectId: "p" as ProjectId, runId, containerId: container },
+          log,
+        );
+        return { result, text: log.finish().text };
+      };
+      const sleepers = () =>
+        docker(
+          "exec",
+          container,
+          "sh",
+          "-c",
+          "cat /proc/[0-9]*/cmdline | tr '\\0' '\\n' | grep -c '^77$' || true",
+        );
+
+      expect((await stage("echo tests ok")).result).toEqual({ status: "passed" });
+      const failing = await stage("echo 1 failing; exit 1");
+      expect(failing.result).toMatchObject({ status: "failed", outcome: "test_failed" });
+      expect(failing.text).toContain("1 failing");
+
+      const slow = await stage("sleep 77");
+      expect(slow.result).toEqual({
+        status: "failed",
+        summary: "Test timed out",
+        outcome: "execution_error",
+      });
+      expect(slow.text).toContain("Test timed out");
+      expect(await sleepers()).toBe("0");
+    } finally {
+      await client.remove(container, runId).catch(() => undefined);
+    }
   }, 60_000);
 
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {

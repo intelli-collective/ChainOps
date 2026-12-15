@@ -308,6 +308,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/approvals/{runId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ApprovalsController_review"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/runs/{runId}/approvals": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["ApprovalDecisionController_decide"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/sign-up": {
     parameters: {
       query?: never;
@@ -966,6 +998,106 @@ export interface operations {
               note: string | null;
             }[];
             nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  ApprovalsController_review: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            runId: string;
+            runNumber: number;
+            branch: string;
+            commitSha: string | null;
+            startedBy: string | null;
+            /** @enum {string} */
+            status: "pending_approval" | "approved" | "rejected";
+            /** @enum {string|null} */
+            source: "human" | "system" | null;
+            /** @enum {string} */
+            policyDecision: "allowed" | "review_required" | "blocked";
+            policyVersion: number;
+            policyReasons: string[];
+            decidedBy: string | null;
+            /** Format: date-time */
+            decidedAt: string | null;
+            note: string | null;
+            canDecide: boolean;
+            isOwnRun: boolean;
+            /** @enum {string|null} */
+            restriction:
+              "closed" | "archived" | "self_approval_disabled" | "reviewer_required" | null;
+          };
+        };
+      };
+    };
+  };
+  ApprovalDecisionController_decide: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        projectId: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json":
+          | {
+              /** @enum {string} */
+              decision: "approve";
+              note?: string;
+            }
+          | {
+              /** @enum {string} */
+              decision: "reject";
+              reason?: string;
+            };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            approvalRecordId: string;
+            /** Format: uuid */
+            runId: string;
+            /** @enum {string} */
+            approvalStatus: "approved" | "rejected";
+            /** @enum {string} */
+            approvalSource: "human";
+            /** Format: uuid */
+            reviewerUserId: string;
+            isSelfApproval: boolean;
+            /** Format: uuid */
+            policyVersionId: string;
+            /** Format: date-time */
+            decidedAt: string;
           };
         };
       };

@@ -1,6 +1,6 @@
 # ADR-015 — Run sandbox: runner images, rootless Docker, hardening, limits, network, checkout, artifact extraction, cleanup
 
-Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). Amended 2026-12-07 (Trishan0, M1 owner and lead, with M4 concurrence; SP-05a disposition on PR #381): rules 2.3 and 5.4 decided, rule 2.5 added. Amended 2026-12-15 (Trishan0, M1 owner and lead; #210): rule 4.1 decided. OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; per-run disk cap mechanism (rule 6.3) depends on spike results.
+Status: Accepted with OPEN parts (owner, 2026-12-03, Gate 1). Amended 2026-12-07 (Trishan0, M1 owner and lead, with M4 concurrence; SP-05a disposition on PR #381): rules 2.3 and 5.4 decided, rule 2.5 added. Amended 2026-12-15 (Trishan0, M1 owner and lead; #210): rule 4.1 decided; rule 6 stage times for Build, Test and Slither lowered from 10 to 9 minutes. OPEN: F-1/F-2 (VPS CPU architecture, kernel, cgroup version, shape) — limit values and the rootless set-up are confirmed by the week-1 spikes; per-run disk cap mechanism (rule 6.3) depends on spike results.
 
 Terms used here:
 - **Run container**: the fresh Docker container in which one pipeline run executes repository code (FR-M1-032). The code inside it is **untrusted**.
@@ -66,12 +66,14 @@ Terms used here:
 |---|---|---|
 | CPU / memory (swap = memory, i.e. no swap) | 2 CPU / 4 GB | 1 CPU / 3 GB |
 | Processes / workspace disk | 512 / 3 GB | 256 / 2 GB |
-| Stage time | Checkout 2, Build 10, Test 10, Slither 10 min | same |
+| Stage time | Checkout 2, Build 9, Test 9, Slither 9 min | same |
 | Whole run | 30 min | 20 min |
 | Logs | 5 MB per stage, 20 MB per run, then truncated with a visible marker | same |
 | Artifacts | 50 MB per run (10 MB per file, 2,000 files — PROPOSED sub-caps) | same |
 | Source archive | 100 MB (PROPOSED) | same |
 | Concurrent runs | 2 | 1 |
+
+6.0 (Amended 2026-12-15, #210) The socket proxy ends an exec connection that is silent for 10 minutes, so a stage limit of 10 minutes could end as a Docker error instead of a timeout. Build, Test and Slither are capped at 9 minutes (`CHAINOPS_STAGE_TIMEOUT_*_MINUTES`, 1-9). An existing `.env` that sets one of them to 10 or more fails config validation at start-up and must be changed to 9 or less.
 
 6.1 Going over any limit ends the run as **Execution error** (FR-M1-041). No automatic retry once a run is Running; the queue may retry up to 3 times before it starts.
 6.2 Also: `ulimit nofile 4096`; `/tmp` tmpfs 256 MB (counts toward memory).

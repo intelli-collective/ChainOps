@@ -3,18 +3,23 @@ import {
   m1,
   m4,
   type CallContext,
+  type PolicyEvaluationId,
   type RunId,
   type RunOutcome,
   type StageName,
 } from "@chainops/contracts";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import type { StageLog } from "../domain/stage-log.js";
+import { BuildStageService } from "./build-stage.service.js";
+import { TestStageService } from "./test-stage.service.js";
 import { CheckoutStageService } from "./checkout-stage.service.js";
 
 export interface StageResult {
   readonly status: "passed" | "failed";
   readonly summary?: string;
   readonly outcome?: RunOutcome;
+  /** Set by the Policy stage; M4 needs it when the run is handed to approval. */
+  readonly policyEvaluationId?: PolicyEvaluationId;
 }
 
 export interface RunStages {
@@ -35,6 +40,8 @@ export class StageRunnerService {
     @Inject(m1.RUN_READ_SERVICE) private readonly runs: m1.RunReadService,
     @Inject(m4.STAGE_SERVICE) private readonly stages: m4.StageService,
     private readonly checkout: CheckoutStageService,
+    private readonly build: BuildStageService,
+    private readonly testStage: TestStageService,
   ) {}
 
   forRun(ctx: CallContext, runId: RunId): RunStages {
@@ -63,9 +70,41 @@ export class StageRunnerService {
           log.writeLine("Run container removed.");
           return { status: "passed" };
         }
-        if (name === "build" || name === "test") {
-          log.writeLine("This stage does not do any work yet.");
-          return { status: "passed", summary: "Stub stage" };
+        if (name === "build") {
+          const evidence = await this.runs.getEvidence(ctx, runId);
+          if (!evidence.ok) {
+            log.writeLine("Run evidence unavailable");
+            return this.failed("Run evidence unavailable");
+          }
+          if (containerId === undefined) {
+            log.writeLine("The run container is missing.");
+            return this.failed("Run container missing");
+          }
+          const built = await this.build.build(
+            { projectId: evidence.value.projectId, runId, containerId },
+            log,
+          );
+          return built.status === "passed"
+            ? { status: "passed" }
+            : { status: "failed", summary: built.summary, outcome: built.outcome };
+        }
+        if (name === "test") {
+          const evidence = await this.runs.getEvidence(ctx, runId);
+          if (!evidence.ok) {
+            log.writeLine("Run evidence unavailable");
+            return this.failed("Run evidence unavailable");
+          }
+          if (containerId === undefined) {
+            log.writeLine("The run container is missing.");
+            return this.failed("Run container missing");
+          }
+          const tested = await this.testStage.test(
+            { projectId: evidence.value.projectId, runId, containerId },
+            log,
+          );
+          return tested.status === "passed"
+            ? { status: "passed" }
+            : { status: "failed", summary: tested.summary, outcome: tested.outcome };
         }
         if (name === "checkout") {
           const evidence = await this.runs.getEvidence(ctx, runId);
@@ -101,6 +140,7 @@ export class StageRunnerService {
         return {
           status: "passed",
           outcome: policy.value.decision === "blocked" ? "policy_blocked" : "passed",
+          policyEvaluationId: policy.value.policyEvaluationId,
         };
       },
     };

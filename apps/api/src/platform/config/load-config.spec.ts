@@ -39,6 +39,19 @@ describe("loadConfig", () => {
     expect(message).not.toContain("short-secret-value");
   });
 
+  it("[ADR-015 r10] keeps exec stage limits under the socket proxy's 10-minute idle timeout", () => {
+    expect(loadConfig("worker", worker).CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES).toBe(9);
+    for (const name of [
+      "CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES",
+      "CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES",
+      "CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES",
+    ]) {
+      expect(problems(() => loadConfig("worker", { ...worker, [name]: "10" }))).toBe(
+        `Invalid config: ${name} (invalid)`,
+      );
+    }
+  });
+
   it("treats an empty value as unset", () => {
     expect(problems(() => loadConfig("api", { ...base, DATABASE_URL: "" }))).toBe(
       "Invalid config: DATABASE_URL (required)",

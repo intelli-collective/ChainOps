@@ -4,7 +4,6 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { CreateProjectService } from "./application/create-project.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
-import { IdempotencyService } from "./application/idempotency.service.js";
 import { SessionService } from "./application/session.service.js";
 import { SignInService } from "./application/sign-in.service.js";
 import { SignUpService } from "./application/sign-up.service.js";
@@ -20,7 +19,6 @@ import { SignUpController } from "./http/sign-up.controller.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
-import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
 import { SessionsRepository } from "./infra/sessions.repository.js";
 import { UsersRepository } from "./infra/users.repository.js";
 import { PlatformAccessModule } from "./platform-access.module.js";
@@ -45,8 +43,6 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SessionService,
     { provide: APP_GUARD, useClass: CsrfGuard },
     { provide: APP_GUARD, useClass: SessionGuard },
-    IdempotencyKeysRepository,
-    IdempotencyService,
     { provide: APP_INTERCEPTOR, useClass: IdempotencyInterceptor },
     UsersRepository,
     SignUpService,

@@ -20,10 +20,6 @@ function notReady<T extends object>(facade: string, methods: ReadonlyArray<keyof
 /** TEMP-STAND-IN bindings, one per M4 token not yet implemented (contracts.d.ts §18). */
 export const tempStandInProviders: Provider[] = [
   {
-    provide: m4.APPROVAL_SERVICE,
-    useValue: notReady<m4.ApprovalService>("ApprovalService", ["decideRun"]),
-  },
-  {
     provide: m4.DEPLOYMENT_GATE,
     useValue: notReady<m4.DeploymentGate>("DeploymentGate", ["checkRunForTarget"]),
   },
@@ -34,8 +30,4 @@ export const tempStandInProviders: Provider[] = [
 ];
 
 /** The tokens bound above, exported by GovernanceModule. */
-export const tempStandInTokens = [
-  m4.APPROVAL_SERVICE,
-  m4.DEPLOYMENT_GATE,
-  m4.SCAN_READ_SERVICE,
-] as const;
+export const tempStandInTokens = [m4.DEPLOYMENT_GATE, m4.SCAN_READ_SERVICE] as const;

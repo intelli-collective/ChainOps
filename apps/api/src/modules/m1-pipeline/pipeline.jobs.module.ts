@@ -2,7 +2,11 @@ import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
+import { BUILD_ENV, BuildStageService } from "./application/build-stage.service.js";
+import { TestStageService } from "./application/test-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
+import { StageCommandService } from "./application/stage-command.service.js";
+import { RunFinalizeService } from "./application/run-finalize.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
 import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
@@ -26,19 +30,30 @@ export class PipelineJobsModule {
           provide: RunDockerClient,
           inject: [ConfigService],
           useFactory: (config: ConfigService) =>
-            new RunDockerClient(config.getOrThrow<string>("CHAINOPS_RUN_DOCKER_HOST"), {
-              installId: config.getOrThrow<string>("CHAINOPS_INSTALL_ID"),
-              imageRepository: config.getOrThrow<string>("CHAINOPS_RUNNER_IMAGE"),
-              cpus: config.getOrThrow<number>("CHAINOPS_RUN_CPUS"),
-              memoryMb: config.getOrThrow<number>("CHAINOPS_RUN_MEMORY_MB"),
-              pidsLimit: config.getOrThrow<number>("CHAINOPS_RUN_PIDS_LIMIT"),
-            }),
+            new RunDockerClient(
+              config.getOrThrow<string>("CHAINOPS_RUN_DOCKER_HOST"),
+              {
+                installId: config.getOrThrow<string>("CHAINOPS_INSTALL_ID"),
+                imageRepository: config.getOrThrow<string>("CHAINOPS_RUNNER_IMAGE"),
+                cpus: config.getOrThrow<number>("CHAINOPS_RUN_CPUS"),
+                memoryMb: config.getOrThrow<number>("CHAINOPS_RUN_MEMORY_MB"),
+                pidsLimit: config.getOrThrow<number>("CHAINOPS_RUN_PIDS_LIMIT"),
+              },
+              undefined,
+              undefined,
+              config.getOrThrow<string>("CHAINOPS_RUN_BUILD_NETWORK"),
+            ),
         },
         RunExecutionRepository,
         RunLogStore,
         { provide: SOURCE_ARCHIVE_CLIENT, useFactory: () => new FetchSourceArchiveClient() },
+        { provide: BUILD_ENV, useValue: {} },
+        StageCommandService,
+        BuildStageService,
+        TestStageService,
         CheckoutStageService,
         StageRunnerService,
+        RunFinalizeService,
         ExecuteRunHandler,
         GenerateWalletHandler,
         WalletKeyEncryptionService,

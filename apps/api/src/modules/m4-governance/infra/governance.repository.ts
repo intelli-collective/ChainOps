@@ -1,6 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import type {
   ApprovalFilter,
+  ApprovalRecordId,
   PolicyDecision,
   PolicyEvaluationId,
   PolicyEvaluationTrigger,
@@ -10,6 +11,7 @@ import type {
 } from "@chainops/contracts";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
+import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import { policyEvaluations as evaluations } from "./tables/policy-evaluations.table.js";
 import { policyVersions as versions } from "./tables/policy-versions.table.js";
@@ -74,6 +76,49 @@ export interface GovernanceEvidence {
 @Injectable()
 export class GovernanceRepository {
   constructor(private readonly database: DatabaseService) {}
+
+  async lockEntryInTx(tx: Tx, projectId: ProjectId, runId: RunId) {
+    const [locked] = await tx
+      .select({ rowVersion: runGovernance.rowVersion })
+      .from(runGovernance)
+      .where(and(eq(runGovernance.projectId, projectId), eq(runGovernance.runId, runId)))
+      .for("update");
+    return locked;
+  }
+
+  async appendHumanDecisionInTx(
+    tx: Tx,
+    rowVersion: number,
+    decision: Omit<typeof runApprovals.$inferInsert, "source"> & {
+      reviewerUserId: NonNullable<typeof runApprovals.$inferInsert.reviewerUserId>;
+      createdAt: Date;
+    },
+  ): Promise<ApprovalRecordId> {
+    const [record] = await tx
+      .insert(runApprovals)
+      .values({ ...decision, source: "human" })
+      .returning({ id: runApprovals.id });
+    const [updated] = await tx
+      .update(runGovernance)
+      .set({
+        approvalStatus: decision.decision,
+        approvalSource: "human",
+        decidedAt: decision.createdAt,
+        updatedAt: decision.createdAt,
+        rowVersion: rowVersion + 1,
+      })
+      .where(
+        and(
+          eq(runGovernance.projectId, decision.projectId),
+          eq(runGovernance.runId, decision.runId),
+          eq(runGovernance.rowVersion, rowVersion),
+          isNull(runGovernance.closedByReevaluationAt),
+        ),
+      )
+      .returning({ runId: runGovernance.runId });
+    if (!record || !updated) throw new UnavailableError("database");
+    return record.id;
+  }
 
   async findEntryInTx(tx: Tx, projectId: ProjectId, runId: RunId): Promise<GovernanceEvidence[]> {
     return this.entries(tx).where(

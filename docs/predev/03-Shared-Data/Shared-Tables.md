@@ -309,7 +309,7 @@ Keys: unique `(source_event_id, recipient_user_id)`.
 
 ### T-12 `platform.idempotency_keys`
 Owner: M5 · DECIDED (ADR-007 rule 12; IMP-D-024 A; schema per ADR-004 rule 2 ASSUMPTION resolved here: `platform`) · Serves: NFR-008, FR-M2-039, FR-M4-029, BR-011, DEC-M2-003, DEC-M5-009
-Access: written and read only by the global idempotency interceptor through M5's `IdempotencyStore` public interface; modules never touch it. Business uniqueness still comes from each module's own keys (§3).
+Access: written and read only by M5: the global idempotency interceptor, and C-039 `IdempotencyStore` (`claimInTx` / `completeInTx`, inside the caller's transaction) for a command that owns its key (C-012, #208). Modules never touch the table. Business uniqueness still comes from each module's own keys (§3). A C-039 row has `method = COMMAND`, `path` = the operation name, and a fingerprint of operation, organization, project, resource and payload (canonical JSON); `response_status` is 200.
 
 | Field | Type | Notes |
 |---|---|---|

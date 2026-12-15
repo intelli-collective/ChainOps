@@ -7,6 +7,9 @@ import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { idempotencyKeys } from "./tables/idempotency-keys.table.js";
 
+/** The pool, or a transaction the caller owns (C-039 claims and completes inside the business one). */
+type Executor = NodePgDatabase | Tx;
+
 export type IdempotencyKeyRow = typeof idempotencyKeys.$inferSelect;
 export type NewIdempotencyKeyRow = Omit<
   typeof idempotencyKeys.$inferInsert,
@@ -19,10 +22,7 @@ export class IdempotencyKeysRepository {
    * Inserts the row as `in_progress`, or takes over an expired row with the same key, in one
    * statement. Returns undefined when a live row already holds the key (read it with `find`).
    */
-  async claim(
-    db: NodePgDatabase,
-    row: NewIdempotencyKeyRow,
-  ): Promise<IdempotencyKeyRow | undefined> {
+  async claim(db: Executor, row: NewIdempotencyKeyRow): Promise<IdempotencyKeyRow | undefined> {
     const fresh = {
       ...row,
       state: "in_progress" as const,
@@ -51,7 +51,7 @@ export class IdempotencyKeysRepository {
   }
 
   async find(
-    db: NodePgDatabase,
+    db: Executor,
     actorUserId: UserId,
     key: string,
   ): Promise<IdempotencyKeyRow | undefined> {
@@ -63,7 +63,7 @@ export class IdempotencyKeysRepository {
   }
 
   async complete(
-    db: NodePgDatabase,
+    db: Executor,
     actorUserId: UserId,
     key: string,
     responseStatus: number,

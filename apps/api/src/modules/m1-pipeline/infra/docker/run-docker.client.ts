@@ -6,14 +6,38 @@ import {
 } from "../../../../platform/errors/platform.error.js";
 import { containerSpec, type RunnerRun, type RunnerSettings } from "./container-spec.js";
 import { killExecSpec, type ExecSpec } from "./exec-spec.js";
+import {
+  BUILD_NETWORK_LABEL,
+  BUILD_NETWORK_ROLE,
+  buildNetworkName,
+  connectBody,
+  createNetworkBody,
+  disconnectBody,
+} from "./network-spec.js";
 import { openExecStream, readExecOutput, type OpenExecStream } from "./exec-stream.js";
 
 const labelsSchema = z.record(z.string(), z.string());
 const inspectSchema = z.object({ Config: z.object({ Labels: labelsSchema }) });
 const volumeSchema = z.object({ Name: z.string(), Labels: labelsSchema });
 const createdSchema = z.object({ Id: z.string().regex(/^[0-9a-f]{64}$/) });
+const networkSchema = z.object({
+  Id: z.string().regex(/^[0-9a-f]{64}$/),
+  Driver: z.string(),
+  Labels: z.record(z.string(), z.string()).nullable(),
+});
+const attachedSchema = z.object({
+  NetworkSettings: z.object({ Networks: z.record(z.string(), z.unknown()).nullable() }),
+});
 const exitSchema = z.object({ Running: z.boolean(), ExitCode: z.number().int() });
 type Fetch = typeof globalThis.fetch;
+
+/** The folder is bigger than the limit; the download was stopped (ADR-015 rule 11). */
+export class ArchiveTooLargeError extends Error {
+  constructor() {
+    super("The archive is larger than the limit.");
+    this.name = "ArchiveTooLargeError";
+  }
+}
 
 export class RunDockerClient {
   private readonly endpoint: URL;
@@ -23,6 +47,8 @@ export class RunDockerClient {
     private readonly settings: RunnerSettings,
     private readonly request: Fetch = globalThis.fetch,
     private readonly openStream: OpenExecStream = openExecStream,
+    /** Name of the egress-only network of the Build stage (ADR-015 rule 7.2). */
+    private readonly buildNetwork?: string,
   ) {
     let url: URL;
     try {
@@ -97,6 +123,62 @@ export class RunDockerClient {
   }
 
   /**
+   * Reads one folder of the workspace as a tar (ADR-015 rule 11.1). Stops reading when `maxBytes`
+   * is passed, without keeping the rest. `undefined` when the folder does not exist. A symlink
+   * comes back as a symlink entry, which the tar reader refuses.
+   */
+  async getArchive(
+    id: string,
+    runId: string,
+    path: string,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array | undefined> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    if (!/^\/workspace\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/.test(path) || path.includes("..")) {
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid archive path");
+    }
+    let response: Response;
+    try {
+      response = await this.request(
+        new URL(`/v1.47/containers/${id}/archive?path=${encodeURIComponent(path)}`, this.endpoint),
+        { method: "GET", signal, redirect: "error" },
+      );
+    } catch {
+      throw new UnavailableError("docker");
+    }
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return undefined;
+    }
+    if (response.status !== 200 || !response.body) throw new UnavailableError("docker");
+    const reader = response.body.getReader() as {
+      read: () => Promise<{ done: boolean; value?: Uint8Array }>;
+      cancel: () => Promise<void>;
+    };
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) throw new UnavailableError("docker");
+        size += value.byteLength;
+        if (size > maxBytes) {
+          await reader.cancel();
+          throw new ArchiveTooLargeError();
+        }
+        chunks.push(value);
+      }
+    } catch (error) {
+      if (error instanceof ArchiveTooLargeError) throw error;
+      throw new UnavailableError("docker");
+    }
+    return Buffer.concat(chunks);
+  }
+
+  /**
    * Runs one fixed-shape command and returns its exit code. When `signal` aborts, the command is
    * still running: the caller kills it by removing the container.
    */
@@ -123,6 +205,59 @@ export class RunDockerClient {
     // A stream that ended early must not pass as a finished command.
     if (signal.aborted || state.Running) throw new UnavailableError("docker");
     return state.ExitCode;
+  }
+
+  /**
+   * Gives the container the Build network. A container made with `NetworkMode: none` cannot join
+   * a second network, so `none` is left first. The network must be a bridge with the Build label.
+   */
+  async attachBuildNetwork(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    if (this.buildNetwork === undefined) throw new UnavailableError("docker");
+    const name = buildNetworkName(this.buildNetwork);
+    let found = await this.call("GET", `/networks/${name}`, undefined, [200, 404]);
+    if (found === undefined) {
+      // 409: another worker created it first. Read it back below either way.
+      await this.call("POST", "/networks/create", createNetworkBody(name), [201, 409]);
+      found = await this.call("GET", `/networks/${name}`);
+    }
+    const network = this.decode(networkSchema, found);
+    if (
+      network.Driver !== "bridge" ||
+      network.Labels?.[BUILD_NETWORK_LABEL] !== BUILD_NETWORK_ROLE
+    ) {
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Not a Build network");
+    }
+    if ((await this.networkNames(id)).includes("none")) {
+      await this.call("POST", "/networks/none/disconnect", disconnectBody(id), [200]);
+    }
+    await this.call("POST", `/networks/${network.Id}/connect`, connectBody(id), [200]);
+  }
+
+  /** Removes every network from the container and checks that none is left (ADR-015 rule 7.3). */
+  async detachNetworks(id: string, runId: string): Promise<void> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    for (const name of await this.attachedNetworks(id)) {
+      await this.call(
+        "POST",
+        `/networks/${encodeURIComponent(name)}/disconnect`,
+        disconnectBody(id),
+        [200],
+      );
+    }
+    // A 200 from the daemon is not proof: read the container back.
+    if ((await this.attachedNetworks(id)).length > 0) throw new UnavailableError("docker");
+  }
+
+  private async networkNames(id: string): Promise<string[]> {
+    const state = this.decode(attachedSchema, await this.call("GET", `/containers/${id}/json`));
+    return Object.keys(state.NetworkSettings.Networks ?? {});
+  }
+
+  private async attachedNetworks(id: string): Promise<string[]> {
+    return (await this.networkNames(id)).filter((name) => name !== "none");
   }
 
   /** Kills what a stage left running. The exit code says nothing: nothing to kill is not an error. */
@@ -228,6 +363,8 @@ export class RunDockerClient {
         }
         chunks.push(value);
       }
+      // Network connect and disconnect answer 200 with no body.
+      if (size === 0) return undefined;
       return JSON.parse(Buffer.concat(chunks).toString("utf8")) as unknown;
     } catch {
       throw new UnavailableError("docker");

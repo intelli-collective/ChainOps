@@ -45,3 +45,22 @@ tests use a trusted minimal fixture image instead of the future #96 image; only
 the image reference is replaced with its locally built content ID. All request
 flags and proxy operations use the production adapter. They do not execute an
 untrusted repository or verify hosted cgroup enforcement.
+
+## Build network (#210)
+
+A run container starts with no network (Checkout). For Build, the worker creates the network
+`CHAINOPS_RUN_BUILD_NETWORK` if it is missing (a bridge with the label `chainops.role=build-egress`
+and no traffic between containers), takes the container off `none` and connects it. It refuses a
+network that is not a labelled bridge, and the names `none`, `host`, `bridge` and any Compose
+default or `runner-control` network. After compile it kills leftover processes, removes every
+network and reads the container back: a container that still has a network ends the run as an
+Execution error before any artifact is read.
+
+Known limit, #73: the Build network can reach ports published on the host (for the local stack,
+the Postgres port) and the LAN. Treat a local Build run as having network access to the laptop.
+ADR-015 r7.4 (always blocked) is therefore not met here, and r7.5 (host firewall rules) does not
+ship yet. Decision of @Trishan0 (M1 owner and lead), 2026-12-15, R210-07: accepted for the local
+profile only, with the laptop warning of ADR-015 r3.3. **Do not run a hosted install until the r7.5
+rules exist and are tested.**
+Stage limits for Build, Test and Slither are at most 9 minutes because the socket proxy ends a
+silent exec connection after 10.

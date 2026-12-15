@@ -1,7 +1,16 @@
-import { m4, m5, type CallContext, type PolicyDecision, type Tx } from "@chainops/contracts";
+import {
+  m4,
+  m5,
+  type CallContext,
+  type PolicyDecision,
+  type RequestKey,
+  type RunId,
+  type Tx,
+} from "@chainops/contracts";
 import type { INestApplication } from "@nestjs/common";
 import { eq, sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { approvalServiceContract } from "../../../../test/support/approval-service-contract.js";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { expectPgError, missingId } from "../../../../test/support/db/evidence-constraints.js";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -10,6 +19,7 @@ import {
   seedApprovalFixtureRun,
   seedGovernanceRuns,
   setGovernanceFixtureArchived,
+  setGovernanceFixtureSelfApproval,
 } from "../../../../test/support/m1/governance-runs.js";
 import { approvalFixtureCookie } from "../../../../test/support/m5/approval-session.js";
 import { GovernanceServiceStandIn, m4Runs } from "../../../../test/support/stand-ins/m4/index.js";
@@ -95,6 +105,7 @@ describe("real provider on PostgreSQL 18", () => {
   let app: INestApplication;
   let db: DatabaseService;
   let service: m4.GovernanceService;
+  let approvals: m4.ApprovalService;
   let runNumber = 12_000;
   let version = 0;
   let otherRunId = m4Runs.unknown;
@@ -107,6 +118,7 @@ describe("real provider on PostgreSQL 18", () => {
     app = await createApi();
     db = app.get(DatabaseService);
     service = app.get(m4.GOVERNANCE_SERVICE);
+    approvals = app.get(m4.APPROVAL_SERVICE);
     await app.get(QueueService).start();
     otherRunId = await db.withTransaction(async (tx) => (await seedGovernanceRuns(tx)).other.runId);
   });
@@ -120,10 +132,12 @@ describe("real provider on PostgreSQL 18", () => {
     decision: PolicyDecision = "allowed",
     requireHumanApproval = true,
     branch = "main",
+    triggeredByUserId = fx.user.developer.id,
   ) {
     return db.withTransaction(async (tx) => {
       const run = await seedApprovalFixtureRun(tx, ++runNumber, {
         branch,
+        triggeredByUserId,
         outcome: decision === "blocked" ? "policy_blocked" : "passed",
       });
       const [policy] = await tx
@@ -152,6 +166,19 @@ describe("real provider on PostgreSQL 18", () => {
       return { summary: { ...run, policyEvaluationId: evaluation.id }, policy, evaluation };
     });
   }
+
+  approvalServiceContract("real", async () => {
+    const { summary } = await fixture();
+    const missing = await fixture();
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    return {
+      service: approvals,
+      ctx: userCtx(fx.user.approverDeveloper.id),
+      runId: summary.runId,
+      missingRunId: missing.summary.runId,
+      reviewerUserId: fx.user.approverDeveloper.id,
+    };
+  });
 
   async function effects(runId: string) {
     const { rows } = await db.db.execute<{
@@ -331,6 +358,11 @@ describe("real provider on PostgreSQL 18", () => {
     } finally {
       await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, null));
     }
+    await expect(decide(summary.runId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "M4_POLICY_BLOCKED" },
+    });
+    expect(await approvalEffects(summary.runId)).toMatchObject({ human: 0, decisions: 0 });
   });
 
   it("[T-27/C-011] preserves System and Human rejection evidence and denies inconsistent state", async () => {
@@ -427,5 +459,445 @@ describe("real provider on PostgreSQL 18", () => {
     } finally {
       await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, null));
     }
+  });
+
+  function decide(
+    runId: RunId,
+    overrides: Partial<m4.DecideRunInput> = {},
+    actor = userCtx(fx.user.pm.id),
+  ) {
+    return approvals.decideRun(actor, {
+      runId,
+      decision: "approve",
+      requestKey: globalThis.crypto.randomUUID() as RequestKey,
+      ...overrides,
+    });
+  }
+
+  async function approvalEffects(runId: RunId) {
+    const { rows } = await db.db.execute<{
+      human: number;
+      decisions: number;
+      refused: number;
+      jobs: number;
+    }>(sql`
+      SELECT
+        (SELECT count(*)::int FROM governance.run_approvals WHERE run_id = ${runId} AND source = 'human') AS human,
+        (SELECT count(*)::int FROM platform.audit_events WHERE resource_id = ${runId} AND action IN ('m4.run.approved', 'm4.run.rejected')) AS decisions,
+        (SELECT count(*)::int FROM platform.audit_events WHERE resource_id = ${runId} AND action = 'm4.run.approval_refused') AS refused,
+        (SELECT count(*)::int FROM pgboss.job WHERE name = 'm5.deliver-notification'
+          AND data->'data'->>'runId' = ${runId} AND data->>'type' IN ('run.approved', 'run.rejected')) AS jobs
+    `);
+    return rows[0];
+  }
+
+  const newKey = () => globalThis.crypto.randomUUID() as RequestKey;
+  async function keyRows(...keys: string[]) {
+    const { rows } = await db.db.execute<{ key: string; state: string; method: string }>(
+      sql`SELECT key, state, method FROM platform.idempotency_keys WHERE key IN (${sql.join(
+        keys.map((key) => sql`${key}`),
+        sql`, `,
+      )})`,
+    );
+    return rows;
+  }
+  async function pendingRun(selfApproval = false) {
+    // The initiator is the PM only for the self-approval case; otherwise the PM is a third party.
+    const initiator = selfApproval ? fx.user.pm.id : fx.user.developer.id;
+    const { summary } = await fixture("allowed", true, "main", initiator);
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    if (selfApproval) {
+      await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, true));
+    }
+    return summary;
+  }
+
+  it.each(["approve", "reject"] as const)(
+    "[C-012] preserves System evidence and bound policy when a Human decides %s",
+    async (decision) => {
+      const { summary, policy } = await fixture("allowed", false);
+      await fixture("allowed", true);
+      await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+      const old = await db.db
+        .select()
+        .from(runApprovals)
+        .where(eq(runApprovals.runId, summary.runId));
+      const approved = decision === "approve";
+      const approvalStatus = approved ? "approved" : "rejected";
+      await expect(
+        decide(summary.runId, approved ? { decision } : { decision, reason: "Fix the test." }),
+      ).resolves.toMatchObject({ ok: true, value: { approvalStatus, policyVersionId: policy.id } });
+      const history = await db.db
+        .select()
+        .from(runApprovals)
+        .where(eq(runApprovals.runId, summary.runId));
+      expect(history).toHaveLength(2);
+      expect(history.filter((row) => row.source === "system")).toEqual(old);
+      expect(history.find((row) => row.source === "human")).toMatchObject({
+        policyVersionId: policy.id,
+        reviewerUserId: fx.user.pm.id,
+        decision: approvalStatus,
+      });
+      expect(
+        (await service.getRunGovernance(ctx, [summary.runId])).get(summary.runId),
+      ).toMatchObject({
+        approvalStatus,
+        approvalSource: "human",
+        localEligible: approved,
+        sepoliaEligible: approved,
+      });
+      expect(await approvalEffects(summary.runId)).toEqual({
+        human: 1,
+        decisions: 1,
+        refused: 0,
+        jobs: 1,
+      });
+    },
+  );
+
+  it("[C-012] serializes two eligible reviewers and writes exactly one set of effects", async () => {
+    const { summary } = await fixture();
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    const results = await Promise.all([
+      decide(summary.runId),
+      decide(
+        summary.runId,
+        { decision: "reject", reason: "Fix the test." },
+        userCtx(fx.user.approverDeveloper.id),
+      ),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toMatchObject({
+      ok: false,
+      error: { code: "M4_ALREADY_DECIDED" },
+    });
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 0,
+      jobs: 1,
+    });
+  });
+
+  it("[C-012] rolls back the Human decision and audit if notification publication fails", async () => {
+    const { summary } = await fixture();
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    const requestKey = newKey();
+    const publish = vi.spyOn(
+      app.get<m5.NotificationService>(m5.NOTIFICATION_SERVICE),
+      "publishInTx",
+    );
+    publish.mockRejectedValueOnce(new UnavailableError("database"));
+    try {
+      await expect(decide(summary.runId, { requestKey })).rejects.toBeInstanceOf(UnavailableError);
+    } finally {
+      publish.mockRestore();
+    }
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 0,
+      decisions: 0,
+      refused: 0,
+      jobs: 0,
+    });
+    const [entry] = await db.db
+      .select()
+      .from(runGovernance)
+      .where(eq(runGovernance.runId, summary.runId));
+    expect(entry).toMatchObject({ approvalStatus: "pending_approval", rowVersion: 1 });
+    // The claim rolled back with the decision, so the same key runs the command afresh.
+    expect(await keyRows(requestKey)).toEqual([]);
+    await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({ ok: true });
+    expect(await keyRows(requestKey)).toMatchObject([{ state: "completed", method: "COMMAND" }]);
+  });
+
+  it("[C-012] replays the original success for a direct same-key retry and writes nothing twice", async () => {
+    const summary = await pendingRun();
+    const requestKey = newKey();
+    const first = await decide(summary.runId, { requestKey, note: "Looks right." });
+    expect(first).toMatchObject({ ok: true, value: { approvalStatus: "approved" } });
+    await expect(decide(summary.runId, { requestKey, note: "Looks right." })).resolves.toEqual(
+      first,
+    );
+    // Whitespace around text is not a different request.
+    await expect(decide(summary.runId, { requestKey, note: "  Looks right. " })).resolves.toEqual(
+      first,
+    );
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 0,
+      jobs: 1,
+    });
+    expect(await keyRows(requestKey)).toMatchObject([{ state: "completed", method: "COMMAND" }]);
+  });
+
+  it("[C-012] same-key concurrency: both callers get the one original success", async () => {
+    const summary = await pendingRun();
+    const requestKey = newKey();
+    const [a, b] = await Promise.all([
+      decide(summary.runId, { requestKey }),
+      decide(summary.runId, { requestKey }),
+    ]);
+    expect(a).toMatchObject({ ok: true });
+    expect(b).toEqual(a);
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 0,
+      jobs: 1,
+    });
+    expect(await keyRows(requestKey)).toHaveLength(1);
+  });
+
+  it("[C-012] different-key decisions race: one wins and the loser leaves no claim", async () => {
+    const summary = await pendingRun();
+    const [k1, k2] = [newKey(), newKey()];
+    const results = await Promise.all([
+      decide(summary.runId, { requestKey: k1 }),
+      decide(summary.runId, { decision: "reject", reason: "Not yet.", requestKey: k2 }),
+    ]);
+    expect(results.filter((result) => result.ok)).toHaveLength(1);
+    expect(results.find((result) => !result.ok)).toMatchObject({
+      error: { code: "M4_ALREADY_DECIDED" },
+    });
+    const winner = results[0]?.ok ? k1 : k2;
+    expect(await keyRows(k1, k2)).toMatchObject([{ key: winner, state: "completed" }]);
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 0,
+      jobs: 1,
+    });
+  });
+
+  it("[C-012] refuses the same key for a different decision, with no second effect", async () => {
+    const summary = await pendingRun();
+    const requestKey = newKey();
+    await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({ ok: true });
+    await expect(
+      decide(summary.runId, { requestKey, decision: "reject", reason: "Changed my mind." }),
+    ).resolves.toMatchObject({
+      ok: false,
+      error: { code: "PLATFORM_IDEMPOTENCY_KEY_REUSED", category: "invalidInput" },
+    });
+    // The same key on another run is another scope, also refused.
+    const other = await pendingRun();
+    await expect(decide(other.runId, { requestKey })).resolves.toMatchObject({
+      ok: false,
+      error: { code: "PLATFORM_IDEMPOTENCY_KEY_REUSED" },
+    });
+    expect(await approvalEffects(summary.runId)).toMatchObject({ human: 1, decisions: 1 });
+    expect(await approvalEffects(other.runId)).toMatchObject({ human: 0, decisions: 0 });
+  });
+
+  it("[C-012] never replays across actors, and replay checks the current permission", async () => {
+    const summary = await pendingRun(true);
+    try {
+      const requestKey = newKey();
+      const first = await decide(summary.runId, { requestKey });
+      expect(first).toMatchObject({ ok: true, value: { isSelfApproval: true } });
+      // Another user with the same key does not see the original response.
+      await expect(
+        decide(summary.runId, { requestKey }, userCtx(fx.user.approverDeveloper.id)),
+      ).resolves.toMatchObject({ ok: false, error: { code: "M4_ALREADY_DECIDED" } });
+      expect(await keyRows(requestKey)).toHaveLength(1);
+      // The initiator loses the right to approve their own run: the replay is refused and audited.
+      await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, false));
+      await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({
+        ok: false,
+        error: { code: "M4_APPROVAL_NOT_ALLOWED", reasons: [{ code: "SELF_APPROVAL_DISABLED" }] },
+      });
+      expect(await approvalEffects(summary.runId)).toMatchObject({ human: 1, refused: 1 });
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, false));
+    }
+  });
+
+  it("[C-012] a refused request leaves no claim, and its key works for a later valid one", async () => {
+    const summary = await pendingRun();
+    const requestKey = newKey();
+    await expect(
+      decide(summary.runId, { requestKey }, userCtx(fx.user.owner.id)),
+    ).resolves.toMatchObject({ ok: false, error: { code: "M4_APPROVAL_NOT_ALLOWED" } });
+    await expect(
+      decide(summary.runId, { requestKey, decision: "reject", reason: "  " }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "M4_REASON_REQUIRED" } });
+    expect(await keyRows(requestKey)).toEqual([]);
+    await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({ ok: true });
+    expect(await keyRows(requestKey)).toMatchObject([{ state: "completed" }]);
+  });
+
+  it("[C-012] audits project-role, approver-list and self-approval refusals", async () => {
+    const { summary } = await fixture("allowed", true, "main", fx.user.pm.id);
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    for (const [actor, code] of [
+      [fx.user.owner, "ROLE_INSUFFICIENT"],
+      [fx.user.developer, "NOT_ON_APPROVER_LIST"],
+      [fx.user.pm, "SELF_APPROVAL_DISABLED"],
+    ] as const) {
+      await expect(decide(summary.runId, {}, userCtx(actor.id))).resolves.toMatchObject({
+        ok: false,
+        error: { code: "M4_APPROVAL_NOT_ALLOWED", reasons: [{ code }] },
+      });
+    }
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 0,
+      decisions: 0,
+      refused: 3,
+      jobs: 0,
+    });
+    const wrongOrg = {
+      ...userCtx(fx.user.pm.id),
+      organizationId: missingId as CallContext["organizationId"],
+    };
+    await expect(decide(summary.runId, {}, wrongOrg)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "PLATFORM_NOT_FOUND" },
+    });
+  });
+
+  it("[C-012] records and audits self-approval when the project enables it", async () => {
+    const { summary } = await fixture("allowed", true, "main", fx.user.pm.id);
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, true));
+    try {
+      await expect(decide(summary.runId, { note: "  Reviewed.  " })).resolves.toMatchObject({
+        ok: true,
+        value: { approvalStatus: "approved", isSelfApproval: true },
+      });
+      const [decision] = await db.db
+        .select()
+        .from(runApprovals)
+        .where(eq(runApprovals.runId, summary.runId));
+      expect(decision).toMatchObject({ isSelfApproval: true, note: "Reviewed." });
+      const audit = await db.db.execute(sql`
+        SELECT action FROM platform.audit_events WHERE resource_id = ${summary.runId} ORDER BY action
+      `);
+      expect(audit.rows).toEqual([
+        { action: "m4.run.approved" },
+        { action: "m4.run.self_approval_used" },
+      ]);
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, false));
+    }
+  });
+
+  it("[C-012] rejects non-release runs, blocked policy, missing entries and blank reasons", async () => {
+    const eligible = await fixture();
+    const blocked = await fixture("blocked");
+    const nonRelease = await fixture("allowed", true, "feature/review");
+    await expect(decide(eligible.summary.runId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "M4_NO_APPROVAL_ENTRY" },
+    });
+    await expect(decide(blocked.summary.runId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "M4_POLICY_BLOCKED" },
+    });
+    await expect(decide(nonRelease.summary.runId)).resolves.toMatchObject({
+      ok: false,
+      error: { code: "M4_NOT_RELEASE_BRANCH" },
+    });
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, eligible.summary));
+    await expect(
+      decide(eligible.summary.runId, { decision: "reject", reason: "\u0085 \t" }),
+    ).resolves.toMatchObject({ ok: false, error: { code: "M4_REASON_REQUIRED" } });
+    expect(await approvalEffects(eligible.summary.runId)).toMatchObject({ human: 0, decisions: 0 });
+  });
+
+  it("[F-07] serves guarded review and decision HTTP endpoints with structured validation and HTTP replay", async () => {
+    const { summary, policy } = await fixture();
+    await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    const pm = await db.withTransaction((tx) => approvalFixtureCookie(app, tx, fx.user.pm.id));
+    const developer = await db.withTransaction((tx) =>
+      approvalFixtureCookie(app, tx, fx.user.developer.id),
+    );
+    const outsider = await db.withTransaction((tx) =>
+      approvalFixtureCookie(app, tx, fx.user.member.id),
+    );
+    const base = `${await app.getUrl()}/api/v1/projects/${projectId}`;
+    const review = (cookie: string) =>
+      fetch(`${base}/approvals/${summary.runId}`, { headers: { cookie } });
+    const post = (
+      cookie: string,
+      body: { decision: string; reason?: string },
+      key: string = globalThis.crypto.randomUUID(),
+    ) =>
+      fetch(`${base}/runs/${summary.runId}/approvals`, {
+        method: "POST",
+        headers: {
+          cookie,
+          "Idempotency-Key": key,
+          "Content-Type": "application/json",
+          "Sec-Fetch-Site": "same-origin",
+          Origin: "http://localhost:3000",
+        },
+        body: JSON.stringify(body),
+      });
+
+    expect(await (await review(pm)).json()).toMatchObject({
+      runId: summary.runId,
+      canDecide: true,
+      policyVersion: policy.version,
+    });
+    expect(await (await review(developer)).json()).toMatchObject({ canDecide: false });
+    expect((await review(outsider)).status).toBe(404);
+    expect((await post(outsider, { decision: "approve" })).status).toBe(404);
+    const denied = await post(developer, { decision: "approve" });
+    expect(denied.status).toBe(403);
+    expect(await denied.json()).toMatchObject({ code: "M4_APPROVAL_NOT_ALLOWED" });
+    const invalid = await post(pm, { decision: "reject", reason: "  " });
+    expect(invalid.status).toBe(400);
+    expect(await invalid.json()).toMatchObject({
+      code: "M4_REASON_REQUIRED",
+      errors: [{ path: "reason" }],
+    });
+
+    await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
+    try {
+      expect(await (await review(pm)).json()).toMatchObject({
+        canDecide: false,
+        restriction: "archived",
+      });
+      const archived = await post(pm, { decision: "approve" });
+      expect(archived.status).toBe(409);
+      expect(await archived.json()).toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, null));
+    }
+    const key = globalThis.crypto.randomUUID();
+    const body = { decision: "reject", reason: "Fix and rerun." };
+    const response = await post(pm, body, key);
+    expect(response.status).toBe(200);
+    const saved = await response.json();
+    expect(saved).toMatchObject({ approvalSource: "human", approvalStatus: "rejected" });
+    expect(await (await post(pm, body, key)).json()).toEqual(saved);
+    // Mixed entry points: the facade replays what the HTTP route stored, under the same key.
+    await expect(
+      approvals.decideRun(userCtx(fx.user.pm.id), {
+        runId: summary.runId,
+        decision: "reject",
+        reason: "Fix and rerun.",
+        requestKey: key as RequestKey,
+      }),
+    ).resolves.toEqual({ ok: true, value: saved });
+    // The route owns its key: M5's interceptor did not store a POST row for it.
+    expect(await keyRows(key)).toMatchObject([{ state: "completed", method: "COMMAND" }]);
+    // A changed body under the same key is refused with the documented code.
+    const changed = await post(pm, { decision: "approve" }, key);
+    expect(changed.status).toBe(422);
+    expect(await changed.json()).toMatchObject({ code: "PLATFORM_IDEMPOTENCY_KEY_REUSED" });
+    expect(await (await review(pm)).json()).toMatchObject({
+      status: "rejected",
+      source: "human",
+      canDecide: false,
+      note: "Fix and rerun.",
+    });
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 2,
+      jobs: 1,
+    });
   });
 });

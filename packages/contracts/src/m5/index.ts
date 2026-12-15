@@ -7,4 +7,5 @@ export type * from "./audit.js";
 export type * from "./notification.js";
 export type * from "./project-commands.js";
 export type * from "./dashboard.js";
+export type * from "./idempotency.js";
 export * from "./tokens.js";

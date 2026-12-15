@@ -1,5 +1,6 @@
 import { Module } from "@nestjs/common";
 import { m4 } from "@chainops/contracts";
+import { DecideApprovalService } from "./application/decide-approval.service.js";
 import { GovernanceService } from "./application/governance.service.js";
 import { GovernanceRepository } from "./infra/governance.repository.js";
 import { PolicyService } from "./application/policy.service.js";
@@ -10,9 +11,16 @@ import { tempStandInProviders, tempStandInTokens } from "./application/temp-stan
   providers: [
     ...tempStandInProviders,
     GovernanceRepository,
+    { provide: m4.APPROVAL_SERVICE, useClass: DecideApprovalService },
     { provide: m4.GOVERNANCE_SERVICE, useClass: GovernanceService },
     { provide: m4.POLICY_SERVICE, useClass: PolicyService },
   ],
-  exports: [...tempStandInTokens, m4.POLICY_SERVICE, m4.GOVERNANCE_SERVICE, GovernanceRepository],
+  exports: [
+    ...tempStandInTokens,
+    m4.APPROVAL_SERVICE,
+    m4.POLICY_SERVICE,
+    m4.GOVERNANCE_SERVICE,
+    GovernanceRepository,
+  ],
 })
 export class GovernanceModule {}
