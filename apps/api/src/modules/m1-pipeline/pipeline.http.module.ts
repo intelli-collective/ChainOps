@@ -1,6 +1,7 @@
 import { Module } from "@nestjs/common";
 import { ThrottlerStorageService } from "@nestjs/throttler";
 import { ArtifactsQueryService } from "./application/artifacts-query.service.js";
+import { EnvironmentBalanceService } from "./application/environment-balance.service.js";
 import { EnvironmentsService } from "./application/environments.service.js";
 import { InstallationStatusService } from "./application/installation-status.service.js";
 import { InstallationService } from "./application/installation.service.js";
@@ -56,6 +57,7 @@ import { PipelineModule } from "./pipeline.module.js";
     // M1-local storage, so the failure counter never shares buckets with other throttlers.
     { provide: INVALID_SIGNATURE_STORAGE, useClass: ThrottlerStorageService },
     EnvironmentsService,
+    EnvironmentBalanceService,
   ],
 })
 export class PipelineHttpModule {}

@@ -51,7 +51,7 @@ const NETWORK_DEFAULTS: Readonly<
 };
 
 export interface ChainIdProbe {
-  readChainId(rpcUrl: string): Promise<bigint>;
+  readChainId(rpcUrl: string, timeoutMs?: number): Promise<bigint>;
 }
 
 export const CHAIN_ID_PROBE: unique symbol = Symbol.for("chainops.m1.CHAIN_ID_PROBE");
@@ -91,46 +91,80 @@ async function readLimitedText(response: Response, maxBytes: number): Promise<st
   return Buffer.concat(chunks).toString("utf8");
 }
 
+/** One JSON-RPC call with the ADR-021 r6 transport rules (no redirects, 1 MiB cap, timeout). */
+async function jsonRpcResult(
+  rpcUrl: string,
+  method: string,
+  params: ReadonlyArray<unknown>,
+  timeoutMs: number,
+): Promise<string> {
+  let response: Response;
+  try {
+    response = await fetch(rpcUrl, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method, params }),
+      redirect: "error",
+      signal: AbortSignal.timeout(timeoutMs),
+    });
+  } catch (error) {
+    if (error instanceof Error && error.name === "TimeoutError") {
+      throw new UnavailableError("rpc", { code: "M1_RPC_TIMEOUT" });
+    }
+    throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
+  }
+  if (response.status === 429) {
+    throw new UnavailableError("rpc", { code: "M1_RPC_RATE_LIMITED" });
+  }
+  if (!response.ok) {
+    throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
+  }
+  let body: { result?: unknown; error?: unknown };
+  try {
+    const raw = await readLimitedText(response, MAX_RPC_RESPONSE_BYTES);
+    body = JSON.parse(raw) as typeof body;
+  } catch (error) {
+    if (error instanceof UnavailableError) throw error;
+    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+  }
+  if (body.error || typeof body.result !== "string") {
+    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+  }
+  return body.result;
+}
+
+function parseHexBigInt(value: string): bigint {
+  try {
+    return BigInt(value);
+  } catch {
+    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
+  }
+}
+
 @Injectable()
 export class FetchChainIdProbe implements ChainIdProbe {
-  async readChainId(rpcUrl: string): Promise<bigint> {
-    let response: Response;
-    try {
-      response = await fetch(rpcUrl, {
-        method: "POST",
-        headers: { "content-type": "application/json" },
-        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "eth_chainId", params: [] }),
-        redirect: "error",
-        signal: AbortSignal.timeout(RPC_TIMEOUT_MS),
-      });
-    } catch (error) {
-      if (error instanceof Error && error.name === "TimeoutError") {
-        throw new UnavailableError("rpc", { code: "M1_RPC_TIMEOUT" });
-      }
-      throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
-    }
-    if (response.status === 429) {
-      throw new UnavailableError("rpc", { code: "M1_RPC_RATE_LIMITED" });
-    }
-    if (!response.ok) {
-      throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
-    }
-    let body: { result?: unknown; error?: unknown };
-    try {
-      const raw = await readLimitedText(response, MAX_RPC_RESPONSE_BYTES);
-      body = JSON.parse(raw) as typeof body;
-    } catch (error) {
-      if (error instanceof UnavailableError) throw error;
-      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-    }
-    if (body.error || typeof body.result !== "string") {
-      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-    }
-    try {
-      return BigInt(body.result);
-    } catch {
-      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-    }
+  async readChainId(rpcUrl: string, timeoutMs: number = RPC_TIMEOUT_MS): Promise<bigint> {
+    return parseHexBigInt(await jsonRpcResult(rpcUrl, "eth_chainId", [], timeoutMs));
+  }
+}
+
+/** Extra reads for "Test connection" (LATER-M1-013). Separate from the chain probe so existing fakes keep working. */
+export interface RpcInspector {
+  readBlockNumber(rpcUrl: string, timeoutMs: number): Promise<bigint>;
+  readBalance(rpcUrl: string, address: string, timeoutMs: number): Promise<bigint>;
+}
+
+export const RPC_INSPECTOR: unique symbol = Symbol.for("chainops.m1.RPC_INSPECTOR");
+
+@Injectable()
+export class FetchRpcInspector implements RpcInspector {
+  async readBlockNumber(rpcUrl: string, timeoutMs: number): Promise<bigint> {
+    return parseHexBigInt(await jsonRpcResult(rpcUrl, "eth_blockNumber", [], timeoutMs));
+  }
+  async readBalance(rpcUrl: string, address: string, timeoutMs: number): Promise<bigint> {
+    return parseHexBigInt(
+      await jsonRpcResult(rpcUrl, "eth_getBalance", [address, "latest"], timeoutMs),
+    );
   }
 }
 
@@ -141,6 +175,36 @@ export interface CreateEnvironmentInput {
   readonly explorerUrl?: string | null;
   readonly watcherAutoStart?: boolean;
 }
+
+export interface UpdateEnvironmentInput {
+  readonly name?: string;
+  readonly rpcUrl?: string;
+  readonly explorerUrl?: string | null;
+  readonly watcherAutoStart?: boolean;
+}
+
+export type CheckName = "chainId" | "latestBlock" | "walletBalance";
+
+export interface ConnectionCheck {
+  readonly ok: boolean;
+  /** False when an earlier check failed, so this one was not tried. */
+  readonly ran: boolean;
+  /** Decimal string (chain ID, block number or wei). Never an RPC URL. */
+  readonly value: string | null;
+  /** M1_RPC_* or M1_ENVIRONMENT_* code only. */
+  readonly errorCode: string | null;
+}
+
+export interface ConnectionTestResult {
+  readonly environmentId: EnvironmentId;
+  readonly status: EnvironmentRow["connectionStatus"];
+  readonly checkedAt: string;
+  readonly expectedChainId: string;
+  readonly checks: Readonly<Record<CheckName, ConnectionCheck>>;
+}
+
+/** LATER-M1-013 recommended option: 5 s per call. ASSUMPTION: two sequential steps, so worst case ~10 s. */
+const TEST_CONNECTION_TIMEOUT_MS = 5_000;
 
 export interface SafeEnvironmentView {
   readonly id: EnvironmentId;
@@ -300,7 +364,236 @@ export class EnvironmentsService {
     @Optional()
     @Inject(DNS_LOOKUP)
     private readonly dnsLookup: DnsLookup = (hostname) => lookup(hostname, { all: true }),
+    @Optional()
+    @Inject(RPC_INSPECTOR)
+    private readonly inspector: RpcInspector = new FetchRpcInspector(),
   ) {}
+
+  /** Resolve the URL to call. Sepolia re-checks the SSRF rules because DNS can change after save. */
+  private async resolveRpcUrl(env: EnvironmentRow): Promise<string | undefined> {
+    if (env.network === "local_hardhat") {
+      return this.config.getOrThrow<string>("CHAINOPS_LOCAL_RPC_URL");
+    }
+    if (!env.rpcUrlCiphertext) return undefined;
+    const url = this.crypto.decrypt(
+      "rpc-url",
+      { table: TABLE_NAME, column: "rpc_url_ciphertext", rowId: env.id },
+      env.rpcUrlCiphertext,
+    );
+    const allowPrivate = this.config.get<boolean>("CHAINOPS_ALLOW_PRIVATE_RPC") ?? false;
+    try {
+      return (await isAllowedSepoliaRpcUrl(url, allowPrivate, this.dnsLookup)) ? url : undefined;
+    } catch {
+      return undefined;
+    }
+  }
+
+  async updateEnvironment(
+    ctx: CallContext,
+    organizationId: OrganizationId,
+    projectId: ProjectId,
+    environmentId: EnvironmentId,
+    input: UpdateEnvironmentInput,
+  ): Promise<Result<SafeEnvironmentView>> {
+    if (ctx.actor.kind !== "user") {
+      throw new ForbiddenError("ROLE_INSUFFICIENT");
+    }
+    await this.permissions.assertCan(ctx, "environment.edit", {
+      type: "environment",
+      id: environmentId,
+      organizationId,
+      projectId,
+    });
+
+    const current = await this.db.withTransaction((tx) =>
+      this.repo.findWithActiveWalletInTx(tx, environmentId),
+    );
+    if (!current || current.env.projectId !== projectId) {
+      return fail("notFound", "PLATFORM_NOT_FOUND", "Environment not found.");
+    }
+    const { env, wallet } = current;
+    const spec = NETWORK_DEFAULTS[env.network];
+
+    // LATER-M1-015 (ASSUMPTION): network and chain ID are fixed after creation; Local URL is fixed.
+    if (input.rpcUrl !== undefined && env.network === "local_hardhat") {
+      return fail(
+        "invalidInput",
+        "M1_ENVIRONMENT_RPC_URL_REJECTED",
+        "This RPC address is not allowed.",
+      );
+    }
+    if (
+      env.network === "sepolia" &&
+      input.explorerUrl &&
+      !input.explorerUrl.startsWith("https://")
+    ) {
+      return fail(
+        "invalidInput",
+        "PLATFORM_VALIDATION_FAILED",
+        "Sepolia explorer URL must use https.",
+      );
+    }
+
+    let rpcUrlCiphertext: string | undefined;
+    if (input.rpcUrl !== undefined) {
+      const allowPrivate = this.config.get<boolean>("CHAINOPS_ALLOW_PRIVATE_RPC") ?? false;
+      if (!(await isAllowedSepoliaRpcUrl(input.rpcUrl, allowPrivate, this.dnsLookup))) {
+        return fail(
+          "invalidInput",
+          "M1_ENVIRONMENT_RPC_URL_REJECTED",
+          "This RPC address is not allowed.",
+        );
+      }
+      // Network call runs outside any DB transaction (BE-12).
+      const actualChainId = await this.chainIdProbe.readChainId(input.rpcUrl);
+      if (actualChainId !== spec.chainId) {
+        return fail(
+          "ineligible",
+          "M1_ENVIRONMENT_WRONG_CHAIN",
+          "This RPC endpoint is on a different chain.",
+        );
+      }
+      rpcUrlCiphertext = this.crypto.encrypt(
+        "rpc-url",
+        { table: TABLE_NAME, column: "rpc_url_ciphertext", rowId: env.id },
+        input.rpcUrl,
+      );
+    }
+
+    const changedFields: string[] = [];
+    if (input.name !== undefined && input.name !== env.name) changedFields.push("name");
+    if (rpcUrlCiphertext !== undefined) changedFields.push("rpcUrl");
+    if (input.explorerUrl !== undefined && input.explorerUrl !== env.explorerUrl) {
+      changedFields.push("explorerUrl");
+    }
+    if (input.watcherAutoStart !== undefined && input.watcherAutoStart !== env.isWatcherAutoStart) {
+      changedFields.push("watcherAutoStart");
+    }
+    if (changedFields.length === 0) return ok(toSafeView(env, wallet));
+
+    const result = await this.db.withTransaction(async (tx) => {
+      const updated = await this.repo.updateInTx(tx, projectId, environmentId, {
+        ...(changedFields.includes("name") ? { name: input.name! } : {}),
+        ...(rpcUrlCiphertext !== undefined
+          ? {
+              rpcUrlCiphertext,
+              connectionStatus: "reachable" as const,
+              connectionCheckedAt: new Date(),
+            }
+          : {}),
+        ...(changedFields.includes("explorerUrl")
+          ? { explorerUrl: input.explorerUrl ?? null }
+          : {}),
+        ...(changedFields.includes("watcherAutoStart")
+          ? { isWatcherAutoStart: input.watcherAutoStart! }
+          : {}),
+      });
+      if (updated === undefined || updated === "name_taken") return updated;
+      await this.audit.recordInTx(tx, ctx, {
+        action: "m1.environment.changed",
+        resource: { type: "environment", id: environmentId },
+        organizationId,
+        projectId,
+        details: { environmentId, changedFields }, // field names only, never values (Jobs-and-Events #7)
+        detailsSchemaVersion: 1,
+      });
+      return updated;
+    });
+    if (result === undefined)
+      return fail("notFound", "PLATFORM_NOT_FOUND", "Environment not found.");
+    if (result === "name_taken") {
+      return fail("conflict", "M1_ENVIRONMENT_NAME_TAKEN", "An environment with this name exists.");
+    }
+    return ok(toSafeView(result, wallet));
+  }
+
+  /**
+   * Test connection (LATER-M1-013): chain ID, latest block, wallet balance, each reported on its own.
+   * An unreachable endpoint is a result, not an error, so the screen can show each line.
+   */
+  async testConnection(
+    ctx: CallContext,
+    organizationId: OrganizationId,
+    projectId: ProjectId,
+    environmentId: EnvironmentId,
+  ): Promise<Result<ConnectionTestResult>> {
+    if (ctx.actor.kind !== "user") {
+      throw new ForbiddenError("ROLE_INSUFFICIENT");
+    }
+    await this.permissions.assertCan(ctx, "environment.edit", {
+      type: "environment",
+      id: environmentId,
+      organizationId,
+      projectId,
+    });
+    const current = await this.db.withTransaction((tx) =>
+      this.repo.findWithActiveWalletInTx(tx, environmentId),
+    );
+    if (!current || current.env.projectId !== projectId) {
+      return fail("notFound", "PLATFORM_NOT_FOUND", "Environment not found.");
+    }
+    const { env, wallet } = current;
+    const expected = NETWORK_DEFAULTS[env.network].chainId;
+
+    const skipped: ConnectionCheck = { ok: false, ran: false, value: null, errorCode: null };
+    const codeOf = (error: unknown): string =>
+      error instanceof UnavailableError ? String(error.code) : "M1_RPC_ERROR";
+    const attempt = async (read: () => Promise<bigint>): Promise<ConnectionCheck> => {
+      try {
+        return { ok: true, ran: true, value: (await read()).toString(), errorCode: null };
+      } catch (error) {
+        return { ok: false, ran: true, value: null, errorCode: codeOf(error) };
+      }
+    };
+
+    // All network calls run outside any DB transaction (BE-12).
+    const rpcUrl = await this.resolveRpcUrl(env);
+    let chainId: ConnectionCheck;
+    let latestBlock = skipped;
+    let walletBalance = skipped;
+    let status: EnvironmentRow["connectionStatus"] = "unreachable";
+    if (rpcUrl === undefined) {
+      chainId = { ok: false, ran: true, value: null, errorCode: "M1_RPC_UNREACHABLE" };
+    } else {
+      chainId = await attempt(() =>
+        this.chainIdProbe.readChainId(rpcUrl, TEST_CONNECTION_TIMEOUT_MS),
+      );
+      if (chainId.ok && BigInt(chainId.value!) !== expected) {
+        chainId = {
+          ok: false,
+          ran: true,
+          value: chainId.value,
+          errorCode: "M1_ENVIRONMENT_WRONG_CHAIN",
+        };
+        status = "wrong_chain";
+      } else if (chainId.ok) {
+        status = "reachable";
+        [latestBlock, walletBalance] = await Promise.all([
+          attempt(() => this.inspector.readBlockNumber(rpcUrl, TEST_CONNECTION_TIMEOUT_MS)),
+          wallet
+            ? attempt(() =>
+                this.inspector.readBalance(rpcUrl, wallet.address, TEST_CONNECTION_TIMEOUT_MS),
+              )
+            : Promise.resolve(skipped),
+        ]);
+      }
+    }
+
+    const checkedAt = new Date();
+    await this.db.withTransaction((tx) =>
+      this.repo.updateInTx(tx, projectId, environmentId, {
+        connectionStatus: status,
+        connectionCheckedAt: checkedAt,
+      }),
+    );
+    return ok({
+      environmentId,
+      status,
+      checkedAt: checkedAt.toISOString(),
+      expectedChainId: expected.toString(),
+      checks: { chainId, latestBlock, walletBalance },
+    });
+  }
 
   /** Project environments for the list screen. Reads need `project.view` (Permission-Catalogue #10). */
   async listEnvironments(
