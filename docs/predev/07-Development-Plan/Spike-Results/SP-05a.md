@@ -326,8 +326,8 @@ text nor specifies such an implementation.
 - #183 M4 stage: consume build-info, distinguish successful findings from scanner
   failure/empty scans, record tool versions and preserve output limits.
 - SP-05b/#123: native arm64; SP-02: explicit production sandbox-limit configuration
-  and enforcement. Direct amd64 laptop Docker Desktop verification remains
-  outstanding in #387 under the accepted D3 scope; no OS-portability claim here.
+  and enforcement. Direct amd64 laptop Docker Desktop for Linux was measured
+  in #443 (section 15). Windows and macOS Docker Desktop remain NOT VERIFIED; no OS-portability claim here.
 - Only trusted 0.8.31 fixtures were tested. HH2 warns this compiler is not fully
   supported for some features such as stack traces. WASM files were warmed and
   verified, but WASM compilation/performance and arbitrary repositories are untested.
@@ -368,3 +368,31 @@ Both issue acceptance criteria are met in the owner-accepted native Linux amd64
 scope. The original Claude **FAIL** review remains unchanged. These corrections
 await genuine independent Claude **delta review** and normal human PR approval;
 the accepted owner disposition is not production rollout or merge authorization.
+
+## 15. Laptop result: Docker Desktop for Linux (#443, 15 December 2026)
+
+Ticket #443 (runner check from #387). **Same commands as section 13, one run each; not a timing benchmark. Docker Desktop for Linux only. Windows and macOS: NOT VERIFIED.**
+
+**Setup.** Docker Desktop 4.90.0 for Linux (context `desktop-linux`, Engine 29.7.2, containerd snapshotter), Ubuntu host, native x86_64, 12 CPUs, 14 GiB RAM. Scratch branch `94-offline-runner-experiments` at `647e34d2`. The image was rebuilt on the laptop from the committed locks: ID `18d951d83f6c`, 988 MB. Image build time was not recorded. Trials used the prefix `dd-`; the raw records are not committed (the scratch branch is never merged). The harness set no CPU, memory or PID limits (`Memory 0`, `PidsLimit null`), as before, so those stay NOT VERIFIED.
+
+| Experiment | Docker Desktop for Linux | Same as the Linux record? |
+|---|---|---|
+| Timeout control | Exit 124 after 2.2 s, container removed | Yes |
+| Hardhat 2 offline compile | PASS, exit 0 | Yes |
+| Hardhat 3 offline compile | PASS, exit 0 | Yes |
+| Slither on build-info vs Slither-driven (`--skip-clean`), default variant | Equivalent, 8 findings each | Yes |
+| Same comparison, fixed variant | Equivalent, 6 findings each | Yes |
+| Compiler cache in HOME (noexec tmpfs) | Fails: compiler cannot start from HOME (noexec), compile exit 1 | Yes (expected failure) |
+| Empty compiler cache, network none | Fails, compile exit 1 | Yes (expected failure) |
+| Missing build-info | Slither fails: `artifacts/build-info is not a directory`, exit 1 | Yes (expected failure) |
+| Compiler trace (`--trace-compiler`) | Compile and scan exit 0 | Yes |
+| Provenance | exit 0 | Yes |
+| Isolation check | UID 10001, `CapEff` 0, `NoNewPrivs` 1, seccomp 2, root `ro`, `/tmp` and HOME `noexec` tmpfs, only `lo` network | Yes |
+
+Slither exits 255 when it finds issues; the comparison, not the exit code, is the result.
+
+Timings, one run each (Linux median of three in section 7, in brackets): Hardhat 2 compile 0.474 s (0.405), Hardhat 3 compile 0.735 s (0.582), Slither on build-info 1.502 s (0.883), Slither-driven forced compile 2.107 s (1.648). Each is slower, by roughly 15 to 70 percent. With one sample and no repeat, this is not a finding; treat it as an upper estimate for a laptop.
+
+**Differences found.** None in pass or fail. The root filesystem is a containerd overlay path instead of VFS; `/workspace` is ext4. No differences in the controls.
+
+**ASSUMPTION:** the result carries to Docker Desktop for Windows and macOS. If a Windows or macOS laptop behaves differently (for example in how `noexec` or the volume is mounted), SET-03a and the sandbox settings need review.
