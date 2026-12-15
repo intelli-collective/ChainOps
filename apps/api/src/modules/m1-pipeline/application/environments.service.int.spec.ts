@@ -263,6 +263,37 @@ describe("EnvironmentsService (T-M1-025)", () => {
       ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
     }));
 
+  it("[AC-201-08] edit and test connection refuse a developer and an archived project", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const { service } = makeService(tx, 31337n);
+      const created = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
+        name: "Local",
+        network: "local_hardhat",
+      });
+      if (!created.ok) throw new Error("setup failed");
+      const id = created.value.id;
+
+      await expect(
+        service.updateEnvironment(DEV_CTX, ORG_ID, PROJECT_ID, id, { name: "X" }),
+      ).rejects.toMatchObject({ reason: "ROLE_INSUFFICIENT" });
+      await expect(service.testConnection(DEV_CTX, ORG_ID, PROJECT_ID, id)).rejects.toMatchObject({
+        reason: "ROLE_INSUFFICIENT",
+      });
+
+      const { service: archived } = makeService(tx, 31337n, {
+        useStandInPermissions: new PermissionStandIn({
+          deny: { "environment.edit": "PROJECT_ARCHIVED" },
+        }),
+      });
+      await expect(
+        archived.updateEnvironment(PM_CTX, ORG_ID, PROJECT_ID, id, { name: "X" }),
+      ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
+      await expect(archived.testConnection(PM_CTX, ORG_ID, PROJECT_ID, id)).rejects.toMatchObject({
+        reason: "PROJECT_ARCHIVED",
+      });
+    }));
+
   it("[AC-177-03] lists environments for the PM and a developer, hides nothing on an archived project, and still refuses create", () =>
     withRollbackTx(async (tx) => {
       await seedTenancy(tx);
