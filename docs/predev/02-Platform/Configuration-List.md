@@ -92,9 +92,10 @@ Values are Gate 1 starting values [OQ-13]; **recheck after F-2**. Exceeding any 
 | `CHAINOPS_RUN_WORKSPACE_MB` | M1 | worker | integer | by profile | No | `2048` | `3072` | `2048` |
 | `CHAINOPS_RUN_TIMEOUT_MINUTES` | M1 | worker, migrate | integer | by profile | No | `20` | `30` | `20` |
 | `CHAINOPS_STAGE_TIMEOUT_CHECKOUT_MINUTES` | M1 | worker | integer | `2` | No | `2` | `2` | `2` |
-| `CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES` | M1 | worker | integer | `10` | No | `10` | `10` | `10` |
-| `CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES` | M1 | worker | integer | `10` | No | `10` | `10` | `10` |
-| `CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES` | M1 (M4 reviews) | worker | integer | `10` | No | `10` | `10` | `10` |
+| `CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES` | M1 | worker | integer, 1-9 (the socket proxy ends a silent exec at 10 minutes) | `9` | No | `9` | `9` | `9` |
+| `CHAINOPS_RUN_BUILD_NETWORK` | M1 | worker | Docker network name; the worker creates it on first use with the label `chainops.role=build-egress` | `chainops-build-egress` | No | `chainops-build-egress` | same | same |
+| `CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES` | M1 | worker | integer, 1-9 | `9` | No | `9` | `9` | `9` |
+| `CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES` | M1 (M4 reviews) | worker | integer, 1-9 | `9` | No | `9` | `9` | `9` |
 | `CHAINOPS_RUN_LOG_STAGE_MAX_MB` | M1 | worker | integer | `5` | No | `5` | `5` | `5` |
 | `CHAINOPS_RUN_LOG_TOTAL_MAX_MB` | M1 | worker | integer | `20` | No | `20` | `20` | `20` |
 | `CHAINOPS_RUN_ARTIFACTS_MAX_MB` | M1 | worker | integer | `50` | No | `50` | `50` | `50` |
