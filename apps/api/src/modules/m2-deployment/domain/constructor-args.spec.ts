@@ -46,4 +46,25 @@ describe("validateConstructorCall", () => {
       reason: "VALUE_NOT_ALLOWED",
     });
   });
+
+  it("[AC-#212-04] names the first bad argument by position, name and type", () => {
+    const result = validateConstructorCall(
+      PAYABLE_ABI,
+      ["0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266", "not-a-number"],
+      0n,
+    );
+    expect(result).toMatchObject({
+      ok: false,
+      reason: "CONSTRUCTOR_ARGS_INVALID",
+      argument: 2,
+    });
+    expect(result.message).toMatch(/^Argument 2 \(cap, uint256\): /);
+    expect(validateConstructorCall(PAYABLE_ABI, ["bad", "1"], 0n)).toMatchObject({ argument: 1 });
+  });
+
+  it("[AC-#212-04] a wrong argument count has no argument number", () => {
+    const result = validateConstructorCall(PAYABLE_ABI, ["0x1"], 0n);
+    expect(result).toMatchObject({ ok: false, reason: "CONSTRUCTOR_ARGS_INVALID" });
+    expect(result.argument).toBeUndefined();
+  });
 });

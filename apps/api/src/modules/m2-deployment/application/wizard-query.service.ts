@@ -2,6 +2,7 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
   type ApprovalSource,
+  type ArtifactId,
   type ApprovalStatus,
   type CallContext,
   type GateDenialReason,
@@ -59,6 +60,14 @@ function toTargetEligibility(answer: m4.GateAnswer, runPassed: boolean): TargetE
     allowed: runPassed && answer.allowed,
     denialReasons: answer.denialReasons,
   };
+}
+
+/** The constructor of one artifact, for the wizard's Parameters step (#212). */
+export interface ConstructorInputsResponse {
+  readonly artifactId: ArtifactId;
+  readonly contractName: string;
+  readonly payable: boolean;
+  readonly inputs: ReadonlyArray<m1.AbiParameter>;
 }
 
 @Injectable()
@@ -179,6 +188,28 @@ export class WizardQueryService {
       runId,
       artifacts: artifactsRes.value,
       environments,
+    });
+  }
+  async getConstructorInputs(
+    ctx: CallContext,
+    projectId: ProjectId,
+    artifactId: ArtifactId,
+  ): Promise<Result<ConstructorInputsResponse>> {
+    await this.permissions.assertCan(ctx, "deployment.request", {
+      type: "project",
+      id: projectId,
+      organizationId: ctx.organizationId,
+    });
+    const res = await this.artifacts.get(ctx, artifactId).catch((err: unknown) => {
+      throw new UnavailableError("database", { cause: err });
+    });
+    if (!res.ok) return res;
+    const ctor = res.value.abi.find((item) => item.type === "constructor");
+    return ok({
+      artifactId,
+      contractName: res.value.ref.contractName,
+      payable: ctor?.stateMutability === "payable",
+      inputs: ctor?.inputs ?? [],
     });
   }
 }

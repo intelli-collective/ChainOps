@@ -39,11 +39,14 @@ import {
 } from "../application/deployments-query.service.js";
 import { RequestDeploymentService } from "../application/request-deployment.service.js";
 import {
+  type ConstructorInputsResponse,
   type DeploymentEligibilityResponse,
   type DeploymentOptionsResponse,
   WizardQueryService,
 } from "../application/wizard-query.service.js";
 import {
+  type ConstructorQuery,
+  constructorQuery,
   type EligibilityQuery,
   eligibilityQuery,
   idempotencyKeyHeaderSchema,
@@ -139,6 +142,23 @@ export class DeploymentsController {
   ): Promise<DeploymentOptionsResponse> {
     const ctx = await this.projectContext(request, projectId);
     const result = await this.wizardQuery.getOptions(ctx, projectId, query.runId as RunId);
+    if (!result.ok) throw toProblem(result.error);
+    return result.value;
+  }
+
+  @Requires("deployment.request")
+  @Get("constructor")
+  async constructorInputs(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Query({ schema: constructorQuery }) query: ConstructorQuery,
+    @Req() request: unknown,
+  ): Promise<ConstructorInputsResponse> {
+    const ctx = await this.projectContext(request, projectId);
+    const result = await this.wizardQuery.getConstructorInputs(
+      ctx,
+      projectId,
+      query.artifactId as ArtifactId,
+    );
     if (!result.ok) throw toProblem(result.error);
     return result.value;
   }

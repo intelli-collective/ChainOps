@@ -7,7 +7,7 @@ import {
   type m1,
 } from "@chainops/contracts";
 import type { DatabaseService, Tx } from "../../../platform/db/database.service.js";
-import { ForbiddenError } from "../../../platform/errors/platform.error.js";
+import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import {
   ArtifactReadServiceStandIn,
@@ -44,6 +44,8 @@ function makeSetup(overrides?: {
   walletBusy?: boolean;
   balanceWei?: bigint;
   rpcFail?: boolean;
+  gasEstimate?: bigint;
+  estimateFails?: boolean;
   projectLifecycle?: "active" | "archived";
 }) {
   const ctx = userCtx(fx.user.developer.id, fx.project.chainVault.id);
@@ -96,6 +98,17 @@ function makeSetup(overrides?: {
   const rpcFactory = new RpcClientFactoryStandIn({
     chains: new Map([[localEnvironment.id, chain]]),
   });
+  if (overrides?.gasEstimate !== undefined) chain.gasEstimate = overrides.gasEstimate;
+  if (overrides?.estimateFails) {
+    const real = chain.deployClient(localEnvironment.id);
+    vi.spyOn(rpcFactory, "clientFor").mockResolvedValue({
+      ok: true,
+      value: {
+        ...real,
+        estimateGas: () => Promise.reject(new UnavailableError("rpc", { code: "M1_RPC_ERROR" })),
+      },
+    });
+  }
   if (overrides?.rpcFail) {
     vi.spyOn(rpcFactory, "clientFor").mockResolvedValue({
       ok: true,
@@ -283,6 +296,39 @@ describe("RequestDeploymentService", () => {
     const r5 = await rpcErr.service.preflight(rpcErr.ctx, rpcErr.validInput);
     expect(r5.ok).toBe(false);
     if (!r5.ok) expect(r5.error.reasons?.map((r) => r.code)).toContain("RPC_UNAVAILABLE");
+  });
+
+  it("[AC-#212-03] refuses an estimate whose 1.2x buffer is above the gas cap, with the code", async () => {
+    const over = makeSetup({ gasEstimate: 25_000_001n });
+    const res = await over.service.preflight(over.ctx, over.validInput);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.code).toBe("M2_PREFLIGHT_FAILED");
+      expect(res.error.reasons?.map((r) => r.code)).toContain("GAS_LIMIT_EXCEEDED");
+    }
+
+    const atCap = makeSetup({ gasEstimate: 25_000_000n });
+    expect((await atCap.service.preflight(atCap.ctx, atCap.validInput)).ok).toBe(true);
+  });
+
+  it("[AC-#212-03] a failed estimate is ESTIMATE_FAILED, not an RPC outage", async () => {
+    const failing = makeSetup({ estimateFails: true });
+    const res = await failing.service.preflight(failing.ctx, failing.validInput);
+    expect(res.ok).toBe(false);
+    if (!res.ok) {
+      expect(res.error.reasons?.map((r) => r.code)).toEqual(["ESTIMATE_FAILED"]);
+    }
+  });
+
+  it("[AC-#212-02] the preflight answer carries gas, max cost and the balance after", async () => {
+    const { service, ctx, validInput } = makeSetup({ gasEstimate: 1_000_000n });
+    const res = await service.preflight(ctx, validInput);
+    expect(res.ok).toBe(true);
+    if (res.ok) {
+      expect(res.value.gasLimit).toBe(1_200_000n);
+      expect(res.value.maxCostWei).toBe(res.value.gasLimit * res.value.maxFeePerGasWei);
+      expect(res.value.balanceAfterWei).toBe(res.value.balanceWei - res.value.maxCostWei);
+    }
   });
 
   it("[AC-T-M2-004] refuses caller lacking deployment.request permission", async () => {
