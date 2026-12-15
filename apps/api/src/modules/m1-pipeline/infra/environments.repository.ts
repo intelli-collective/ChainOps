@@ -36,6 +36,15 @@ export interface InsertEnvironmentInput {
   readonly createdByUserId: UserId;
 }
 
+export interface UpdateEnvironmentInput {
+  readonly name?: string;
+  readonly rpcUrlCiphertext?: string;
+  readonly explorerUrl?: string | null;
+  readonly isWatcherAutoStart?: boolean;
+  readonly connectionStatus?: EnvironmentConnectionStatus;
+  readonly connectionCheckedAt?: Date;
+}
+
 function isPgConstraintError(err: unknown): boolean {
   const code =
     (err as { code?: unknown; cause?: { code?: unknown } })?.code ??
@@ -68,6 +77,30 @@ export class EnvironmentsRepository {
         .returning();
       return row;
     } catch (err) {
+      if (isPgConstraintError(err)) throw err;
+      throw new UnavailableError("database");
+    }
+  }
+
+  /** Returns `"name_taken"` on the (project, name) unique violation; `undefined` if the row is gone. */
+  async updateInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    environmentId: EnvironmentId,
+    input: UpdateEnvironmentInput,
+  ): Promise<EnvironmentRow | "name_taken" | undefined> {
+    try {
+      const [row] = await tx
+        .update(environments)
+        .set({ ...input, updatedAt: new Date() })
+        .where(and(eq(environments.projectId, projectId), eq(environments.id, environmentId)))
+        .returning();
+      return row;
+    } catch (err) {
+      const code =
+        (err as { code?: unknown; cause?: { code?: unknown } })?.code ??
+        (err as { cause?: { code?: unknown } })?.cause?.code;
+      if (code === "23505") return "name_taken";
       if (isPgConstraintError(err)) throw err;
       throw new UnavailableError("database");
     }
