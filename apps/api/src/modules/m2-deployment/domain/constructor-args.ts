@@ -6,6 +6,8 @@ export interface ConstructorValidationResult {
   readonly ok: boolean;
   readonly reason?: "CONSTRUCTOR_ARGS_INVALID" | "VALUE_NOT_ALLOWED";
   readonly message?: string;
+  /** 1-based position of the first bad argument, when one argument is to blame. */
+  readonly argument?: number;
 }
 
 export function validateConstructorCall(
@@ -44,14 +46,20 @@ export function validateConstructorCall(
     return { ok: true };
   }
 
-  try {
-    encodeAbiParameters(inputs, constructorArgs);
-    return { ok: true };
-  } catch {
-    return {
-      ok: false,
-      reason: "CONSTRUCTOR_ARGS_INVALID",
-      message: "Constructor arguments do not match the contract ABI.",
-    };
+  // Encode one argument at a time so the message can name the bad one (field error, #212).
+  // ASSUMPTION: the web maps a server message back to its field by the "Argument N (" prefix,
+  // because a Reason carries only a code and a message (contracts are fixed, AGENTS.md R4).
+  for (const [index, input] of inputs.entries()) {
+    try {
+      encodeAbiParameters([input], [constructorArgs[index]]);
+    } catch {
+      return {
+        ok: false,
+        reason: "CONSTRUCTOR_ARGS_INVALID",
+        argument: index + 1,
+        message: `Argument ${index + 1} (${input.name || "unnamed"}, ${input.type}): the value does not match the type.`,
+      };
+    }
   }
+  return { ok: true };
 }

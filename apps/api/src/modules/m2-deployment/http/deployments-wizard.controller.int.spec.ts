@@ -14,6 +14,7 @@ import {
   RpcClientFactoryStandIn,
   RunReadServiceStandIn,
   escrowArtifactRef,
+  m1Ids,
   hardhatAccount0Address,
   localEnvironment,
   mockArtifactRef,
@@ -85,7 +86,17 @@ const gatedService: m4.DeploymentGate = {
 
 const artifactsBase = new ArtifactReadServiceStandIn({
   artifacts: [
-    { ref: { ...escrowArtifactRef, runId: HUMAN_RUN }, abi: [], creationBytecode: "0x6080" },
+    {
+      ref: { ...escrowArtifactRef, runId: HUMAN_RUN },
+      abi: [
+        {
+          type: "constructor",
+          stateMutability: "nonpayable",
+          inputs: [{ name: "arbiter", type: "address" }],
+        },
+      ],
+      creationBytecode: "0x6080",
+    },
     { ref: { ...mockArtifactRef, runId: HUMAN_RUN }, abi: [], creationBytecode: "0x6080" },
   ],
 });
@@ -281,5 +292,25 @@ describe("Deploy wizard read routes (#209)", () => {
       `${baseUrl}/projects/${PROJECT_ID}/deployments/options?runId=${HUMAN_RUN}`,
     );
     expect(o.status).toBe(503);
+  });
+
+  it("[AC-#212-01] GET constructor returns the inputs; needs deployment.request; unknown artifact is 404", async () => {
+    const url = (id: string) =>
+      `${baseUrl}/projects/${PROJECT_ID}/deployments/constructor?artifactId=${id}`;
+    const ok = await fetch(url(m1Ids.escrowArtifact));
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toMatchObject({
+      contractName: "Escrow",
+      payable: false,
+      inputs: [{ name: "arbiter", type: "address" }],
+    });
+
+    const missing = await fetch(url("019ae000-0000-7000-8000-0000000007ff"));
+    expect(missing.status).toBe(404);
+
+    permissionMode = "denied";
+    expect((await fetch(url(m1Ids.escrowArtifact))).status).toBe(403);
+    permissionMode = "archived";
+    expect((await fetch(url(m1Ids.escrowArtifact))).status).toBe(403);
   });
 });

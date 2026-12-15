@@ -85,7 +85,17 @@ function makeService(opts?: {
 
   const artifacts = new ArtifactReadServiceStandIn({
     artifacts: [
-      { ref: escrowArtifactRef, abi: [], creationBytecode: "0x6080" },
+      {
+        ref: escrowArtifactRef,
+        abi: [
+          {
+            type: "constructor",
+            stateMutability: "nonpayable",
+            inputs: [{ name: "arbiter", type: "address" }],
+          },
+        ],
+        creationBytecode: "0x6080",
+      },
       { ref: mockArtifactRef, abi: [], creationBytecode: "0x6080" },
     ],
   });
@@ -227,6 +237,43 @@ describe("WizardQueryService (#209)", () => {
     ).rejects.toThrow(ForbiddenError);
     await expect(
       archived.service.getOptions(archived.ctx, fx.project.chainVault.id, m1Ids.run128),
+    ).rejects.toThrow(ForbiddenError);
+  });
+
+  it("[AC-#212-01] returns the constructor inputs and payable flag of one artifact", async () => {
+    const { service, ctx } = makeService();
+    const res = await service.getConstructorInputs(
+      ctx,
+      fx.project.chainVault.id,
+      m1Ids.escrowArtifact,
+    );
+    expect(res).toEqual({
+      ok: true,
+      value: {
+        artifactId: m1Ids.escrowArtifact,
+        contractName: escrowArtifactRef.contractName,
+        payable: false,
+        inputs: [{ name: "arbiter", type: "address" }],
+      },
+    });
+  });
+
+  it("[AC-#212-01] a contract with no constructor has no inputs; permission is required", async () => {
+    const { service, ctx } = makeService();
+    const none = await service.getConstructorInputs(
+      ctx,
+      fx.project.chainVault.id,
+      mockArtifactRef.artifactId,
+    );
+    expect(none.ok && none.value.inputs).toEqual([]);
+
+    const denied = makeService({ denyReason: "ROLE_INSUFFICIENT" });
+    await expect(
+      denied.service.getConstructorInputs(
+        denied.ctx,
+        fx.project.chainVault.id,
+        m1Ids.escrowArtifact,
+      ),
     ).rejects.toThrow(ForbiddenError);
   });
 });

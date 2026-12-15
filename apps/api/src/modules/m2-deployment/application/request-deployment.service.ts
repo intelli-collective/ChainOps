@@ -22,6 +22,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { validateConstructorCall } from "../domain/constructor-args.js";
+import { DEFAULT_GAS_CAP, withGasBuffer } from "../domain/gas-cap.js";
 import { type DeploymentRow, DeploymentsRepository } from "../infra/deployments.repository.js";
 
 export interface RequestDeploymentInput {
@@ -280,19 +281,38 @@ export class RequestDeploymentService {
     });
 
     let chainId: number;
-    let gasLimit: bigint;
+    let estimate: bigint;
     let feeData: m1.FeeData;
     let balanceWei: bigint;
     try {
-      [chainId, gasLimit, feeData, balanceWei] = await Promise.all([
+      [chainId, estimate, feeData, balanceWei] = await Promise.all([
         rpc.getChainId(),
         rpc.estimateGas({ from: walletAddress, data, valueWei: input.valueWei }),
         rpc.getFeeData(),
         rpc.getBalance(walletAddress),
       ]);
-    } catch {
-      reasons.push({ code: "RPC_UNAVAILABLE", message: "RPC endpoint is unavailable." });
+    } catch (error) {
+      // ASSUMPTION: M1_RPC_ERROR is what the RPC client returns when the node answers with an
+      // error (for example a revert during estimation); timeouts and unreachable nodes use other
+      // codes. If M1 later splits revert from other node errors, only this check changes.
+      const nodeAnswered = (error as { code?: unknown } | null)?.code === "M1_RPC_ERROR";
+      reasons.push(
+        nodeAnswered
+          ? {
+              code: "ESTIMATE_FAILED",
+              message: "The deployment would fail (gas estimation failed).",
+            }
+          : { code: "RPC_UNAVAILABLE", message: "RPC endpoint is unavailable." },
+      );
       return fail("ineligible", "M2_PREFLIGHT_FAILED", "Deployment preflight failed.", reasons);
+    }
+    // ADR-025 rule 8.2: gasLimit = estimate x 1.2.
+    const gasLimit = withGasBuffer(estimate);
+    if (gasLimit > DEFAULT_GAS_CAP) {
+      reasons.push({
+        code: "GAS_LIMIT_EXCEEDED",
+        message: "The deployment needs more gas than the network allows.",
+      });
     }
 
     if (BigInt(chainId) !== BigInt(env.chainId)) {

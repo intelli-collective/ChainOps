@@ -61,3 +61,7 @@ export const optionsQuery = z
   .strict();
 
 export type OptionsQuery = z.output<typeof optionsQuery>;
+
+export const constructorQuery = z.object({ artifactId: z.uuid() }).strict();
+
+export type ConstructorQuery = z.output<typeof constructorQuery>;
