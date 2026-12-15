@@ -16,3 +16,4 @@ export const PROJECT_LIFECYCLE_COMMANDS: unique symbol = Symbol.for(
   "chainops.m5.PROJECT_LIFECYCLE_COMMANDS",
 );
 export const MEMBERSHIP_COMMANDS: unique symbol = Symbol.for("chainops.m5.MEMBERSHIP_COMMANDS");
+export const IDEMPOTENCY_STORE: unique symbol = Symbol.for("chainops.m5.IDEMPOTENCY_STORE");

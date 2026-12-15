@@ -176,6 +176,7 @@ const TOKEN_PROVIDER: Readonly<Record<string, Folder>> = {
   NOTIFICATION_SERVICE: "m5",
   PROJECT_LIFECYCLE_COMMANDS: "m5",
   MEMBERSHIP_COMMANDS: "m5",
+  IDEMPOTENCY_STORE: "m5",
   QUEUE_SERVICE: "m1",
   RUN_READ_SERVICE: "m1",
   ARTIFACT_READ_SERVICE: "m1",
@@ -203,7 +204,7 @@ const TOKEN_PROVIDER: Readonly<Record<string, Folder>> = {
 
 describe("DI tokens", () => {
   it("[AC-T-P-006-02] the provider map covers exactly the §18 tokens", () => {
-    expect(tokenNames).toHaveLength(32);
+    expect(tokenNames).toHaveLength(33);
     expect(Object.keys(TOKEN_PROVIDER).sort()).toEqual([...publicTokenNames].sort());
   });
 

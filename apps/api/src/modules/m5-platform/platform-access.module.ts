@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
 import { CallContextService } from "./application/call-context.service.js";
+import { IdempotencyService } from "./application/idempotency.service.js";
 import { EMAIL_TOKEN_STORES } from "./application/email-token-store.js";
 import { MembersDirectoryService } from "./application/members-directory.service.js";
 import { NotificationService } from "./application/notification.service.js";
@@ -9,6 +10,7 @@ import { PermissionService } from "./application/permission.service.js";
 import { ProjectLifecycleService } from "./application/project-lifecycle.service.js";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
+import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
 import { MembersRepository } from "./infra/members.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
@@ -16,6 +18,7 @@ import { PermissionFactsRepository } from "./infra/permission-facts.repository.j
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { AuditFacade } from "./public/audit.facade.js";
 import { CallContextFactoryFacade } from "./public/call-context-factory.facade.js";
+import { IdempotencyFacade } from "./public/idempotency.facade.js";
 import { MembersDirectoryFacade } from "./public/members-directory.facade.js";
 import { NotificationFacade } from "./public/notification.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
@@ -43,6 +46,10 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     NotificationService,
     // C-005 (#133): the real notification service.
     { provide: m5.NOTIFICATION_SERVICE, useClass: NotificationFacade },
+    IdempotencyKeysRepository,
+    IdempotencyService,
+    // C-039: the transaction-aware idempotency store over T-12.
+    { provide: m5.IDEMPOTENCY_STORE, useClass: IdempotencyFacade },
     MembersRepository,
     MembersDirectoryService,
     // C-003 (#134): the real members directory (also C-033 pusher matching).
@@ -61,6 +68,9 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     m5.CALL_CONTEXT_FACTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
+    m5.IDEMPOTENCY_STORE,
+    // Not a facade: only M5's own idempotency interceptor injects it. Other modules use the token.
+    IdempotencyService,
     m5.PROJECT_LIFECYCLE_COMMANDS,
     m5.MEMBERSHIP_COMMANDS,
     // Not a facade: only M5's own PlatformAccessJobsModule injects it, to register the
