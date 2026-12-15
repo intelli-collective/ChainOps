@@ -43,7 +43,7 @@ Part a of an approved two-part delivery (`Refs #210`): read Hardhat 3 build outp
 ## 5. Approved references
 - `docs/predev/01-Decisions/ADR/ADR-015-run-sandbox.md` - rules 2.5, 3.7, 4, 5.1, 9, 10.1, 11
 - `docs/predev/01-Decisions/ADR/ADR-026-pipeline-rules.md` - rule 6
-- Owner decisions, 2026-12-15 (Trishan0, M1 owner and lead): (1) two-part delivery; (2) the network follows ADR-015 r7.2/7.3 (on for install and compile, cut before Test), although the ticket says "cut after install"; (3) #197 is proved with a test-only value, as build variables do not exist; (4) PID 1 change to ADR-015 r4.1. To be recorded on #210 before review; not posted yet
+- Owner decisions, 2026-12-15 (Trishan0, M1 owner and lead): (1) two-part delivery; (2) the network follows ADR-015 r7.2/7.3 (on for install and compile, cut before Test), although the ticket says "cut after install"; (3) #197 is proved with a test-only value, as build variables do not exist; (4) PID 1 change to ADR-015 r4.1. Recorded at https://github.com/intelli-collective/ChainOps/issues/210#issuecomment-7722137254
 - Not approved / open: none
 
 ## 6. Acceptance criteria
@@ -78,9 +78,9 @@ Part a of an approved two-part delivery (`Refs #210`): read Hardhat 3 build outp
 - Base commit SHA: 8255946c43487da6d0dd781358938e9838fb9e99
 - Implementation branch: 210-build-stage-in-sandbox
 - Reviewed implementation commit SHA: 46b54726202118ef571e5123b980d203cbcd324a
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: `infra/compose/compose.dev.yaml` (local Postgres port, not part of this work) and this handoff
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/473 (draft)
 
 ## 10. Instructions for Claude's review
 - Review range: `8255946c43487da6d0dd781358938e9838fb9e99...46b54726202118ef571e5123b980d203cbcd324a`
