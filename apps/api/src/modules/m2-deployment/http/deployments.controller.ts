@@ -98,6 +98,9 @@ export class DeploymentsController {
     }
     const result = await this.deployments.listDeployments(ctx, projectId, {
       limit: query.limit,
+      sort: query.sort,
+      ...(query.status ? { status: query.status } : {}),
+      ...(query.network ? { network: query.network } : {}),
       ...(cursor ? { cursor } : {}),
     });
     if (!result.ok) throw toProblem(result.error);

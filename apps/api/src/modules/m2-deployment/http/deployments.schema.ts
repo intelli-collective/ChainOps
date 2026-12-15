@@ -5,6 +5,10 @@ export const listDeploymentsQuery = z
   .object({
     limit: z.coerce.number().int().min(1).max(100).default(25),
     cursor: z.string().min(1).max(200).optional(),
+    // Filters and sort (LATER-M2-007). Codes are the Shared-Enums values.
+    status: z.enum(["pending", "confirmed", "failed", "unknown"]).optional(),
+    network: z.enum(["local_hardhat", "sepolia"]).optional(),
+    sort: z.enum(["newest", "oldest"]).default("newest"),
   })
   .strict();
 

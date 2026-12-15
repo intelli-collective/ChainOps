@@ -538,6 +538,34 @@
               "minLength": 1,
               "maxLength": 200
             }
+          },
+          {
+            "name": "status",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["pending", "confirmed", "failed", "unknown"]
+            }
+          },
+          {
+            "name": "network",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["local_hardhat", "sepolia"]
+            }
+          },
+          {
+            "name": "sort",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": "newest",
+              "type": "string",
+              "enum": ["newest", "oldest"]
+            }
           }
         ],
         "responses": {

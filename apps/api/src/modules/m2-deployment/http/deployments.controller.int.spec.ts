@@ -223,6 +223,75 @@ describe("GET /api/v1/projects/:projectId/deployments (T-M2-003)", () => {
     expect(deniedRes.status).toBe(404);
   });
 
+  it("[AC-#215] filters by status and network, sorts, and keeps the order stable across pages", async () => {
+    allowView = true;
+    sessionUserId = USER_ID;
+    const db = app.get(DatabaseService);
+    const created = await db.withTransaction(async (tx) => {
+      const [base] = await tx
+        .select()
+        .from(deployments)
+        .where(sql`id = ${deploymentId}`);
+      const make = async (over: Partial<typeof deployments.$inferInsert>) => {
+        const rest: Partial<typeof base> = { ...base };
+        delete rest.id;
+        const [row] = await tx
+          .insert(deployments)
+          .values({ ...(rest as typeof deployments.$inferInsert), txHash: null, ...over })
+          .returning();
+        return row!.id;
+      };
+      return {
+        failedSepolia: await make({
+          status: "failed",
+          stage: null,
+          network: "sepolia",
+          chainId: 11155111n,
+          failureReason: "reverted",
+          createdAt: new Date("2030-01-02T00:00:00.000Z"),
+        }),
+        confirmedLocalNewer: await make({ createdAt: new Date("2030-01-03T00:00:00.000Z") }),
+        confirmedLocalSameTime: await make({ createdAt: new Date("2030-01-03T00:00:00.000Z") }),
+      };
+    });
+    const get = async (query: string) => {
+      const res = await fetch(`${baseUrl}/projects/${PROJECT_ID}/deployments?${query}`);
+      expect(res.status).toBe(200);
+      return (await res.json()) as { items: Array<{ id: string }>; nextCursor: string | null };
+    };
+
+    expect((await get("status=failed")).items.map((i) => i.id)).toEqual([created.failedSepolia]);
+    expect((await get("network=sepolia")).items.map((i) => i.id)).toEqual([created.failedSepolia]);
+    expect((await get("status=failed&network=local_hardhat")).items).toEqual([]);
+    expect((await get("status=confirmed&network=local_hardhat")).items).toHaveLength(3);
+
+    const every = (await get("limit=100")).items.map((i) => i.id);
+    expect(every).toHaveLength(4);
+    const oldest = (await get("sort=oldest&limit=100")).items.map((i) => i.id);
+    expect(oldest).toEqual([...every].reverse());
+
+    for (const sort of ["newest", "oldest"]) {
+      const seen: string[] = [];
+      let cursor: string | null = null;
+      do {
+        const next: { items: Array<{ id: string }>; nextCursor: string | null } = await get(
+          `sort=${sort}&limit=1${cursor ? `&cursor=${cursor}` : ""}`,
+        );
+        seen.push(...next.items.map((i) => i.id));
+        cursor = next.nextCursor;
+      } while (cursor);
+      expect(seen).toEqual(sort === "newest" ? every : oldest);
+    }
+
+    for (const bad of ["status=bogus", "network=mainnet", "sort=random"]) {
+      const res = await fetch(`${baseUrl}/projects/${PROJECT_ID}/deployments?${bad}`);
+      expect(res.status).toBe(400);
+    }
+    // Another project never leaks into a filtered list.
+    const other = await fetch(`${baseUrl}/projects/${OTHER_PROJECT_ID}/deployments?status=failed`);
+    expect(other.status).toBe(404);
+  }, 30_000);
+
   it("[S-01] a user outside the project's organization gets 404 for list and detail", async () => {
     allowView = true;
     sessionUserId = "019ae000-0000-7000-8000-0000000001fe" as typeof sessionUserId;
