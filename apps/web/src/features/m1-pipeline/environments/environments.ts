@@ -56,7 +56,20 @@ export const environmentMessages: ErrorMessageTable = {
   M1_ENVIRONMENT_RPC_URL_REJECTED: "This RPC address is not allowed.",
   M1_ENVIRONMENT_WRONG_CHAIN: "This RPC endpoint is on a different chain.",
   M1_ENVIRONMENT_NAME_TAKEN: "An environment with this name exists.",
+  M1_RPC_TIMEOUT: "The network didn't answer in time.",
+  M1_RPC_RATE_LIMITED: "The network provider is rate-limiting requests.",
+  M1_RPC_UNREACHABLE: "The network endpoint is unreachable.",
+  M1_RPC_ERROR: "The network returned an error.",
 };
+
+/** Text for a failed check line, by code (API-23). Unknown codes get the generic text. */
+export function checkErrorMessage(code: string | null): string {
+  const message =
+    code !== null && Object.hasOwn(environmentMessages, code)
+      ? (environmentMessages as Record<string, string>)[code]
+      : undefined;
+  return message ?? "The network returned an error.";
+}
 
 function record(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -231,4 +244,152 @@ export function toRequest(draft: AddDraft): CreateEnvironmentRequest {
     ...(explorer ? { explorerUrl: explorer } : {}),
     watcherAutoStart: draft.watcherAutoStart,
   };
+}
+
+// ---- Edit, test connection, balance (#201) ----
+
+export type CheckLine = {
+  readonly ok: boolean;
+  /** False when an earlier check failed, so this one was not tried. */
+  readonly ran: boolean;
+  readonly value: string | null;
+  readonly errorCode: string | null;
+};
+
+/**
+ * ASSUMPTION: mirrors `ConnectionTestResult` in the M1 environments service (the generated client has
+ * no response types). Unreadable data throws `UnreadableEnvironmentError`. It carries no RPC URL.
+ */
+export type ConnectionTestView = {
+  readonly status: EnvironmentConnectionStatus;
+  readonly checkedAt: string;
+  readonly checks: {
+    readonly chainId: CheckLine;
+    readonly latestBlock: CheckLine;
+    readonly walletBalance: CheckLine;
+  };
+};
+
+function parseCheck(value: unknown): CheckLine {
+  if (!record(value) || typeof value["ok"] !== "boolean" || typeof value["ran"] !== "boolean") {
+    throw new UnreadableEnvironmentError();
+  }
+  const code = value["errorCode"];
+  const val = value["value"];
+  return {
+    ok: value["ok"],
+    ran: value["ran"],
+    value: typeof val === "string" ? val : null,
+    errorCode: typeof code === "string" ? code : null,
+  };
+}
+
+export function parseConnectionTest(data: unknown): ConnectionTestView {
+  if (!record(data) || !record(data["checks"])) throw new UnreadableEnvironmentError();
+  const status = data["status"];
+  if (!STATUSES.includes(status as EnvironmentConnectionStatus)) {
+    throw new UnreadableEnvironmentError();
+  }
+  const checks = data["checks"];
+  return {
+    status: status as EnvironmentConnectionStatus,
+    checkedAt: text(data["checkedAt"]),
+    checks: {
+      chainId: parseCheck(checks["chainId"]),
+      latestBlock: parseCheck(checks["latestBlock"]),
+      walletBalance: parseCheck(checks["walletBalance"]),
+    },
+  };
+}
+
+export type BalanceReading = {
+  /** Wei as a decimal string; never a JS number (R10). */
+  readonly balanceWei: string;
+  readonly readAt: string;
+  readonly lowBalanceFlagged: boolean;
+};
+
+export function parseBalance(data: unknown): BalanceReading {
+  if (!record(data) || typeof data["lowBalanceFlagged"] !== "boolean") {
+    throw new UnreadableEnvironmentError();
+  }
+  const wei = text(data["balanceWei"]);
+  if (!/^\d+$/.test(wei)) throw new UnreadableEnvironmentError();
+  return {
+    balanceWei: wei,
+    readAt: text(data["readAt"]),
+    lowBalanceFlagged: data["lowBalanceFlagged"],
+  };
+}
+
+/** Wei to ETH text with at most 4 decimals, rounded down: "420000000000000000" -> "0.42". BigInt only. */
+export function formatEth(wei: string): string {
+  const value = BigInt(wei);
+  const whole = value / 10n ** 18n;
+  const fraction = (value % 10n ** 18n).toString().padStart(18, "0").slice(0, 4).replace(/0+$/, "");
+  return fraction ? `${whole}.${fraction}` : whole.toString();
+}
+
+export type EditDraft = {
+  readonly name: string;
+  /** Empty means "keep the saved URL". The saved URL is never loaded into the form. */
+  readonly rpcUrl: string;
+  readonly explorerUrl: string;
+  readonly watcherAutoStart: boolean;
+};
+
+export function draftFromEnvironment(environment: EnvironmentView): EditDraft {
+  return {
+    name: environment.name,
+    rpcUrl: "",
+    explorerUrl: environment.explorerUrl ?? "",
+    watcherAutoStart: environment.watcherAutoStart,
+  };
+}
+
+export function validateEditDraft(
+  draft: EditDraft,
+  network: Network,
+): Readonly<Partial<Record<keyof EditDraft, string>>> {
+  const errors: Partial<Record<keyof EditDraft, string>> = {};
+  const found = validateDraft({
+    name: draft.name,
+    network,
+    // A blank Sepolia URL is allowed on edit: it keeps the saved one.
+    rpcUrl: draft.rpcUrl.trim() ? draft.rpcUrl : "https://keep.invalid",
+    explorerUrl: draft.explorerUrl,
+    watcherAutoStart: draft.watcherAutoStart,
+  });
+  if (found.name) errors.name = found.name;
+  if (found.rpcUrl) errors.rpcUrl = found.rpcUrl;
+  if (found.explorerUrl) errors.explorerUrl = found.explorerUrl;
+  return errors;
+}
+
+export type UpdateEnvironmentRequest = {
+  name?: string;
+  rpcUrl?: string;
+  explorerUrl?: string | null;
+  watcherAutoStart?: boolean;
+};
+
+/**
+ * Sends only what changed. Network and chain ID are never sent (fixed after creation), and Local
+ * never sends an RPC URL. Clearing the explorer sends null.
+ */
+export function toUpdateRequest(
+  draft: EditDraft,
+  environment: EnvironmentView,
+): UpdateEnvironmentRequest {
+  const request: UpdateEnvironmentRequest = {};
+  const name = draft.name.trim();
+  if (name !== environment.name) request.name = name;
+  const rpc = draft.rpcUrl.trim();
+  if (environment.network === "sepolia" && rpc) request.rpcUrl = rpc;
+  const explorer = draft.explorerUrl.trim();
+  if (explorer !== (environment.explorerUrl ?? "")) request.explorerUrl = explorer || null;
+  if (draft.watcherAutoStart !== environment.watcherAutoStart) {
+    request.watcherAutoStart = draft.watcherAutoStart;
+  }
+  return request;
 }

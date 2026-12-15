@@ -25,8 +25,17 @@ registerHooks({
   },
 });
 
-const { AddEnvironmentForm, EnvironmentsView } = await import("#m1/environments");
+const { AddEnvironmentForm, EditEnvironmentForm, EnvironmentsView } =
+  await import("#m1/environments");
+const { ConnectionTestResult } = await import("./environment-actions.tsx");
 const {
+  checkErrorMessage,
+  draftFromEnvironment,
+  formatEth,
+  parseBalance,
+  parseConnectionTest,
+  toUpdateRequest,
+  validateEditDraft,
   emptyDraft,
   formatChecked,
   parseEditAccess,
@@ -216,4 +225,130 @@ test("[AC-177-10] a refusal from the server is shown as a message, field errors 
 test("address and time formats", () => {
   assert.equal(shortAddress(sepolia.walletAddress), "0x4cD0…D1F0");
   assert.equal(formatChecked("not a date"), "—");
+});
+
+const sepoliaView = parseEnvironments({ items: [sepolia] })[0];
+const localView = parseEnvironments({ items: [local] })[0];
+
+test("[AC-201-01] the edit form never holds the saved RPC URL and masks a new one", () => {
+  const draft = draftFromEnvironment(sepoliaView);
+  assert.equal(draft.rpcUrl, "");
+  const html = render(
+    createElement(EditEnvironmentForm, {
+      environment: sepoliaView,
+      draft,
+      errors: {},
+      formError: undefined,
+      saving: false,
+      cancelHref: "/x",
+      onChange() {},
+      onSubmit() {},
+    }),
+  );
+  assert.match(html, /type="password"/);
+  assert.match(html, /Leave empty to keep the saved URL/);
+  assert.match(html, /11155111 · fixed/);
+  assert.doesNotMatch(html, /https:\/\/rpc\./);
+  const localHtml = render(
+    createElement(EditEnvironmentForm, {
+      environment: localView,
+      draft: draftFromEnvironment(localView),
+      errors: {},
+      formError: undefined,
+      saving: false,
+      cancelHref: "/x",
+      onChange() {},
+      onSubmit() {},
+    }),
+  );
+  assert.doesNotMatch(localHtml, /type="password"/);
+});
+
+test("[AC-201-02] an edit sends only what changed, never the network, and Local never sends an RPC URL", () => {
+  const same = draftFromEnvironment(sepoliaView);
+  assert.deepEqual(toUpdateRequest(same, sepoliaView), {});
+  assert.deepEqual(toUpdateRequest({ ...same, rpcUrl: ` ${SEPOLIA_RPC} ` }, sepoliaView), {
+    rpcUrl: SEPOLIA_RPC,
+  });
+  assert.deepEqual(
+    toUpdateRequest(
+      { ...same, name: " New ", explorerUrl: "", watcherAutoStart: false },
+      sepoliaView,
+    ),
+    { name: "New", explorerUrl: null, watcherAutoStart: false },
+  );
+  const localDraft = { ...draftFromEnvironment(localView), rpcUrl: SEPOLIA_RPC };
+  assert.equal("rpcUrl" in toUpdateRequest(localDraft, localView), false);
+  assert.equal("network" in toUpdateRequest(same, sepoliaView), false);
+});
+
+test("[AC-201-03] a blank RPC URL keeps the saved one; a typed one must be https", () => {
+  const draft = draftFromEnvironment(sepoliaView);
+  assert.deepEqual(validateEditDraft(draft, "sepolia"), {});
+  assert.ok(validateEditDraft({ ...draft, rpcUrl: "http://x.example" }, "sepolia").rpcUrl);
+  assert.ok(validateEditDraft({ ...draft, name: " " }, "sepolia").name);
+});
+
+test("[AC-201-04] the test result shows each check, a dead URL shows a clear error and no URL", () => {
+  const good = parseConnectionTest({
+    status: "reachable",
+    checkedAt: "2026-10-27T10:05:00.000Z",
+    checks: {
+      chainId: { ok: true, ran: true, value: "11155111", errorCode: null },
+      latestBlock: { ok: true, ran: true, value: "7842313", errorCode: null },
+      walletBalance: { ok: true, ran: true, value: "420000000000000000", errorCode: null },
+    },
+  });
+  const goodHtml = render(createElement(ConnectionTestResult, { result: good }));
+  assert.match(goodHtml, /Chain ID: 11155111/);
+  assert.match(goodHtml, /Latest block: 7842313/);
+  assert.match(goodHtml, /Deployer balance: 0\.42 ETH/);
+  const dead = parseConnectionTest({
+    status: "unreachable",
+    checkedAt: "2026-10-27T10:05:00.000Z",
+    checks: {
+      chainId: { ok: false, ran: true, value: null, errorCode: "M1_RPC_TIMEOUT" },
+      latestBlock: { ok: false, ran: false, value: null, errorCode: null },
+      walletBalance: { ok: false, ran: false, value: null, errorCode: null },
+    },
+  });
+  const deadHtml = render(createElement(ConnectionTestResult, { result: dead }));
+  assert.match(deadHtml, /The network didn&#x27;t answer in time\./);
+  assert.match(deadHtml, /Latest block: not checked/);
+  assert.doesNotMatch(deadHtml, /https?:\/\//);
+  assert.equal(
+    checkErrorMessage("M1_ENVIRONMENT_WRONG_CHAIN"),
+    "This RPC endpoint is on a different chain.",
+  );
+  assert.equal(checkErrorMessage("SOMETHING_ELSE"), "The network returned an error.");
+  assert.throws(
+    () => parseConnectionTest({ status: "bad", checks: {} }),
+    UnreadableEnvironmentError,
+  );
+});
+
+test("[AC-201-05] balance is read from a wei string with BigInt, rounded down, never a JS number", () => {
+  assert.equal(formatEth("420000000000000000"), "0.42");
+  assert.equal(formatEth("12000000000000000"), "0.012");
+  assert.equal(formatEth("10000000000000000000000"), "10000");
+  assert.equal(formatEth("123456789123456789012"), "123.4567");
+  assert.equal(formatEth("0"), "0");
+  assert.deepEqual(
+    parseBalance({ balanceWei: "12", readAt: "2026-10-27T10:05:00.000Z", lowBalanceFlagged: true }),
+    { balanceWei: "12", readAt: "2026-10-27T10:05:00.000Z", lowBalanceFlagged: true },
+  );
+  assert.throws(() => parseBalance({ balanceWei: 12, readAt: "x", lowBalanceFlagged: false }));
+});
+
+test("[AC-201-06] the list draws the actions slot for each card", () => {
+  const html = render(
+    createElement(EnvironmentsView, {
+      orgSlug: "acme",
+      projectId: "p1",
+      environments: [sepoliaView],
+      access: { visibility: "shown", reason: null },
+      renderActions: (e) => createElement("p", null, `actions for ${e.name}`),
+    }),
+  );
+  assert.match(html, /actions for Sepolia Testnet/);
 });
