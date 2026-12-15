@@ -502,7 +502,9 @@ describe("real provider on PostgreSQL 18", () => {
     return rows;
   }
   async function pendingRun(selfApproval = false) {
-    const { summary } = await fixture("allowed", true, "main", fx.user.pm.id);
+    // The initiator is the PM only for the self-approval case; otherwise the PM is a third party.
+    const initiator = selfApproval ? fx.user.pm.id : fx.user.developer.id;
+    const { summary } = await fixture("allowed", true, "main", initiator);
     await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
     if (selfApproval) {
       await db.withTransaction((tx) => setGovernanceFixtureSelfApproval(tx, projectId, true));
