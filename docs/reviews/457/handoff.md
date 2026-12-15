@@ -20,15 +20,21 @@ Replace the `DEPLOYMENT_GATE` TEMP-STAND-IN with the real C-013 `checkRunForTarg
 - No migration. No change to `packages/contracts`, shared tables, enums, error codes or audit names. C-011 behaviour is unchanged. The `AUTO_APPROVAL_LOCAL_ONLY` reason is only returned for Sepolia.
 
 ## 4. Changed files
-`git diff --name-status 4009556...bc0ba6f` (8 files)
+`git diff --name-status e202014..612db13` (13 files, plus this handoff)
 - A apps/api/src/modules/m4-governance/application/deployment-gate.service.ts
-- A apps/api/src/modules/m4-governance/domain/gate-decision.ts
-- A apps/api/src/modules/m4-governance/domain/gate-decision.spec.ts
-- M apps/api/src/modules/m4-governance/application/temp-stand-in.providers.ts
 - M apps/api/src/modules/m4-governance/application/temp-stand-in.providers.spec.ts
+- M apps/api/src/modules/m4-governance/application/temp-stand-in.providers.ts
+- A apps/api/src/modules/m4-governance/domain/gate-decision.spec.ts
+- A apps/api/src/modules/m4-governance/domain/gate-decision.ts
 - M apps/api/src/modules/m4-governance/governance.module.ts
 - M apps/api/src/modules/m4-governance/public/deployment-gate.int.spec.ts
 - M apps/api/src/worker-wiring.int.spec.ts
+- M docs/predev/04-Contracts/Contract-Catalogue.md
+- M docs/predev/04-Contracts/Error-Codes.md
+- M docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Demo-Tickets.md
+- M docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Working-Plan.md
+- A docs/reviews/457/review.md
+- A docs/reviews/457/handoff.md
 
 ## 5. Approved references
 - docs/predev/01-Decisions/ADR/ADR-022-governance-run-approval.md - rules 2.5, 8.1-8.4
@@ -49,39 +55,48 @@ Replace the `DEPLOYMENT_GATE` TEMP-STAND-IN with the real C-013 `checkRunForTarg
 | Live acceptance in the running app (#209, F-10a) | Not verified | Needs PR #456 on top of this branch |
 
 ## 7. Verification
+Code revision tested: `3c91195` content, rebased as `612db13` (same code; the last commit is docs plus one comment). CI link: https://github.com/intelli-collective/ChainOps/pull/482/checks (run 49551882419 / 49551882416).
+
 | Command | Scope | Result | Notes |
 |---|---|---|---|
-| `vitest --project unit` `gate-decision.spec.ts` | 12 tests | PASS | local, pre-rebase tree |
-| `vitest --project integration` `deployment-gate.int.spec.ts` | 25 tests | PASS | local, on `4235210` (pre-rebase), ~400 s |
-| `pnpm typecheck` (api) | whole api | PASS | local, pre-rebase tree |
-| commit hooks (lint-staged, lint, typecheck) | both commits | PASS | on the rebased commits |
-| CI run for `bc0ba6f` | build, commitlint, commit-hygiene, contract-names, e2e, install, lint, migrations-check, openapi-drift, pr-body, pr-title, test-integration, test-unit, typecheck | PASS (all 14) | https://github.com/intelli-collective/ChainOps/pull/482/checks |
-- Not run locally on the rebased head, and why: Docker Desktop's engine returned HTTP 500 after the rebase (`Could not find a working container runtime strategy`), so no integration test could start. I did not restart or reset Docker, to protect the demo containers and data. CI ran the full unit and integration suites on `bc0ba6f` and passed.
-- My earlier full `pnpm test` / `pnpm test:int` local runs are INVALID: the shell's working directory disappeared (`uv_cwd` ENOENT) and workers failed. No result is claimed from them.
-- A local unit run of `temp-stand-in.providers.spec.ts` on the rebased tree aborted with SIGABRT (worker); the same spec passes in CI `test-unit`. Treated as a local environment fault, not confirmed.
+| CI on `612db13`: build, commitlint, commit-hygiene, contract-names, e2e, install, lint, migrations-check, openapi-drift, pr-body, pr-title, test-integration, test-unit, typecheck | whole repo | PASS (14/14) | authoritative evidence for the head |
+| `vitest --project integration deployment-gate.int.spec.ts worker-wiring.int.spec.ts` (local, rebased head) | 27 tests | PASS, exit 0 | includes the 25 gate tests and the worker resolution check |
+| `vitest --project unit gate-decision.spec.ts` (local, earlier tree) | 12 tests | PASS | |
+| `pnpm test` (local, full) | api + contracts | FAIL, exit 1 | contracts 622 passed; api 672 passed, 5 files failed with `HookTimeoutError` (10 s) while booting the app: main.spec, webhook-body-parser, problem-details.http, etag.http, openapi.document |
+| `pnpm test:int` (local, full) | api | FAIL, exit 1 | 750 passed, 35 skipped, 4 files failed (see below) |
+| targeted rerun, 4 failed integration files, `--maxWorkers=1` | 75 tests | FAIL, exit 1 | 35 passed, 6 failed, 34 skipped: governance-service (4 failed, 5 s test timeouts and one cascade assertion), run-docker.client (2 failed, Docker runner control plane), webhook.controller and database.int (all skipped after a hook failure / `Connection terminated unexpectedly`) |
+| targeted rerun, `governance-service.int.spec.ts` with `--testTimeout=120000 --hookTimeout=180000` | 33 tests | FAIL, exit 1 | 32 passed, 1 failed: `[F-07]` (HTTP review endpoint of #208) returned 500; server log shows `timeout exceeded when trying to connect` (DB pool connect timeout) |
+| targeted rerun, 5 failed unit files, `--maxWorkers=1` | | FAIL, exit 1 | `main.spec.ts` passed; the other four again hit the 10 s hook timeout |
+| targeted rerun, `problem-details.http.spec.ts` and siblings with `--hookTimeout=120000` | | FAIL, exit 1 | `problem-details.http.spec.ts` still failed (10 tests skipped after the hook failure); the output was filtered, so the cause of this last failure was not captured and the other three files' status in this run is UNAVAILABLE |
+
+- **Not modified by this PR:** none of the failing files import `DeploymentGateService`; the gate is not called by `[F-07]`, run-docker, webhook, database or the unit app-boot specs. `governance-service.int.spec.ts` ran 28 other tests green with long timeouts.
+- **Confirmed (from logs):** the `[F-07]` failure is a database connection timeout; the other governance failures were 5 s `TestTimeoutError`s that passed with long timeouts.
+- **Suspected, not confirmed:** the remaining failures are caused by a slow `/mnt/e` checkout and by Docker Desktop having been restarted before the runs (engine had been hung earlier). Not proven: no baseline run of these files on `main` was made locally.
+- **Remaining mandatory validation gap:** full local `pnpm test` and `pnpm test:int` did NOT pass. Definition-of-Done local validation is therefore NOT complete. No waiver is claimed; CI passing on the same head is the evidence offered. A reviewer or owner should run the failed files on a healthy machine, or record an explicit disposition.
+- Earlier invalid runs (shell working directory removed, ENOENT `uv_cwd`) are discarded and not counted.
 - Coverage: UNAVAILABLE - not collected.
-- Test limitations: gate evidence uses directly inserted persisted rows. The #208 decision command is not driven by these tests (they set the persisted shape, as C-011's own T-27 test does).
+- Test limitations: gate evidence uses directly inserted persisted rows (no #208 decision command in the gate tests).
 
 ## 8. Known limitations and unfinished items
-- **D1 - C-013 error semantics (OPEN, not approved).** The catalogue names both `allowed: false` and the in-process code `M4_RUN_NOT_APPROVED`. This implementation returns `ok({ allowed: false, denialReasons })`, matching `gate.ts`, the stand-in and M2's consumer. ASSUMPTION: no shared error semantics change is intended. If the owners want `M4_RUN_NOT_APPROVED`, M2's consumer and the contract change.
-- **D1 - closure by reevaluation (OPEN, PROPOSED default from #184).** A pending run closed by reevaluation is denied as `POLICY_BLOCKED` + `APPROVAL_PENDING`. It is denied under any representation, but the reason mapping depends on the D1 representation.
-- **D4 - delivery classification (OPEN).** No recorded lead disposition that #457's gate extraction satisfies the enabler-ticket rule. The PR uses `Refs #457` and states partial delivery.
+- **R457-01 / error semantics: RESOLVED by recorded owner decision.** Verbal approval by Dulmina (M2) and Trishan (lead), recorded by Kaveesha on https://github.com/intelli-collective/ChainOps/issues/457#issuecomment-7735640382 (author-reported, not a GitHub review): ordinary denials return `ok({ allowed: false })`; `M4_RUN_NOT_APPROVED` is not returned by C-013. Docs aligned in `Contract-Catalogue.md` (C-013, X-9) and `Error-Codes.md`; the code stays defined (used by other tests and generic examples).
+- **R457-02 / closure by reevaluation: accepted for partial integration only** (same comment). `POLICY_BLOCKED` + `APPROVAL_PENDING` stays. Final representation and the closed-versus-waiting distinction stay open; C-011 ownership stays with #184. No new schema, reason or behaviour added.
+- **R457-03 / D4: lead verbal authorization recorded** for #457 as an extracted provider/enabler delivered with `Refs #457` (same comment). `ChainOps-Working-Plan.md` (enablers) and `ChainOps-Demo-Tickets.md` (F-08) note this. The issue stays open: #209, F-10a and the signer re-check still need live acceptance. A formal GitHub review by the owners is still required.
 - **Reason order.** The earlier stand-in suite listed `[APPROVAL_PENDING, NOT_RELEASE_BRANCH]`. The real gate uses declared order and cannot produce that pair (an entry on a non-main run is contradictory and raises `UnavailableError`). The shared suite now asserts a multi-reason non-main case (`NO_APPROVAL_ENTRY` + `NOT_RELEASE_BRANCH`).
 - A non-`main` run with an approval entry raises `UnavailableError` (inherited from C-011) rather than a plain denial.
 - Gate callers must pass `ctx.projectId`; without it the answer is `PLATFORM_NOT_FOUND`. M2's call sites pass the project's context.
-- At the time of writing `main` is ~19 commits ahead; the PR reported MERGEABLE (state BEHIND). Retain a rebase / Update-branch before merge.
+- R457-04: a comment records the assumption that a run's project and branch are immutable between the two reads. R457-06: the pre-sign re-check (M2 submit handler, M1 signer 3.2-3) does not call the gate yet; tracked on that ticket.
 - Remaining live acceptance: #209 (PR #456) wizard preflight and F-10a pre-sign check on this provider; #184 live acceptance is separate.
 - Open questions for owners: D1 (x2) and D4 above.
 
 ## 9. Git
 - Base branch: main
-- Base commit SHA: 4009556f459b7961ba733f5bab5df71d51dd456b
+- Base commit SHA: `git merge-base origin/main HEAD` = origin/main tip at final fetch (HEAD was 0 commits behind main)
 - Implementation branch: 457-real-deployment-gate
-- Reviewed implementation commit SHA: bc0ba6f0ffa659c3733d6df28d67a1a80110eff3 (this handoff is a later docs-only commit)
-- Rebase note: the branch was first pushed at `4235210` on base `f48eaac`, then rebased onto `4009556` after #208 (PR #467) merged, and republished with `--force-with-lease` after the owner chose that option. Old head `4235210`; conflicts were in `governance.module.ts` and `temp-stand-in.providers.ts` only.
+- Reviewed implementation commit SHA: `612db13b3856f75823ae4697c5328ea01f389a27` (code commits `3faf774`-series rebased; the last code-affecting change is the comment in `612db13`). A later docs-only handoff commit may follow it.
+- History: pushed `4235210`, rebased and republished as `bc0ba6f`/`da1c49c`, review added at `bd29fd3`, rebased again to `612db13` after #208 and later main commits; each republish used `--force-with-lease` with an explicit expected head (owner-approved, AGENTS.md 6.6). The independent review file `docs/reviews/457/review.md` is preserved unedited (its commit SHA changed with the rebase).
 - Pushed to origin: yes
 - Working tree at handoff: clean except this file
-- PR: https://github.com/intelli-collective/ChainOps/pull/482 (draft)
+- PR: https://github.com/intelli-collective/ChainOps/pull/482
 
 ## 10. Instructions for Claude's review
 - Review range: `4009556...bc0ba6f`
