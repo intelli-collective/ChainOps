@@ -6,6 +6,7 @@ import { BUILD_ENV, BuildStageService } from "./application/build-stage.service.
 import { TestStageService } from "./application/test-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
 import { StageCommandService } from "./application/stage-command.service.js";
+import { RunFinalizeService } from "./application/run-finalize.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
 import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
@@ -52,6 +53,7 @@ export class PipelineJobsModule {
         TestStageService,
         CheckoutStageService,
         StageRunnerService,
+        RunFinalizeService,
         ExecuteRunHandler,
         GenerateWalletHandler,
         WalletKeyEncryptionService,
