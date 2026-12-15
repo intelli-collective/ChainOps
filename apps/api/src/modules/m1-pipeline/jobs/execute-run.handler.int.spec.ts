@@ -22,6 +22,7 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import type { BuildStageService } from "../application/build-stage.service.js";
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
@@ -101,6 +102,14 @@ describe("m1.execute-run", () => {
     remove: vi.fn(() => Promise.resolve(true)),
   };
 
+  // The real Build stage needs Docker; its own specs cover it.
+  const build = {
+    build: vi.fn((_run: unknown, log: StageLog) => {
+      log.writeLine("Build stand-in.");
+      return Promise.resolve({ status: "passed" });
+    }),
+  };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
@@ -114,7 +123,12 @@ describe("m1.execute-run", () => {
       permissions,
       db,
       new RunExecutionRepository(),
-      new StageRunnerService(runRead, m4Stages, checkout as unknown as CheckoutStageService),
+      new StageRunnerService(
+        runRead,
+        m4Stages,
+        checkout as unknown as CheckoutStageService,
+        build as unknown as BuildStageService,
+      ),
       logs,
       new ConfigService(config),
     );
