@@ -264,6 +264,50 @@ describe("Docker runner control plane", () => {
     await client.remove(id, run.runId);
   }, 60_000);
 
+  it("[ADR-015 r7] gives the container the Build network and takes every network away again", async () => {
+    const network = `chainops-test-build-${suffix}`;
+    const plain = `chainops-test-plain-${suffix}`;
+    await docker("network", "create", "--label", "chainops.role=build-egress", network);
+    await docker("network", "create", plain);
+    const runId = randomUUID();
+    const networks = async (container: string) =>
+      (
+        await docker(
+          "inspect",
+          "-f",
+          "{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}",
+          container,
+        )
+      ).trim();
+    let container: string | undefined;
+    try {
+      const builder = new RunDockerClient(endpoint, settings, undefined, undefined, network);
+      container = await client.create({ ...run, runId });
+      await client.start(container, runId);
+      expect(await networks(container)).toBe("none");
+
+      await builder.attachBuildNetwork(container, runId);
+      expect(await networks(container)).toBe(network);
+
+      await builder.detachNetworks(container, runId);
+      expect(await networks(container)).toBe("");
+      // Safe to repeat: a cleanup after a failure must not raise.
+      await builder.detachNetworks(container, runId);
+
+      // A network without the Build label, and the platform's own names, are refused.
+      for (const name of [plain, "bridge", "none"]) {
+        const refused = new RunDockerClient(endpoint, settings, undefined, undefined, name);
+        await expect(refused.attachBuildNetwork(container, runId)).rejects.toThrow();
+      }
+      expect(await networks(container)).toBe("");
+      // A container of another run is not touched.
+      await expect(builder.attachBuildNetwork(container, randomUUID())).rejects.toThrow();
+    } finally {
+      if (container) await client.remove(container, runId).catch(() => undefined);
+      await docker("network", "rm", network, plain).catch(() => undefined);
+    }
+  }, 60_000);
+
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
     for (const path of [
       "/build",
