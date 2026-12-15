@@ -23,6 +23,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { BuildStageService } from "../application/build-stage.service.js";
+import type { TestStageService } from "../application/test-stage.service.js";
 import { StageCommandService } from "../application/stage-command.service.js";
 import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
 import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js";
@@ -113,6 +114,14 @@ describe("m1.execute-run", () => {
     }),
   };
 
+  // The real Test stage needs Docker; its own spec covers it.
+  const testStage = {
+    test: vi.fn((_run: unknown, log: StageLog) => {
+      log.writeLine("Test stand-in.");
+      return Promise.resolve({ status: "passed" });
+    }),
+  };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
@@ -132,6 +141,7 @@ describe("m1.execute-run", () => {
         m4Stages,
         checkout as unknown as CheckoutStageService,
         buildStage,
+        testStage as unknown as TestStageService,
       ),
       logs,
       new ConfigService(config),

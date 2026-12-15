@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
 import { BUILD_ENV, BuildStageService } from "./application/build-stage.service.js";
+import { TestStageService } from "./application/test-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
 import { StageCommandService } from "./application/stage-command.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
@@ -48,6 +49,7 @@ export class PipelineJobsModule {
         { provide: BUILD_ENV, useValue: {} },
         StageCommandService,
         BuildStageService,
+        TestStageService,
         CheckoutStageService,
         StageRunnerService,
         ExecuteRunHandler,
