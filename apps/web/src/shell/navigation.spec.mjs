@@ -52,6 +52,7 @@ test("[#103] unfinished navigation is absent and preview cannot enable productio
         "deployments",
         "registry",
         "monitoring",
+        "alerts",
         "environments",
         "audit",
       ],

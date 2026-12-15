@@ -1,0 +1,70 @@
+import { Injectable } from "@nestjs/common";
+import type { AlertRuleId, ProjectId, UserId } from "@chainops/contracts";
+import { and, desc, eq, lt } from "drizzle-orm";
+import type { Tx } from "../../../platform/db/database.service.js";
+import { alertRuleRecipients, alertRules } from "./tables/alert-rules.table.js";
+export type AlertRuleRow = typeof alertRules.$inferSelect;
+
+@Injectable()
+export class AlertRulesRepository {
+  async listInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    limit: number,
+    cursor?: AlertRuleId,
+  ): Promise<AlertRuleRow[]> {
+    return tx
+      .select()
+      .from(alertRules)
+      .where(
+        and(eq(alertRules.projectId, projectId), cursor ? lt(alertRules.id, cursor) : undefined),
+      )
+      .orderBy(desc(alertRules.id))
+      .limit(limit);
+  }
+  async insertInTx(tx: Tx, values: typeof alertRules.$inferInsert): Promise<AlertRuleRow> {
+    const [row] = await tx.insert(alertRules).values(values).returning();
+    return row!;
+  }
+  async recipientsInTx(
+    tx: Tx,
+    ruleId: AlertRuleId,
+    userIds: readonly (typeof alertRuleRecipients.$inferInsert.userId)[],
+  ) {
+    if (userIds.length)
+      await tx.insert(alertRuleRecipients).values(userIds.map((userId) => ({ ruleId, userId })));
+  }
+  async findInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    ruleId: AlertRuleId,
+    lock = false,
+  ): Promise<AlertRuleRow | undefined> {
+    const query = tx
+      .select()
+      .from(alertRules)
+      .where(and(eq(alertRules.projectId, projectId), eq(alertRules.id, ruleId)));
+    const rows = lock ? await query.for("update") : await query;
+    return rows[0];
+  }
+  async recipientIdsInTx(tx: Tx, ruleId: AlertRuleId): Promise<UserId[]> {
+    const rows = await tx
+      .select({ id: alertRuleRecipients.userId })
+      .from(alertRuleRecipients)
+      .where(eq(alertRuleRecipients.ruleId, ruleId));
+    return rows.map((row) => row.id);
+  }
+  async statusInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    ruleId: AlertRuleId,
+    enabled: boolean,
+  ): Promise<AlertRuleRow> {
+    const [row] = await tx
+      .update(alertRules)
+      .set({ enabled })
+      .where(and(eq(alertRules.projectId, projectId), eq(alertRules.id, ruleId)))
+      .returning();
+    return row!;
+  }
+}

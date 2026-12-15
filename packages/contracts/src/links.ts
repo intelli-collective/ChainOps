@@ -64,6 +64,10 @@ export const links = {
   events: (orgSlug: string, projectId: ProjectId) =>
     `${project(orgSlug, projectId)}/monitoring/events`,
   alerts: (orgSlug: string, projectId: ProjectId) => `${project(orgSlug, projectId)}/alerts`,
+  alertRules: (orgSlug: string, projectId: ProjectId) =>
+    `${project(orgSlug, projectId)}/alerts/rules`,
+  createAlertRule: (orgSlug: string, projectId: ProjectId) =>
+    `${project(orgSlug, projectId)}/alerts/rules/new`,
   alert: (orgSlug: string, projectId: ProjectId, alertId: AlertId) =>
     `${project(orgSlug, projectId)}/alerts/${seg(alertId)}`,
   environments: (orgSlug: string, projectId: ProjectId) =>
