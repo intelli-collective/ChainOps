@@ -1,6 +1,7 @@
 import "@fontsource-variable/inter";
 import "../styles/tokens.css";
 import "../styles/globals.css";
+import "../styles/brand-fonts.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
 import { QueryProvider } from "#api/query-provider";

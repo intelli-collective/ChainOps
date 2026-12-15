@@ -1,0 +1,80 @@
+/*
+ * ChainOps public-site brand layer: black-green ground, emerald for passed and
+ * confirmed states only, IBM Plex. Used by the public pages and the sign-in
+ * screens through `composes: theme`. The generated Figma tokens are not edited.
+ * ASSUMPTION: the signed-in app keeps the cyan Figma tokens and Inter. Moving the
+ * app onto this layer is a token change for the lead.
+ */
+.theme {
+  /* Surfaces, darkest to lightest. */
+  --lp-ground: #030706;
+  --lp-surface: #07110e;
+  --lp-raised: #0b1a15;
+  --lp-line: #143026;
+  --lp-line-strong: #21503f;
+
+  /* Text. Measured on the ground colour: text 18:1, muted 9.9:1, faint 7.4:1. All pairs in use are 6.5:1 or higher. */
+  --lp-text: #edf3f1;
+  --lp-muted: #a9b9b4;
+  --lp-faint: #8da09a;
+
+  /* Accent and state colours. */
+  --lp-accent: #3ddcb6;
+  --lp-accent-deep: #15ae98;
+  --lp-spark: #0fe07f;
+  --lp-on-accent: #02100c;
+  --lp-pass: #3ddcb6;
+  --lp-wait: #e6c35c;
+  --lp-fail: #f06b70;
+
+  /* Type. */
+  --lp-font: "IBM Plex Sans", system-ui, sans-serif;
+  --lp-mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+  --lp-text-sm: 0.875rem;
+  --lp-text-md: 1rem;
+  --lp-text-lg: 1.125rem;
+
+  /* Shape and space. */
+  --lp-radius-sm: 4px;
+  --lp-radius: 6px;
+  --lp-radius-lg: 10px;
+  --lp-gutter: clamp(20px, 5vw, 64px);
+  --lp-section: clamp(72px, 11vh, 128px);
+
+  /* Motion. */
+  --lp-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --lp-fast: 160ms;
+  --lp-slow: 600ms;
+
+  /* Re-point the shared tokens that shared controls read. */
+  --co-font-family: var(--lp-font);
+  --co-bg-canvas: var(--lp-ground);
+  --co-text-link: var(--lp-accent);
+  --co-action-primary-bg: var(--lp-accent-deep);
+  --co-action-primary-fg: var(--lp-on-accent);
+  --co-border-focus: #6ee8cc;
+  --co-selection-cyan: var(--lp-accent-deep);
+  --co-bg-selected: #0a2a22;
+  --co-border-divider: var(--lp-line);
+  --co-form-control-border: #2f6b59;
+  --co-bg-input: #030a08;
+  --co-bg-section: #040c09;
+
+  background: var(--lp-ground);
+  color: var(--lp-text);
+  font-family: var(--lp-font);
+  accent-color: var(--lp-accent-deep);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.theme ::selection {
+  background: #0d4a3a;
+  color: #fff;
+}
+
+/* One authored focus ring for every interactive element on these screens. */
+.theme :focus-visible {
+  outline: 2px solid var(--co-border-focus);
+  outline-offset: 3px;
+}

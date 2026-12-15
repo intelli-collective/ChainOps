@@ -1,0 +1,206 @@
+/* Header and footer shared by every public page. */
+.header {
+  position: sticky;
+  inset-block-start: 0;
+  z-index: 20;
+  border-bottom: 1px solid var(--lp-line);
+  background: rgb(3 7 6 / 94%);
+}
+.headerInner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  inline-size: min(1240px, calc(100% - var(--lp-gutter) * 2));
+  min-block-size: 72px;
+  margin-inline: auto;
+}
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--lp-text);
+  text-decoration: none;
+}
+.brandMark {
+  inline-size: 36px;
+  block-size: auto;
+}
+.brandText {
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+}
+.brandText span {
+  color: var(--lp-accent);
+}
+.desktopNav,
+.desktopActions {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.desktopNav {
+  margin-inline: auto 0;
+}
+.desktopActions {
+  gap: 8px;
+}
+.navLink {
+  padding: 8px 12px;
+  border-radius: var(--lp-radius);
+  color: var(--lp-muted);
+  font-size: var(--lp-text-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: color var(--lp-fast) var(--lp-ease);
+}
+.navLink:hover {
+  color: var(--lp-text);
+}
+.navLink[aria-current="page"] {
+  color: var(--lp-text);
+  box-shadow: inset 0 -2px 0 var(--lp-accent-deep);
+  border-radius: 0;
+}
+.cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 9px 16px;
+  border-radius: var(--lp-radius);
+  background: var(--lp-accent-deep);
+  color: var(--lp-on-accent);
+  font-size: var(--lp-text-sm);
+  font-weight: 600;
+  text-decoration: none;
+  transition: background-color var(--lp-fast) var(--lp-ease);
+}
+.cta:hover {
+  background: var(--lp-accent);
+}
+
+/* Mobile menu */
+.mobileMenu {
+  display: none;
+}
+.menuButton {
+  display: grid;
+  place-items: center;
+  inline-size: 44px;
+  block-size: 44px;
+  border: 1px solid var(--lp-line-strong);
+  border-radius: var(--lp-radius);
+  color: var(--lp-text);
+  cursor: pointer;
+  list-style: none;
+}
+.menuButton::-webkit-details-marker {
+  display: none;
+}
+.iconClose,
+.mobileMenu[open] .iconOpen {
+  display: none;
+}
+.mobileMenu[open] .iconClose {
+  display: block;
+}
+.mobilePanel {
+  position: absolute;
+  inset-inline: 0;
+  inset-block-start: 100%;
+  display: grid;
+  gap: 4px;
+  padding: 16px var(--lp-gutter) 24px;
+  border-bottom: 1px solid var(--lp-line);
+  background: var(--lp-ground);
+}
+.mobilePanel .navLink,
+.mobilePanel .cta {
+  padding: 14px 4px;
+  font-size: var(--lp-text-md);
+}
+.mobilePanel .navLink[aria-current="page"] {
+  box-shadow: none;
+  color: var(--lp-accent);
+}
+.mobilePanel .cta {
+  justify-content: center;
+  margin-top: 8px;
+  padding: 14px 16px;
+}
+.srOnly {
+  position: absolute;
+  inline-size: 1px;
+  block-size: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+@media (max-width: 900px) {
+  .desktopNav,
+  .desktopActions {
+    display: none;
+  }
+  .mobileMenu {
+    display: block;
+  }
+}
+
+/* Footer */
+.footer {
+  margin-top: var(--lp-section);
+  border-top: 1px solid var(--lp-line);
+  background: var(--lp-surface);
+}
+.footerInner {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) repeat(3, minmax(0, 1fr));
+  gap: 40px;
+  inline-size: min(1240px, calc(100% - var(--lp-gutter) * 2));
+  margin-inline: auto;
+  padding-block: 56px 32px;
+}
+.footerBrand p {
+  max-inline-size: 30ch;
+  margin: 14px 0 0;
+  color: var(--lp-muted);
+  font-size: var(--lp-text-sm);
+  line-height: 1.55;
+}
+.footerCol {
+  display: grid;
+  align-content: start;
+  gap: 10px;
+}
+.footerCol h2 {
+  margin: 0 0 4px;
+  color: var(--lp-faint);
+  font-size: var(--lp-text-sm);
+  font-weight: 500;
+}
+.footerCol a {
+  color: var(--lp-text);
+  font-size: var(--lp-text-sm);
+  text-decoration: none;
+}
+.footerCol a:hover {
+  color: var(--lp-accent);
+}
+.legal {
+  inline-size: min(1240px, calc(100% - var(--lp-gutter) * 2));
+  margin: 0 auto;
+  padding: 20px 0 32px;
+  border-top: 1px solid var(--lp-line);
+  color: var(--lp-faint);
+  font-size: 13px;
+}
+@media (max-width: 760px) {
+  .footerInner {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .footerBrand {
+    grid-column: 1 / -1;
+  }
+}

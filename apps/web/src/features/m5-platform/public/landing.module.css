@@ -1,0 +1,490 @@
+/* Landing page. Identity from brand-theme.module.css (--lp-* values come from the page root). */
+.hero,
+.trailSection,
+.capSection,
+.benefits,
+.integrations,
+.closing {
+  width: min(1240px, calc(100% - 64px));
+  margin-inline: auto;
+}
+
+/* ---------- Buttons ---------- */
+.primaryButton,
+.outlineButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  min-block-size: 52px;
+  padding: 12px 24px;
+  border: 1px solid transparent;
+  border-radius: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  text-decoration: none;
+  transition:
+    background-color 180ms var(--lp-ease),
+    border-color 180ms var(--lp-ease),
+    transform 180ms var(--lp-ease);
+}
+.primaryButton {
+  background: var(--lp-accent-deep);
+  border-color: #0b8a78;
+  color: var(--lp-on-accent);
+}
+.primaryButton:hover {
+  background: var(--lp-accent);
+  transform: translateY(-1px);
+}
+.outlineButton {
+  border-color: var(--lp-line-strong);
+  background: transparent;
+  color: var(--lp-text);
+}
+.outlineButton:hover {
+  border-color: var(--lp-accent);
+  background: var(--lp-raised);
+}
+.primaryButton:focus-visible,
+.outlineButton:focus-visible,
+.cap summary:focus-visible {
+  outline: 2px solid var(--co-border-focus);
+  outline-offset: 4px;
+}
+
+/* ---------- Hero ---------- */
+.hero {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  align-items: center;
+  gap: 24px 48px;
+  padding-block: clamp(40px, 7vh, 88px) 32px;
+}
+.heroCopy {
+  position: relative;
+  z-index: 1;
+}
+.heroHeading {
+  display: grid;
+  margin: 0;
+  font-size: clamp(48px, 7.2vw, 96px);
+  font-weight: 700;
+  line-height: 1.02;
+  letter-spacing: -0.035em;
+}
+/* The four verbs brighten in turn: the heading reads as the pipeline progressing. */
+.heroHeading span {
+  display: block;
+}
+.verb1 {
+  color: #6f807b;
+}
+.verb2 {
+  color: #9fb4ad;
+}
+.verb3 {
+  color: #d3e3de;
+}
+.verb4 {
+  color: var(--lp-accent);
+}
+.heroLead {
+  max-inline-size: 46ch;
+  margin: 28px 0 0;
+  color: var(--lp-muted);
+  font-size: 19px;
+  line-height: 1.6;
+}
+.heroActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-top: 36px;
+}
+.heroArt {
+  position: relative;
+  justify-self: end;
+  inline-size: min(100%, 560px);
+  aspect-ratio: 640 / 608;
+}
+/* Soft edges so the loop's black ground melts into the page. */
+.heroVideo {
+  display: block;
+  inline-size: 100%;
+  block-size: 100%;
+  object-fit: cover;
+  filter: saturate(0.85);
+  -webkit-mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 72%, transparent 100%);
+}
+.assurances {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 0;
+  margin: 24px 0 0;
+  padding: 24px 0 0;
+  border-top: 1px solid var(--lp-line);
+  list-style: none;
+}
+.assurances li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding-inline: 28px;
+  border-inline-end: 1px solid var(--lp-line);
+  color: var(--lp-text);
+  font-size: 14px;
+  font-weight: 500;
+}
+.assurances li:first-child {
+  padding-inline-start: 0;
+}
+.assurances li:last-child {
+  border-inline-end: 0;
+}
+.assurances svg {
+  color: var(--lp-accent);
+  flex-shrink: 0;
+}
+
+/* ---------- Section heads ---------- */
+.sectionHead,
+.capIntro {
+  max-inline-size: 62ch;
+}
+.sectionHeading {
+  margin: 0;
+  font-size: clamp(30px, 3.6vw, 46px);
+  font-weight: 700;
+  line-height: 1.12;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.sectionLead {
+  margin: 16px 0 0;
+  color: var(--lp-muted);
+  font-size: 17px;
+  line-height: 1.6;
+}
+
+/* ---------- Release trail: the one authored moment ---------- */
+.trailSection {
+  padding-block: clamp(72px, 11vh, 128px) 24px;
+}
+.trail {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 24px;
+  margin: 56px 0 0;
+  padding: 0;
+  list-style: none;
+}
+/* The rail runs through the centre of every node. */
+.trail::before,
+.trail::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 6px;
+  inset-inline: 6px;
+  block-size: 2px;
+  transform-origin: left center;
+}
+.trail::before {
+  background: var(--lp-line-strong);
+}
+.trail::after {
+  background: linear-gradient(90deg, var(--lp-line-strong), var(--lp-spark));
+}
+.trailStep {
+  position: relative;
+  padding-top: 32px;
+}
+.trailNode {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  inline-size: 14px;
+  block-size: 14px;
+  border: 2px solid var(--lp-accent-deep);
+  border-radius: 50%;
+  background: var(--lp-ground);
+}
+.trailStep:last-child .trailNode {
+  border-color: var(--lp-spark);
+  background: var(--lp-spark);
+}
+.trailStep h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+}
+.trailStep p {
+  margin: 8px 0 0;
+  color: var(--lp-muted);
+  font-size: 14px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .trail::after {
+    animation: trace 1800ms var(--lp-ease) 300ms both;
+  }
+  .trailNode {
+    animation: light 500ms var(--lp-ease) both;
+  }
+  .trailStep:nth-child(1) .trailNode {
+    animation-delay: 300ms;
+  }
+  .trailStep:nth-child(2) .trailNode {
+    animation-delay: 650ms;
+  }
+  .trailStep:nth-child(3) .trailNode {
+    animation-delay: 1000ms;
+  }
+  .trailStep:nth-child(4) .trailNode {
+    animation-delay: 1350ms;
+  }
+  .trailStep:nth-child(5) .trailNode {
+    animation-delay: 1700ms;
+  }
+  .trailStep:nth-child(6) .trailNode {
+    animation-delay: 2050ms;
+  }
+}
+@keyframes trace {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes light {
+  from {
+    background: var(--lp-ground);
+    box-shadow: none;
+  }
+  to {
+    box-shadow: 0 0 0 5px rgb(21 174 152 / 18%);
+  }
+}
+
+/* ---------- Capabilities ---------- */
+.capSection {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  gap: 56px;
+  padding-block: clamp(72px, 11vh, 128px) 24px;
+}
+.capIntro {
+  align-self: start;
+  position: sticky;
+  inset-block-start: 112px;
+}
+.capList {
+  border-top: 1px solid var(--lp-line);
+}
+.cap {
+  border-bottom: 1px solid var(--lp-line);
+}
+.cap summary {
+  display: grid;
+  gap: 6px;
+  padding: 24px 40px 24px 0;
+  position: relative;
+  cursor: pointer;
+  list-style: none;
+}
+.cap summary::-webkit-details-marker {
+  display: none;
+}
+/* Plus that turns into a minus when open. */
+.cap summary::before,
+.cap summary::after {
+  content: "";
+  position: absolute;
+  inset-block-start: 36px;
+  inset-inline-end: 4px;
+  inline-size: 14px;
+  block-size: 2px;
+  background: var(--lp-accent);
+  transition: transform 220ms var(--lp-ease);
+}
+.cap summary::after {
+  transform: rotate(90deg);
+}
+.cap[open] summary::after {
+  transform: rotate(0deg);
+}
+.capTitle {
+  font-size: 22px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.capSummary {
+  color: var(--lp-muted);
+  font-size: 16px;
+  line-height: 1.5;
+}
+.cap:hover .capTitle {
+  color: var(--lp-accent);
+}
+.capDetail {
+  max-inline-size: 60ch;
+  margin: 0;
+  padding: 0 0 28px;
+  color: var(--lp-text);
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+/* ---------- Benefits ---------- */
+.benefits {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 48px;
+  margin-top: clamp(72px, 11vh, 128px);
+  padding-top: 40px;
+  border-top: 1px solid var(--lp-line);
+}
+.benefit h3 {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 650;
+}
+.benefit p {
+  max-inline-size: 36ch;
+  margin: 10px 0 0;
+  color: var(--lp-muted);
+  font-size: 16px;
+  line-height: 1.6;
+}
+
+/* ---------- Integrations ---------- */
+.integrations {
+  padding-block: clamp(56px, 9vh, 96px) 0;
+}
+.integrationsHeading {
+  margin: 0;
+  color: var(--lp-muted);
+  font-size: 15px;
+  font-weight: 500;
+}
+.logoRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px 40px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.logoRow li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--lp-text);
+  font-size: 16px;
+  font-weight: 550;
+}
+.logo {
+  inline-size: auto;
+  block-size: 28px;
+  object-fit: contain;
+}
+.logoRow svg {
+  color: var(--lp-accent);
+}
+
+/* ---------- Closing ---------- */
+.closing {
+  margin-block: clamp(72px, 11vh, 128px) 0;
+  padding: clamp(40px, 6vw, 72px);
+  border: 1px solid var(--lp-line-strong);
+  border-radius: 12px;
+  background:
+    radial-gradient(ellipse at 100% 0%, rgb(15 224 127 / 10%), transparent 60%), var(--lp-surface);
+}
+.closingHeading {
+  max-inline-size: 22ch;
+  margin: 0;
+  font-size: clamp(30px, 4vw, 52px);
+  font-weight: 700;
+  line-height: 1.1;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+/* ---------- Responsive ---------- */
+@media (max-width: 960px) {
+  .hero,
+  .trailSection,
+  .capSection,
+  .benefits,
+  .integrations,
+  .closing {
+    width: calc(100% - 40px);
+  }
+  .hero {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .heroArt {
+    justify-self: center;
+    order: -1;
+    inline-size: min(100%, 360px);
+  }
+  .heroHeading {
+    font-size: clamp(44px, 14vw, 72px);
+  }
+  .assurances li {
+    padding-inline: 0 20px;
+    border-inline-end: 0;
+  }
+  .capSection {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  .capIntro {
+    position: static;
+  }
+  .benefits {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 32px;
+  }
+  /* The trail turns vertical: the rail runs down the left edge. */
+  .trail {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 28px;
+    margin-top: 40px;
+  }
+  .trail::before,
+  .trail::after {
+    inset-block: 6px;
+    inset-inline: 6px auto;
+    inline-size: 2px;
+    block-size: auto;
+    transform-origin: center top;
+  }
+  .trail::after {
+    background: linear-gradient(180deg, var(--lp-line-strong), var(--lp-spark));
+  }
+  .trailStep {
+    padding: 0 0 0 36px;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .trail::after {
+      animation-name: trace-down;
+    }
+  }
+}
+@keyframes trace-down {
+  from {
+    transform: scaleY(0);
+  }
+  to {
+    transform: scaleY(1);
+  }
+}
