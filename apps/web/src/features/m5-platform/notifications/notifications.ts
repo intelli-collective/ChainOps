@@ -24,6 +24,7 @@ export type NotificationItem = {
 
 export type NotificationList = {
   readonly items: readonly NotificationItem[];
+  readonly nextCursor: string | null;
   /** All of the caller's unread rows, not only those in `items`. */
   readonly unreadCount: number;
 };
@@ -89,13 +90,18 @@ export function parseNotificationList(value: unknown): NotificationList {
   if (
     !record(value) ||
     !Array.isArray(value["items"]) ||
+    !(value["nextCursor"] === null || typeof value["nextCursor"] === "string") ||
     typeof value["unreadCount"] !== "number" ||
     !Number.isInteger(value["unreadCount"]) ||
     value["unreadCount"] < 0
   ) {
     throw new UnreadableNotificationsError();
   }
-  return { items: value["items"].map(parseItem), unreadCount: value["unreadCount"] };
+  return {
+    items: value["items"].map(parseItem),
+    nextCursor: value["nextCursor"],
+    unreadCount: value["unreadCount"],
+  };
 }
 
 export const isUnread = (item: NotificationItem): boolean => item.readAt === null;
@@ -127,6 +133,7 @@ export function withRead(list: NotificationList, id: string, readAt: string): No
   if (!target || !isUnread(target)) return list;
   return {
     items: list.items.map((item) => (item.id === id ? { ...item, readAt } : item)),
+    nextCursor: list.nextCursor,
     unreadCount: Math.max(0, list.unreadCount - 1),
   };
 }

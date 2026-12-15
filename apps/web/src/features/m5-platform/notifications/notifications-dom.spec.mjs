@@ -310,3 +310,145 @@ test("[R146-06] the account page links back to the user's organization, not hist
   assert.equal(back.getAttribute("href"), "/orgs/acme");
   assert.ok(screen.getByText("content"));
 });
+
+test("[AC-172] mark all read calls POST /api/v1/notifications/read-all and empties the bell", async () => {
+  let cleared = false;
+  handlers["GET /api/v1/notifications"] = () =>
+    reply(
+      200,
+      cleared
+        ? {
+            items: three.map((item) => ({
+              ...item,
+              readAt: item.readAt ?? "2026-10-26T15:00:00.000Z",
+            })),
+            nextCursor: null,
+            unreadCount: 0,
+          }
+        : list(),
+    );
+  handlers["POST /api/v1/notifications/read-all"] = () => {
+    cleared = true;
+    return reply(204);
+  };
+  mount(
+    createElement(
+      "div",
+      null,
+      createElement(NotificationBell),
+      createElement(NotificationInboxScreen),
+    ),
+  );
+  await screen.findByRole("button", { name: "Notifications, 3 unread" });
+  const markAll = await screen.findByRole("button", { name: "Mark all read" });
+  assert.equal(markAll.disabled, false);
+
+  const user = userEvent.setup({ document });
+  await user.click(markAll);
+
+  await screen.findByRole("button", { name: "Notifications" });
+  assert.equal(
+    calls.some((c) => c.method === "POST" && c.path === "/api/v1/notifications/read-all"),
+    true,
+  );
+  await waitFor(() =>
+    assert.equal(screen.getByRole("button", { name: "Mark all read" }).disabled, true),
+  );
+});
+
+test("[AC-172] unread filter switches query to unreadOnly=true and resets cursor", async () => {
+  handlers["GET /api/v1/notifications"] = (init) => {
+    const query = init?.params?.query;
+    if (query?.unreadOnly === "true") {
+      return reply(200, { items: [], nextCursor: null, unreadCount: 0 });
+    }
+    return reply(200, { items: [row()], nextCursor: "c1", unreadCount: 1 });
+  };
+  mount(createElement(NotificationInboxScreen));
+  await screen.findByText("Approval requested");
+
+  const user = userEvent.setup({ document });
+  await user.click(screen.getByRole("button", { name: "Next page" }));
+  await screen.findByText("Page 2");
+
+  await user.click(screen.getByRole("button", { name: "Unread" }));
+  await screen.findByText("No unread notifications");
+  assert.equal(
+    calls.some(
+      (c) =>
+        c.method === "GET" &&
+        c.path === "/api/v1/notifications" &&
+        c.init?.params?.query?.unreadOnly === "true" &&
+        c.init?.params?.query?.cursor === undefined,
+    ),
+    true,
+  );
+
+  await user.click(screen.getByRole("button", { name: "All notifications" }));
+  await screen.findByText("Approval requested");
+});
+
+test("[AC-172] pagination navigates forward and backward using nextCursor", async () => {
+  handlers["GET /api/v1/notifications"] = (init) => {
+    const cursor = init?.params?.query?.cursor;
+    if (cursor === "c1") {
+      return reply(200, {
+        items: [row({ id: "n2", title: "Page two item" })],
+        nextCursor: null,
+        unreadCount: 1,
+      });
+    }
+    return reply(200, { items: [row()], nextCursor: "c1", unreadCount: 1 });
+  };
+  mount(createElement(NotificationInboxScreen));
+  await screen.findByText("Approval requested");
+  assert.equal(screen.getByRole("button", { name: "Previous page" }).disabled, true);
+  assert.equal(screen.getByRole("button", { name: "Next page" }).disabled, false);
+
+  const user = userEvent.setup({ document });
+  await user.click(screen.getByRole("button", { name: "Next page" }));
+  await screen.findByText("Page two item");
+  assert.ok(screen.getByText("Page 2"));
+  assert.equal(screen.getByRole("button", { name: "Next page" }).disabled, true);
+
+  await user.click(screen.getByRole("button", { name: "Previous page" }));
+  await screen.findByText("Approval requested");
+  assert.ok(screen.getByText("Page 1"));
+});
+
+test("[AC-172] mark all read resets cursorStack back to page 1", async () => {
+  let cleared = false;
+  handlers["GET /api/v1/notifications"] = (init) => {
+    const cursor = init?.params?.query?.cursor;
+    if (cleared) {
+      return reply(200, {
+        items: [row({ readAt: "2026-10-26T15:00:00.000Z" })],
+        nextCursor: null,
+        unreadCount: 0,
+      });
+    }
+    if (cursor === "c1") {
+      return reply(200, {
+        items: [row({ id: "n2", title: "Page two item" })],
+        nextCursor: null,
+        unreadCount: 2,
+      });
+    }
+    return reply(200, { items: [row()], nextCursor: "c1", unreadCount: 2 });
+  };
+  handlers["POST /api/v1/notifications/read-all"] = () => {
+    cleared = true;
+    return reply(204);
+  };
+  mount(createElement(NotificationInboxScreen));
+  await screen.findByText("Approval requested");
+
+  const user = userEvent.setup({ document });
+  await user.click(screen.getByRole("button", { name: "Next page" }));
+  await screen.findByText("Page two item");
+  assert.ok(screen.getByText("Page 2"));
+
+  await user.click(screen.getByRole("button", { name: "Mark all read" }));
+  await screen.findByText("Approval requested");
+  assert.equal(screen.queryByText("Page 2"), null);
+});

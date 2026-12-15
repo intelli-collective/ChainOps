@@ -169,9 +169,53 @@
   line-height: 1.4;
 }
 .inboxIntro {
-  margin: 0;
+  margin: 4px 0 0;
   color: var(--co-text-secondary);
   font-size: var(--co-type-body-size);
+}
+.inboxHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 16px;
+}
+.inboxControls {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.filterGroup {
+  display: inline-flex;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+  padding: 2px;
+  gap: 2px;
+}
+.filterChip {
+  padding: 6px 12px;
+  border: 0;
+  border-radius: calc(var(--co-radius-md) - 2px);
+  background: transparent;
+  color: var(--co-text-secondary);
+  font: inherit;
+  font-size: var(--co-type-small-size);
+  font-weight: 500;
+  cursor: pointer;
+}
+.filterChip:hover {
+  color: var(--co-text-primary);
+}
+.filterChip[aria-pressed="true"] {
+  background: var(--co-bg-selected);
+  color: var(--co-text-link);
+  font-weight: 600;
+}
+.filterChip:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: 2px;
 }
 .inboxList {
   display: grid;
