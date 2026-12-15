@@ -20,7 +20,7 @@ Record one authorized Human decision for a run with immutable evidence, an audit
 
 - `main` was brought into the published branch with GitHub **Update branch** (`eece171`), without rewriting history.
 - The recovered commit `87bb9c0` was cherry-picked without conflicts as `0e3fc7e`. It was built on `2b73e20` (#184 before merge); #184 is on `main` at `7ff64c7`.
-- No migration, `packages/contracts` or M5 change. OpenAPI regeneration gives no diff.
+- No migration. The branch does change M5 and `packages/contracts` under the recorded scope extension (§5): `packages/contracts/src/m5/{idempotency,index,tokens}.ts`, `contracts.d.ts` §7a, Contract-Catalogue (C-012, C-039), Shared-Tables T-12, ADR-007 rule 12, and the M5 idempotency service, interceptor, repository, facade and modules. `apps/api/openapi.json` and `packages/api-client/src/schema.ts` carry the new route; regenerating them gives no further diff (CI `openapi-drift` PASS).
 
 ## 5. C-012 same-key replay: resolved (authorized scope extension)
 
@@ -47,7 +47,7 @@ Authorization: the M4 owner reports verbal authorization from Fazreen (M5) and T
 
 ## 7. Verification
 
-Final head `7db4e54`. [CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49499544643): all 14 checks PASS, including `test-integration` (83 files; 724 passed, 1 skipped), unit, lint, typecheck, build, migrations, OpenAPI drift, contract names and E2E. E2E is the smoke run, not the live approval scenario.
+Code head `7db4e54` (last code commit; the CI run below is for it). Branch head at handoff `968e60b` and review fix-up head differ from it only in `docs/reviews/208/*`. [CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49499544643): all 14 checks PASS, including `test-integration` (83 files; 724 passed, 1 skipped), unit, lint, typecheck, build, migrations, OpenAPI drift, contract names and E2E. E2E is the smoke run, not the live approval scenario.
 
 Local, before the final pushes: lint, typecheck (API and contracts), API unit 638/638 and contracts 630/630 PASS on a Linux-filesystem clone. **Integration tests were not run locally for this change**: Docker Desktop had stopped and could not be restarted. CI is the integration evidence.
 
@@ -70,6 +70,11 @@ New tests: C-039 store spec (`m5-platform/public/idempotency.int.spec.ts`); in `
 
 ## 10. Instructions for review
 
-- Range `origin/main...HEAD`. No independent review has been done on this revision.
+- Base `3bf2bc0db8e005bd5f73004f3632895c7f4ad0d8` (merge-base with `origin/main` at review time; `main` has since moved, PR is BEHIND, no overlap). Reviewed code head `968e60bb60e642717f9b682ff012abe9bc853bf3` (code identical to `7db4e54`). Range `3bf2bc0...968e60b`.
+- Changed files (44): M4 `application/{approvals-query,decide-approval,governance,run-notification-event-id,temp-stand-in.providers}`, `governance{,.http}.module`, `http/{approval-decision.controller,approvals.controller,approvals.schema}`, `infra/governance.repository`, two int specs; M5 `application/idempotency.service`, `http/idempotency.interceptor`, `infra/idempotency-keys.repository`, `public/idempotency.{facade,int.spec}`, `platform-access{,.http}.module`; `src/platform/http/idempotency-delegated.decorator.ts`; API test support (`approval-service-contract`, `m1/governance-runs`, `stand-ins/m4/approval.stand-in`); `apps/api/openapi.json`; `packages/api-client/src/schema.ts`; `packages/contracts/src/{facades.spec,m5/idempotency,m5/index,m5/tokens}`; web `approval-review/*` (4 files), approvals screen and spec, review page, `package.json`; docs: ADR-007, Shared-Tables, Contract-Catalogue, contracts.d.ts, this handoff. Full list: `git diff --name-status 3bf2bc0...968e60b`.
+- Independent review: `docs/reviews/208/review.md` (FAIL, round 1). Outstanding: live acceptance (#184, #219, #224, non-author run, Figma), C-039 owner confirmation, lead disposition of D1.
+
+## 11. Fix round 1 (R208-02)
+Handoff corrected only: §4 scope, §7 head wording, §10 base, head and file list. No code changed; test evidence and open acceptance unchanged. R208-01 (owner confirmation) and R208-03 (Low) remain open.
 - Focus: replay and authorization, T-26 lock order, T-27 evidence and rollback, tenant scope, refusal audit, D1 and policy binding.
 - Use two eligible reviewer sessions for the non-author run and record revision and outcome.
