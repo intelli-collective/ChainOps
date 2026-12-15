@@ -3,11 +3,16 @@
 import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import {
+  parseBalance,
+  parseConnectionTest,
   parseEditAccess,
   parseEnvironments,
+  type BalanceReading,
+  type ConnectionTestView,
   type CreateEnvironmentRequest,
   type EditAccess,
   type EnvironmentView,
+  type UpdateEnvironmentRequest,
 } from "./environments";
 
 type Result = { readonly data?: unknown; readonly error?: unknown; readonly response: Response };
@@ -59,5 +64,51 @@ export async function createEnvironment(
       params: { path: { orgId, projectId } },
       body: request,
     }),
+  );
+}
+
+/** Write-only RPC URL: sent here, never returned, and nothing is read back from the response. */
+export async function updateEnvironment(
+  orgId: string,
+  projectId: string,
+  environmentId: string,
+  request: UpdateEnvironmentRequest,
+): Promise<void> {
+  body(
+    await api.PATCH("/api/v1/orgs/{orgId}/projects/{projectId}/environments/{environmentId}", {
+      params: { path: { orgId, projectId, environmentId } },
+      body: request,
+    }),
+  );
+}
+
+export async function testConnection(
+  orgId: string,
+  projectId: string,
+  environmentId: string,
+): Promise<ConnectionTestView> {
+  return parseConnectionTest(
+    body(
+      await api.POST(
+        "/api/v1/orgs/{orgId}/projects/{projectId}/environments/{environmentId}/test-connection",
+        { params: { path: { orgId, projectId, environmentId } } },
+      ),
+    ),
+  );
+}
+
+export async function fetchBalance(
+  orgId: string,
+  projectId: string,
+  environmentId: string,
+  signal?: AbortSignal,
+): Promise<BalanceReading> {
+  return parseBalance(
+    body(
+      await api.GET(
+        "/api/v1/orgs/{orgId}/projects/{projectId}/environments/{environmentId}/balance",
+        { params: { path: { orgId, projectId, environmentId } }, signal },
+      ),
+    ),
   );
 }

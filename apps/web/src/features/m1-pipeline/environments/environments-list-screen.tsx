@@ -1,8 +1,9 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
-import { links, type ProjectId } from "@chainops/contracts";
+import { type EnvironmentId, links, type ProjectId } from "@chainops/contracts";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { useOrgProjects } from "#m5/orgs";
@@ -16,6 +17,7 @@ import {
   type EnvironmentView,
   networkLabels,
 } from "./environments";
+import { EnvironmentActions } from "./environment-actions";
 import { useEditAccess, useEnvironments } from "./use-environments";
 import styles from "./environments.module.css";
 
@@ -23,7 +25,17 @@ export function addEnvironmentHref(orgSlug: string, projectId: string): string {
   return `${links.environments(orgSlug, projectId as ProjectId)}/new`;
 }
 
-function EnvironmentCard({ environment }: { readonly environment: EnvironmentView }) {
+export function editEnvironmentHref(orgSlug: string, projectId: string, id: string): string {
+  return `${links.environment(orgSlug, projectId as ProjectId, id as EnvironmentId)}/edit`;
+}
+
+function EnvironmentCard({
+  environment,
+  actions,
+}: {
+  readonly environment: EnvironmentView;
+  readonly actions?: ReactNode;
+}) {
   const local = environment.network === "local_hardhat";
   return (
     <li className={styles.card}>
@@ -71,6 +83,7 @@ function EnvironmentCard({ environment }: { readonly environment: EnvironmentVie
           </dd>
         </div>
       </dl>
+      {actions}
     </li>
   );
 }
@@ -80,11 +93,14 @@ export function EnvironmentsView({
   projectId,
   environments,
   access,
+  renderActions,
 }: {
   readonly orgSlug: string;
   readonly projectId: string;
   readonly environments: readonly EnvironmentView[];
   readonly access: EditAccess | undefined;
+  /** Edit, test and balance live in a client component, so this view stays renderable without a query client. */
+  readonly renderActions?: (environment: EnvironmentView) => ReactNode;
 }) {
   return (
     <section className={styles.screen} aria-labelledby="environments-heading">
@@ -123,7 +139,11 @@ export function EnvironmentsView({
       ) : (
         <ul className={styles.list} aria-label="Environments">
           {environments.map((environment) => (
-            <EnvironmentCard key={environment.id} environment={environment} />
+            <EnvironmentCard
+              key={environment.id}
+              environment={environment}
+              actions={renderActions?.(environment)}
+            />
           ))}
         </ul>
       )}
@@ -177,6 +197,18 @@ export function EnvironmentsListScreen({
       projectId={projectId}
       environments={environments.data}
       access={access.data}
+      renderActions={(environment) => (
+        <EnvironmentActions
+          orgId={org.data?.organization.id}
+          projectId={projectId}
+          environment={environment}
+          editHref={
+            access.data?.visibility === "shown"
+              ? editEnvironmentHref(orgSlug, projectId, environment.id)
+              : undefined
+          }
+        />
+      )}
     />
   );
 }

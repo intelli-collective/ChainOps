@@ -177,3 +177,34 @@
   color: var(--co-status-error-fg);
   font-size: var(--co-type-description-size);
 }
+.cardActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.balance {
+  margin-left: auto;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.balanceLow {
+  color: var(--co-status-warning-fg);
+}
+.testResult {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: var(--co-type-small-size);
+}
+.checkOk {
+  color: var(--co-status-success-fg);
+}
+.checkFail {
+  color: var(--co-status-error-fg);
+}
+.checkSkipped {
+  color: var(--co-text-muted);
+}
