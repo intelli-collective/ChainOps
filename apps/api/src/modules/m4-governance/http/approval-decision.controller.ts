@@ -14,6 +14,7 @@ import { ApiHeader, ApiOkResponse } from "@nestjs/swagger";
 import { z } from "zod";
 import { ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
+import { IdempotencyDelegated } from "../../../platform/http/idempotency-delegated.decorator.js";
 import { Requires } from "../../../platform/http/requires.decorator.js";
 import {
   approvalDecisionBody,
@@ -34,6 +35,7 @@ export class ApprovalDecisionController {
 
   @Post()
   @Requires("run.approve")
+  @IdempotencyDelegated()
   @HttpCode(200)
   @ApiHeader({
     name: "Idempotency-Key",

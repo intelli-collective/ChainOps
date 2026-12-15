@@ -19,6 +19,15 @@ import { runNotificationEventId } from "./run-notification-event-id.js";
 type DecisionResult = Result<m4.ApprovalDecisionRecord, PermissionDenyReason>;
 type Refusal = m5.AuditEventInput<"m4.run.approval_refused">;
 
+/** Thrown inside the transaction so a refusal rolls back everything, including the key claim. */
+class DecisionRefused extends Error {
+  constructor(readonly result: DecisionResult) {
+    super("decision refused");
+  }
+}
+
+const DECIDE_OPERATION = "m4.decide-run";
+
 function runNotFound(): DecisionResult {
   return fail("notFound", "PLATFORM_NOT_FOUND", "Not found, or you don't have access.");
 }
@@ -33,6 +42,7 @@ export class DecideApprovalService implements m4.ApprovalService {
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
     @Inject(m5.NOTIFICATION_SERVICE) private readonly notifications: m5.NotificationService,
+    @Inject(m5.IDEMPOTENCY_STORE) private readonly idempotency: m5.IdempotencyStore,
   ) {}
 
   async decideRun(ctx: CallContext, input: m4.DecideRunInput): Promise<DecisionResult> {
@@ -50,16 +60,45 @@ export class DecideApprovalService implements m4.ApprovalService {
 
     let refusal: Refusal | undefined;
     try {
-      const result = await this.database.withTransaction((tx) =>
-        this.decideInTx(tx, ctx, run, input, (event) => {
-          refusal = event;
-        }),
-      );
+      // A refusal is thrown out of the transaction, so a refused request leaves no claim, lock
+      // effect or other write behind; only the standalone refusal audit remains (C-012).
+      const result = await this.database
+        .withTransaction(async (tx) => {
+          const decided = await this.decideInTx(tx, ctx, run, input, (event) => {
+            refusal = event;
+          });
+          if (!decided.ok) throw new DecisionRefused(decided);
+          return decided;
+        })
+        .catch((error: unknown) => {
+          if (error instanceof DecisionRefused) return error.result;
+          throw error;
+        });
       if (refusal) await this.audit.recordStandalone(ctx, refusal);
       return result;
     } catch (error) {
       if (error instanceof PlatformError) throw error;
       throw new UnavailableError("database", { cause: error });
+    }
+  }
+
+  private refusePermission(
+    reason: PermissionDenyReason,
+    refuse: (reason: PermissionDenyReason) => void,
+  ): DecisionResult {
+    switch (reason) {
+      case "PROJECT_ARCHIVED":
+        refuse(reason);
+        return fail("conflict", "M5_PROJECT_ARCHIVED", "This project is archived and read-only.");
+      case "ROLE_INSUFFICIENT":
+      case "NOT_ON_APPROVER_LIST":
+      case "SELF_APPROVAL_DISABLED":
+        refuse(reason);
+        return fail("denied", "M4_APPROVAL_NOT_ALLOWED", "You may not decide this run.", [
+          { code: reason, message: "You may not decide this run." },
+        ]);
+      default:
+        return runNotFound();
     }
   }
 
@@ -94,6 +133,50 @@ export class DecideApprovalService implements m4.ApprovalService {
       return fail("conflict", active.error.code, active.error.message);
     }
     const locked = await this.governance.lockEntryInTx(tx, projectId, runId);
+
+    // C-039: claim the key under the T-26 lock, so same-key retries and other decisions on this run
+    // queue behind one another. `rows` below reads the committed winner after the lock.
+    const reasonText = input.reason?.trim();
+    const noteText = input.note?.trim();
+    const command = {
+      requestKey: input.requestKey,
+      operation: DECIDE_OPERATION,
+      organizationId,
+      projectId,
+      resource,
+      payload: {
+        decision: input.decision,
+        note: noteText || null,
+        reason: reasonText || null,
+      },
+    };
+    const claim = await this.idempotency.claimInTx(tx, ctx, command);
+    if (claim.kind === "reused") {
+      return fail(
+        "invalidInput",
+        "PLATFORM_IDEMPOTENCY_KEY_REUSED",
+        "Idempotency-Key was used for a different request",
+      );
+    }
+    if (claim.kind === "in_progress") {
+      return fail(
+        "conflict",
+        "PLATFORM_IDEMPOTENCY_IN_PROGRESS",
+        "Still working on your previous request.",
+      );
+    }
+    if (claim.kind === "replay") {
+      // Authorization is current, not remembered: a replay needs `run.approve` now.
+      const current = await this.permissions.can(
+        ctx,
+        "run.approve",
+        { ...resource, projectId, organizationId },
+        { runInitiatorUserId: run.triggeredByUserId },
+      );
+      if (!current.allowed) return this.refusePermission(current.reason, refuse);
+      // ASSUMPTION: the stored response is the ApprovalDecisionRecord this method returned.
+      return ok(claim.response as m4.ApprovalDecisionRecord);
+    }
     if (run.branch !== "main") {
       return fail("ineligible", "M4_NOT_RELEASE_BRANCH", "Only runs on main can be approved.");
     }
@@ -126,29 +209,14 @@ export class DecideApprovalService implements m4.ApprovalService {
       { ...resource, projectId, organizationId },
       { runInitiatorUserId: run.triggeredByUserId },
     );
-    if (!permission.allowed) {
-      switch (permission.reason) {
-        case "PROJECT_ARCHIVED":
-          refuse(permission.reason);
-          return fail("conflict", "M5_PROJECT_ARCHIVED", "This project is archived and read-only.");
-        case "ROLE_INSUFFICIENT":
-        case "NOT_ON_APPROVER_LIST":
-        case "SELF_APPROVAL_DISABLED":
-          refuse(permission.reason);
-          return fail("denied", "M4_APPROVAL_NOT_ALLOWED", "You may not decide this run.", [
-            { code: permission.reason, message: "You may not decide this run." },
-          ]);
-        default:
-          return runNotFound();
-      }
-    }
+    if (!permission.allowed) return this.refusePermission(permission.reason, refuse);
     const isSelfApproval = run.triggeredByUserId === reviewerUserId;
     if (isSelfApproval !== (permission.isSelfApproval === true)) {
       throw new UnavailableError("database");
     }
 
-    const reason = input.reason?.trim();
-    const note = input.note?.trim() || undefined;
+    const reason = reasonText;
+    const note = noteText || undefined;
     const rejected = input.decision === "reject";
     if (rejected && (!reason || !/[^\p{White_Space}]/u.test(reason))) {
       return fail("invalidInput", "M4_REASON_REQUIRED", "Enter a reason for rejecting.");
@@ -228,7 +296,7 @@ export class DecideApprovalService implements m4.ApprovalService {
         details: { ...runRef, decision: approvalStatus },
       });
     }
-    return ok({
+    const record: m4.ApprovalDecisionRecord = {
       approvalRecordId,
       runId,
       approvalStatus,
@@ -237,6 +305,9 @@ export class DecideApprovalService implements m4.ApprovalService {
       isSelfApproval,
       policyVersionId: versionId,
       decidedAt: decidedAt.toISOString() as IsoUtcString,
-    });
+    };
+    // Same transaction as the decision, audit and notification: all commit or none does.
+    await this.idempotency.completeInTx(tx, ctx, input.requestKey, record);
+    return ok(record);
   }
 }
