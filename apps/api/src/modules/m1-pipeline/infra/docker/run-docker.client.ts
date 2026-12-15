@@ -31,6 +31,14 @@ const attachedSchema = z.object({
 const exitSchema = z.object({ Running: z.boolean(), ExitCode: z.number().int() });
 type Fetch = typeof globalThis.fetch;
 
+/** The folder is bigger than the limit; the download was stopped (ADR-015 rule 11). */
+export class ArchiveTooLargeError extends Error {
+  constructor() {
+    super("The archive is larger than the limit.");
+    this.name = "ArchiveTooLargeError";
+  }
+}
+
 export class RunDockerClient {
   private readonly endpoint: URL;
 
@@ -112,6 +120,62 @@ export class RunDockerClient {
       throw new UnavailableError("docker");
     }
     if (response.status !== 200) throw new UnavailableError("docker");
+  }
+
+  /**
+   * Reads one folder of the workspace as a tar (ADR-015 rule 11.1). Stops reading when `maxBytes`
+   * is passed, without keeping the rest. `undefined` when the folder does not exist. A symlink
+   * comes back as a symlink entry, which the tar reader refuses.
+   */
+  async getArchive(
+    id: string,
+    runId: string,
+    path: string,
+    maxBytes: number,
+    signal: AbortSignal,
+  ): Promise<Uint8Array | undefined> {
+    this.assertId(id);
+    await this.inspectOwned(id, runId);
+    if (!/^\/workspace\/(?:[A-Za-z0-9._-]+\/)*[A-Za-z0-9._-]+$/.test(path) || path.includes("..")) {
+      throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid archive path");
+    }
+    let response: Response;
+    try {
+      response = await this.request(
+        new URL(`/v1.47/containers/${id}/archive?path=${encodeURIComponent(path)}`, this.endpoint),
+        { method: "GET", signal, redirect: "error" },
+      );
+    } catch {
+      throw new UnavailableError("docker");
+    }
+    if (response.status === 404) {
+      await response.body?.cancel();
+      return undefined;
+    }
+    if (response.status !== 200 || !response.body) throw new UnavailableError("docker");
+    const reader = response.body.getReader() as {
+      read: () => Promise<{ done: boolean; value?: Uint8Array }>;
+      cancel: () => Promise<void>;
+    };
+    const chunks: Uint8Array[] = [];
+    let size = 0;
+    try {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) throw new UnavailableError("docker");
+        size += value.byteLength;
+        if (size > maxBytes) {
+          await reader.cancel();
+          throw new ArchiveTooLargeError();
+        }
+        chunks.push(value);
+      }
+    } catch (error) {
+      if (error instanceof ArchiveTooLargeError) throw error;
+      throw new UnavailableError("docker");
+    }
+    return Buffer.concat(chunks);
   }
 
   /**
