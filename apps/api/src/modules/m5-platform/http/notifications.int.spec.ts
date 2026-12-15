@@ -4,7 +4,7 @@
 import { randomUUID } from "node:crypto";
 import { type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { eq, inArray, like } from "drizzle-orm";
+import { eq, inArray, like, sql } from "drizzle-orm";
 import { links, type ProjectId } from "@chainops/contracts";
 import { afterAll, beforeAll, describe, expect, inject, it } from "vitest";
 import { testDatabase } from "../../../../test/support/db/test-database.js";
@@ -280,6 +280,124 @@ describe("notification inbox: list and mark read", () => {
       expect((await call("POST", `notifications/${id.a3}/read`)).status).toBe(401);
       const response = await call("POST", `notifications/${id.a3}/read`, "unverified");
       expect(response.status).toBe(403);
+    });
+
+    it("[AC-172] unreadOnly=true returns only unread rows and cursor pages without overlap", async () => {
+      const db = testDatabase();
+      const rowIds = [randomUUID(), randomUUID(), randomUUID()];
+      try {
+        await db.execute(sql`
+          INSERT INTO platform.notifications (
+            id, recipient_user_id, organization_id, project_id, type,
+            resource_type, resource_id, title, body, link, source_event_id, created_at, read_at
+          ) VALUES
+            (${rowIds[0]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Seeded read', 'Body', '/orgs/inbox/projects/p/runs/1', ${randomUUID()}::uuid, now() + interval '1 day', now()),
+            (${rowIds[1]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Seeded unread 1', 'Body', '/orgs/inbox/projects/p/runs/2', ${randomUUID()}::uuid, now() + interval '2 day', NULL),
+            (${rowIds[2]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Seeded unread 2', 'Body', '/orgs/inbox/projects/p/runs/3', ${randomUUID()}::uuid, now() + interval '3 day', NULL)
+        `);
+
+        const page1Res = await call("GET", "notifications?limit=2", "carol");
+        expect(page1Res.status).toBe(200);
+        const page1 = (await page1Res.json()) as ListBody;
+        expect(page1.items.map((i) => i.id)).toEqual([rowIds[2], rowIds[1]]);
+        expect(page1.nextCursor).not.toBeNull();
+
+        const page2Res = await call(
+          "GET",
+          `notifications?limit=2&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+          "carol",
+        );
+        expect(page2Res.status).toBe(200);
+        const page2 = (await page2Res.json()) as ListBody;
+        expect(page2.items.map((i) => i.id)).toEqual([rowIds[0], id.c1]);
+        expect(page2.nextCursor).toBeNull();
+
+        const unreadRes = await call("GET", "notifications?unreadOnly=true", "carol");
+        expect(unreadRes.status).toBe(200);
+        const unread = (await unreadRes.json()) as ListBody;
+        expect(unread.items.every((i) => i.readAt === null)).toBe(true);
+        expect(unread.items.some((i) => i.id === rowIds[0])).toBe(false);
+        expect(unread.items.some((i) => i.id === rowIds[1])).toBe(true);
+        expect(unread.items.some((i) => i.id === rowIds[2])).toBe(true);
+      } finally {
+        await db.delete(notifications).where(inArray(notifications.id, rowIds));
+      }
+    });
+
+    it("[AC-172] GET notifications with a bad cursor returns 400", async () => {
+      const badCursor = await call("GET", "notifications?cursor=not-valid-base64", "alice");
+      expect(badCursor.status).toBe(400);
+    });
+
+    it("[AC-172] GET notifications rejects non-canonical cursor timestamps with 400", async () => {
+      const sampleId = "019ae000-0000-7000-8000-000000000099";
+      for (const t of ["1", "tomorrow", "2026-12-15", "2026-13-45T00:00:00.000000Z"]) {
+        const cursor = Buffer.from(JSON.stringify({ t, id: sampleId })).toString("base64url");
+        const res = await call(
+          "GET",
+          `notifications?cursor=${encodeURIComponent(cursor)}`,
+          "alice",
+        );
+        expect(res.status, `cursor t=${t}`).toBe(400);
+      }
+    });
+
+    it("[AC-172] POST notifications/read-all clears only the caller's unread rows", async () => {
+      expect((await list("bob")).unreadCount).toBe(1);
+      const res = await call("POST", "notifications/read-all", "alice");
+      expect(res.status).toBe(204);
+      expect((await list("alice")).unreadCount).toBe(0);
+      // Another user's inbox does not change.
+      expect((await list("bob")).unreadCount).toBe(1);
+    });
+
+    it("[AC-172] POST notifications/read-all with zero unread rows returns 204 and changes nothing", async () => {
+      await call("POST", "notifications/read-all", "alice");
+      const before = await list("alice");
+      expect(before.unreadCount).toBe(0);
+      const res = await call("POST", "notifications/read-all", "alice");
+      expect(res.status).toBe(204);
+      const after = await list("alice");
+      expect(after.unreadCount).toBe(0);
+      expect(after.items).toEqual(before.items);
+    });
+
+    it("[AC-172] cursor paging does not skip rows with identical microsecond created_at", async () => {
+      const db = testDatabase();
+      const ids = [
+        "019ae000-0000-7000-8000-000000000001",
+        "019ae000-0000-7000-8000-000000000002",
+        "019ae000-0000-7000-8000-000000000003",
+      ];
+      const sameTs = sql`'2026-12-01T10:00:00.123456Z'::timestamptz`;
+      try {
+        await db.execute(sql`
+          INSERT INTO platform.notifications (
+            id, recipient_user_id, organization_id, project_id, type,
+            resource_type, resource_id, title, body, link, source_event_id, created_at
+          ) VALUES
+            (${ids[0]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Same ts 1', 'Body 1', '/orgs/inbox/projects/p/runs/1', ${randomUUID()}::uuid, ${sameTs}),
+            (${ids[1]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Same ts 2', 'Body 2', '/orgs/inbox/projects/p/runs/2', ${randomUUID()}::uuid, ${sameTs}),
+            (${ids[2]}::uuid, ${userId.carol}::uuid, ${orgId}::uuid, ${projectId}::uuid, 'run.approved', 'run', ${randomUUID()}::uuid, 'Same ts 3', 'Body 3', '/orgs/inbox/projects/p/runs/3', ${randomUUID()}::uuid, ${sameTs})
+        `);
+
+        const seen: string[] = [];
+        let cursor: string | null = null;
+        for (let i = 0; i < 5; i += 1) {
+          const query = cursor
+            ? `notifications?limit=1&cursor=${encodeURIComponent(cursor)}`
+            : "notifications?limit=1";
+          const page = await list("carol", query.replace("notifications", ""));
+          for (const item of page.items) seen.push(item.id);
+          cursor = page.nextCursor;
+          if (!cursor) break;
+        }
+        for (const rowId of ids) {
+          expect(seen.filter((s) => s === rowId)).toHaveLength(1);
+        }
+      } finally {
+        await db.delete(notifications).where(inArray(notifications.id, ids));
+      }
     });
   });
 });

@@ -1,11 +1,15 @@
-// GET /api/v1/notifications and POST /api/v1/notifications/{id}/read (M5.7.F02, FR-M5-076,
-// FR-M5-078, #146). The recipient is always the session user (BE-20); no user ID comes from the
-// client. Bulk mark-read, filters and paging are T-M5-041.
+// GET /api/v1/notifications, POST /api/v1/notifications/{id}/read, and
+// POST /api/v1/notifications/read-all (M5.7.F02, P-56, FR-M5-076, FR-M5-078, #146, #172).
+// The recipient is always the session user (BE-20); no user ID comes from the client.
 import { Controller, Get, HttpCode, Param, Post, Query } from "@nestjs/common";
 import type { NotificationType } from "@chainops/contracts";
+import { ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { Requires } from "../../../platform/http/requires.decorator.js";
-import { NotificationInboxService } from "../application/notification-inbox.service.js";
+import {
+  decodeInboxCursor,
+  NotificationInboxService,
+} from "../application/notification-inbox.service.js";
 import type { AuthenticatedSession } from "../application/session.service.js";
 import type { InboxRow } from "../infra/notifications.repository.js";
 import { type ListNotificationsQuery, listNotificationsQuery } from "./notifications.schema.js";
@@ -64,12 +68,33 @@ export class NotificationsController {
     @CurrentSession() session: AuthenticatedSession,
     @Query({ schema: listNotificationsQuery }) query: ListNotificationsQuery,
   ): Promise<NotificationListResponse> {
-    const page = await this.inbox.list(session.userId, query.limit);
+    let cursor: ReturnType<typeof decodeInboxCursor> = null;
+    if (query.cursor !== undefined) {
+      cursor = decodeInboxCursor(query.cursor);
+      if (!cursor) {
+        throw new ValidationFailedError([
+          { path: "cursor", code: "PLATFORM_VALIDATION_FAILED", message: "Invalid cursor." },
+        ]);
+      }
+    }
+    const page = await this.inbox.list(session.userId, {
+      limit: query.limit,
+      unreadOnly: query.unreadOnly,
+      ...(cursor ? { cursor } : {}),
+    });
     return {
       items: page.items.map(toNotification),
-      nextCursor: null,
+      nextCursor: page.nextCursor,
       unreadCount: page.unreadCount,
     };
+  }
+
+  /** 204; marks all of the caller's unread notifications as read. */
+  @Requires("account.self")
+  @Post("read-all")
+  @HttpCode(204)
+  async markAllRead(@CurrentSession() session: AuthenticatedSession): Promise<void> {
+    await this.inbox.markAllRead(session.userId);
   }
 
   /** 204; calling it again changes nothing. Not in the API-18 Idempotency-Key list. */
