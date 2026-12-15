@@ -58,5 +58,9 @@ Execution error before any artifact is read.
 
 Known limit, #73: the Build network can reach ports published on the host (for the local stack,
 the Postgres port) and the LAN. Treat a local Build run as having network access to the laptop.
+ADR-015 r7.4 (always blocked) is therefore not met here, and r7.5 (host firewall rules) does not
+ship yet. Decision of @Trishan0 (M1 owner and lead), 2026-12-15, R210-07: accepted for the local
+profile only, with the laptop warning of ADR-015 r3.3. **Do not run a hosted install until the r7.5
+rules exist and are tested.**
 Stage limits for Build, Test and Slither are at most 9 minutes because the socket proxy ends a
 silent exec connection after 10.
