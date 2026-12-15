@@ -2,7 +2,9 @@ import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common"
 import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
+import { BUILD_ENV, BuildStageService } from "./application/build-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
+import { StageCommandService } from "./application/stage-command.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
 import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
@@ -43,6 +45,9 @@ export class PipelineJobsModule {
         RunExecutionRepository,
         RunLogStore,
         { provide: SOURCE_ARCHIVE_CLIENT, useFactory: () => new FetchSourceArchiveClient() },
+        { provide: BUILD_ENV, useValue: {} },
+        StageCommandService,
+        BuildStageService,
         CheckoutStageService,
         StageRunnerService,
         ExecuteRunHandler,
