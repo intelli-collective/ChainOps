@@ -58,7 +58,9 @@ export function containerSpec(settings: RunnerSettings, input: unknown) {
       WorkingDir: "/workspace",
       // PID 1 reaps orphans and stays up through `kill -KILL -1` between stages (ADR-015 r4.2).
       // A signal from inside the container reaches PID 1 only if it has a handler, and `sh` sets one
-      // for SIGINT, so that is ignored: repository code cannot stop the container.
+      // for SIGINT, so that is ignored. Repository code can still stop the container by holding every
+      // process slot until `sh` cannot start the next `sleep` (it then exits with "Cannot fork"); a
+      // stopped container is an Execution error and is never retried.
       Entrypoint: ["/bin/sh", "-c"],
       Cmd: ["trap '' INT; while :; do sleep 60 & wait $!; done"],
       Env: ["HOME=/home/runner", "XDG_CACHE_HOME=/workspace/.cache"],

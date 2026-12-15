@@ -127,9 +127,8 @@ function compilerOf(
   const buildInfoPath = buildInfoId
     ? `${BUILD_INFO_DIR}/${buildInfoId}.json`
     : debugBuildInfoPath(artifactPath, byPath);
-  if (buildInfoPath === null || !buildInfoPath.startsWith(`${BUILD_INFO_DIR}/`)) {
-    throw missing("Bad build-info path");
-  }
+  if (buildInfoPath === null) throw missing("No build-info");
+  if (!buildInfoPath.startsWith(`${BUILD_INFO_DIR}/`)) throw missing("Bad build-info path");
   const cached = cache.get(buildInfoPath);
   if (cached) return cached;
 
