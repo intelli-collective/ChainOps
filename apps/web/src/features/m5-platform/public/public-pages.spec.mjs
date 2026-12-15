@@ -34,11 +34,8 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
     {
       Component: HomePageView,
       active: "Product",
-      heading: "Build. Validate.",
-      art: "/public-pages/home-hero.webp",
-      width: 618,
-      height: 527,
-      divided: false,
+      heading: "Build.",
+      art: undefined,
     },
     {
       Component: WorkflowPageView,
@@ -47,7 +44,6 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
       art: "/public-pages/workflow-art.webp",
       width: 1448,
       height: 1086,
-      divided: true,
     },
     {
       Component: SecurityPageView,
@@ -56,7 +52,6 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
       art: "/public-pages/security-art.webp",
       width: 1448,
       height: 1086,
-      divided: true,
     },
     {
       Component: DocsPageView,
@@ -65,24 +60,23 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
       art: "/public-pages/docs-art.webp",
       width: 1448,
       height: 1086,
-      divided: true,
     },
   ];
 
-  for (const { Component, active, heading, art, width, height, divided } of cases) {
+  for (const { Component, active, heading, art, width, height } of cases) {
     const html = render(Component);
     assert.match(html, /href="#main-content"/);
     assert.match(html, /<main id="main-content"/);
-    assert.match(html, /src="\/chainops-brand\.png"[^>]*width="165"[^>]*height="51"/);
-    assert.doesNotMatch(html, /<span>ChainOps<\/span>/);
-    assert.match(
-      html,
-      new RegExp(`src="${art.replaceAll("/", "\\/")}"[^>]*width="${width}"[^>]*height="${height}"`),
-    );
-    if (divided) {
-      assert.match(html, /headerBarDivided/);
-    } else {
-      assert.doesNotMatch(html, /headerBarDivided/);
+    assert.match(html, /aria-label="ChainOps home"/);
+    assert.match(html, /src="\/landing\/mark\.webp"/);
+    assert.match(html, /<footer/);
+    if (art) {
+      assert.match(
+        html,
+        new RegExp(
+          `src="${art.replaceAll("/", "\\/")}"[^>]*width="${width}"[^>]*height="${height}"`,
+        ),
+      );
     }
     assert.match(html, /href="\/sign-in"[^>]*>Sign in<\/a>/);
     assert.match(html, /href="\/sign-up"[^>]*>Get Started/);
@@ -91,15 +85,34 @@ test("[AC-98] all four public pages render signed out with skip link, main landm
   }
 });
 
-test("[AC-98] home page matches 1440x900 Figma frame with 4 feature highlights and no footer", () => {
+test("[AC-98] home page shows the pipeline verbs, six workflow steps, six capabilities and the closing call to action", () => {
   const html = render(HomePageView);
+  for (const verb of ["Build.", "Validate.", "Deploy.", "Monitor."])
+    assert.match(html, new RegExp(verb));
+  for (const step of ["Develop", "Validate", "Govern", "Deploy", "Monitor", "Operate"]) {
+    assert.match(html, new RegExp(`<h3>${step}</h3>`));
+  }
+  assert.equal(
+    (html.match(/<details/g) ?? []).length,
+    7,
+    "six capability disclosures and the mobile menu",
+  );
+  assert.equal((html.match(/<details[^>]*open/g) ?? []).length, 1, "only the first is open");
   for (const label of [
-    "Open Source Friendly",
-    "EVM Compatible Networks",
-    "Governed Deployments",
-    "End-to-End Traceability",
+    "Open source friendly",
+    "EVM compatible networks",
+    "Governed deployments",
+    "End-to-end traceability",
   ]) {
     assert.match(html, new RegExp(label));
   }
-  assert.doesNotMatch(html, /<footer/);
+  assert.match(html, /\/landing\/hero-loop\.webm/);
+  assert.match(html, /href="\/workflow"[^>]*>See the workflow/);
+  assert.match(html, /Ship your next release with a record behind it\./);
+});
+
+test("[AC-98] the hero loop is decorative and the footer links to the other public pages", () => {
+  const html = render(HomePageView);
+  assert.match(html, /<video[^>]*aria-hidden="true"/);
+  assert.match(html, /<footer[\s\S]*href="\/docs"[\s\S]*<\/footer>/);
 });

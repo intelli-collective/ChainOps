@@ -1,7 +1,8 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
-import { ArrowUpRight } from "lucide-react";
+import { ArrowUpRight, Menu, X } from "lucide-react";
+import chrome from "./site-chrome.module.css";
 import styles from "./public-pages.module.css";
 
 export type PublicPageKey = "product" | "workflow" | "security" | "docs";
@@ -17,11 +18,73 @@ const NAV_ITEMS: ReadonlyArray<{
   { key: "docs", label: "Docs", href: "/docs" },
 ];
 
+const REPO_URL = "https://github.com/intelli-collective/ChainOps";
+
+/** Mark plus live-text wordmark. */
+export function BrandLink({ className }: { readonly className?: string }) {
+  return (
+    <Link
+      href="/"
+      className={[chrome.brand, className].filter(Boolean).join(" ")}
+      aria-label="ChainOps home"
+    >
+      <Image
+        src="/landing/mark.webp"
+        alt=""
+        width={40}
+        height={37}
+        className={chrome.brandMark}
+        priority
+      />
+      <span className={chrome.brandText}>
+        Chain<span>Ops</span>
+      </span>
+    </Link>
+  );
+}
+
+function NavLinks({ active }: { readonly active: PublicPageKey }) {
+  return (
+    <>
+      {NAV_ITEMS.map((item) => (
+        <Link
+          key={item.key}
+          href={item.href}
+          aria-current={item.key === active ? "page" : undefined}
+          className={chrome.navLink}
+        >
+          {item.label}
+        </Link>
+      ))}
+    </>
+  );
+}
+
+function AccountLinks() {
+  return (
+    <>
+      <a href={REPO_URL} rel="noopener noreferrer" target="_blank" className={chrome.navLink}>
+        GitHub
+      </a>
+      <Link href="/sign-in" className={chrome.navLink}>
+        Sign in
+      </Link>
+      <Link href="/sign-up" className={chrome.cta}>
+        Get Started
+        <ArrowUpRight size={16} aria-hidden="true" />
+      </Link>
+    </>
+  );
+}
+
 export function PublicShell({
   active,
+  bleed = false,
   children,
 }: {
   readonly active: PublicPageKey;
+  /** Landing layout: sections set their own width and spacing. */
+  readonly bleed?: boolean;
   readonly children: ReactNode;
 }) {
   return (
@@ -29,43 +92,60 @@ export function PublicShell({
       <a href="#main-content" className={styles.skipLink}>
         Skip to content
       </a>
-      <div className={active !== "product" ? styles.headerBarDivided : undefined}>
-        <header className={styles.header}>
-          <Link href="/" className={styles.brand}>
-            <Image src="/chainops-brand.png" alt="ChainOps" width={165} height={51} priority />
-          </Link>
-
-          <nav className={styles.nav} aria-label="Public navigation">
-            {NAV_ITEMS.map((item) => {
-              const isCurrent = item.key === active;
-              return (
-                <Link
-                  key={item.key}
-                  href={item.href}
-                  aria-current={isCurrent ? "page" : undefined}
-                  className={`${styles.navLink} ${isCurrent ? styles.navLinkActive : ""}`}
-                >
-                  {item.label}
-                </Link>
-              );
-            })}
+      <header className={chrome.header}>
+        <div className={chrome.headerInner}>
+          <BrandLink />
+          <nav className={chrome.desktopNav} aria-label="Public navigation">
+            <NavLinks active={active} />
           </nav>
-
-          <div className={styles.actions}>
-            <Link href="/sign-in" className={styles.signInLink}>
-              Sign in
-            </Link>
-            <Link href="/sign-up" className={styles.ctaButton}>
-              Get Started
-              <ArrowUpRight size={16} aria-hidden="true" />
-            </Link>
+          <div className={chrome.desktopActions}>
+            <AccountLinks />
           </div>
-        </header>
-      </div>
+          {/* Mobile menu: native disclosure, no JavaScript. */}
+          <details className={chrome.mobileMenu}>
+            <summary className={chrome.menuButton}>
+              <Menu size={22} aria-hidden="true" className={chrome.iconOpen} />
+              <X size={22} aria-hidden="true" className={chrome.iconClose} />
+              <span className={chrome.srOnly}>Menu</span>
+            </summary>
+            <nav className={chrome.mobilePanel} aria-label="Mobile navigation">
+              <NavLinks active={active} />
+              <AccountLinks />
+            </nav>
+          </details>
+        </div>
+      </header>
 
-      <main id="main-content" className={styles.main}>
+      <main id="main-content" className={bleed ? styles.mainBleed : styles.main}>
         {children}
       </main>
+
+      <footer className={chrome.footer}>
+        <div className={chrome.footerInner}>
+          <div className={chrome.footerBrand}>
+            <BrandLink />
+            <p>Open-source CI/CD for Solidity smart contracts.</p>
+          </div>
+          <nav aria-label="Product" className={chrome.footerCol}>
+            <h2>Product</h2>
+            <Link href="/workflow">Workflow</Link>
+            <Link href="/security">Security</Link>
+            <Link href="/docs">Docs</Link>
+          </nav>
+          <nav aria-label="Account" className={chrome.footerCol}>
+            <h2>Account</h2>
+            <Link href="/sign-in">Sign in</Link>
+            <Link href="/sign-up">Create an account</Link>
+          </nav>
+          <nav aria-label="Project" className={chrome.footerCol}>
+            <h2>Project</h2>
+            <a href={REPO_URL} rel="noopener noreferrer" target="_blank">
+              GitHub repository
+            </a>
+          </nav>
+        </div>
+        <p className={chrome.legal}>ChainOps is open source under the Apache-2.0 licence.</p>
+      </footer>
     </div>
   );
 }
