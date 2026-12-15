@@ -91,3 +91,15 @@ The run's Build stage does real work: install and compile with the network on, c
 - Documentation consistency check needed: yes, ADR-015 r7 and r10 against `Runner-Control.md` and Configuration-List
 - Commands to re-run: `pnpm exec vitest run m1-pipeline` (in `apps/api`, needs Docker)
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1
+- Previous reviewed SHA: 575b0d0eeaf685db8879212c910e1ac65c51927a; new reviewed SHA: 08ec080ff5dde7e567344706e3215ee235a63ec4. Base unchanged: 3bf2bc0db8e005bd5f73004f3632895c7f4ad0d8. Only documents changed.
+- Owner decision: @Trishan0, 2026-12-15, asked for R210-07 and R210-08 to be fixed.
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R210-07 | Recorded as accepted for the local profile only; hosted use is blocked until the ADR-015 r7.5 rules exist and are tested. No firewall rule was added (that is #73) | `infra/compose/Runner-Control.md`; PR body | Documents only |
+| R210-08 | ADR-015 status line, rule 6 table and a new rule 6.0 (with the note that `...MINUTES=10` now fails start-up); Security-Decisions table | `docs/predev/01-Decisions/ADR/ADR-015-run-sandbox.md`, `docs/predev/05-Security/Security-Decisions.md` | Documents only; `Configuration-List.md` and `.env.example` already said 9 |
+
+- Not fixed: R210-09 (Low, optional, owner Trishan).
+- No code changed, so no tests were re-run in this round.
