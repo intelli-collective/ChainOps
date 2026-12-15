@@ -195,7 +195,7 @@ test("[AC-#212-02] valid arguments show the estimate and maximum cost, then Revi
 test("[AC-#212-04] an invalid argument named by the server shows as a field error", async () => {
   seed();
   handlers[PREFLIGHT] = () =>
-    reply(422, {
+    reply(409, {
       status: 422,
       code: "M2_PREFLIGHT_FAILED",
       detail: "Deployment preflight failed.",
@@ -220,7 +220,7 @@ test("[AC-#212-04] an invalid argument named by the server shows as a field erro
 test("[AC-#212-03] a low balance blocks Review and says why", async () => {
   seed();
   handlers[PREFLIGHT] = () =>
-    reply(422, {
+    reply(409, {
       status: 422,
       code: "M2_PREFLIGHT_FAILED",
       detail: "Deployment preflight failed.",

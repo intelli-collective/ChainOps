@@ -137,10 +137,6 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
     });
   }
 
-  function leaveParameters(to: WizardStep) {
-    setStep(to);
-  }
-
   const stepIndex = WIZARD_STEP_ORDER.indexOf(step);
   const parametersInvalid =
     step === "parameters" && (preflight.isError || (showLocalErrors && !parsedArguments?.valid));
@@ -496,7 +492,7 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
           validated={preflight.isSuccess}
           validating={preflight.isPending}
           onValidate={validateParameters}
-          onBack={() => leaveParameters("environment")}
+          onBack={() => setStep("environment")}
           onContinue={() => setStep("review")}
           canContinue={preflight.isSuccess}
           artifact={selectedArtifact}

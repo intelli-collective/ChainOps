@@ -272,6 +272,38 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
     expect(res.status).toBe(400);
   });
 
+  it("[AC-#212-03] POST preflight refuses an estimate above the gas cap with GAS_LIMIT_EXCEEDED", async () => {
+    const before = chain.gasEstimate;
+    chain.gasEstimate = 25_000_001n;
+    try {
+      const res = await fetch(`${baseUrl}/api/v1/projects/${PROJECT_ID}/deployments/preflight`, {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify(validBody()),
+      });
+      expect(res.status).toBe(409);
+      const json = (await res.json()) as { code: string; denialReasons: Array<{ code: string }> };
+      expect(json.code).toBe("M2_PREFLIGHT_FAILED");
+      expect(json.denialReasons.map((r) => r.code)).toContain("GAS_LIMIT_EXCEEDED");
+    } finally {
+      chain.gasEstimate = before;
+    }
+  });
+
+  it("[AC-#212-04] POST preflight names the bad constructor argument in the reason", async () => {
+    const res = await fetch(`${baseUrl}/api/v1/projects/${PROJECT_ID}/deployments/preflight`, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ ...validBody(), constructorArgs: ["not-an-address"] }),
+    });
+    expect(res.status).toBe(409);
+    const json = (await res.json()) as {
+      denialReasons: Array<{ code: string; message: string }>;
+    };
+    const reason = json.denialReasons.find((r) => r.code === "CONSTRUCTOR_ARGS_INVALID");
+    expect(reason?.message).toMatch(/^Argument 1 \(\w+, address\): /);
+  });
+
   it("[AC-T-M2-004] returns 409 M2_PREFLIGHT_FAILED with gate denial reasons", async () => {
     gate.deny(RUN_ID, "local_hardhat", ["APPROVAL_PENDING", "POLICY_BLOCKED"]);
     const res = await fetch(`${baseUrl}/api/v1/projects/${PROJECT_ID}/deployments`, {
