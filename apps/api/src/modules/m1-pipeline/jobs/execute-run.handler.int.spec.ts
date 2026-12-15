@@ -22,7 +22,10 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
-import type { BuildStageService } from "../application/build-stage.service.js";
+import { BuildStageService } from "../application/build-stage.service.js";
+import { StageCommandService } from "../application/stage-command.service.js";
+import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
+import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js";
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
@@ -116,6 +119,7 @@ describe("m1.execute-run", () => {
     runRead: m1.RunReadService = new RunReadServiceImpl(db, runs),
     logs: RunLogStore = logStore,
     config: Record<string, number> = logConfig,
+    buildStage: BuildStageService = build as unknown as BuildStageService,
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
     const handler = new ExecuteRunHandler(
@@ -127,7 +131,7 @@ describe("m1.execute-run", () => {
         runRead,
         m4Stages,
         checkout as unknown as CheckoutStageService,
-        build as unknown as BuildStageService,
+        buildStage,
       ),
       logs,
       new ConfigService(config),
@@ -216,6 +220,95 @@ describe("m1.execute-run", () => {
     const { run, stages } = await state(payload.runId);
     expect(run).toMatchObject({ status: "finished", outcome: "passed" });
     expect(stages.map(({ logStorageKey }) => logStorageKey)).toEqual(STAGE_ORDER.map(() => null));
+  });
+
+  /** The real Build stage and command runner over a Docker client that answers like a container. */
+  function realBuild(exit: (command: string) => number, echo?: string) {
+    const docker = {
+      attachBuildNetwork: vi.fn(() => Promise.resolve()),
+      killProcesses: vi.fn(() => Promise.resolve()),
+      detachNetworks: vi.fn(() => Promise.resolve()),
+      getArchive: vi.fn(() => Promise.resolve(new Uint8Array([1]))),
+      exec: vi.fn(
+        (
+          _id: string,
+          _runId: string,
+          spec: { Cmd: string[]; Env: string[] },
+          onOutput: (text: string) => void,
+        ) => {
+          const value = spec.Env.find((entry) => entry.startsWith("DEMO_VALUE="))?.slice(11);
+          if (echo !== undefined && value !== undefined) {
+            // The value is split across two chunks, plain and as base64.
+            onOutput(`plain ${value.slice(0, 6)}`);
+            onOutput(`${value.slice(6)}\nbase64 ${Buffer.from(value).toString("base64")}\n`);
+          }
+          return Promise.resolve(exit(spec.Cmd.at(-1) ?? ""));
+        },
+      ),
+    };
+    const ingest = {
+      ingestFromTar: vi.fn(() =>
+        Promise.resolve({ ok: true as const, artifacts: [], reused: false }),
+      ),
+    };
+    return new BuildStageService(
+      db,
+      runs,
+      new PipelineConfigRepository(),
+      new StageCommandService(docker as unknown as RunDockerClient),
+      docker as unknown as RunDockerClient,
+      ingest as never,
+      new ConfigService({
+        CHAINOPS_STAGE_TIMEOUT_BUILD_MINUTES: 9,
+        CHAINOPS_RUN_ARTIFACTS_MAX_MB: 50,
+      }),
+      echo === undefined ? {} : { DEMO_VALUE: echo },
+    );
+  }
+
+  it("[#197] a secret echoed by a build command is masked in the stored log", async () => {
+    const payload = await newRun();
+    // A test-only value, not a credential.
+    const echoed = "fixture-value-1234";
+    await worker(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      realBuild(() => 0, echoed),
+    ).deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "passed" });
+    const stored = await logStore.read(
+      stages.find(({ name }) => name === "build")?.logStorageKey ?? "",
+    );
+    expect(stored).toContain("***");
+    expect(stored).not.toContain(echoed);
+    expect(stored).not.toContain(Buffer.from(echoed).toString("base64"));
+  });
+
+  it("[AC-M1.4.F01] a compile error ends Compile failed and the later stages are skipped", async () => {
+    const payload = await newRun();
+    await worker(
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      undefined,
+      realBuild((command) => (command.includes("compile") ? 1 : 0)),
+    ).deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "compile_failed" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:passed",
+      "build:failed",
+      "test:skipped",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+    expect(stages.find(({ name }) => name === "build")?.summary).toBe("Compile failed");
   });
 
   it("[AC-M1.4.F02] removes the log of a stage whose run ended meanwhile", async () => {
