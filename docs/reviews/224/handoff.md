@@ -13,7 +13,8 @@ Run the project's tests in the run container and end the run Passed or Test fail
 ## 3. Implemented
 - `TestStageService`: runs the run's own `testCommand` with the network already cut by Build, under one stage limit (`CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES`). Failing tests give `test_failed`; a timeout kills processes and gives `execution_error` ("Test timed out"); a rejected compiler cache gives `execution_error`.
 - The stage runner calls it in place of the stub.
-- The outcome is set once by the existing locked null-outcome write; no new code there.
+- The outcome is set once by the existing locked null-outcome write.
+- `RunFinalizeService` (new): in the transaction that writes the outcome, calls M4 `onRunFinalizedInTx` (C-010) with the run's number, branch, starter and the policy evaluation id (now carried by the Policy stage result), then publishes `run.failed` (C-005) for Compile failed, Test failed, Execution error and Policy blocked. Run-failed event id is a UUIDv5 of the run.
 
 ## 4. Changed files
 - M	apps/api/src/modules/m1-pipeline/application/stage-runner.service.ts
@@ -33,13 +34,13 @@ Run the project's tests in the run container and end the run Passed or Test fail
 | Slow test hits the time limit, killed and recorded | Met (stand-in) | unit and int timeout cases; the limit is an `AbortSignal`, tested with a stand-in result, not a real sleeping container |
 | Outcome never changes once set | Met (existing) | locked null-outcome write; `drops a late stage result after another worker path decides the outcome` |
 | Table test of the stage-to-outcome mapping (#174) | Met | `stage-runner.service.spec.ts` table test: build, test, limit and policy results to outcome |
-| Policy blocked → no approval entry; Passed → M4 hook called once (#174) | Not met | `onRunFinalizedInTx` (C-010) is not called anywhere in M1 yet; the code comment in `run-execution.repository.ts` defers it to #174. Needs an owner decision, see section 8 |
+| Policy blocked → no approval entry; Passed → M4 hook called once (#174) | Met | int: `a passed run is handed to M4 once, with the policy evaluation id`; `a blocked run is handed to M4 as policy_blocked, which makes no entry` (M4 decides; real M4 hook has its own spec); not called again for a finished run; a refusal by M4 leaves the outcome unwritten. `run.failed` is announced once to the author for failing outcomes, never for Passed |
 
 ## 7. Verification
 | Command | Scope | Result | Notes |
 |---|---|---|---|
 | `vitest run test-stage.service.spec.ts` | unit | PASS | 6 passed |
-| `pnpm --filter @chainops/api test:int` | API integration | 2 FAIL (unrelated) | `[DB-37]` main.js / worker.js startup tests in `database.int.spec.ts` fail with and without the last commit; a one-off `tenancy.int.spec.ts` failure did not recur |
+| `pnpm --filter @chainops/api test:int` | API integration | PASS after `pnpm --filter @chainops/api build` | 81 files; before rebuilding `dist`, `[DB-37]` and `[#99 AC3]` (which start the built worker/main) failed on a stale `dist`; after, `database.int.spec.ts` passes 22/22, including a real worker boot with the new M4 and M5 dependencies |
 | `pnpm lint` / `pnpm typecheck` | repository | PASS | |
 - Not run: `test:e2e`; any test with a real sleeping container in Docker.
 - Test limitations: the int specs use a Test stage stand-in, like Build's real stage is covered by its own spec.
@@ -48,7 +49,9 @@ Run the project's tests in the run container and end the run Passed or Test fail
 - No screen change: the web already maps `test_failed` to "Test failed" and shows stages on run detail. Figma frames 6290:40906 and 6290:40995 have NOT been compared with the page.
 - ASSUMPTION: tests get no environment variables; if they need some, a ticket adds them with Build's masking.
 - ASSUMPTION: `testCommand` is run as stored; an empty one is not special-cased here.
-- #174 handoff to M4 (`onRunFinalizedInTx`, `run.failed` notification) is not built: it needs the policy evaluation id, branch, run number and starter threaded into the outcome transaction, and creates approval entries (security path). OPEN: build it in this PR or a follow-up?
+- ASSUMPTION: a run has a commit sha when it fails; if not, `run.failed` is skipped with a warning log (the schema requires a sha). Not seen in real runs.
+- `link` for `run.failed` is `links.notifications()` (the inbox), as M4 does for `run.awaiting_approval`; no org slug is available here.
+- Failure inside the M4 hook rolls back the outcome and the run is left Running for the recovery ticket (tested). M4 owner (Kaveesha) should review the handoff part.
 - Open questions for owners: none
 
 ## 9. Git
