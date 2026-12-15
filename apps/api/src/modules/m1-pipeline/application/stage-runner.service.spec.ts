@@ -50,7 +50,10 @@ function runner(c: Case) {
   const stages = {
     runSlither: vi.fn(() => Promise.resolve({ status: "passed", scanId: "s" })),
     evaluatePolicy: vi.fn(() =>
-      Promise.resolve({ ok: true, value: { decision: c.policy ?? "allowed" } }),
+      Promise.resolve({
+        ok: true,
+        value: { decision: c.policy ?? "allowed", policyEvaluationId: "pe-1" },
+      }),
     ),
   };
   const service = new StageRunnerService(
@@ -80,6 +83,15 @@ async function outcomeOf(c: Case): Promise<RunOutcome | undefined> {
 }
 
 describe("stage to run outcome", () => {
+  it("[ADR-022 r3.1] the Policy stage passes on its evaluation id for the approval handoff", async () => {
+    const stages = runner({ name: "policy", policy: "allowed", outcome: "passed" });
+    await stages.run("checkout", new StageLog(10_000));
+    await stages.run("slither", new StageLog(10_000));
+    expect(await stages.run("policy", new StageLog(10_000))).toMatchObject({
+      policyEvaluationId: "pe-1",
+    });
+  });
+
   it.each(cases)("[AC-M1.4.F01] $name → $outcome", async (c) => {
     expect(await outcomeOf(c)).toBe(c.outcome);
   });
