@@ -220,9 +220,9 @@ type Phase =
 const STOPPED = {
   requested:
     "Your request was sent to the owners of the GitHub account. After they approve it, open Integrations and connect GitHub again.",
-  cancelled: "You cancelled on GitHub, so nothing was connected.",
+  cancelled: "You cancelled the GitHub install, so nothing was connected. You can try again.",
   unmatched:
-    "This GitHub connection was not started in this browser tab, or it has expired. Open Integrations and connect GitHub again.",
+    "This GitHub connection was not started in this browser tab, or it has expired. Return to Integrations and try again.",
 } as const;
 
 /** M1.1.F01. No Figma frame: built from the shared components (#153). */
@@ -267,6 +267,7 @@ export function SetupScreen({ query }: { readonly query: SetupQuery }) {
     content = (
       <>
         <ProblemNotice error={phase.error} title="GitHub could not be connected" />
+        <p className={styles.text}>Check your GitHub permissions and try again.</p>
         {phase.orgSlug ? (
           integrationsLink(phase.orgSlug)
         ) : (
@@ -282,12 +283,21 @@ export function SetupScreen({ query }: { readonly query: SetupQuery }) {
     );
   } else if (phase.intent.kind === "setup") content = <SetupStart />;
   else if (phase.intent.kind === "install-stopped") {
+    const label = phase.intent.reason === "requested" ? "Back to Integrations" : "Try again";
     content = (
       <>
         <p className={styles.text} role="status">
           {STOPPED[phase.intent.reason]}
         </p>
-        {integrationsLink(phase.intent.orgSlug)}
+        {phase.intent.orgSlug ? (
+          <Link className={styles.link} href={links.orgIntegrations(phase.intent.orgSlug)}>
+            {label}
+          </Link>
+        ) : (
+          <a className={styles.link} href="/setup">
+            {label}
+          </a>
+        )}
       </>
     );
   } else content = <Loading message="Connecting GitHub…" />;

@@ -244,3 +244,32 @@ test("[AC-M1.1.F01] returning with a new App finishes setup once", async () => {
   await screen.findByText(/The GitHub App is set up/);
   assert.equal(posts("/api/v1/setup/complete").length, 1);
 });
+
+test("[AC-#180] cancelled install says it was cancelled and offers Try again", async () => {
+  stored.install = { state: "s1", orgId: "o1", orgSlug: "acme" };
+  mount(createElement(SetupScreen, { query: { error: "access_denied", state: "s1" } }));
+  await screen.findByText(/cancelled the GitHub install/i);
+  const tryAgain = screen.getByRole("link", { name: "Try again" });
+  assert.equal(tryAgain.getAttribute("href"), "/orgs/acme/integrations");
+});
+
+test("[AC-#180] unmatched or failed install shows a clear message and next step", async () => {
+  stored.install = { state: "s1", orgId: "o1", orgSlug: "acme" };
+  mount(createElement(SetupScreen, { query: { code: "c1", state: "other" } }));
+  await screen.findByText(/not started in this browser tab/i);
+  assert.equal(
+    screen.getByRole("link", { name: "Try again" }).getAttribute("href"),
+    "/orgs/acme/integrations",
+  );
+
+  cleanup();
+  stored.install = { state: "s1", orgId: "o1", orgSlug: "acme" };
+  handlers[`POST ${CALLBACK}`] = () => problem(403, "M1_INSTALLATION_NOT_ACCESSIBLE");
+  mount(createElement(SetupScreen, { query: { code: "c1", state: "s1", installationId: "7" } }));
+  await screen.findByText(/couldn't confirm access/i);
+  await screen.findByText(/Check your GitHub permissions and try again/i);
+  assert.equal(
+    screen.getByRole("link", { name: "Back to Integrations" }).getAttribute("href"),
+    "/orgs/acme/integrations",
+  );
+});

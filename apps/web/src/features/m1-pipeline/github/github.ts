@@ -205,8 +205,8 @@ export function readSetupIntent(
   const orgSlug = pending?.orgSlug ?? null;
   if (Object.values(query).every((value) => value === undefined)) return { kind: "setup" };
   if (setupAction === "request") return { kind: "install-stopped", reason: "requested", orgSlug };
+  if (query.error) return { kind: "install-stopped", reason: "cancelled", orgSlug };
   if (state && state === pending?.state) {
-    if (query.error) return { kind: "install-stopped", reason: "cancelled", orgSlug };
     if (code) {
       const { orgId, orgSlug: slug } = pending;
       const installationId = query.installationId ?? pending.installationId;

@@ -61,6 +61,8 @@ test("[AC-M1.1.F01] a return without an installation uses the chosen account, if
 test("[AC-M1.1.F01] cancelling on GitHub says so", () => {
   const intent = readSetupIntent({ error: "access_denied", state: "s1" }, pending, null);
   assert.deepEqual(intent, { kind: "install-stopped", reason: "cancelled", orgSlug: "acme" });
+  const withoutPending = readSetupIntent({ error: "access_denied" }, null, null);
+  assert.deepEqual(withoutPending, { kind: "install-stopped", reason: "cancelled", orgSlug: null });
 });
 
 test("[AC-M1.1.F01] code and state without an installation finish the App setup", () => {
