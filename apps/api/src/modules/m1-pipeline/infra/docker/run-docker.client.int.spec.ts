@@ -12,6 +12,7 @@ import { ConfigService } from "@nestjs/config";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { m1Ids } from "../../../../../test/support/stand-ins/m1/ids.js";
 import { BuildStageService } from "../../application/build-stage.service.js";
+import { TestStageService } from "../../application/test-stage.service.js";
 import { StageCommandService } from "../../application/stage-command.service.js";
 import { repackSource } from "../../domain/source-tar.js";
 import { StageLog } from "../../domain/stage-log.js";
@@ -463,6 +464,56 @@ describe("Docker runner control plane", () => {
       await docker("network", "rm", network).catch(() => undefined);
     }
   }, 90_000);
+
+  it("[#224] Test: a failing test is Test failed; a sleeping test is killed at the limit", async () => {
+    const runId = randomUUID() as RunId;
+    const container = await client.create({ ...run, runId });
+    try {
+      await client.start(container, runId);
+      const testWith = (testCommand: string) =>
+        new TestStageService(
+          { withTransaction: (fn: (tx: unknown) => unknown) => Promise.resolve(fn({})) } as never,
+          { findByIdsInTx: () => Promise.resolve([{ configVersionId: "v1" }]) } as never,
+          { findByIdInTx: () => Promise.resolve({ rootDirectory: "./", testCommand }) } as never,
+          new StageCommandService(client),
+          client,
+          // 0.03 minutes is under two seconds: the limit is real, only shorter.
+          new ConfigService({ CHAINOPS_STAGE_TIMEOUT_TEST_MINUTES: 0.03 }),
+        );
+      const stage = async (testCommand: string) => {
+        const log = new StageLog(65536);
+        const result = await testWith(testCommand).test(
+          { projectId: "p" as ProjectId, runId, containerId: container },
+          log,
+        );
+        return { result, text: log.finish().text };
+      };
+      const sleepers = () =>
+        docker(
+          "exec",
+          container,
+          "sh",
+          "-c",
+          "cat /proc/[0-9]*/cmdline | tr '\\0' '\\n' | grep -c '^77$' || true",
+        );
+
+      expect((await stage("echo tests ok")).result).toEqual({ status: "passed" });
+      const failing = await stage("echo 1 failing; exit 1");
+      expect(failing.result).toMatchObject({ status: "failed", outcome: "test_failed" });
+      expect(failing.text).toContain("1 failing");
+
+      const slow = await stage("sleep 77");
+      expect(slow.result).toEqual({
+        status: "failed",
+        summary: "Test timed out",
+        outcome: "execution_error",
+      });
+      expect(slow.text).toContain("Test timed out");
+      expect(await sleepers()).toBe("0");
+    } finally {
+      await client.remove(container, runId).catch(() => undefined);
+    }
+  }, 60_000);
 
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
     for (const path of [
