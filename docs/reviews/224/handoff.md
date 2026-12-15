@@ -32,8 +32,8 @@ Run the project's tests in the run container and end the run Passed or Test fail
 | Failing test ends Test failed | Met | unit `[#224] a failing test ends Test failed`; int `a failing test ends Test failed and the later stages are skipped` |
 | Slow test hits the time limit, killed and recorded | Met (stand-in) | unit and int timeout cases; the limit is an `AbortSignal`, tested with a stand-in result, not a real sleeping container |
 | Outcome never changes once set | Met (existing) | locked null-outcome write; `drops a late stage result after another worker path decides the outcome` |
-| Table test of the stage-to-outcome mapping (#174) | Partially met | Test/Build/policy cases covered by int specs; no single table test added |
-| Policy blocked → no approval entry; Passed → M4 hook called once (#174) | Not checked | existing M4 hook behaviour untouched |
+| Table test of the stage-to-outcome mapping (#174) | Met | `stage-runner.service.spec.ts` table test: build, test, limit and policy results to outcome |
+| Policy blocked → no approval entry; Passed → M4 hook called once (#174) | Not met | `onRunFinalizedInTx` (C-010) is not called anywhere in M1 yet; the code comment in `run-execution.repository.ts` defers it to #174. Needs an owner decision, see section 8 |
 
 ## 7. Verification
 | Command | Scope | Result | Notes |
@@ -48,7 +48,7 @@ Run the project's tests in the run container and end the run Passed or Test fail
 - No screen change: the web already maps `test_failed` to "Test failed" and shows stages on run detail. Figma frames 6290:40906 and 6290:40995 have NOT been compared with the page.
 - ASSUMPTION: tests get no environment variables; if they need some, a ticket adds them with Build's masking.
 - ASSUMPTION: `testCommand` is run as stored; an empty one is not special-cased here.
-- #174 mapping table test and M4 hook count are not added.
+- #174 handoff to M4 (`onRunFinalizedInTx`, `run.failed` notification) is not built: it needs the policy evaluation id, branch, run number and starter threaded into the outcome transaction, and creates approval entries (security path). OPEN: build it in this PR or a follow-up?
 - Open questions for owners: none
 
 ## 9. Git
