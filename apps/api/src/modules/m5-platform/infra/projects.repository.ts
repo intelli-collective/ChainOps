@@ -148,6 +148,45 @@ export class ProjectsRepository {
     return project.id as ProjectId;
   }
 
+  /** The self-approval setting (T-07), or undefined when the project is missing or out of scope. */
+  async findSelfApprovalInTx(tx: Tx, scope: ProjectScope): Promise<boolean | undefined> {
+    return (await this.findInTx(tx, scope))?.allowSelfApproval;
+  }
+
+  /**
+   * Sets the self-approval setting under `SELECT … FOR UPDATE` on the project row, so two
+   * changes cannot both report the same `from` value in their audit events. Returns the value
+   * before the change, "archived" (nothing changed) or undefined when the project is missing,
+   * deleted or out of scope. The archive check reads the locked row: taking `FOR SHARE` first
+   * and upgrading would deadlock two concurrent changes.
+   */
+  async setSelfApprovalInTx(
+    tx: Tx,
+    scope: ProjectScope,
+    allow: boolean,
+  ): Promise<boolean | "archived" | undefined> {
+    const [locked] = await tx
+      .select({ previous: projects.allowSelfApproval, archivedAt: projects.archivedAt })
+      .from(projects)
+      .where(
+        and(
+          eq(projects.id, scope.projectId),
+          eq(projects.organizationId, scope.organizationId),
+          isNull(projects.deletedAt),
+        ),
+      )
+      .for("update");
+    if (!locked) return undefined;
+    if (locked.archivedAt !== null) return "archived";
+    if (locked.previous !== allow) {
+      await tx
+        .update(projects)
+        .set({ allowSelfApproval: allow, updatedAt: new Date() })
+        .where(eq(projects.id, scope.projectId));
+    }
+    return locked.previous;
+  }
+
   /** The user's membership in the project in scope; undefined when none or out of scope. */
   async findMemberInTx(
     tx: Tx,
