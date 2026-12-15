@@ -6,6 +6,8 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useQuery } from "@tanstack/react-query";
 import { links } from "@chainops/contracts";
+import { type ProblemDetails } from "#api/error-display";
+import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { TextInput } from "#ui/fields";
 import { Loading } from "#ui/screen-states";
@@ -264,10 +266,18 @@ export function SetupScreen({ query }: { readonly query: SetupQuery }) {
   if (phase.kind === "reading") content = <Loading message="Checking setup…" />;
   else if (phase.kind === "ready") content = <AppReady />;
   else if (phase.kind === "failed") {
+    const accessProblem =
+      phase.error instanceof ApiResponseError &&
+      (phase.error.problem as ProblemDetails | undefined)?.code ===
+        "M1_INSTALLATION_NOT_ACCESSIBLE";
     content = (
       <>
         <ProblemNotice error={phase.error} title="GitHub could not be connected" />
-        <p className={styles.text}>Check your GitHub permissions and try again.</p>
+        <p className={styles.text}>
+          {accessProblem
+            ? "Check your GitHub permissions and try again."
+            : "Try again in a moment."}
+        </p>
         {phase.orgSlug ? (
           integrationsLink(phase.orgSlug)
         ) : (

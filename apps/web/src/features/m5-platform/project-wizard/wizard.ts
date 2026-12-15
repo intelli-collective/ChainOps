@@ -339,7 +339,7 @@ const REPOSITORY_REFUSALS: Readonly<Record<string, string | undefined>> = {
     "This repository is already linked to another project. Choose another one.",
   M1_REPOSITORY_NOT_GRANTED: "ChainOps can't access this repository. Grant access in GitHub.",
   M1_RELEASE_BRANCH_MISSING:
-    "This repository has no main branch yet. Add a first commit on main and try again",
+    "This repository has no main branch yet. Add a first commit on main and try again.",
 };
 const PIPELINE_FIELDS = [
   "rootDirectory",
