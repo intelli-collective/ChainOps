@@ -84,3 +84,20 @@ See `git diff --name-status <base>...<head>`. Main groups:
 - Documentation consistency check needed: yes - ADR-025 r8.2 against the stored `gasLimit`.
 - Commands to re-run: the M2 unit and int commands and the web test above.
 - Out of scope, don't review: `.github/modernize`, the 19 `main` integration failures.
+
+## Fix round 1
+- Previous reviewed SHA: c865a87ef09cf61e25d8ef5f7618726ace715224. New reviewed SHA: aa41ea3c89e7099ec5286bad3f54832ddc128c59 (base unchanged: 80c3456c1b47f77056338d8b7124bc09dec8c882; no rebase).
+- Delta to review: `git diff c865a87e..aa41ea3c -- apps/` (docs commits b4865764 and e8f318cf are not code).
+- Current git state: branch pushed, PR https://github.com/intelli-collective/ChainOps/pull/489 (draft). This replaces the "Pushed: no" lines in section 9 (R212-05). Artifact project scoping is done by M1 through `ctx.projectId` (`artifact-read.service.ts:92-97`), so the limitation in section 8 is closed.
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R212-01 (part) | Added a hardhat-node estimate test (empty contract estimate above 21,000 and under the cap; reverting contract rejects). It is skipped without `CHAINOPS_LOCAL_RPC_URL`, and the node is not reachable from the host here, so it was NOT RUN. Its two assumptions were checked by hand on the compose node: empty contract 55,354 gas, reverting init code "Transaction reverted without a reason string". | `application/estimate.hardhat.int.spec.ts` | skipped locally (2 skipped) |
+| R212-01 (part) | Figma comparison: NOT DONE. Needs a browser run of the three steps. | none | open |
+| R212-02 | The four RPC reads use `Promise.allSettled`. Only a node error (`M1_RPC_ERROR`) on the estimate, with the other reads fine, is `ESTIMATE_FAILED`; any other failure is `RPC_UNAVAILABLE`. | `request-deployment.service.ts` | `[AC-#212-03]` balance-read test in `request-deployment.service.spec.ts` |
+| R212-03 | HTTP tests on `POST .../preflight`: estimate 25,000,001 gives 409 with `GAS_LIMIT_EXCEEDED`; a bad argument gives `CONSTRUCTOR_ARGS_INVALID` with "Argument 1 (arbiter, address): ...". | `deployments-request.controller.int.spec.ts` | 8 tests pass |
+| R212-04 | Fixtures use 409. | `parameters-dom.spec.mjs` | web tests pass |
+| R212-06 | Removed `leaveParameters`. | `deploy-wizard.tsx` | web tests, lint |
+
+- Commands re-run: M2 unit (40 PASS), M2 integration (30 PASS, 2 skipped), web tests (92 + 228 PASS), api and web lint PASS, web and api typecheck PASS.
+- Not fixed: the Figma match (R212-01) and a live run of the hardhat-node test.
