@@ -294,6 +294,26 @@ describe("Docker runner control plane", () => {
       // Safe to repeat: a cleanup after a failure must not raise.
       await builder.detachNetworks(container, runId);
 
+      // The worker creates the network on first use, with the label, and uses it.
+      const created = `${network}-new`;
+      const fresh = new RunDockerClient(endpoint, settings, undefined, undefined, created);
+      try {
+        await fresh.attachBuildNetwork(container, runId);
+        expect(await networks(container)).toBe(created);
+        expect(
+          await docker(
+            "network",
+            "inspect",
+            "-f",
+            '{{index .Labels "chainops.role"}} {{.Driver}}',
+            created,
+          ),
+        ).toBe("build-egress bridge");
+        await fresh.detachNetworks(container, runId);
+      } finally {
+        await docker("network", "rm", created).catch(() => undefined);
+      }
+
       // A network without the Build label, and the platform's own names, are refused.
       for (const name of [plain, "bridge", "none"]) {
         const refused = new RunDockerClient(endpoint, settings, undefined, undefined, name);
