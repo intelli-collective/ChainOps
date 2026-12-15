@@ -2,84 +2,79 @@
 
 ## 1. Phase
 
-- Ticket #208 / F-07, TM6 Approval, size M.
-- Module M4 Security & Governance. Developer Kaveesha Nethmal. Date 2026-12-14.
-- Partial draft. Full CP2 is blocked.
+- Ticket #208 / F-07, TM6 Approval, size M. Module M4. Developer Kaveesha Nethmal. Date 2026-12-15.
+- Draft PR [#467](https://github.com/intelli-collective/ChainOps/pull/467), partial delivery (`Refs #208`).
+- One contract requirement fails: C-012 facade replay.
 
 ## 2. Objective
 
-Record one authorized Human decision for a run with immutable evidence, an audited outcome and author notification. Let permitted reviewers act from the Approvals review page and inspect recorded attribution.
+Record one authorized Human decision for a run with immutable evidence, an audited outcome and author notification. Let permitted reviewers act from the Approvals review page and see attribution.
 
 ## 3. Implemented
 
-- Published the reusable C-012 contract suite and updated the stand-in on a branch from verified `main`.
-- The detached F-06 worktree contains the Human decision transaction, scoped review API, guarded decision API, typed client, Approvals navigation, review experience and fixture-driven tests.
-- The local transaction locks T-26 after the project lifecycle check, validates the exact evidence projection, appends T-27, advances the row version and writes the decision audit and notification atomically. Permission and archive refusals are audited standalone.
-- The decision endpoint follows the C-012 catalogue at `POST /api/v1/projects/{projectId}/runs/{runId}/approvals`. The review page uses the existing run-number route and resolves the run through the M1 read API.
-- The local review screen shows bound policy context, stage evidence, permissions and Human attribution. It confirms decisions, validates rejection reasons, suppresses duplicate clicks and refreshes state.
+- C-012 contract suite and stand-in; real provider and production binding.
+- Decision transaction: project lifecycle check, T-26 lock, evidence check, T-27 append, row version, audit and notification. Refusals are audited standalone.
+- `POST /api/v1/projects/{projectId}/runs/{runId}/approvals`, review screen, typed client.
 
-## 4. Changed files
+## 4. Integration
 
-| Revision | Paths |
-| --- | --- |
-| Published | `apps/api/src/modules/m4-governance/public/approval-service.int.spec.ts`, `apps/api/test/support/approval-service-contract.ts`, `apps/api/test/support/stand-ins/m4/approval.stand-in.ts` |
-| Detached API | M4 `application/decide-approval.service.ts`, `application/approvals-query.service.ts`, `application/governance.service.ts`, `application/run-notification-event-id.ts`, `infra/governance.repository.ts`, `http/approval-decision.controller.ts`, `http/approvals.{controller,schema}.ts`, module bindings and generated API definitions |
-| Detached tests and web | M4 governance integration tests, M1 governance test helpers, `apps/web/src/features/m4-governance/approval-review/`, Approvals list and `approvals/[runNumber]/page.tsx` |
+- `main` was brought into the published branch with GitHub **Update branch** (`eece171`), without rewriting history.
+- The recovered commit `87bb9c0` was cherry-picked without conflicts as `0e3fc7e`. It was built on `2b73e20` (#184 before merge); #184 is on `main` at `7ff64c7`.
+- No migration, `packages/contracts` or M5 change. OpenAPI regeneration gives no diff.
 
-## 5. Approved references
+## 5. Blocker: C-012 same-key replay
 
-- F-07 in `docs/predev/07-Development-Plan/redesign-2026-12/ChainOps-Demo-Tickets.md` and the Working Plan. S-02 (#193) is closed. F-06 (#184) is the acceptance dependency.
-- ADR-007 rule 12, ADR-020, ADR-022 rule 4, ADR-028, and C-001, C-002, C-004, C-005, C-007 and C-012 in the Contract Catalogue.
-- T-12, T-26 and T-27. Rule-0 state, permission, event and error catalogues. DoD A19–A23, TST-09 and TST-11.
-- OPEN: D1 remains marked proposed in current `main`. Local code honors the closure fields and behavior published by #184. Formal disposition remains with the lead.
+A direct `decideRun` retry with the same `requestKey` returns `M4_ALREADY_DECIDED`, not the original success. HTTP replay passes only because of M5's interceptor, outside the business transaction. The failing case is kept.
+
+- **Missing:** a public M5 capability to claim, complete and replay a key inside the caller's transaction. T-12 names an `IdempotencyStore` public interface; it is not in code or `contracts.d.ts`. T-27 stores no request key.
+- **Existing code:** `IdempotencyService` and `IdempotencyKeysRepository` in M5 (private; the service works only on the pool connection).
+- **Proposal (not approved as a signature):** `claimInTx(tx, ctx, {requestKey, operation, fingerprint})` returning `claimed | replay(stored response) | reused | in_progress`, and `completeInTx(tx, ctx, requestKey, response)`. Actor comes from `ctx`; the fingerprint covers organization, project, run and decision payload. A route opt-out so the interceptor does not claim the same key first.
+- **Affected:** `packages/contracts/src/m5/`, `contracts.d.ts`, Contract-Catalogue, Shared-Tables T-12, M5 `public/`, service, repository, interceptor, module bindings, a decorator in `src/platform/http/`, M4 service, controller, module, tests.
+- **Ticket:** a separate M5 ticket is recommended (AGENTS §8.6), approved by M4, M5 and the lead. Not created.
+- **Authorization:** the M4 owner reports verbal approval of the direction from Fazreen (M5) and Trishan (lead). No GitHub record exists, and no formal approval is claimed.
 
 ## 6. Acceptance criteria
 
 | AC | Status | Evidence |
 | --- | --- | --- |
-| #208 concurrent Human decisions | Partially met | Detached PostgreSQL fixture verifies one winner, `M4_ALREADY_DECIDED` and one set of effects. |
-| #208 reason, role, unlisted Developer, self-approval and policy/branch refusals | Partially met | Detached integration covers the documented codes, archived HTTP and concealed out-of-scope requests. |
-| #208 immutable history, historical binding, D1 and rollback | Partially met | Detached PostgreSQL integration covers Human approval and rejection after System, C-011 eligibility, blocked closure and rollback after an outbox failure. |
-| #232 review, approved, rejected and own-run frames | Partially met | Four Figma frames inspected. Component tests cover attribution, escaped text, self-approval visibility and list navigation. Running-browser comparison is pending. |
-| #232 double-click protection and C-012 replay | Partially met | Frontend double-click and existing HTTP replay pass. Direct facade replay fails in the shared suite. |
-| #238 running-app approval and audit | Not verified | Fixture-driven HTTP and PostgreSQL audit checks pass. Live pipeline and non-author acceptance are pending. |
+| Concurrent decisions: one wins | Met in PostgreSQL tests | governance integration spec |
+| One test per refusal code, TST-09 | Met in PostgreSQL and HTTP tests | same |
+| Double click sends one decision; HTTP replay | Met in component and HTTP tests | approval-review spec |
+| C-012 facade replay | **Not met** | §5 |
+| Figma frames 6290:41579, 41659, 41693, 6801:23125 | Not verified in a running browser | frames inspected |
+| Running-app approval and audit, non-author run | Not verified | needs #219, #224 and a tester |
+| E2E for the approval flow | Not run | |
 
-## 7. Verification
+## 7. Verification (code at `0e3fc7e`)
 
-| Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
-| --- | --- | --- | --- |
-| `pnpm lint`, `pnpm typecheck` | Published code revision | PASS | Workspace checks and pre-commit hook passed. |
-| Focused `pnpm --filter @chainops/api test:int src/modules/m4-governance/public/approval-service.int.spec.ts` | Published code revision | PASS | 9 tests passed. |
-| Focused governance and decision suites | Detached F-06 candidate | FAIL | 35 passed and 1 failed. Same-key facade retry returned `M4_ALREADY_DECIDED` in place of the original record. The HTTP replay assertion passed. |
-| Node test runner, Approvals and approval-review specs | Detached F-06 candidate | PASS | 5 passed. Tests exercise rendered React interactions. |
-| Migration journal and `drizzle-kit check` | Detached F-06 candidate | PASS | No schema changes in #208. |
-| Workspace validation | Detached F-06 candidate | FAIL | See exact commands and results below. |
-| `pnpm test:int` | Detached F-06 candidate | FAIL | The C-012 direct facade replay case failed in the workspace suite. |
-| `pnpm test:e2e` | Isolated local Compose | NOT RUN | Compose images built. The stack could not start because Docker ran out of disk space creating the worker container. |
+Tests ran on a clone on the Linux filesystem. Where the 5-second defaults timed out on a loaded 5-CPU machine, reruns used longer timeouts and fewer workers (temporary config, not committed).
 
-- Coverage unavailable. The runners did not produce a coverage report for this session.
-- Workspace evidence: `pnpm lint`, `pnpm typecheck`, `pnpm build` and `pnpm openapi:generate` passed. `pnpm test` failed when the unrelated artifact-store suite could not create its temporary directory (ENOSPC). The isolated rerun of that file passed all 17 tests after cleanup..
-- CI and E2E smoke passed on the published stand-in code SHA. [CI](https://github.com/intelli-collective/ChainOps/actions/runs/49273709957) · [E2E](https://github.com/intelli-collective/ChainOps/actions/runs/49273709909)
-- Live F-07 scenarios are pending manual non-author acceptance, after F-06 is available.
+| Check | Result |
+| --- | --- |
+| Lint, typecheck, build, `drizzle-kit check`, OpenAPI regeneration | PASS |
+| API unit | PASS, 638/638 |
+| Web tests | PASS in a standalone run; one M1 GitHub DOM test failed once under load |
+| M4 governance integration | FAIL, 26/27; only the replay case |
+| Full API integration, default timeouts | FAIL, 640 passed, 20 failed, 43 skipped |
+| Rerun of the 10 other failed files | FAIL, 101/103 |
+| E2E, running-browser check | NOT RUN (local); see CI on the PR |
 
-## 8. Known limitations and unfinished items
+The two remaining integration failures are in files #208 does not change: `database.int.spec.ts` (`[#99 AC3]` SIGTERM) and `run-docker.client.int.spec.ts` (`[AC-T-M1-014]` labels). Their causes were not investigated.
 
-- **Decision required from M5 and the lead:** approve a public in-transaction replay operation using M5's existing T-12 keys. The current interceptor owns HTTP-only replay and C-012 cannot access T-12 through an approved facade. Use one M5-owned claim/completion path for both the facade and its HTTP route. Scope the fingerprint to actor, organization, project, run and decision payload. Store success in the same transaction and replay the stored response. Prevent the interceptor and facade from claiming the same key independently. This needs a public interface and a route integration point, with no T-27 schema change. Until then, retain the failing real-provider replay case.
-- PR #465 remains open at `2b73e20ad65a5278fc05386aa779ebccb48b99d1`. Its latest mandatory CI passed. R184-02 still blocks live acceptance and depends on #219 and #224. Published changes stay based on main. The detached work was authorized for local validation. PR #461 has a competing F-06 migration number and PR #456 consumes downstream deployment behavior. #208 does not change migrations or deployment.
-- The review uses one Human decision and the approved Local/Sepolia rules. Quorum counts and separate deployment-approval language in Figma are omitted. Changes, findings and artifact details link to the existing run evidence. The outcome uses the design system's existing status colors and icons.
-- ASSUMPTION: the notification inbox link follows the F-06 interim destination until an approved organization-slug path is available.
-- The GitHub integration could not read the Project item. The owner needs to update its status manually.
+## 8. Open items
+
+- #219 and #224 are needed for live acceptance; #184 stays open. R184-02 remains open.
+- D1 (C-011 closure ownership) awaits the lead's disposition.
+- ASSUMPTION: the notification link goes to the inbox until an organization-slug path exists.
+- Quorum counts and separate deployment-approval wording in Figma are omitted.
 
 ## 9. Git
 
-- Base branch `main`, verified at `d613587aa54f36f7c8cd767a6f082f60250839cb`.
-- Issue-linked branch `208-approve-or-reject-run`. Published code SHA `6478980e379c43e05a167d9a672b78377de872bd`, pushed. Handoff is a docs-only follow-up.
-- Detached F-06 base `2b73e20ad65a5278fc05386aa779ebccb48b99d1`. Local candidate `dba65452944cc801f316ee43a547165c32840f8a`, retained in the attached worktree `/workspace/scratch/chainops-208-integration`.
-- Draft PR [#467](https://github.com/intelli-collective/ChainOps/pull/467). Full source review and merge await dependency integration and the approved replay operation.
+- Base `main` at `8255946`. Code commit `0e3fc7e`; this handoff is a docs-only follow-up.
+- Recovery refs and `.git/recovery-208/` are unchanged.
 
-## 10. Instructions for Claude's review
+## 10. Instructions for review
 
-- Published review range `d613587aa54f36f7c8cd767a6f082f60250839cb...6478980e379c43e05a167d9a672b78377de872bd`. Local reference range `2b73e20ad65a5278fc05386aa779ebccb48b99d1...dba65452944cc801f316ee43a547165c32840f8a`.
-- Focus on C-012 replay and authorization, T-26 lock ordering, T-27 evidence and rollback, account/tenant scope and refusal audit. Check the D1 representation and exact policy binding against #184.
-- Rerun the two M4 integration specs and approval-review component specs at the final reviewable SHA. Exercise two eligible reviewer sessions and record the non-author user, revision and outcome.
-- C-013, deployment, reevaluation writing and M1 finalization are outside this review.
+- Range `origin/main...HEAD`. No independent review has been done on this revision.
+- Focus: replay and authorization, T-26 lock order, T-27 evidence and rollback, tenant scope, refusal audit, D1 and policy binding.
+- Use two eligible reviewer sessions for the non-author run and record revision and outcome.
