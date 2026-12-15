@@ -10,7 +10,8 @@ type ApprovalScenario = {
   readonly reviewerUserId: UserId;
 };
 
-const firstKey = "019ae000-0000-7000-8000-000000460001" as RequestKey;
+/** A fresh key per call: a key is scoped to its run and payload, so tests must not share one. */
+const freshKey = () => globalThis.crypto.randomUUID() as RequestKey;
 
 export const approvalServiceContract = defineContractSuite<ApprovalScenario>(
   "ApprovalService",
@@ -20,7 +21,7 @@ export const approvalServiceContract = defineContractSuite<ApprovalScenario>(
       return service.decideRun(ctx, {
         runId,
         decision: "approve",
-        requestKey: firstKey,
+        requestKey: freshKey(),
         ...overrides,
       });
     };
@@ -54,7 +55,11 @@ export const approvalServiceContract = defineContractSuite<ApprovalScenario>(
     });
 
     it("[C-012] replays the successful decision for the same request", async () => {
-      const request = { decision: "reject", reason: "The fix needs a test." } as const;
+      const request = {
+        decision: "reject",
+        reason: "The fix needs a test.",
+        requestKey: freshKey(),
+      } as const;
       const first = await run(request);
       expect(first).toMatchObject({ ok: true, value: { approvalStatus: "rejected" } });
       expect(await run(request)).toEqual(first);
