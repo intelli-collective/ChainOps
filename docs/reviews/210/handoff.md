@@ -89,3 +89,27 @@ Part a of an approved two-part delivery (`Refs #210`): read Hardhat 3 build outp
 - Documentation consistency check needed: yes, ADR-015 r4 against `Security-Decisions.md`
 - Commands to re-run: `pnpm exec vitest run m1-pipeline` (in `apps/api`)
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1
+- Previous reviewed SHA: 46b54726202118ef571e5123b980d203cbcd324a
+- New reviewed SHA: e7a798b13c151a7a92810a06975363ff83d89807
+- Base unchanged: 8255946c43487da6d0dd781358938e9838fb9e99. Between the two reviewed SHAs there are also two docs commits under `docs/reviews/210/`.
+- Owner decision: @Trishan0, 2026-12-15: both Medium findings are fixed in part a.
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R210-01 | PID 1 ignores SIGINT | `apps/api/src/modules/m1-pipeline/infra/docker/container-spec.ts`, its snapshot, `run-docker.client.int.spec.ts` | The new lines in `[ADR-015 r4, r9] runs stage commands through the proxy...` failed before the fix (`UnavailableError`) and pass after it. Signals 1-64 sent from inside a container with the same command left it running |
+| R210-02 | Both cache wrappers run `python3 -I` | `docker/runner/scripts/chainops-stage`, `chainops-verify-cache`, `docker/runner/test/smoke.py`, `docker/runner/README.md` | New `[ADR-015 r2.5]` smoke check failed on the old image and passes on a locally built one |
+
+| Command re-run (before committing, same content) | Result |
+|---|---|
+| `pnpm exec vitest run m1-pipeline` (in `apps/api`) | PASS, 384 passed, 1 skipped |
+| `python3 docker/runner/test/smoke.py <locally built amd64 image>` | PASS |
+| `python3 -m unittest discover -s docker/runner/test -p '*_test.py'` | PASS, 3 tests |
+| `pnpm lint`, `pnpm typecheck` | PASS |
+
+Not fixed (Low, owner Trishan):
+- R210-03: belongs with part b's stage time limits.
+- R210-04: message wording only.
+
+Open: whether ADR-015 r2.5 should require isolated Python. The ADR is unchanged.
