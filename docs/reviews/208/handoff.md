@@ -43,7 +43,7 @@ A direct `decideRun` retry with the same `requestKey` returns `M4_ALREADY_DECIDE
 | C-012 facade replay | **Not met** | §5 |
 | Figma frames 6290:41579, 41659, 41693, 6801:23125 | Not verified in a running browser | frames inspected |
 | Running-app approval and audit, non-author run | Not verified | needs #219, #224 and a tester |
-| E2E for the approval flow | Not run | |
+| E2E for the approval flow | Not verified | CI E2E passed; it is not the live approval scenario |
 
 ## 7. Verification (code at `0e3fc7e`)
 
@@ -57,9 +57,11 @@ Tests ran on a clone on the Linux filesystem. Where the 5-second defaults timed 
 | M4 governance integration | FAIL, 26/27; only the replay case |
 | Full API integration, default timeouts | FAIL, 640 passed, 20 failed, 43 skipped |
 | Rerun of the 10 other failed files | FAIL, 101/103 |
-| E2E, running-browser check | NOT RUN (local); see CI on the PR |
+| E2E, running-browser check | NOT RUN locally |
 
-The two remaining integration failures are in files #208 does not change: `database.int.spec.ts` (`[#99 AC3]` SIGTERM) and `run-docker.client.int.spec.ts` (`[AC-T-M1-014]` labels). Their causes were not investigated.
+CI on `f1162ff` (code identical to `0e3fc7e`): [CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49457938582) `test-integration` FAIL with 701 passed, 1 failed (the replay case), 1 skipped. All other checks and [E2E](https://github.com/intelli-collective/ChainOps/actions/runs/49457926216) PASS.
+
+The other local integration failures (including `[#99 AC3]` SIGTERM and `[AC-T-M1-014]` labels) passed in CI, so they are local to this machine.
 
 ## 8. Open items
 
