@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function PeoplePage() {
-  return <h1>People</h1>;
+import { PeopleScreen } from "#m5/people";
+
+export default async function PeoplePage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string }>;
+}) {
+  const { orgSlug } = await params;
+  return <PeopleScreen orgSlug={orgSlug} />;
 }
