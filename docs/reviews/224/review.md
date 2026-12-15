@@ -81,3 +81,16 @@ Not counted as requirements: none
 | R224-06 | Open | Not fixed | Figma comparison not done |
 - New findings: none
 - Decision: **PASS WITH WARNINGS** - no open Critical or High finding. Warnings: R224-03, R224-04 (Medium) and R224-06 (Low), owner Trishan; the visible-result check against Figma and a non-author run of the ticket's test steps are still required before the ticket is done (DoD A19).
+
+---
+
+## Review round 3 - 2026-12-15
+- Reviewed SHA unchanged: b85aae647e9132a35f3fad2e8bd9c15dffd61a49. Branch head 5a4dbfb6 differs only in `docs/reviews/224/*` (`git diff --stat b85aae64 HEAD`); local and origin heads match. No code delta, so nothing new to review. Same tool and session as the author; not independent.
+- New evidence: `gh pr checks 478` now shows every job passing (install, build, lint, typecheck, test-unit, test-integration, e2e, migrations-check, openapi-drift, contract-names, commit-hygiene, commitlint, pr-title, pr-body). This closes the "pending CI jobs" item in section 9.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R224-03 | Not fixed | Not fixed | no code change; M1's call still tested against M4/M5 stand-ins |
+| R224-04 | Not fixed | Not fixed | no code change; open question for the M1 owner |
+| R224-06 | Not fixed | Not fixed | Figma comparison not done |
+- New findings: none
+- Decision: **PASS WITH WARNINGS** (unchanged). Warnings R224-03, R224-04 (Medium), R224-06 (Low), owner Trishan. Still required before the ticket is done: Figma comparison and a non-author run of the test steps (DoD A19).
