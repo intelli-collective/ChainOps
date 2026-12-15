@@ -211,6 +211,13 @@
       "when": 1797231323039,
       "tag": "0029_m4_run_governance_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797350448684,
+      "tag": "0030_m5_add_invitations",
+      "breakpoints": true
     }
   ]
 }
