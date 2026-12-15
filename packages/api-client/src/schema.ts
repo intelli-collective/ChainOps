@@ -1625,7 +1625,9 @@ export interface operations {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        slug: string;
+      };
       cookie?: never;
     };
     requestBody?: never;
@@ -1642,7 +1644,9 @@ export interface operations {
     parameters: {
       query?: never;
       header?: never;
-      path?: never;
+      path: {
+        slug: string;
+      };
       cookie?: never;
     };
     requestBody: {
@@ -1668,6 +1672,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        slug: string;
         invitationId: string;
       };
       cookie?: never;
@@ -1687,6 +1692,7 @@ export interface operations {
       query?: never;
       header?: never;
       path: {
+        slug: string;
         invitationId: string;
       };
       cookie?: never;
