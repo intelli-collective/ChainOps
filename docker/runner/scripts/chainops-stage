@@ -1,3 +1,4 @@
 #!/bin/sh
 set -eu
-exec /usr/bin/python3 /opt/chainops/cache.py stage "$@"
+# -I: $HOME outlives a stage, so no Python module or PYTHON* setting is taken from it (ADR-015 r2.5).
+exec /usr/bin/python3 -I /opt/chainops/cache.py stage "$@"
