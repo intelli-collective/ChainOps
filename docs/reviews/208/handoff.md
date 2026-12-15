@@ -22,16 +22,16 @@ Record one authorized Human decision for a run with immutable evidence, an audit
 - The recovered commit `87bb9c0` was cherry-picked without conflicts as `0e3fc7e`. It was built on `2b73e20` (#184 before merge); #184 is on `main` at `7ff64c7`.
 - No migration, `packages/contracts` or M5 change. OpenAPI regeneration gives no diff.
 
-## 5. Blocker: C-012 same-key replay
+## 5. C-012 same-key replay: resolved (authorized scope extension)
 
-A direct `decideRun` retry with the same `requestKey` returns `M4_ALREADY_DECIDED`, not the original success. HTTP replay passes only because of M5's interceptor, outside the business transaction. The failing case is kept.
+Authorization: the M4 owner reports verbal authorization from Fazreen (M5) and Trishan (lead), recorded in [the #208 comment](https://github.com/intelli-collective/ChainOps/issues/208#issuecomment-7725067372). It is owner-reported, not a GitHub approval by either; they still need to confirm the declarations in review.
 
-- **Missing:** a public M5 capability to claim, complete and replay a key inside the caller's transaction. T-12 names an `IdempotencyStore` public interface; it is not in code or `contracts.d.ts`. T-27 stores no request key.
-- **Existing code:** `IdempotencyService` and `IdempotencyKeysRepository` in M5 (private; the service works only on the pool connection).
-- **Proposal (not approved as a signature):** `claimInTx(tx, ctx, {requestKey, operation, fingerprint})` returning `claimed | replay(stored response) | reused | in_progress`, and `completeInTx(tx, ctx, requestKey, response)`. Actor comes from `ctx`; the fingerprint covers organization, project, run and decision payload. A route opt-out so the interceptor does not claim the same key first.
-- **Affected:** `packages/contracts/src/m5/`, `contracts.d.ts`, Contract-Catalogue, Shared-Tables T-12, M5 `public/`, service, repository, interceptor, module bindings, a decorator in `src/platform/http/`, M4 service, controller, module, tests.
-- **Ticket:** a separate M5 ticket is recommended (AGENTS §8.6), approved by M4, M5 and the lead. Not created.
-- **Authorization:** the M4 owner reports verbal approval of the direction from Fazreen (M5) and Trishan (lead). No GitHub record exists, and no formal approval is claimed.
+- **M5 C-039 `IdempotencyStore`** over T-12: `claimInTx(tx, ctx, command)` returns `claimed | replay | reused | in_progress`; `completeInTx(tx, ctx, requestKey, response)` returns false and releases the claim when the response is over the 64 KiB cap. The fingerprint is the SHA-256 of canonical JSON (sorted keys) of operation, organization, project, resource and payload. Rows use `method = COMMAND` and `path` = the operation. The actor comes from `ctx` and must be a user. No new table, migration or error code.
+- **Route delegation:** `@IdempotencyDelegated()` (`src/platform/http/`) makes M5's interceptor skip the C-012 route. Other routes are unchanged.
+- **M4:** `decideRun` claims the key after the T-26 lock, replays by checking `run.approve` again and returning the stored record, and completes the claim in the same transaction as the decision, audit and notification. A refusal throws out of the transaction, so a refused request leaves no claim; only the standalone refusal audit remains. A key reused for another decision, run or payload gives `PLATFORM_IDEMPOTENCY_KEY_REUSED`; another user's key is independent. Replay on an archived project is refused by the lifecycle check, as before.
+- **Docs and contracts:** `packages/contracts/src/m5/idempotency.ts`, token `IDEMPOTENCY_STORE`, `contracts.d.ts` §7a, Contract-Catalogue (C-012 amended, C-039 added), Shared-Tables T-12, ADR-007 rule 12.
+- ASSUMPTION: the signature was derived from the T-12 service and `…InTx` conventions; owners confirm it in review.
+- Tests changed: the C-012 contract suite now uses a fresh key per call, because a key is scoped to its run and payload. Assertions are not weakened.
 
 ## 6. Acceptance criteria
 
@@ -39,32 +39,25 @@ A direct `decideRun` retry with the same `requestKey` returns `M4_ALREADY_DECIDE
 | --- | --- | --- |
 | Concurrent decisions: one wins | Met in PostgreSQL tests | governance integration spec |
 | One test per refusal code, TST-09 | Met in PostgreSQL and HTTP tests | same |
-| Double click sends one decision; HTTP replay | Met in component and HTTP tests | approval-review spec |
-| C-012 facade replay | **Not met** | §5 |
+| Double click sends one decision; HTTP replay | Met in component and HTTP tests; same-key concurrency, key reuse, rollback and retry, cross-actor and replay authorization in PostgreSQL tests | approval-review spec |
+| C-012 facade replay (direct, HTTP, mixed) | Met in CI | governance integration spec |
 | Figma frames 6290:41579, 41659, 41693, 6801:23125 | Not verified in a running browser | frames inspected |
 | Running-app approval and audit, non-author run | Not verified | needs #219, #224 and a tester |
 | E2E for the approval flow | Not verified | CI E2E passed; it is not the live approval scenario |
 
-## 7. Verification (code at `0e3fc7e`)
+## 7. Verification
 
-Tests ran on a clone on the Linux filesystem. Where the 5-second defaults timed out on a loaded 5-CPU machine, reruns used longer timeouts and fewer workers (temporary config, not committed).
+Final head `7db4e54`. [CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49499544643): all 14 checks PASS, including `test-integration` (83 files; 724 passed, 1 skipped), unit, lint, typecheck, build, migrations, OpenAPI drift, contract names and E2E. E2E is the smoke run, not the live approval scenario.
 
-| Check | Result |
-| --- | --- |
-| Lint, typecheck, build, `drizzle-kit check`, OpenAPI regeneration | PASS |
-| API unit | PASS, 638/638 |
-| Web tests | PASS in a standalone run; one M1 GitHub DOM test failed once under load |
-| M4 governance integration | FAIL, 26/27; only the replay case |
-| Full API integration, default timeouts | FAIL, 640 passed, 20 failed, 43 skipped |
-| Rerun of the 10 other failed files | FAIL, 101/103 |
-| E2E, running-browser check | NOT RUN locally |
+Local, before the final pushes: lint, typecheck (API and contracts), API unit 638/638 and contracts 630/630 PASS on a Linux-filesystem clone. **Integration tests were not run locally for this change**: Docker Desktop had stopped and could not be restarted. CI is the integration evidence.
 
-CI on `f1162ff` (code identical to `0e3fc7e`): [CI run](https://github.com/intelli-collective/ChainOps/actions/runs/49457938582) `test-integration` FAIL with 701 passed, 1 failed (the replay case), 1 skipped. All other checks and [E2E](https://github.com/intelli-collective/ChainOps/actions/runs/49457926216) PASS.
+History: CI on `b0fc9dd` failed 12 tests and on `086ed7e` failed 5; all were defects in my tests, not the fix (a helper that shadowed the spec's `pending` constant, a shared request key across runs, and a run initiated by the deciding PM). Corrected in `7db4e54` without weakening any assertion or the self-approval rule.
 
-The other local integration failures (including `[#99 AC3]` SIGTERM and `[AC-T-M1-014]` labels) passed in CI, so they are local to this machine.
+New tests: C-039 store spec (`m5-platform/public/idempotency.int.spec.ts`); in `governance-service.int.spec.ts`: direct, concurrent, different-key race, reused key, cross-actor and current-permission replay, refusal leaves no claim, rollback and retry, mixed HTTP and facade replay, delegated route stores a `COMMAND` row.
 
 ## 8. Open items
 
+- Owners must confirm the C-039 declarations and the owner-reported authorization (§5).
 - #219 and #224 are needed for live acceptance; #184 stays open. R184-02 remains open.
 - D1 (C-011 closure ownership) awaits the lead's disposition.
 - ASSUMPTION: the notification link goes to the inbox until an organization-slug path exists.
@@ -72,7 +65,7 @@ The other local integration failures (including `[#99 AC3]` SIGTERM and `[AC-T-M
 
 ## 9. Git
 
-- Base `main` at `8255946`. Code commit `0e3fc7e`; this handoff is a docs-only follow-up.
+- Merged `main` into the branch twice (`eece171`, `b0fc9dd`; one conflict in `apps/web/package.json`, both sides kept). Commits: `0e3fc7e` recovered decision work, `1d3604d` M5 store, `c58e5b2` M4 integration, `086ed7e`, `7db4e54` test fixes.
 - Recovery refs and `.git/recovery-208/` are unchanged.
 
 ## 10. Instructions for review
