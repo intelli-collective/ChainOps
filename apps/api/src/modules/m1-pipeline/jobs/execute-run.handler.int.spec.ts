@@ -129,6 +129,7 @@ describe("m1.execute-run", () => {
     logs: RunLogStore = logStore,
     config: Record<string, number> = logConfig,
     buildStage: BuildStageService = build as unknown as BuildStageService,
+    testStageService: TestStageService = testStage as unknown as TestStageService,
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
     const handler = new ExecuteRunHandler(
@@ -141,7 +142,7 @@ describe("m1.execute-run", () => {
         m4Stages,
         checkout as unknown as CheckoutStageService,
         buildStage,
-        testStage as unknown as TestStageService,
+        testStageService,
       ),
       logs,
       new ConfigService(config),
@@ -319,6 +320,50 @@ describe("m1.execute-run", () => {
       "cleanup:passed",
     ]);
     expect(stages.find(({ name }) => name === "build")?.summary).toBe("Compile failed");
+  });
+
+  it("[AC-M1.4.F01] a failing test ends Test failed and the later stages are skipped", async () => {
+    const payload = await newRun();
+    const failing = {
+      test: () =>
+        Promise.resolve({
+          status: "failed",
+          summary: "Tests failed",
+          outcome: "test_failed",
+        }),
+    } as unknown as TestStageService;
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, failing).deliver(
+      payload,
+    );
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "test_failed" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:passed",
+      "build:passed",
+      "test:failed",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+    expect(stages.find(({ name }) => name === "test")?.summary).toBe("Tests failed");
+  });
+
+  it("[AC-M1.4.F01] a test past its time limit ends Execution error", async () => {
+    const payload = await newRun();
+    const slow = {
+      test: () =>
+        Promise.resolve({
+          status: "failed",
+          summary: "Test timed out",
+          outcome: "execution_error",
+        }),
+    } as unknown as TestStageService;
+    await worker(undefined, undefined, undefined, undefined, undefined, undefined, slow).deliver(
+      payload,
+    );
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "execution_error" });
+    expect(stages.find(({ name }) => name === "test")?.summary).toBe("Test timed out");
   });
 
   it("[AC-M1.4.F02] removes the log of a stage whose run ended meanwhile", async () => {
