@@ -45,7 +45,7 @@ test("[#103] unfinished navigation is absent and preview cannot enable productio
       availableNavigation(navigation(context), featureAvailability(false, override)).map(
         (item) => item.id,
       ),
-      ["build", "artifacts", "approvals", "deployments", "environments", "audit"],
+      ["build", "artifacts", "approvals", "deployments", "registry", "environments", "audit"],
     );
   }
   assert.equal(
@@ -89,4 +89,8 @@ test("[#103 R103-02] route entry and history reveal submenu without resetting ma
   state = navigationExpansion(state, overview, menu);
   assert.equal(state.expanded.build, true);
   assert.equal(navigationExpansion(undefined, run, menu).expanded.build, true);
+});
+
+test("[#244] Contract Registry is enabled in navigation by default", () => {
+  assert.equal(featureAvailability(false, false).registry, true);
 });

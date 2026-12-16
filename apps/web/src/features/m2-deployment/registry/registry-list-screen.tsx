@@ -5,6 +5,7 @@ import { type ProjectId, links } from "@chainops/contracts";
 import { ArrowLeft } from "lucide-react";
 import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
+import { Button } from "#ui/button";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import { REGISTRY_ERROR_MESSAGES, networkLabel, shortHex } from "./registry";
@@ -18,7 +19,8 @@ export function RegistryListScreen({
   readonly orgSlug: string;
   readonly projectId: ProjectId;
 }) {
-  const { data, error, isPending } = useRegistryList(projectId);
+  const { data, error, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
+    useRegistryList(projectId);
 
   if (isPending) return <Loading message="Loading contract registry…" />;
   if (!data) {
@@ -38,6 +40,8 @@ export function RegistryListScreen({
       </section>
     );
   }
+
+  const items = data.pages.flatMap((page) => page.items);
 
   return (
     <section className={styles.root} aria-labelledby="registry-heading">
@@ -61,60 +65,73 @@ export function RegistryListScreen({
         <p className={styles.subtitle}>View deployed contracts and their versions.</p>
       </header>
 
-      {data.length === 0 ? (
+      {items.length === 0 ? (
         <Empty
           title="No contracts in registry"
           message="Confirmed deployments that complete registry sync will appear here."
         />
       ) : (
-        <div className={styles.tableWrap}>
-          <table className={styles.table}>
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Version</th>
-                <th>Address</th>
-                <th>Network</th>
-                <th>Status</th>
-                <th>Linked Release</th>
-              </tr>
-            </thead>
-            <tbody>
-              {data.map((item) => (
-                <tr key={item.id}>
-                  <td>
-                    <Link
-                      className={styles.link}
-                      href={links.registryEntry(orgSlug, projectId, item.id)}
-                    >
-                      {item.contractName}
-                    </Link>
-                  </td>
-                  <td>v{item.version}</td>
-                  <td className={styles.mono}>
-                    <Link
-                      className={styles.link}
-                      href={links.registryEntry(orgSlug, projectId, item.id)}
-                    >
-                      {shortHex(item.address)}
-                    </Link>
-                  </td>
-                  <td>{networkLabel(item.network)}</td>
-                  <td>
-                    <StatusBadge domain="registryStatus" value={item.status} />
-                  </td>
-                  <td className={styles.mono}>
-                    {item.linkedRelease
-                      ? item.linkedRelease.commitSha
-                        ? `${shortHex(item.linkedRelease.commitSha, 7, 0)} · #${item.linkedRelease.runNumber}`
-                        : `#${item.linkedRelease.runNumber}`
-                      : "—"}
-                  </td>
+        <>
+          <div className={styles.tableWrap}>
+            <table className={styles.table}>
+              <thead>
+                <tr>
+                  <th>Name</th>
+                  <th>Version</th>
+                  <th>Address</th>
+                  <th>Network</th>
+                  <th>Status</th>
+                  <th>Linked Release</th>
                 </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+              </thead>
+              <tbody>
+                {items.map((item) => (
+                  <tr key={item.id}>
+                    <td>
+                      <Link
+                        className={styles.link}
+                        href={links.registryEntry(orgSlug, projectId, item.id)}
+                      >
+                        {item.contractName}
+                      </Link>
+                    </td>
+                    <td>v{item.version}</td>
+                    <td className={styles.mono}>
+                      <Link
+                        className={styles.link}
+                        href={links.registryEntry(orgSlug, projectId, item.id)}
+                      >
+                        {shortHex(item.address)}
+                      </Link>
+                    </td>
+                    <td>{networkLabel(item.network)}</td>
+                    <td>
+                      <StatusBadge domain="registryStatus" value={item.status} />
+                    </td>
+                    <td className={styles.mono}>
+                      {item.linkedRelease
+                        ? item.linkedRelease.commitSha
+                          ? `${shortHex(item.linkedRelease.commitSha, 7, 0)} · #${item.linkedRelease.runNumber}`
+                          : `#${item.linkedRelease.runNumber}`
+                        : "—"}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          {hasNextPage && (
+            <div>
+              <Button
+                variant="secondary"
+                disabled={isFetchingNextPage}
+                onClick={() => void fetchNextPage()}
+              >
+                {isFetchingNextPage ? "Loading…" : "Load more"}
+              </Button>
+            </div>
+          )}
+        </>
       )}
     </section>
   );

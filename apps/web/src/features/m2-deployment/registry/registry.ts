@@ -40,11 +40,17 @@ export interface RegistryEntryDetail extends RegistryListItem {
   readonly txHash: TxHash;
   readonly deployBlockNumber: string;
   readonly deployBlockHash: BlockHash;
+  readonly confirmedAt: string;
   readonly supersededByEntryId: RegistryEntryId | null;
   readonly supersededAt: string | null;
   readonly resetDetectedAt: string | null;
   readonly abi: ReadonlyArray<Record<string, unknown>> | null;
   readonly compilerVersion: string | null;
+}
+
+export interface RegistryPage {
+  readonly items: ReadonlyArray<RegistryListItem>;
+  readonly nextCursor: string | null;
 }
 
 export const REGISTRY_ERROR_MESSAGES: ErrorMessageTable = {
@@ -114,11 +120,18 @@ function parseListItem(value: unknown): RegistryListItem {
   };
 }
 
-export function parseRegistryList(value: unknown): ReadonlyArray<RegistryListItem> {
-  if (!isRecord(value) || !Array.isArray(value["items"])) {
+export function parseRegistryPage(value: unknown): RegistryPage {
+  if (
+    !isRecord(value) ||
+    !Array.isArray(value["items"]) ||
+    !(value["nextCursor"] === null || typeof value["nextCursor"] === "string")
+  ) {
     throw new UnreadableRegistryError();
   }
-  return value["items"].map(parseListItem);
+  return {
+    items: value["items"].map(parseListItem),
+    nextCursor: value["nextCursor"],
+  };
 }
 
 export function parseRegistryEntryDetail(value: unknown): RegistryEntryDetail {
@@ -128,6 +141,7 @@ export function parseRegistryEntryDetail(value: unknown): RegistryEntryDetail {
     typeof raw["txHash"] !== "string" ||
     typeof raw["deployBlockNumber"] !== "string" ||
     typeof raw["deployBlockHash"] !== "string" ||
+    typeof raw["confirmedAt"] !== "string" ||
     !(raw["supersededByEntryId"] === null || typeof raw["supersededByEntryId"] === "string") ||
     !(raw["supersededAt"] === null || typeof raw["supersededAt"] === "string") ||
     !(raw["resetDetectedAt"] === null || typeof raw["resetDetectedAt"] === "string") ||
@@ -141,6 +155,7 @@ export function parseRegistryEntryDetail(value: unknown): RegistryEntryDetail {
     txHash: raw["txHash"] as TxHash,
     deployBlockNumber: raw["deployBlockNumber"],
     deployBlockHash: raw["deployBlockHash"] as BlockHash,
+    confirmedAt: raw["confirmedAt"],
     supersededByEntryId: raw["supersededByEntryId"] as RegistryEntryId | null,
     supersededAt: raw["supersededAt"],
     resetDetectedAt: raw["resetDetectedAt"],

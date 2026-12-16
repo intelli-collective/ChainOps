@@ -7,7 +7,7 @@ const implemented = {
   scans: false,
   approvals: true,
   deployments: true,
-  registry: false,
+  registry: true,
   monitoring: false,
   alerts: false,
   environments: true,
