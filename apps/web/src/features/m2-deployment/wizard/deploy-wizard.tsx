@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import {
   type ArtifactId,
   type EnvironmentId,
@@ -23,6 +24,7 @@ import {
   useDeploymentOptions,
   usePreflight,
   useProjectRuns,
+  useRequestDeployment,
   useRunEligibilityByPage,
 } from "./use-deploy-wizard";
 import {
@@ -72,6 +74,9 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
   const [raws, setRaws] = useState<ReadonlyArray<string>>([]);
   const [showLocalErrors, setShowLocalErrors] = useState(false);
   const preflight = usePreflight(projectId);
+  const deploy = useRequestDeployment(projectId);
+  const [deployKey, setDeployKey] = useState("");
+  const router = useRouter();
   const constructorQuery = useConstructorInfo(
     projectId,
     step === "parameters" || step === "review" ? selectedArtifactId : null,
@@ -136,6 +141,24 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
       constructorArgs: parsedArguments.values,
     });
   }
+
+  function openReview() {
+    setDeployKey(globalThis.crypto.randomUUID());
+    deploy.reset();
+    setStep("review");
+  }
+
+  function deployNow() {
+    if (!preflight.variables) return;
+    deploy.mutate(
+      { input: preflight.variables, key: deployKey },
+      { onSuccess: (id) => router.push(links.deployment(orgSlug, projectId, id)) },
+    );
+  }
+
+  const deployReasons = preflightReasons(deploy.error);
+  const deployProblem =
+    deployReasons.length === 0 ? (asProblemError(deploy.error)?.problem ?? null) : null;
 
   const stepIndex = WIZARD_STEP_ORDER.indexOf(step);
   const parametersInvalid =
@@ -493,7 +516,7 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
           validating={preflight.isPending}
           onValidate={validateParameters}
           onBack={() => setStep("environment")}
-          onContinue={() => setStep("review")}
+          onContinue={openReview}
           canContinue={preflight.isSuccess}
           artifact={selectedArtifact}
           environment={selectedEnvironment}
@@ -511,6 +534,10 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
           raws={raws}
           answer={preflight.data}
           onBack={() => setStep("parameters")}
+          onDeploy={deployNow}
+          deploying={deploy.isPending || deploy.isSuccess}
+          reasons={deployReasons}
+          problem={deployProblem}
         />
       ) : (
         <>

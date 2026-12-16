@@ -255,6 +255,12 @@ export interface ReviewStepProps {
   readonly raws: ReadonlyArray<string>;
   readonly answer: PreflightAnswer;
   readonly onBack: () => void;
+  readonly onDeploy: () => void;
+  /** True from the click until the page leaves, so one click sends one request. */
+  readonly deploying: boolean;
+  /** Why "Deploy now" was refused, if it was. */
+  readonly reasons: ReadonlyArray<PreflightReasonView>;
+  readonly problem: ProblemDetails | null;
 }
 
 function shorten(value: string): string {
@@ -340,24 +346,36 @@ export function ReviewStep(props: ReviewStepProps) {
         problem={null}
       />
 
+      {props.reasons.length > 0 && (
+        <ul className={styles.reasonList} role="alert">
+          {props.reasons.map((reason, index) => (
+            <li key={`${reason.code}-${index}`}>{reasonText(reason)}</li>
+          ))}
+        </ul>
+      )}
+      {props.problem && (
+        <ErrorDisplay problem={props.problem} tables={[WIZARD_ERROR_MESSAGES]} retryAfter={null} />
+      )}
+
       <footer className={styles.footer}>
-        <button type="button" className={styles.secondaryButton} onClick={props.onBack}>
+        <button
+          type="button"
+          className={styles.secondaryButton}
+          disabled={props.deploying}
+          onClick={props.onBack}
+        >
           <ArrowLeft size={14} aria-hidden="true" />
           Back
         </button>
         <button
           type="button"
           className={styles.primaryButton}
-          disabled
-          title="Deploy now arrives with the next ticket (#213)"
+          disabled={props.deploying}
+          onClick={props.onDeploy}
         >
           Deploy now <ArrowRight size={14} aria-hidden="true" />
         </button>
       </footer>
-      <p className={styles.costSub}>
-        Deploy now is not available yet. This step shows what will be deployed and what it will
-        cost.
-      </p>
     </>
   );
 }

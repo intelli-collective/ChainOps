@@ -9,6 +9,7 @@ import {
   fetchDeploymentOptions,
   fetchProjectRuns,
   fetchRunEligibility,
+  requestDeployment,
   runPreflight,
 } from "./wizard-api";
 
@@ -80,5 +81,13 @@ export function useConstructorInfo(projectId: ProjectId, artifactId: ArtifactId 
 export function usePreflight(projectId: ProjectId) {
   return useMutation({
     mutationFn: (input: PreflightInput) => runPreflight(projectId, input),
+  });
+}
+
+/** One attempt per review: the key is made when Review opens and reused by every retry. */
+export function useRequestDeployment(projectId: ProjectId) {
+  return useMutation({
+    mutationFn: ({ input, key }: { readonly input: PreflightInput; readonly key: string }) =>
+      requestDeployment(projectId, input, key),
   });
 }

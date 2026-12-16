@@ -13,6 +13,7 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
+import { ApiHeader } from "@nestjs/swagger";
 import {
   type Address,
   type ArtifactId,
@@ -206,6 +207,12 @@ export class DeploymentsController {
   @Requires("deployment.request")
   @Post()
   @HttpCode(201)
+  @ApiHeader({
+    name: "Idempotency-Key",
+    required: true,
+    description: "One UUID per review; a retry with the same key replays the answer.",
+    schema: { type: "string", format: "uuid" },
+  })
   async requestDeployment(
     @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
     @Body({ schema: requestDeploymentBody }) body: RequestDeploymentBody,
