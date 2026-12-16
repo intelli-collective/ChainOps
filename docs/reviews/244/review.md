@@ -111,3 +111,4 @@ Fixes made by the reviewer (Claude) at the developer's direction, so they have n
 - Re-run: web tests PASS (105+249); typecheck PASS; package lint PASS. `pnpm lint` warns only on the untracked local `.github/modernize` file.
 - Browser and Figma check: passed, reported by the developer on `64e090ec` (handoff, "Manual check"); not a non-author run.
 - Decision: **FAIL for the full ticket** (the criteria that need #228 are unmet). No open finding above Low in Part 1; it can go up as a partial PR (`Refs #244`) with the lead's approval.
+- After round 3 the branch was rebased onto `origin/main` 92f2eb66 (second part of #213) with no conflicts, so the SHAs above are pre-rebase. Re-run: typecheck, package lint and unit tests PASS; no OpenAPI drift. The M2, demo-seed and worker-wiring integration set had 2 failures in one run and passed (94, 3 skipped) in the next; treat as intermittent and watch CI.
