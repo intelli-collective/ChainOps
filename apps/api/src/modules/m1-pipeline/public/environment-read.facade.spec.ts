@@ -141,6 +141,7 @@ describe("EnvironmentReadFacade (C-018)", () => {
       chainId: 11155111,
       confirmations: 2,
       walletAddress: WALLET_ADDRESS,
+      walletId: "019ae000-0000-7000-8000-000000000501",
       walletGeneration: 1,
     });
     expect(JSON.stringify(list).toLowerCase()).not.toMatch(/ciphertext|secret|privatekey|rpc/);
@@ -152,6 +153,17 @@ describe("EnvironmentReadFacade (C-018)", () => {
         /ciphertext|secret|privatekey|rpc/,
       );
     }
+  });
+
+  it("[C-018] reports a null walletId while no wallet is active", async () => {
+    const { env } = makeRecord();
+    const { facade } = makeFacade([{ env, wallet: undefined }]);
+    const ctx = { ...userCtx(fx.user.developer.id), projectId: PROJECT_ID };
+
+    expect(await facade.getDescriptor(ctx, ENV_ID)).toMatchObject({
+      ok: true,
+      value: { walletId: null, walletAddress: null, walletGeneration: 0 },
+    });
   });
 
   it("[AC-M1.T027-02] returns PLATFORM_NOT_FOUND and empty list when out of project scope", async () => {

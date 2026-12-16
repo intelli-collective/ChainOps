@@ -31,6 +31,8 @@ interface SignerHarnessOptions {
   readonly wallet?: Record<string, unknown> | null;
   readonly environment?: Record<string, unknown>;
   readonly archived?: boolean;
+  readonly deleted?: boolean;
+  readonly gateReadFails?: boolean;
   readonly awaiting?: boolean;
   readonly journaledNonce?: bigint | null;
   readonly denial?: m4.GateAnswer["denialReasons"][number]["code"];
@@ -108,16 +110,23 @@ function signerHarness(options: SignerHarnessOptions = {}) {
     }),
     {
       checkRunForTarget: () =>
-        Promise.resolve({
-          ok: true,
-          value: {
-            allowed: !options.denial,
-            denialReasons: options.denial ? [{ code: options.denial, message: "" }] : [],
-          },
-        }),
+        Promise.resolve(
+          options.gateReadFails
+            ? { ok: false, error: { code: "PLATFORM_NOT_FOUND" } }
+            : {
+                ok: true,
+                value: {
+                  allowed: !options.denial,
+                  denialReasons: options.denial ? [{ code: options.denial, message: "" }] : [],
+                },
+              },
+        ),
     } as unknown as m4.DeploymentGate,
     new ProjectLifecycleStandIn([
-      [fx.project.chainVault.id, options.archived ? "archived" : "active"],
+      [
+        fx.project.chainVault.id,
+        options.deleted ? "deleted" : options.archived ? "archived" : "active",
+      ],
     ]),
     {
       recordStandalone: (_ctx: unknown, event: (typeof audited)[number]) => {
@@ -161,8 +170,10 @@ type Case = [
 const refusals: Case[] = [
   ["another project's environment", "ENVIRONMENT_NOT_FOUND", { environment: { projectId: "x" } }],
   ["an archived project", "PROJECT_ARCHIVED", { archived: true }],
+  ["a deleted project", "ENVIRONMENT_NOT_FOUND", { deleted: true }],
   ["an attempt not awaiting", "ATTEMPT_NOT_AWAITING_SIGNATURE", { awaiting: false }],
   ["no journaled nonce", "ATTEMPT_NOT_AWAITING_SIGNATURE", { journaledNonce: null }],
+  ["a gate that cannot answer", "APPROVAL_NOT_VALID", { gateReadFails: true }],
   ["a rejected run", "APPROVAL_NOT_VALID", { denial: "APPROVAL_REJECTED" }],
   ["a system approval", "APPROVAL_SOURCE_NOT_ALLOWED", { denial: "AUTO_APPROVAL_LOCAL_ONLY" }],
   ["a run off main", "RUN_NOT_MAIN", { denial: "NOT_RELEASE_BRANCH" }],
