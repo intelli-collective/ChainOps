@@ -77,3 +77,22 @@ Implement the `m2.sync-registry` worker job handler (`SyncRegistryHandler`), `Re
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts` (and with `CHAINOPS_LOCAL_RPC_URL` for Hardhat)
 - Out of scope, don't review: `infra/registry.repository.ts` (untouched), `packages/contracts`, migrations, M3 code, web screens.
+
+---
+
+## Fix round 1
+- New reviewed commit SHA: `26636ead7be4a298562f18d109261e6b987d0ca7` (`fixup! feat(m2): wire sync-registry handler and add hardhat test`)
+- Previous reviewed commit SHA: `540288f7250c426ee062431e59db2caef4cb81b0`
+
+| Finding ID | What changed | File paths | Test evidence |
+|---|---|---|---|
+| R244-08 | Stored artifact file with creation bytecode `0x6001600c60003960016000f300` in test storage and updated Escrow artifact row `storage_key`, `sha256`, `size_bytes` inside the test only | `apps/api/src/modules/m2-deployment/jobs/sync-registry.hardhat.int.spec.ts` | `[#259] registered contract address has non-empty bytecode on hardhat-node` PASS against `hh-244` |
+| R244-09 | Set `registrySyncError: "Registry sync failed."` in `markSyncFailedInTx` and asserted it in the dead-letter test | `apps/api/src/modules/m2-deployment/infra/registry-sync.repository.ts`, `apps/api/src/modules/m2-deployment/jobs/sync-registry.handler.int.spec.ts` | `[#244] dead letter sets registrySyncStatus to sync_failed` PASS |
+| R244-11 | Parsed every captured payload with `QUEUE_PAYLOAD_SCHEMAS[name]` in `sendInTx` (including `m3.stop-watcher` and `m3.init-watcher`) | `apps/api/src/modules/m2-deployment/jobs/sync-registry.handler.int.spec.ts` | `sync-registry.handler.int.spec.ts` (6/6 PASS) |
+
+- Commands re-run:
+  - `CHAINOPS_LOCAL_RPC_URL=http://127.0.0.1:18545 pnpm --filter @chainops/api exec vitest run --project integration --no-file-parallelism hardhat` (against `hh-244`): PASS (4 files passed, 5 tests passed)
+  - `CHAINOPS_LOCAL_RPC_URL=http://127.0.0.1:18545 pnpm --filter @chainops/api exec vitest run --project integration --no-file-parallelism src/modules/m2-deployment/jobs/sync-registry.hardhat.int.spec.ts` (after boundaries fix): PASS (1 file passed, 1 test passed)
+  - `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts`: PASS (13 files passed, 4 skipped; 74 tests passed, 5 skipped `CHAINOPS_LOCAL_RPC_URL` Hardhat tests)
+  - `pnpm typecheck`: PASS (7/7 tasks)
+  - `pnpm lint`: 5 package lints PASS (`@chainops/api`, `@chainops/web`, `@chainops/contracts`, `@chainops/config`, `@chainops/api-client`); `//:lint:root` FAIL only on pre-existing `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`
