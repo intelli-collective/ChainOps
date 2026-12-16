@@ -274,7 +274,13 @@ describe("ConfirmDeploymentHandler (#228)", () => {
     expect(publishInTx).toHaveBeenCalledWith(
       expect.anything(),
       ctx,
-      expect.objectContaining({ type: "deployment.confirmed" }),
+      expect.objectContaining({
+        type: "deployment.confirmed",
+        display: {
+          title: "Deployment confirmed",
+          body: "Escrow deployed on Local Hardhat.",
+        },
+      }),
     );
     expect(sendInTx).toHaveBeenCalledWith(
       expect.anything(),
@@ -323,7 +329,17 @@ describe("ConfirmDeploymentHandler (#228)", () => {
         confirmations: 2n,
       },
     );
-    expect(secondPoll.publishInTx).toHaveBeenCalledOnce();
+    expect(secondPoll.publishInTx).toHaveBeenCalledWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({
+        type: "deployment.confirmed",
+        display: {
+          title: "Deployment confirmed",
+          body: "Escrow deployed on Sepolia.",
+        },
+      }),
+    );
   });
 
   it("[#228] reverted receipt marks failed with reason reverted, audits, and notifies", async () => {
@@ -422,6 +438,42 @@ describe("ConfirmDeploymentHandler (#228)", () => {
       expect.objectContaining({ deploymentAttemptId: attemptId }),
       { singletonKey: attemptId },
     );
+  });
+
+  it("[#228] confirming attempt past timeout keeps polling instead of becoming unknown", async () => {
+    const { handler, markSubmittedOrConfirmingUnknownInTx, sendInTx } = makeHarness({
+      row: makeRow({
+        network: "local_hardhat",
+        stage: "confirming",
+        submittedAt: new Date(Date.now() - 31_000),
+      }),
+      throwOnRpc: true,
+    });
+    await handler.handle(makeJob());
+    expect(markSubmittedOrConfirmingUnknownInTx).not.toHaveBeenCalled();
+    expect(sendInTx).toHaveBeenCalledWith(
+      expect.anything(),
+      "m2.confirm-deployment",
+      makeJob().data,
+      { startAfterSeconds: 2 },
+    );
+  });
+
+  it("[#228] throws when a confirmed receipt is missing contractAddress", async () => {
+    const receipt = { ...makeReceipt("success"), contractAddress: null };
+    const { handler, markConfirmedInTx } = makeHarness({ receipt, headBlock: 100n });
+    await expect(handler.handle(makeJob())).rejects.toThrow("missing contractAddress");
+    expect(markConfirmedInTx).not.toHaveBeenCalled();
+  });
+
+  it("[#228] logs warning with attempt id and error name when pollChain throws", async () => {
+    const { handler } = makeHarness({ throwOnRpc: true });
+    const warn = vi.spyOn(
+      (handler as unknown as { logger: { warn: (msg: string) => void } }).logger,
+      "warn",
+    );
+    await handler.handle(makeJob());
+    expect(warn).toHaveBeenCalledWith(`pollChain failed for attempt ${attemptId}: Error`);
   });
 
   it("[#228] dead-letter marks pending attempt unknown and enqueues m2.reconcile-deployment", async () => {

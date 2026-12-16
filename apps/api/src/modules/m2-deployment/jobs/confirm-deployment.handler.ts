@@ -1,8 +1,7 @@
 // `m2.confirm-deployment` (ADR-025 rules 3-4, LATER-M2-001). Worker handler that polls receipts
 // through M1's RPC client, updates `deploy.transactions`, and finalizes attempts in one transaction.
-import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
+import { Inject, Injectable, Logger, type OnModuleInit } from "@nestjs/common";
 import {
-  type Address,
   type BlockNumberString,
   type CallContext,
   confirmationsOf,
@@ -18,7 +17,11 @@ import { deploymentFailedEventId } from "../domain/deployment-failed-event-id.js
 import { type DeploymentRow, DeploymentsRepository } from "../infra/deployments.repository.js";
 
 const QUEUE = "m2.confirm-deployment";
-const ZERO_ADDRESS = "0x0000000000000000000000000000000000000000" as Address;
+
+const NETWORK_LABEL: Readonly<Record<Network, string>> = {
+  local_hardhat: "Local Hardhat",
+  sepolia: "Sepolia",
+};
 
 // ASSUMPTION: poll intervals and missing-receipt timeouts follow LATER-M2-001 defaults.
 const POLL_DELAY_SECONDS: Readonly<Record<Network, number>> = {
@@ -34,6 +37,8 @@ type Job = m1.JobContext<"m2.confirm-deployment">;
 
 @Injectable()
 export class ConfirmDeploymentHandler implements OnModuleInit {
+  private readonly logger = new Logger(ConfirmDeploymentHandler.name);
+
   constructor(
     private readonly db: DatabaseService,
     private readonly repo: DeploymentsRepository,
@@ -120,7 +125,9 @@ export class ConfirmDeploymentHandler implements OnModuleInit {
         receipt.status === "success" &&
         isConfirmed(head, receipt.blockNumber, requiredConfirmations);
       return { ok: true, receipt, confirmations, confirmed };
-    } catch {
+    } catch (error) {
+      const errorName = error instanceof Error ? error.name : "UnknownError";
+      this.logger.warn(`pollChain failed for attempt ${row.id}: ${errorName}`);
       return { ok: false };
     }
   }
@@ -132,8 +139,10 @@ export class ConfirmDeploymentHandler implements OnModuleInit {
     confirmations: bigint,
   ): Promise<void> {
     const txHash = row.txHash!;
-    // ASSUMPTION: creation receipts always carry contractAddress; fallback avoids throwing on malformed RPC mocks.
-    const contractAddress = receipt.contractAddress ?? ZERO_ADDRESS;
+    if (receipt.contractAddress === null) {
+      throw new Error(`Confirmed receipt for attempt ${row.id} is missing contractAddress`);
+    }
+    const contractAddress = receipt.contractAddress;
     const contractName = row.contractName || "Contract";
 
     await this.db.withTransaction(async (tx) => {
@@ -164,7 +173,7 @@ export class ConfirmDeploymentHandler implements OnModuleInit {
         hints: { deployerUserId: row.requestedByUserId },
         display: {
           title: "Deployment confirmed",
-          body: `${contractName} deployed on ${row.network}.`,
+          body: `${contractName} deployed on ${NETWORK_LABEL[row.network]}.`,
         },
         // ASSUMPTION: job has no organization slug for a deployment link, same as deployment.failed.
         link: links.notifications(),
@@ -257,7 +266,10 @@ export class ConfirmDeploymentHandler implements OnModuleInit {
     row: DeploymentRow,
   ): Promise<void> {
     const submittedAtMs = (row.submittedAt ?? row.createdAt).getTime();
-    if (Date.now() - submittedAtMs >= UNKNOWN_TIMEOUT_MS[row.network]) {
+    if (
+      row.stage !== "confirming" &&
+      Date.now() - submittedAtMs >= UNKNOWN_TIMEOUT_MS[row.network]
+    ) {
       await this.markUnknownAndReconcile(ctx, row);
       return;
     }
@@ -290,8 +302,8 @@ export class ConfirmDeploymentHandler implements OnModuleInit {
   }
 
   private async enqueueNextPollInTx(tx: Tx, payload: Job["data"], network: Network): Promise<void> {
-    // Omit singletonKey on self-re-enqueue: the current job is active with singletonKey = attemptId,
-    // so pg-boss would drop a second job with the same key.
+    // ASSUMPTION: omit singletonKey on self-re-enqueue so pg-boss does not drop the follow-up job
+    // while the current job is still active; CAS idempotency prevents duplicate state changes.
     await this.queue.sendInTx(tx, QUEUE, payload, {
       startAfterSeconds: POLL_DELAY_SECONDS[network],
     });

@@ -1,6 +1,6 @@
 import type { Address, BlockHash, DeploymentAttemptId, m1, TxHash } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedRun128 } from "../../../../test/support/m1/runs.js";
@@ -23,9 +23,10 @@ import { transactions } from "./tables/transactions.table.js";
 const projectId = fx.project.chainVault.id;
 const userId = fx.user.developer.id;
 const walletId = localEnvironment.walletId!;
-const txHash = ("0x" + "aa".repeat(32)) as TxHash;
 const blockHash = ("0x" + "bb".repeat(32)) as BlockHash;
 const contractAddress = ("0x" + "cc".repeat(20)) as Address;
+
+const uniqueTxHash = (): TxHash => ("0x" + randomBytes(32).toString("hex")) as TxHash;
 
 let fixture: RollbackFixture;
 let tx: Tx;
@@ -54,6 +55,7 @@ async function seedAttemptWithTx(
   overrides: Partial<typeof deployments.$inferInsert> = {},
 ): Promise<DeploymentRow> {
   const id = randomUUID() as DeploymentAttemptId;
+  const txHash = overrides.txHash ?? uniqueTxHash();
   const [row] = await tx
     .insert(deployments)
     .values({
@@ -101,7 +103,7 @@ async function seedAttemptWithTx(
   return row!;
 }
 
-function makeReceipt(status: "success" | "reverted" = "success"): m1.RpcReceipt {
+function makeReceipt(txHash: TxHash, status: "success" | "reverted" = "success"): m1.RpcReceipt {
   return {
     txHash,
     status,
@@ -118,7 +120,7 @@ function makeReceipt(status: "success" | "reverted" = "success"): m1.RpcReceipt 
 describe("DeploymentsRepository confirmation CAS (#228)", () => {
   it("[#228] recordConfirmingInTx transitions submitted -> confirming and updates receipt on repeated polls", async () => {
     const row = await seedAttemptWithTx({ stage: "submitted" });
-    const receipt = makeReceipt("success");
+    const receipt = makeReceipt(row.txHash!, "success");
 
     expect(await repo.recordConfirmingInTx(tx, row, { receipt, confirmations: 1n })).toBe(true);
 
@@ -153,7 +155,7 @@ describe("DeploymentsRepository confirmation CAS (#228)", () => {
 
   it("[#228] markConfirmedInTx transitions submitted -> confirmed with sync_pending and receipt", async () => {
     const row = await seedAttemptWithTx({ stage: "submitted" });
-    const receipt = makeReceipt("success");
+    const receipt = makeReceipt(row.txHash!, "success");
 
     expect(await repo.markConfirmedInTx(tx, row, { receipt, confirmations: 1n })).toBe(true);
 
@@ -174,7 +176,7 @@ describe("DeploymentsRepository confirmation CAS (#228)", () => {
 
   it("[#228] markRevertedInTx transitions submitted/confirming -> failed (reverted) and saves receipt", async () => {
     const row = await seedAttemptWithTx({ stage: "confirming" });
-    const receipt = makeReceipt("reverted");
+    const receipt = makeReceipt(row.txHash!, "reverted");
 
     expect(
       await repo.markRevertedInTx(tx, row, { receipt, confirmations: 1n }, "Transaction reverted."),
@@ -199,7 +201,7 @@ describe("DeploymentsRepository confirmation CAS (#228)", () => {
       stage: null,
       confirmedAt: new Date(),
     });
-    const receipt = makeReceipt("success");
+    const receipt = makeReceipt(queued.txHash!, "success");
 
     expect(await repo.recordConfirmingInTx(tx, queued, { receipt, confirmations: 1n })).toBe(false);
     expect(await repo.markConfirmedInTx(tx, confirmed, { receipt, confirmations: 2n })).toBe(false);
