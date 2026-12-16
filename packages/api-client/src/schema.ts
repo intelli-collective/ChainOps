@@ -1232,7 +1232,10 @@ export interface operations {
   DeploymentsController_requestDeployment: {
     parameters: {
       query?: never;
-      header?: never;
+      header: {
+        /** @description One UUID per review; a retry with the same key replays the answer. */
+        "Idempotency-Key": string;
+      };
       path: {
         projectId: string;
       };

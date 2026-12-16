@@ -32,6 +32,7 @@ registerHooks({
 
 const { DeployWizard } = await import("#m2/wizard");
 const { calls, handlers } = await import("../../m5-platform/project-wizard/test-api-stub.mjs");
+const { pushes } = await import("../../m5-platform/orgs/test-stubs.mjs");
 
 const { Response } = globalThis;
 const reply = (status, data) => {
@@ -187,9 +188,66 @@ test("[AC-#212-02] valid arguments show the estimate and maximum cost, then Revi
   assert.ok(await screen.findByText("Deployment details"));
   assert.ok(screen.getByText(/arbiter: 0x7B21/));
   assert.ok(screen.getByText("Parameters valid"));
-  assert.equal(screen.getByRole("button", { name: /Deploy now/ }).disabled, true);
+  assert.equal(screen.getByRole("button", { name: /Deploy now/ }).disabled, false);
   await user.click(screen.getByRole("button", { name: /Back/ }));
   assert.equal(screen.getByLabelText(/arbiter \(address\)/).value, ADDRESS);
+});
+
+const REQUEST = "POST /api/v1/projects/{projectId}/deployments";
+const DEPLOYMENT_ID = "019ae000-0000-7000-8000-000000000a01";
+
+async function reachReview(user) {
+  seed();
+  handlers[PREFLIGHT] = () => reply(200, answer);
+  await user.type(await reachParameters(user), ADDRESS);
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await waitFor(() => assert.ok(screen.getByText("768,134 gas")));
+  await user.click(screen.getByRole("button", { name: /Continue to Review/ }));
+  return screen.findByRole("button", { name: /Deploy now/ });
+}
+
+test("[AC-#213] Deploy now sends one request and opens the deployment", async () => {
+  pushes.length = 0;
+  const user = userEvent.setup();
+  const button = await reachReview(user);
+  handlers[REQUEST] = () => reply(201, { id: DEPLOYMENT_ID });
+
+  await user.dblClick(button);
+
+  await waitFor(() => assert.equal(pushes.length, 1));
+  assert.ok(pushes[0].endsWith(`/deployments/${DEPLOYMENT_ID}`), pushes[0]);
+  const sent = calls.filter((c) => c.method === "POST" && !c.path.endsWith("/preflight"));
+  assert.equal(sent.length, 1);
+  assert.deepEqual(sent[0].init.body.constructorArgs, [ADDRESS]);
+  assert.match(sent[0].init.params.header["Idempotency-Key"], /^[0-9a-f-]{36}$/);
+});
+
+test("[AC-#213] a refused Deploy now says why and a retry reuses the same key", async () => {
+  pushes.length = 0;
+  const user = userEvent.setup();
+  const button = await reachReview(user);
+  handlers[REQUEST] = () =>
+    reply(409, {
+      status: 409,
+      code: "M2_PREFLIGHT_FAILED",
+      detail: "Deployment preflight failed.",
+      denialReasons: [{ code: "WALLET_BUSY", message: "Another attempt is pending." }],
+    });
+
+  await user.click(button);
+  await waitFor(() =>
+    assert.ok(screen.getByText("Another deployment is already pending for this wallet.")),
+  );
+  await user.click(screen.getByRole("button", { name: /Deploy now/ }));
+
+  await waitFor(() => {
+    const keys = calls
+      .filter((c) => c.method === "POST" && !c.path.endsWith("/preflight"))
+      .map((c) => c.init.params.header["Idempotency-Key"]);
+    assert.equal(keys.length, 2);
+    assert.equal(keys[0], keys[1]);
+  });
+  assert.equal(pushes.length, 0);
 });
 
 test("[AC-#212-04] an invalid argument named by the server shows as a field error", async () => {

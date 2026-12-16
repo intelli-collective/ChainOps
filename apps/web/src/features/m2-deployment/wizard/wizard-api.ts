@@ -1,5 +1,11 @@
 // Browser API calls for the Deploy Wizard through @chainops/api-client (ADR-003 r4).
-import type { ArtifactId, EnvironmentId, ProjectId, RunId } from "@chainops/contracts";
+import type {
+  ArtifactId,
+  DeploymentAttemptId,
+  EnvironmentId,
+  ProjectId,
+  RunId,
+} from "@chainops/contracts";
 import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import {
@@ -120,6 +126,25 @@ export async function runPreflight(
   );
   if (!parsed) throw new Error("Malformed preflight response.");
   return parsed;
+}
+
+/**
+ * "Deploy now". The API runs every check again and creates one attempt; a retry with the same
+ * Idempotency-Key replays that answer (API-19). Returns the attempt's ID.
+ */
+export async function requestDeployment(
+  projectId: ProjectId,
+  input: PreflightInput,
+  idempotencyKey: string,
+): Promise<DeploymentAttemptId> {
+  const created = body(
+    await api.POST("/api/v1/projects/{projectId}/deployments", {
+      params: { path: { projectId }, header: { "Idempotency-Key": idempotencyKey } },
+      body: { ...input, constructorArgs: [...input.constructorArgs], valueWei: "0" },
+    }),
+  ) as { readonly id?: unknown } | null | undefined;
+  if (typeof created?.id !== "string") throw new Error("Malformed deployment response.");
+  return created.id as DeploymentAttemptId;
 }
 
 /** The reasons a refused preflight carries (problem `denialReasons`), or an empty list. */
