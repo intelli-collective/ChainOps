@@ -85,3 +85,50 @@ Built from `docs/reviews/244/evidence/` (`6290-42209.png`, `6290-42244.png`, `62
   - `@chainops/api-client`: 2 passed
 - `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/public/registry-read.int.spec.ts src/modules/m2-deployment/http/registry.controller.int.spec.ts`: PASS (2 test files, 14 tests passed: `registry-read.int.spec.ts` 10/10, `registry.controller.int.spec.ts` 4/4)
 - **Not run:** full `pnpm test:int` across unrelated modules, `pnpm test:e2e`, `pnpm --filter @chainops/web build`.
+
+## Acceptance criteria & approved references (R244-07)
+
+| Criterion | Status (Part 1) | Evidence |
+|---|---|---|
+| Confirmed contract listed with address and ABI | Met | `RegistryListScreen`, `RegistryEntryScreen`, `registry.controller.int.spec.ts`, `registry-dom.spec.mjs` |
+| Deploy again: new version supersedes old | Deferred | Needs `m2.sync-registry` and `#228` |
+| Outsider gets not found | Met | `registry-read.int.spec.ts` (`getReleaseEvidence`), `registry.controller.int.spec.ts` (list & detail) |
+| `[#244]` Replay, version per family, handoff job | Deferred | Needs `#228` |
+| `[#265]` Contract suite passes | Met | `registry-read.int.spec.ts` (`stand-in` + `real`) |
+| `[#265]` Match Figma frames | Deviations listed | `docs/reviews/244/evidence/*.png` |
+| `[#282]` Watcher summary (`C-025`) | Deferred | `WATCHER_READ_SERVICE` not wired in `apps/api` yet |
+| `[#259]` Contract code at address; gate denial | Deferred | Needs `#228` |
+
+- **Approved references:** `ADR-025` rules 6–7, `ADR-027` rules 3.5–3.6, `C-013`, `C-017`, `C-007`, `C-020`–`C-023`, `C-025`, `C-026`, `T-30 deploy.registry_entries`, Figma frames `6290:42209`, `6290:42244`, `6290:43427`.
+- **Security surfaces:** `GET /api/v1/projects/:projectId/registry` and `GET /api/v1/projects/:projectId/registry/:entryId` both enforce `@Requires("project.view")` and `permissions.can(ctx, "project.view", ...)`; cross-project entry lookups and outsiders return `404 PLATFORM_NOT_FOUND`. `RegistryReadFacade.getReleaseEvidence` checks `project.view` against the entry's own project. No signer, wallet, key, contract, or migration changes.
+
+## Fix round 1
+
+- **Previous reviewed SHA:** `a85008fcc16a919cc1a50b177edfeac2d37cf9e2`
+- **New reviewed SHA:** `a77f97be698bf9079c40d03ff399f3b02372d821`
+- **Commits:**
+  - `8c99441f` `docs(m2): record claude review for #244`
+  - `7c749fbe` `fix(m2): add cursor pagination and confirmedat to registry api`
+  - `a77f97be` `fix(m2): enable registry nav, load more and confirmedat display`
+
+### Findings addressed
+
+| Finding | Change | Tests |
+|---|---|---|
+| R244-01 | Enabled `registry: true` in `apps/web/src/shell/feature-availability.ts`; updated `navigation.spec.mjs` (`[#103]` + new `[#244]` test). | `[#244] Contract Registry is enabled in navigation by default` (`navigation.spec.mjs`) |
+| R244-02 | Added `registry.schema.ts` (`limit` default 25 max 100, `cursor`), microsecond keyset pagination in `RegistryRepository` / `RegistryQueryService` / `RegistryController` returning `{ items, nextCursor }`, regenerated OpenAPI/api-client, and added `useInfiniteQuery` + `"Load more"` in `RegistryListScreen`. | `registry.controller.int.spec.ts` (`limit=1` paging + 400 bad cursor), `registry.spec.mjs`, `registry-dom.spec.mjs` |
+| R244-03 | Joined `deployments` in `findEntryByIdInProjectInTx` to return `confirmedAt` (`coalesce(deployments.confirmed_at, registry_entries.registered_at)`), and rendered `formatUtcTimestamp(data.confirmedAt)` as `"Deployed"` in `RegistryEntryScreen`. | `registry-query.service.spec.ts`, `registry.controller.int.spec.ts`, `registry-dom.spec.mjs` |
+| R244-04 | Added `sepoliaDeployment` to the stand-in seed so `registry-read.int.spec.ts` asserts the full expected `getLatestDeployments` list on both `stand-in` and `real`. | `registry-read.int.spec.ts` |
+| R244-07 | Added acceptance criteria, approved references, and security surfaces above. | — |
+| Outsider detail test | Added assertion that an outsider gets `404 PLATFORM_NOT_FOUND` on `GET /projects/:projectId/registry/:entryId`. | `registry.controller.int.spec.ts` |
+
+### Verification
+
+- `pnpm --filter @chainops/api lint`: PASS
+- `pnpm --filter @chainops/web lint`: PASS
+- `pnpm typecheck`: PASS (`7 successful, 7 total`)
+- `pnpm --filter @chainops/api exec vitest run --project unit src/modules/m2-deployment/application/registry-query.service.spec.ts`: PASS (1 file, 3 tests passed)
+- `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/public/registry-read.int.spec.ts src/modules/m2-deployment/http/registry.controller.int.spec.ts`: PASS (2 files, 14 tests passed: 10 + 4)
+- `pnpm --filter @chainops/web test`: PASS (105 pure unit tests + 248 DOM/component tests = 353 passed, 0 failed)
+- **Not run in Fix round 1:** full `pnpm test` across unrelated packages (`@chainops/contracts`, `@chainops/config`), full `pnpm test:int`, `pnpm test:e2e`, `pnpm --filter @chainops/web build`, and R244-05 (`select distinct on` optimization in `listDeploymentsNewestFirstInTx`).
+
