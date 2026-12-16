@@ -72,3 +72,19 @@ No security surface touched: web wizard only. The faucet link has rel="noopener 
 ## 9. Unverified items
 - Run `pnpm dev` and `pnpm db:seed:demo`, open the deploy wizard with run #128: copy the address (frame 6290:45925), compare the account card (frame 6290:45274), wait 60 s for the notice, and check the faucet link shows only for Sepolia.
 - The faucet URL answered HTTP 200 on 16 Dec 2026; that it gives funds is not verified.
+
+---
+
+## Review round 2 - 2026-12-16
+- Previous reviewed SHA: 695ddd16; new reviewed SHA: cdda49491a8f3c3f46144452f05ac7d555edea97 (rebased onto origin/main 5993ae98, no conflicts)
+- Manual browser run by the author: reported as "all passed" for the steps given (copy, faucet, Refresh, old-estimate notice, Refresh on Review). No screenshots were saved. This is not the non-author run that DoD A19 needs.
+
+| Criterion | Outcome |
+|---|---|
+| Copy the address: a message confirms it | Met (author run, `[#247]` DOM test) |
+| Old estimate: the page asks to refresh | Met (author run, `[#247]` DOM test) |
+| [#247] Match Figma | Not verified: no side-by-side comparison with 6290:45274 and 6290:45925 |
+
+- Re-run after the rebase: web lint, typecheck and web tests PASS (102 + 250).
+- New findings: none. R247-08 stays open (Low).
+- Decision: **FAIL** - only "Match Figma" is not verified. It blocks marking the PR ready, not opening a draft.
