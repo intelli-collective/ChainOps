@@ -185,3 +185,17 @@ At `90c70571`.
 - Documentation consistency check needed: yes, C-006, C-021, Jobs-and-Events rows for submit and reconcile
 - Commands to re-run: unit, contracts, integration (with a local Hardhat node), web DOM tests
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1 (PR 2) - 2026-12-16
+- Previous reviewed SHA: `90c7057160302b012da726ba912ea9268749288f`; new reviewed SHA: `633dd7cb4d5a7c0e696baa214eabc9a70b27ed60` (base unchanged)
+- Written by Claude in the same session as the PR 2 review, so a re-review by that session is not independent.
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R213-11 | The submit job publishes `deployment.failed` in the Failed transaction, one event ID per attempt | `jobs/submit-deployment.handler.ts`, `domain/deployment-failed-event-id.ts` | `[AC-#213] a Failed attempt notifies the deployer once` (failed before the fix) |
+| R213-14 | Comment now names the checks that are not repeated | `application/presign-recheck.service.ts` | none needed |
+
+- ASSUMPTION: the notification links to the inbox (`links.notifications()`), as M1 and M4 do; a job has no organization slug.
+- ASSUMPTION: an empty contract name is sent as "Contract", so the Failed status is never rolled back.
+- Tests: `pnpm lint`, `pnpm typecheck` PASS; API unit PASS (774, run before a one-word import fix in the handler spec); integration with a local Hardhat node 875 passed, 3 failed (5 s timeouts in `database.int.spec.ts`), which pass when run alone (23); web and contracts not re-run (unchanged).
+- Not fixed: R213-08 (non-author test run), R213-09 (M2 approval), R213-10, R213-12, R213-13, R213-15 (owner decisions or later work).

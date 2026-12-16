@@ -109,3 +109,108 @@ Note for PR 2: `isAwaitingSignature` requires `stage === "queued"` (`attempt-por
 - Tests re-run: lint and typecheck PASS; unit PASS (774); integration 851 passed, 3 failed, 3 skipped (the same three timeouts as round 1, in a file the delta does not touch). CI on the new head is not yet checked.
 - New findings: none
 - Decision: **FAIL** - one blocker is left: M2 confirmation of C-022 (R213-06). Once Dulmina approves it on PR #490, this becomes PASS WITH WARNINGS with no code change.
+
+---
+
+# Claude Review - #213 Deploy now on Local Hardhat (PR 2 of 2)
+
+## 1. Phase and reviewed revision
+- Handoff: docs/reviews/213/handoff.md (second section)
+- Module / developer / tool: M2 + platform, M1 tests / Trishan Fernando / Claude Code (claude-sonnet-5-5)
+- Review range: `5993ae98...90c70571` (branch `213-submit-deployment-job`, not pushed, no PR)
+- Revision check: handoff matches the code. Base equals the merge base and `origin/main`, 31 files as listed, only `handoff.md` after the reviewed SHA. No AI trailers in the commits.
+- Reviewer: Claude (claude-sonnet-5-5), 2026-12-16. Same model as the author tool, so it does not replace the M2 and backup reviews.
+- Skills applied: code-review + security-deployment-review + documentation-consistency
+
+## 2. Overall decision
+**FAIL** - no Critical or High code defect found; the ticket's test steps are not run and the contract changes lack M2 confirmation.
+Blocking items: R213-08, R213-09.
+
+To reach PASS WITH WARNINGS:
+1. A non-author runs the F-10a test steps on Compose at a pinned commit (run the migrate step first, for the new queue options).
+2. M2 (Dulmina) approves the C-006, C-021 and Jobs-and-Events changes on the PR.
+
+## 3. Critical findings
+None.
+
+## 4. High findings
+### R213-08 The ticket's visible result and test steps are not verified
+- File: `docs/reviews/213/handoff.md` section 6
+- Evidence: "Deploy: Pending with a transaction hash", "Double click sends one transaction" and "Reject the run before signing" are Not verified.
+- Impact: the F-10a acceptance (DoD A19) is open.
+- Recommended fix: a non-author runs the steps. Note R213-10: after step 1 the wallet stays busy, so step 3 needs a fresh database or must run first. Stopping the worker before the request gives time to reject the run.
+- Status: CONFIRMED - Open
+
+### R213-09 Contract changes are not confirmed by M2
+- File: `packages/contracts/src/m1/queue.ts:64`, `docs/predev/04-Contracts/Contract-Catalogue.md` (C-006, C-021), `Jobs-and-Events.md:43`
+- Evidence: D1-D3 were approved by the lead, who is also the author. M2 owns the submit queue and has not approved (handoff section 8).
+- Impact: a queue actor, dead-letter rule and `QueueService` signature change without the provider's confirmation (R4, ADR-030 r5.3).
+- Recommended fix: M2 approves on the PR; the M1 backup reviews the lead-path files.
+- Status: CONFIRMED - Open
+
+## 5. Medium and Low findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status / owner |
+|---|---|---|---|---|---|---|
+| R213-10 | Medium | `deployments.repository.ts:102`, `submit-deployment.handler.ts:165` | Attempts stay Pending until #228, and a Pending attempt blocks its wallet. Local account #0 is shared, so **after one successful Local deploy every later Local deploy on that stack is `WALLET_BUSY`**. This follows BR-019, but the handoff does not say it. | Merge #228 soon after or before, or the lead accepts it; tell the team and the tester. | CONFIRMED | Open - lead |
+| R213-11 | Medium | `submit-deployment.handler.ts:246` | A Failed attempt sends no `deployment.failed` notification; `Jobs-and-Events.md:149` requires it for every Failed status, including Blocked before signing. F-10b covers notification but the handoff does not name these paths. | Add it in the same transaction, or record that #228 covers the submit handler's Failed paths. | CONFIRMED | Open - Trishan |
+| R213-12 | Medium | `submit-deployment.handler.ts:195,209` | If the RPC client cannot be built (nothing sent), the attempt goes straight to Unknown and the job completes, so there is no retry. With no reconciler the shared wallet stays busy. BR-019 safe. | Decide: retry the stored bytes before marking Unknown, or accept until reconciliation exists. | CONFIRMED | Open - lead / M2 |
+| R213-13 | Low | `queue-registry.ts:41` | After 20 dead-letter retries (for example a long database outage) the attempt stays Pending and the failed job keeps the wallet key, with no automatic way out. | Cover it in reconciliation or a runbook (`pnpm jobs:dead`). | CONFIRMED (by config) | Open - M2 |
+| R213-14 | Low | `presign-recheck.service.ts:1` | The comment says every preflight check is run again; constructor-argument validation and the gas estimate are not. Arguments are frozen and the signer checks value and gas cap. ADR-025 r2.1 does not list the two. | Correct the comment. | CONFIRMED | Open - Trishan |
+| R213-15 | Low | branch | About 1,780 changed lines, over the ~600 target, and no PR yet. | Lead accepts the size. | CONFIRMED | Open - lead |
+
+### PR 1 findings carried forward
+| ID | Outcome | Evidence |
+|---|---|---|
+| R213-02 | Fixed and verified | `signer.gate.int.spec.ts` BR-022 cases (real M4 gate, Sepolia) pass. |
+| R213-06 | Resolved | Dulmina approved and merged #490 (2026-12-16, empty review body), which carried the argument. |
+| R213-03, R213-04, R213-05 | Not fixed | Owner decisions still open. |
+
+## 6. Requirements compliance
+| AC / FR / BR | Handoff status | Review result | Evidence |
+|---|---|---|---|
+| Visible result and three test steps | Not verified | Not verified | R213-08. Code path, one-key retry and hash display are present and tested with stubs. |
+| Delivered twice, one broadcast | Met | Met | `[TST-08]` |
+| Crash after storing raw tx | Met | Met | `[AC-#213]` on a real Hardhat node, ran (not skipped) |
+| Refusal does not block the wallet key | Met | Met | Refusals complete the job; handler cases insert a new attempt; `[C-006]` on real pg-boss |
+| #239 refusal tests, contract suite | Met | Met | PR 1 review; unit and integration runs |
+| #239 Key material not retained | Partially met | Met (by inspection, as round 1) | `signer.service.ts` zeroes the buffer |
+| Signer part built with M1 | Met | Met | #490 merged |
+| ADR-017 r1.1 API cannot resolve SIGNER | Met | Met | `worker-wiring.int.spec.ts` |
+| BR-019 / BR-020 / BR-022 / BR-023 | - | Met | handler and gate specs |
+
+Not counted as requirements: the other layout in Figma 6290:44862 (handoff ASSUMPTION); sending value (#246, the wizard sends `valueWei: "0"` for both estimate and request).
+
+## 7. Security observations
+Surfaces checked: B, C, D, E, I, J, K.
+- The signer is imported only by the handler file and resolves only in the worker.
+- The requester's permission, project state, wallet and generation, run, artifact hash, gate, chain ID and balance are checked again before the nonce is journaled. The gate enforces `main`.
+- Every submit write is a compare-and-set on Pending + Queued and on whether signed bytes exist. A recovery racing a live handler cannot sign twice or broadcast a second, different transaction.
+- Signed bytes are committed before broadcast; recovery only re-sends them. No network call inside a transaction.
+- Recovery runs as `m2.reconciler`, replacing the payload actor, so it also works on an archived project (approved in D1).
+- No secret-like strings in the diff.
+
+## 8. Testing assessment
+| Command | Handoff result | Re-run by reviewer |
+|---|---|---|
+| `pnpm lint`, `pnpm typecheck`, build | PASS | PASS |
+| `pnpm --filter @chainops/contracts test` | PASS (632) | PASS (632) |
+| `pnpm --filter @chainops/api test` | PASS (774) | PASS (774) |
+| API integration with a throwaway Hardhat node | FAIL (875 passed, 2 failed) | FAIL (874 passed, 3 failed, 0 skipped): 5 s timeouts in `database.int.spec.ts` |
+| `vitest run --project integration database.int` | PASS | PASS (23, two files match) |
+| `pnpm --filter @chainops/api-client test` | PASS | PASS (2) |
+| web `node --test`, first half | FAIL (101/102, `[#91]`) | FAIL, same single test |
+| web DOM tests | PASS (247) | PASS (247) |
+| `pnpm openapi:generate` | - | no drift |
+
+- Quality: the handler's refusal, crash and recovery cases are good. The dead-worker heartbeat path is not exercised end to end.
+- Missing tests: a worker killed mid-job and detected by heartbeat.
+
+## 9. Unverified items
+- CI: branch not pushed. It should settle the local timeouts and `[#91]` (path with spaces); neither was compared with `main` here.
+- The Compose run, including the queue option update on an existing database.
+- Heartbeat detection time on `DB_PROFILE=neon`, where the monitor interval differs.
+- `signer.gate.int.spec.ts` was run but not read line by line.
+
+## Decisions needed
+- M2 (Dulmina): R213-09; R213-12.
+- Lead: R213-10 (merge order with #228), R213-15; R213-03 to R213-05 from PR 1.
