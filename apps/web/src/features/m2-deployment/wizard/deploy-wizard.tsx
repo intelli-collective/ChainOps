@@ -15,6 +15,8 @@ import { ErrorDisplay, type ProblemDetails, retryAfterSeconds } from "#api/error
 import { ApiResponseError } from "#api/response-error";
 import { Empty, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { ToastProvider } from "#ui/toast";
+import { CopyAddressButton } from "./copy-address-button";
 import styles from "./deploy-wizard.module.css";
 import { ParametersStep, ReviewStep } from "./parameters-step";
 import { parseArguments, serverFieldErrors } from "./parameters";
@@ -28,6 +30,7 @@ import {
   useRunEligibilityByPage,
 } from "./use-deploy-wizard";
 import {
+  SEPOLIA_FAUCET_URL,
   WIZARD_ERROR_MESSAGES,
   WIZARD_STEP_ORDER,
   type WizardStep,
@@ -65,7 +68,15 @@ function asProblemError(
   };
 }
 
-export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
+export function DeployWizard(props: DeployWizardProps) {
+  return (
+    <ToastProvider>
+      <DeployWizardInner {...props} />
+    </ToastProvider>
+  );
+}
+
+function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const [step, setStep] = useState<WizardStep>("choose_artifact");
   const [selectedRunId, setSelectedRunId] = useState<RunId | null>(null);
   const [selectedArtifactId, setSelectedArtifactId] = useState<ArtifactId | null>(null);
@@ -648,6 +659,23 @@ export function DeployWizard({ orgSlug, projectId }: DeployWizardProps) {
                     )
                   : "—"}
               </p>
+              {selectedEnvironment && (
+                <div className={styles.accountActions}>
+                  {selectedEnvironment.walletAddress && (
+                    <CopyAddressButton value={selectedEnvironment.walletAddress} />
+                  )}
+                  {selectedEnvironment.network === "sepolia" && (
+                    <a
+                      href={SEPOLIA_FAUCET_URL}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={styles.link}
+                    >
+                      Get Sepolia test ETH
+                    </a>
+                  )}
+                </div>
+              )}
             </div>
           </section>
 

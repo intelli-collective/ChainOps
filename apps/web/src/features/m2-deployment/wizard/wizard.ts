@@ -99,6 +99,13 @@ export const GATE_REASON_LABELS: Readonly<Record<GateDenialReason, string>> = {
   AUTO_APPROVAL_LOCAL_ONLY: "Needs human approval",
 };
 
+/**
+ * ASSUMPTION: static public Sepolia faucet URL since no faucet environment variable exists
+ * (LATER-M2-006).
+ */
+export const SEPOLIA_FAUCET_URL =
+  "https://cloud.google.com/application/web3/faucet/ethereum/sepolia";
+
 export const WIZARD_ERROR_MESSAGES: ErrorMessageTable = {
   ROLE_INSUFFICIENT: "You do not have permission to request deployments.",
   PROJECT_ARCHIVED: "This project is archived and cannot be deployed.",
