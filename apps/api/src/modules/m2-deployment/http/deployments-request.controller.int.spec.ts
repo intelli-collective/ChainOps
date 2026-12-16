@@ -5,6 +5,7 @@ import {
   type Address,
   type ArtifactId,
   type EnvironmentId,
+  type WalletId,
   m1,
   m4,
   m5,
@@ -44,6 +45,7 @@ const USER_ID = fx.user.developer.id;
 const RUN_ID = randomUUID() as RunId;
 const ARTIFACT_ID = randomUUID() as ArtifactId;
 const ENV_ID = randomUUID() as EnvironmentId;
+const WALLET_ID = randomUUID() as WalletId;
 const SHA256 = "b".repeat(64);
 
 let allowRequest = true;
@@ -89,6 +91,7 @@ const envDescriptor: m1.EnvironmentDescriptor = {
   ...localEnvironment,
   id: ENV_ID,
   projectId: PROJECT_ID,
+  walletId: WALLET_ID,
 };
 
 const runs = new RunReadServiceStandIn([
@@ -200,7 +203,7 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
       `);
       await tx.execute(sql`
         INSERT INTO pipeline.deployer_wallets (id, environment_id, project_id, address, generation, key_source, status)
-        VALUES (${ENV_ID}, ${ENV_ID}, ${PROJECT_ID}, ${hardhatAccount0Address}, 1, 'builtin', 'active')
+        VALUES (${WALLET_ID}, ${ENV_ID}, ${PROJECT_ID}, ${hardhatAccount0Address}, 1, 'builtin', 'active')
       `);
     });
 

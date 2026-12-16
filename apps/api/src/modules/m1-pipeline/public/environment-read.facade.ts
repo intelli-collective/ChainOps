@@ -12,6 +12,7 @@ import {
   type NotificationEventId,
   type ProjectId,
   type Result,
+  type WalletId,
   type WeiString,
 } from "@chainops/contracts";
 import { createHash } from "node:crypto";
@@ -47,6 +48,7 @@ function toDescriptor(record: EnvironmentWithWallet): m1.EnvironmentDescriptor {
     explorerUrl: env.explorerUrl,
     watcherAutoStart: env.isWatcherAutoStart,
     walletAddress: (wallet?.address ?? null) as Address | null,
+    walletId: (wallet?.id ?? null) as WalletId | null,
     walletGeneration: wallet?.generation ?? 0,
     connectionStatus: env.connectionStatus,
     deploymentRulesSummary: env.deployRuleSummary,

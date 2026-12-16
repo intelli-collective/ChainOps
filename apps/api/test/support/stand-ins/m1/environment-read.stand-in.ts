@@ -8,6 +8,7 @@ import type {
   m1,
   ProjectId,
   Result,
+  WalletId,
 } from "@chainops/contracts";
 import { fail, ok } from "../../../../src/platform/errors/result.js";
 import { fx } from "../../fixtures/index.js";
@@ -22,6 +23,10 @@ export const hardhatAccount0Address = "0xf39fd6e51aad88f6f4ce6ab8827279cfffb9226
 /** Placeholder Sepolia deployer address (not a real wallet). */
 export const sepoliaWalletAddress = "0x00000000000000000000000000000000000c4a1e" as Address;
 
+/** Wallet row IDs differ from environment IDs, as in the real tables. */
+export const localWalletId = "019ae000-0000-7000-8000-000000320001" as WalletId;
+export const sepoliaWalletId = "019ae000-0000-7000-8000-000000320002" as WalletId;
+
 export const localEnvironment: EnvironmentDescriptor = {
   id: m1Ids.localEnvironment,
   projectId: fx.project.chainVault.id,
@@ -32,6 +37,7 @@ export const localEnvironment: EnvironmentDescriptor = {
   explorerUrl: null,
   watcherAutoStart: true,
   walletAddress: hardhatAccount0Address,
+  walletId: localWalletId,
   walletGeneration: 1,
   connectionStatus: "reachable",
   deploymentRulesSummary: "System approval allowed",
@@ -47,6 +53,7 @@ export const sepoliaEnvironment: EnvironmentDescriptor = {
   explorerUrl: "https://sepolia.etherscan.io",
   watcherAutoStart: true,
   walletAddress: sepoliaWalletAddress,
+  walletId: sepoliaWalletId,
   walletGeneration: 1,
   connectionStatus: "reachable",
   deploymentRulesSummary: "Human approval required",

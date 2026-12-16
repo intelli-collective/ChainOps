@@ -1231,6 +1231,8 @@ export interface EnvironmentDescriptor {
   /** "Start watcher after deployment" setting (default on, BR-018). */
   readonly watcherAutoStart: boolean;
   readonly walletAddress: Address | null;
+  /** ID of the active deployer wallet; null while the wallet is not ready. */
+  readonly walletId: WalletId | null;
   readonly walletGeneration: number;
   readonly connectionStatus: EnvironmentConnectionStatus;
   readonly deploymentRulesSummary: string;
