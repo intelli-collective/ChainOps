@@ -98,7 +98,11 @@ function signerHarness(options: SignerHarnessOptions = {}) {
           : new Map([
               [
                 signerAttemptId,
-                { environmentId: m1Ids.localEnvironment, nonce: options.journaledNonce ?? 0n },
+                {
+                  environmentId: m1Ids.localEnvironment,
+                  projectId: env.projectId as never,
+                  nonce: options.journaledNonce ?? 0n,
+                },
               ],
             ]),
     }),
@@ -180,6 +184,12 @@ const refusals: Case[] = [
     { expectedWalletAddress: "0x000000000000000000000000000000000000dead" as Address },
   ],
   ["a generated wallet with no key", "SIGNER_UNAVAILABLE", { wallet: { keySource: "generated" } }],
+  [
+    "the public test key on Sepolia",
+    "SIGNER_UNAVAILABLE",
+    { environment: { network: "sepolia", chainId: 11155111n } },
+    { chainId: 11155111 },
+  ],
   [
     "an unreadable key",
     "DECRYPTION_FAILED",

@@ -269,7 +269,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-018 — Environment and wallet reads
 **Provider:** M1 **Consumers:** M2 (preflight, submit, confirm), M3 (handoff, watcher), M5 (dashboard, wizard funding step) **Kind:** in-process
-**Interface:** `EnvironmentReadService.getDescriptor`, `listForProject`, `getBalance`; `EnvironmentDescriptor`, `WalletBalance`; token `ENVIRONMENT_READ_SERVICE`.
+**Interface:** `EnvironmentReadService.getDescriptor`, `listForProject`, `getBalance`; `EnvironmentDescriptor` (includes `walletId`, null until the wallet is ready), `WalletBalance`; token `ENVIRONMENT_READ_SERVICE`.
 **Authorization:** `project.view` scope. Never returns the RPC URL, keys or build secrets (ADR-016 r5.1, r3.4).
 **Idempotency:** reads; `getBalance` has one side effect (see below) that is idempotent by the "already flagged" marker.
 **Sync/async:** sync. `getBalance` calls the RPC **outside** any open DB transaction (BE-12); for Sepolia it sets/clears the low-balance flag and publishes `wallet.balance_low` in its own short transaction (Gate1 OQ-39). No timer poller.
@@ -291,7 +291,7 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-020 — Signer `signTransaction`
 **Provider:** M1 **Consumers:** M2 (deployment submit job **only**) **Kind:** in-process
-**Interface:** `Signer.signTransaction(environmentId, UnsignedCreationTx, SignerCallContext) → SignedTx`; `SignerError` (`reason: SignerRefusalCode`); token `SIGNER`, exported only from `@chainops/m1/signer-internal`.
+**Interface:** `Signer.signTransaction(environmentId, UnsignedCreationTx, SignerCallContext) → SignedTx` (the context carries `organizationId` and `projectId`); `SignerError` (`reason: SignerRefusalCode`); token `SIGNER`, exported only from `@chainops/m1/signer-internal`.
 **Authorization:** worker-only registration; ESLint `no-restricted-imports` allows the entry point only from M2's submit handler; runtime check `isAwaitingSignature` (C-022). The signer re-reads persisted state and refuses unless all ten checks pass (ADR-017 r3.2): attempt waiting, project active, gate allowed (Sepolia needs Human), `main`, chain match, contract creation only, artifact bytes/fingerprint/Kind, value/gas cap, journaled nonce, wallet address + current generation.
 **Idempotency:** M2 never calls it twice for the same attempt once signed bytes are stored (ADR-025 r4.3); the signer refuses (`ATTEMPT_NOT_AWAITING_SIGNATURE`) if it is.
 **Sync/async:** sync, inside the submit job, outside any DB transaction.
@@ -313,9 +313,9 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-022 — Attempt read port for M1
 **Provider:** M2 **Consumers:** M1 (signer, key replacement) **Kind:** in-process (read-only reverse dependency)
-**Interface:** `DeploymentAttemptPort.isAwaitingSignature(ctx, attemptId)`, `hasUnresolvedForWallet(ctx, chainId, address)`; token `DEPLOYMENT_ATTEMPT_PORT`.
+**Interface:** `DeploymentAttemptPort.isAwaitingSignature(ctx, attemptId)`, `getJournaledNonce(ctx, environmentId, attemptId)`, `hasUnresolvedForWallet(ctx, chainId, address)`; token `DEPLOYMENT_ATTEMPT_PORT`.
 **Authorization:** M1 only. **Idempotency:** read. **Sync/async:** sync.
-**Errors:** none (booleans); `UnavailableError` on DB failure.
+**Errors:** none (booleans; `getJournaledNonce` returns `null` for another environment or project, or no nonce); `UnavailableError` on DB failure.
 **Failure behaviour:** fail closed — on error the signer refuses and key replacement is refused (`M1_KEY_REPLACEMENT_BLOCKED`).
 **Rules:** "Unresolved" = any attempt Pending (any stage, including Queued) or Unknown on that (chain, wallet).
 **Versioning/change rule:** Rule 1–5.

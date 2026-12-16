@@ -9,6 +9,7 @@ import type {
   DeploymentAttemptId,
   EnvironmentId,
   m2,
+  ProjectId,
   RunId,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
@@ -37,6 +38,10 @@ const attempt = {
   unknown: "019ae000-0000-7000-8000-000000000e03" as DeploymentAttemptId,
 };
 
+// Shared by the stand-in seed and the real rows.
+const ownEnvironment = randomUUID() as EnvironmentId;
+const otherEnvironment = randomUUID() as EnvironmentId;
+
 const chainLocal = 31337 as ChainId;
 const chainSepolia = 11155111 as ChainId;
 const busyWallet = "0x1111111111111111111111111111111111111111" as Address;
@@ -61,6 +66,21 @@ const attemptPortContract = defineContractSuite<DeploymentAttemptPort>(
       expect(await port().isAwaitingSignature(ctx, attempt.unknown)).toBe(false);
     });
 
+    it("[C-022] returns the journaled nonce only for the attempt's own environment and project", async () => {
+      const read = (context: CallContext, environmentId: EnvironmentId) =>
+        port().getJournaledNonce(context, environmentId, attempt.awaiting);
+      expect(await read(ctx, ownEnvironment)).toBe(7n);
+      expect(await read(ctx, otherEnvironment)).toBeNull();
+      expect(
+        await read({ ...ctx, projectId: randomUUID() as ProjectId }, ownEnvironment),
+      ).toBeNull();
+    });
+
+    it("[C-022] returns null when no nonce is journaled", async () => {
+      expect(await port().getJournaledNonce(ctx, ownEnvironment, attempt.alreadySigned)).toBeNull();
+      expect(await port().getJournaledNonce(ctx, ownEnvironment, attempt.unknown)).toBeNull();
+    });
+
     it("[AC-T-M2-001] reports unresolved pending/unknown attempts per chain and wallet", async () => {
       expect(await port().hasUnresolvedForWallet(ctx, chainLocal, busyWallet)).toBe(true);
       expect(await port().hasUnresolvedForWallet(ctx, chainSepolia, busyWallet)).toBe(false);
@@ -74,6 +94,12 @@ attemptPortContract(
   () =>
     new DeploymentAttemptPortStandIn({
       awaitingSignatureIds: [attempt.awaiting],
+      journaledNonces: new Map([
+        [
+          attempt.awaiting,
+          { environmentId: ownEnvironment, projectId: fx.project.chainVault.id, nonce: 7n },
+        ],
+      ]),
       unresolvedWallets: [{ chainId: chainLocal, address: busyWallet }],
     }),
 );
@@ -89,7 +115,7 @@ beforeAll(async () => {
   const configId = randomUUID();
   const runId = randomUUID() as RunId;
   const artifactId = randomUUID() as ArtifactId;
-  const environmentId = randomUUID() as EnvironmentId;
+  const environmentId = ownEnvironment;
   const walletId = randomUUID();
   const sha256 = "a".repeat(64);
 
@@ -138,6 +164,7 @@ beforeAll(async () => {
       status: "pending",
       stage: "queued",
       rawSignedTx: null,
+      nonce: 7n,
       correlationId: "corr-c022",
     },
     {
