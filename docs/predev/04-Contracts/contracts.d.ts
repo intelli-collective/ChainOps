@@ -1354,6 +1354,9 @@ export interface UnsignedCreationTx {
 /** Trusted internal context (P-CMD-005) the signer uses for its own re-checks (ADR-017 rule 2). */
 export interface SignerCallContext {
   readonly deploymentAttemptId: DeploymentAttemptId;
+  /** Scope the signer re-reads persisted state in (ADR-020 rule 7). */
+  readonly organizationId: OrganizationId;
+  readonly projectId: ProjectId;
   readonly runId: RunId;
   readonly artifactId: ArtifactId;
   readonly expectedWalletAddress: Address;
@@ -1683,6 +1686,12 @@ export interface GovernanceDashboardSummary {
 export interface DeploymentAttemptPort {
   /** True only if the attempt exists, belongs to the environment, and has no stored signed transaction. */
   isAwaitingSignature(ctx: CallContext, deploymentAttemptId: DeploymentAttemptId): Promise<boolean>;
+  /** The nonce M2 recorded on the attempt; null if the attempt is not in this environment or has none (ADR-017 rule 3.2-9). */
+  getJournaledNonce(
+    ctx: CallContext,
+    environmentId: EnvironmentId,
+    deploymentAttemptId: DeploymentAttemptId,
+  ): Promise<bigint | null>;
   /** Any attempt Pending (any stage) or Unknown for this wallet. */
   hasUnresolvedForWallet(ctx: CallContext, chainId: ChainId, address: Address): Promise<boolean>;
 }

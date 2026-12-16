@@ -1,18 +1,15 @@
 // C-020 contract suite: signer (ADR-017, TST-11). Kept next to the restricted signer entry point.
-// Runs against the stand-in now; the real signer is added by the M1 signer ticket.
+// Runs against the stand-in and the real signer (over in-memory dependencies).
 // Acceptance (#109): the stand-in returns a deterministic signed tx for Hardhat account #0.
-import type { Address, CorrelationId, DeploymentAttemptId, m1 } from "@chainops/contracts";
-import { parseTransaction, recoverTransactionAddress } from "viem";
+import type { CorrelationId, DeploymentAttemptId, m1 } from "@chainops/contracts";
 import { expect, it } from "vitest";
-import { defineContractSuite } from "../../../../test/support/contract-suite.js";
+import { signerContract } from "../../../../test/support/m1/signer-contract.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import {
   hardhatAccount0Address,
   m1Ids,
   SignerStandIn,
 } from "../../../../test/support/stand-ins/m1/index.js";
-
-type Signer = m1.Signer;
 
 const tx: m1.UnsignedCreationTx = {
   chainId: 31337,
@@ -30,44 +27,11 @@ const ctx: m1.SignerCallContext = {
   artifactId: m1Ids.escrowArtifact,
   expectedWalletAddress: hardhatAccount0Address,
   walletGeneration: 1,
+  organizationId: fx.org.chainOpsTeam.id,
+  projectId: fx.project.chainVault.id,
   actorUserId: fx.user.approverDeveloper.id,
   correlationId: "019ae000-0000-7000-8000-000000000c20" as CorrelationId,
 };
-
-const signerContract = defineContractSuite<Signer>("Signer", (signer) => {
-  it("[C-020] signs a contract creation from the environment's wallet", async () => {
-    const signed = await signer().signTransaction(m1Ids.localEnvironment, tx, ctx);
-    const recovered = await recoverTransactionAddress({
-      serializedTransaction: signed.rawTransaction as `0x02${string}`,
-    });
-    expect(recovered.toLowerCase()).toBe(signed.from.toLowerCase());
-    const parsed = parseTransaction(signed.rawTransaction);
-    expect(parsed).toMatchObject({ chainId: 31337, nonce: 0, gas: 500_000n });
-    expect(parsed.to ?? null).toBeNull();
-  });
-
-  it("[C-020] refuses a chain mismatch with M1_SIGNING_REFUSED", async () => {
-    await expect(
-      signer().signTransaction(m1Ids.localEnvironment, { ...tx, chainId: 11155111 }, ctx),
-    ).rejects.toMatchObject({ code: "M1_SIGNING_REFUSED", reason: "CHAIN_MISMATCH" });
-  });
-
-  it("[C-020] refuses a wallet that is not the environment's", async () => {
-    const other = {
-      ...ctx,
-      expectedWalletAddress: "0x000000000000000000000000000000000000dead" as Address,
-    };
-    await expect(signer().signTransaction(m1Ids.localEnvironment, tx, other)).rejects.toMatchObject(
-      { reason: "WALLET_MISMATCH" },
-    );
-  });
-
-  it("[C-020] refuses an unknown environment", async () => {
-    await expect(signer().signTransaction(m1Ids.unknownEnvironment, tx, ctx)).rejects.toMatchObject(
-      { code: "M1_SIGNING_REFUSED", reason: "ENVIRONMENT_NOT_FOUND" },
-    );
-  });
-});
 
 signerContract("stand-in", () => new SignerStandIn());
 
