@@ -12,7 +12,7 @@ import {
   type TxHash,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
-import { randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
@@ -49,9 +49,10 @@ const projectId = fx.project.chainVault.id;
 const userId = fx.user.developer.id;
 const walletId = localEnvironment.walletId!;
 const sepoliaWalletId = sepoliaEnvironment.walletId!;
-const txHash = ("0x" + "aa".repeat(32)) as TxHash;
 const blockHash = ("0x" + "bb".repeat(32)) as BlockHash;
 const contractAddress = ("0x" + "cc".repeat(20)) as Address;
+
+const uniqueTxHash = (): TxHash => ("0x" + randomBytes(32).toString("hex")) as TxHash;
 
 let fixture: RollbackFixture;
 let tx: Tx;
@@ -71,7 +72,7 @@ beforeEach(async () => {
     INSERT INTO pipeline.deployer_wallets (id, environment_id, project_id, address, generation, key_source, status)
     VALUES
       (${walletId}, ${m1Ids.localEnvironment}, ${projectId}, ${hardhatAccount0Address}, 1, 'builtin', 'active'),
-      (${sepoliaWalletId}, ${m1Ids.sepoliaEnvironment}, ${projectId}, ${hardhatAccount0Address}, 1, 'kms', 'active')
+      (${sepoliaWalletId}, ${m1Ids.sepoliaEnvironment}, ${projectId}, ${hardhatAccount0Address}, 1, 'generated', 'active')
   `);
 });
 
@@ -81,8 +82,9 @@ afterEach(async () => {
 
 async function seedSubmittedAttempt(
   overrides: Partial<typeof deployments.$inferInsert> = {},
-): Promise<DeploymentAttemptId> {
+): Promise<{ id: DeploymentAttemptId; txHash: TxHash }> {
   const id = randomUUID() as DeploymentAttemptId;
+  const txHash = overrides.txHash ?? uniqueTxHash();
   const environmentId = overrides.environmentId ?? m1Ids.localEnvironment;
   const chainId = overrides.chainId ?? 31337n;
   await tx.insert(deployments).values({
@@ -124,7 +126,7 @@ async function seedSubmittedAttempt(
     signerAddress: hardhatAccount0Address,
     nonce: 1n,
   });
-  return id;
+  return { id, txHash };
 }
 
 function setup(options: { rpcUnavailable?: boolean } = {}) {
@@ -191,7 +193,11 @@ function setup(options: { rpcUnavailable?: boolean } = {}) {
   return { handler, localChain, sepoliaChain, sent, notified };
 }
 
-function makeReceipt(status: "success" | "reverted" = "success", blockNumber = 10n): m1.RpcReceipt {
+function makeReceipt(
+  txHash: TxHash,
+  status: "success" | "reverted" = "success",
+  blockNumber = 10n,
+): m1.RpcReceipt {
   return {
     txHash,
     status,
@@ -264,8 +270,8 @@ async function audited(): Promise<string[]> {
 describe("m2.confirm-deployment (#228)", () => {
   it("[#228] confirms on Local (1 confirmation), records receipt, audits, notifies, and enqueues m2.sync-registry", async () => {
     const { handler, localChain, sent, notified } = setup();
-    const id = await seedSubmittedAttempt();
-    localChain.receipts.set(txHash, makeReceipt("success", 10n));
+    const { id, txHash } = await seedSubmittedAttempt();
+    localChain.receipts.set(txHash, makeReceipt(txHash, "success", 10n));
 
     await handler.handle(jobFor(id));
 
@@ -290,6 +296,10 @@ describe("m2.confirm-deployment (#228)", () => {
     expect(notified[0]).toMatchObject({
       type: "deployment.confirmed",
       eventId: deploymentConfirmedEventId(id),
+      display: {
+        title: "Deployment confirmed",
+        body: "Escrow deployed on Local Hardhat.",
+      },
     });
     expect(sent).toEqual([
       {
@@ -302,12 +312,12 @@ describe("m2.confirm-deployment (#228)", () => {
 
   it("[#228] Sepolia 1 confirmation stays confirming, then 2 confirmations confirms with one notification", async () => {
     const { handler, sepoliaChain, sent, notified } = setup();
-    const id = await seedSubmittedAttempt({
+    const { id, txHash } = await seedSubmittedAttempt({
       environmentId: m1Ids.sepoliaEnvironment,
       network: "sepolia",
       chainId: 11155111n,
     });
-    sepoliaChain.receipts.set(txHash, makeReceipt("success", 10n));
+    sepoliaChain.receipts.set(txHash, makeReceipt(txHash, "success", 10n));
 
     await handler.handle(jobFor(id));
     expect(await readAttempt(id)).toMatchObject({ status: "pending", stage: "confirming" });
@@ -335,8 +345,8 @@ describe("m2.confirm-deployment (#228)", () => {
 
   it("[#228] reverted receipt marks failed with reason reverted, audits, and notifies", async () => {
     const { handler, localChain, sent, notified } = setup();
-    const id = await seedSubmittedAttempt();
-    localChain.receipts.set(txHash, makeReceipt("reverted", 10n));
+    const { id, txHash } = await seedSubmittedAttempt();
+    localChain.receipts.set(txHash, makeReceipt(txHash, "reverted", 10n));
 
     await handler.handle(jobFor(id));
 
@@ -358,8 +368,8 @@ describe("m2.confirm-deployment (#228)", () => {
 
   it("[#228] delivered twice produces one status change, one audit row, and one notification", async () => {
     const { handler, localChain, notified } = setup();
-    const id = await seedSubmittedAttempt();
-    localChain.receipts.set(txHash, makeReceipt("success", 10n));
+    const { id, txHash } = await seedSubmittedAttempt();
+    localChain.receipts.set(txHash, makeReceipt(txHash, "success", 10n));
 
     await assertDeliveredTwice(
       (job) => handler.handle(job),
@@ -374,7 +384,7 @@ describe("m2.confirm-deployment (#228)", () => {
 
   it("[#228] timeout gives unknown with no audit/notification; RPC error re-enqueues", async () => {
     const rpcDown = setup({ rpcUnavailable: true });
-    const freshId = await seedSubmittedAttempt({ submittedAt: new Date() });
+    const { id: freshId } = await seedSubmittedAttempt({ submittedAt: new Date() });
     await rpcDown.handler.handle(jobFor(freshId));
     expect(await readAttempt(freshId)).toMatchObject({ status: "pending", stage: "submitted" });
     expect(rpcDown.sent).toEqual([
@@ -385,8 +395,13 @@ describe("m2.confirm-deployment (#228)", () => {
       },
     ]);
 
+    // Finalize the first attempt so the wallet's unresolved-attempt unique index allows seeding the next.
+    await tx.execute(
+      sql`UPDATE deploy.deployments SET status = 'confirmed', stage = null WHERE id = ${freshId}`,
+    );
+
     const { handler, sent, notified } = setup();
-    const expiredId = await seedSubmittedAttempt({
+    const { id: expiredId } = await seedSubmittedAttempt({
       submittedAt: new Date(Date.now() - 31_000),
     });
     await handler.handle(jobFor(expiredId));
@@ -405,8 +420,8 @@ describe("m2.confirm-deployment (#228)", () => {
   it("[#228] archived project still finalizes", async () => {
     await tx.execute(sql`UPDATE platform.projects SET archived_at = now() WHERE id = ${projectId}`);
     const { handler, localChain, notified } = setup();
-    const id = await seedSubmittedAttempt();
-    localChain.receipts.set(txHash, makeReceipt("success", 10n));
+    const { id, txHash } = await seedSubmittedAttempt();
+    localChain.receipts.set(txHash, makeReceipt(txHash, "success", 10n));
 
     await handler.handle(jobFor(id));
 
@@ -415,11 +430,10 @@ describe("m2.confirm-deployment (#228)", () => {
   });
 
   it("[#228] already finalized or unknown attempt makes no changes", async () => {
-    const { handler, localChain, sent, notified } = setup();
-    localChain.receipts.set(txHash, makeReceipt("success", 10n));
+    const { handler, sent, notified } = setup();
 
     for (const status of ["confirmed", "failed", "unknown"] as const) {
-      const id = await seedSubmittedAttempt({ status, stage: null });
+      const { id } = await seedSubmittedAttempt({ status, stage: null });
       await handler.handle(jobFor(id));
       expect(await readAttempt(id)).toMatchObject({ status, stage: null });
     }
@@ -439,7 +453,6 @@ describe("m2.confirm-deployment real pg-boss re-enqueue (#228)", () => {
     db = new DatabaseService("worker");
     await db.connect();
     queue = new QueueService("worker");
-    await queue.start();
   }, 60_000);
 
   afterAll(async () => {
@@ -451,9 +464,10 @@ describe("m2.confirm-deployment real pg-boss re-enqueue (#228)", () => {
 
   it("[#228] follow-up m2.confirm-deployment job exists in pg-boss after re-enqueue", async () => {
     const id = randomUUID() as DeploymentAttemptId;
+    const txHash = uniqueTxHash();
     const sepoliaChain = new InMemoryChain(11155111);
     sepoliaChain.blockNumber = 10n;
-    sepoliaChain.receipts.set(txHash, makeReceipt("success", 10n));
+    sepoliaChain.receipts.set(txHash, makeReceipt(txHash, "success", 10n));
 
     await db.withTransaction(async (t) => {
       await seedTenancy(t);
@@ -464,7 +478,7 @@ describe("m2.confirm-deployment real pg-boss re-enqueue (#228)", () => {
       `);
       await t.execute(sql`
         INSERT INTO pipeline.deployer_wallets (id, environment_id, project_id, address, generation, key_source, status)
-        VALUES (${sepoliaWalletId}, ${m1Ids.sepoliaEnvironment}, ${projectId}, ${hardhatAccount0Address}, 1, 'kms', 'active')
+        VALUES (${sepoliaWalletId}, ${m1Ids.sepoliaEnvironment}, ${projectId}, ${hardhatAccount0Address}, 1, 'generated', 'active')
       `);
       await t.insert(deployments).values({
         id,
@@ -528,28 +542,25 @@ describe("m2.confirm-deployment real pg-boss re-enqueue (#228)", () => {
             correlationId: env.correlationId,
           }),
         can: vi.fn(),
-        canOnProject: vi.fn(),
-      } as unknown as m5.PermissionService,
+        assertCan: vi.fn(),
+        evaluateMany: vi.fn(),
+      },
       { recordInTx: vi.fn().mockResolvedValue(undefined) } as unknown as m5.AuditService,
       { publishInTx: vi.fn().mockResolvedValue(undefined) } as m5.NotificationService,
     );
 
     queue.register(QUEUE, async (job) => {
       if (handled) return;
-      handled = true;
       await handler.handle(job);
+      handled = true;
     });
+    await queue.start();
 
     await db.withTransaction((t) =>
       queue.sendInTx(t, QUEUE, jobFor(id).data, { singletonKey: id }),
     );
 
-    // Wait for the first active job to finish and re-enqueue the follow-up job.
-    for (let i = 0; i < 40; i++) {
-      if (handled) break;
-      await new Promise((r) => setTimeout(r, 100));
-    }
-    expect(handled).toBe(true);
+    await expect.poll(() => handled, { timeout: 10_000 }).toBe(true);
 
     const followUp = await db.withTransaction((t) =>
       t.execute(sql`
