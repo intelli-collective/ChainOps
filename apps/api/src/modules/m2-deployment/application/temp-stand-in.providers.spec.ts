@@ -1,13 +1,7 @@
 // TEMP-STAND-IN bindings (#111) must fail closed (R1) and resolve for every M2 token in scope.
 import { Global, Module, type INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import {
-  type CallContext,
-  type CorrelationId,
-  m2,
-  type RegistryEntryId,
-  type Tx,
-} from "@chainops/contracts";
+import { type CallContext, type CorrelationId, m2, m5, type Tx } from "@chainops/contracts";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
@@ -22,8 +16,11 @@ const ctx: CallContext = {
 
 @Global()
 @Module({
-  providers: [{ provide: DatabaseService, useValue: {} }],
-  exports: [DatabaseService],
+  providers: [
+    { provide: DatabaseService, useValue: {} },
+    { provide: m5.PERMISSION_SERVICE, useValue: {} },
+  ],
+  exports: [DatabaseService, m5.PERMISSION_SERVICE],
 })
 class StubDbModule {}
 
@@ -53,19 +50,11 @@ describe("M2 TEMP-STAND-IN bindings", () => {
     }
   });
 
-  it("[AC-T-M2-001] fails closed on remaining stand-ins DeploymentLifecycleHooks and RegistryReadService", async () => {
+  it("[AC-T-M2-001] fails closed on remaining stand-in DeploymentLifecycleHooks", async () => {
     const lifecycleHooks = app.get<m2.DeploymentLifecycleHooks>(m2.DEPLOYMENT_LIFECYCLE_HOOKS);
-    const registryRead = app.get<m2.RegistryReadService>(m2.REGISTRY_READ_SERVICE);
 
     await expect(
       lifecycleHooks.hasPendingOrUnknownAttemptsInTx({} as Tx, ctx, fx.project.chainVault.id),
-    ).rejects.toThrow(/TEMP-STAND-IN/);
-
-    await expect(
-      registryRead.getReleaseEvidence(
-        ctx,
-        "019ae000-0000-7000-8000-000000000a01" as RegistryEntryId,
-      ),
     ).rejects.toThrow(/TEMP-STAND-IN/);
   });
 });
