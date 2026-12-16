@@ -26,6 +26,7 @@ export function CostPanel({
   onRefresh,
   refreshing,
   refreshProblem,
+  estimateStale,
 }: {
   readonly environment: WizardEnvironment;
   readonly answer: PreflightAnswer | null;
@@ -35,6 +36,7 @@ export function CostPanel({
   readonly onRefresh?: () => void;
   readonly refreshing?: boolean;
   readonly refreshProblem?: ProblemDetails | null;
+  readonly estimateStale?: boolean;
 }) {
   const symbol = networkSymbol(environment.network);
   const view = answer ? costView(answer, symbol) : null;
@@ -49,7 +51,7 @@ export function CostPanel({
               {view.enoughFunds ? "Enough funds · no top-up needed" : "Not enough funds"}
             </span>
           )}
-          {onRefresh && view && (
+          {onRefresh && (view || blocking.length > 0 || problem) && (
             <button
               type="button"
               className={styles.secondaryButton}
@@ -64,6 +66,11 @@ export function CostPanel({
       </div>
       {refreshProblem && (
         <ErrorDisplay problem={refreshProblem} tables={[WIZARD_ERROR_MESSAGES]} retryAfter={null} />
+      )}
+      {view && estimateStale && (
+        <p className={styles.staleNotice} role="status">
+          This estimate is old. Refresh it.
+        </p>
       )}
       {pending ? (
         <Loading message="Estimating the cost…" />
@@ -162,6 +169,7 @@ export interface ParametersStepProps {
   readonly onRefresh?: () => void;
   readonly refreshing?: boolean;
   readonly refreshProblem?: ProblemDetails | null;
+  readonly estimateStale?: boolean;
 }
 
 export function ParametersStep(props: ParametersStepProps) {
@@ -253,6 +261,7 @@ export function ParametersStep(props: ParametersStepProps) {
         onRefresh={props.onRefresh}
         refreshing={props.refreshing}
         refreshProblem={props.refreshProblem}
+        estimateStale={props.estimateStale}
       />
       <SummaryBar artifact={props.artifact} environment={props.environment} />
 
@@ -292,6 +301,7 @@ export interface ReviewStepProps {
   readonly onRefresh?: () => void;
   readonly refreshing?: boolean;
   readonly refreshProblem?: ProblemDetails | null;
+  readonly estimateStale?: boolean;
 }
 
 function shorten(value: string): string {
@@ -378,6 +388,7 @@ export function ReviewStep(props: ReviewStepProps) {
         onRefresh={props.onRefresh}
         refreshing={props.refreshing}
         refreshProblem={props.refreshProblem}
+        estimateStale={props.estimateStale}
       />
 
       {props.reasons.length > 0 && (

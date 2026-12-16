@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { URL } from "node:url";
 import { createElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 
 const stubs = new URL("../../m5-platform/orgs/test-stubs.mjs", import.meta.url).href;
@@ -145,6 +145,8 @@ async function reachParameters(user) {
   await user.click(screen.getByRole("button", { name: /Continue to Parameters/ }));
   return screen.findByLabelText(/arbiter \(address\)/);
 }
+
+const STALE = "This estimate is old. Refresh it.";
 
 const answer = {
   gasLimit: "768134",
@@ -331,4 +333,80 @@ test("[#247] refresh reloads deployment options and re-runs an existing estimate
     assert.ok(optionsCalls > callsBeforeRefresh);
     assert.equal(preflightCalls, 2);
   });
+});
+
+test("[#247] an estimate is marked old after 60 seconds", async (t) => {
+  seed();
+  handlers[PREFLIGHT] = () => reply(200, answer);
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+
+  // From here the timers are fake: userEvent and findBy* would wait on them for ever.
+  t.mock.timers.enable({ apis: ["setTimeout", "Date"] });
+  const settle = () =>
+    act(async () => {
+      t.mock.timers.tick(1);
+      await new Promise((resolve) => globalThis.setImmediate(resolve));
+    });
+  fireEvent.click(screen.getByRole("button", { name: "Validate parameters" }));
+  for (let i = 0; i < 100 && !screen.queryByText("768,134 gas"); i += 1) await settle();
+  assert.ok(screen.getByText("768,134 gas"));
+
+  act(() => t.mock.timers.tick(59_000));
+  assert.equal(screen.queryByText(STALE), null);
+  act(() => t.mock.timers.tick(1_000));
+  assert.ok(screen.getByText(STALE));
+  t.mock.timers.reset();
+});
+
+async function reachReviewScreen(user) {
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await screen.findByText("768,134 gas");
+  await user.click(screen.getByRole("button", { name: /Continue to Review/ }));
+  await screen.findByRole("region", { name: "Deployment details" });
+}
+
+test("[#247] Refresh on Review stays on Review while the estimate is re-run", async () => {
+  seed();
+  handlers[PREFLIGHT] = () => reply(200, answer);
+  const user = userEvent.setup();
+  await reachReviewScreen(user);
+  let release;
+  handlers[PREFLIGHT] = () => new Promise((resolve) => (release = resolve));
+
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => assert.ok(release));
+  assert.ok(screen.getByRole("region", { name: "Deployment details" }));
+  assert.equal(screen.queryByText("1. Select an environment"), null);
+
+  release(reply(200, { ...answer, gasLimit: "900000" }));
+  await screen.findAllByText("900,000 gas");
+  assert.ok(screen.getByRole("region", { name: "Deployment details" }));
+});
+
+test("[#247] a refused re-estimate on Review goes back to Parameters with the reason", async () => {
+  seed();
+  handlers[PREFLIGHT] = () => reply(200, answer);
+  const user = userEvent.setup();
+  await reachReviewScreen(user);
+  let calls = 0;
+  handlers[PREFLIGHT] = () => {
+    calls += 1;
+    return reply(409, {
+      status: 409,
+      code: "M2_PREFLIGHT_FAILED",
+      denialReasons: [{ code: "INSUFFICIENT_BALANCE", message: "Below the maximum cost." }],
+    });
+  };
+
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await screen.findByText(/balance is below the maximum cost/);
+  assert.ok(screen.getByLabelText(/arbiter \(address\)/));
+
+  // After a top-up the refused check can be run again from the same place.
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => assert.equal(calls, 2));
 });

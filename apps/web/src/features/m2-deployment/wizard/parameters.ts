@@ -5,6 +5,9 @@ import type { PreflightReason } from "@chainops/contracts";
 import type { ErrorMessageTable } from "#api/error-display";
 import { formatEth } from "#format/eth-wei";
 
+// ASSUMPTION: 60 s estimate staleness window until LATER-M2-005 decides the limit.
+export const ESTIMATE_STALE_MS = 60_000;
+
 export interface ConstructorInput {
   readonly name: string;
   readonly type: string;

@@ -505,7 +505,10 @@ test("[#247] copy address shows toast on success and error on failure; faucet li
   const origClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, "clipboard");
   try {
     const user = userEvent.setup();
-    Object.defineProperty(globalThis.window, "isSecureContext", { value: true, configurable: true });
+    Object.defineProperty(globalThis.window, "isSecureContext", {
+      value: true,
+      configurable: true,
+    });
     Object.defineProperty(globalThis.navigator, "clipboard", {
       value: {
         writeText: async (text) => {
@@ -551,8 +554,10 @@ test("[#247] copy address shows toast on success and error on failure; faucet li
       });
     await user.click(screen.getByRole("button", { name: "Refresh" }));
     await waitFor(() => {
-      assert.ok(screen.getAllByText(/ChainOps is temporarily unavailable/).length >= 1);
+      assert.equal(screen.getAllByText(/ChainOps is temporarily unavailable/).length, 1);
     });
+    // The last known environments stay on screen.
+    assert.ok(screen.getByRole("radio", { name: "Sepolia Staging" }));
   } finally {
     if (origSecure) Object.defineProperty(globalThis.window, "isSecureContext", origSecure);
     if (origClipboard) Object.defineProperty(globalThis.navigator, "clipboard", origClipboard);
