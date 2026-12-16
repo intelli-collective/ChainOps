@@ -120,7 +120,12 @@ export class SignerService implements m1.Signer {
     const active = await this.db.withTransaction((dbTx) =>
       this.lifecycle.assertProjectActiveInTx(dbTx, ctx, signer.projectId),
     );
-    if (!active.ok) throw new SignerError("PROJECT_ARCHIVED");
+    if (!active.ok) {
+      // A deleted project, or one of another organization, is not an archived one.
+      throw new SignerError(
+        active.error.code === "M5_PROJECT_ARCHIVED" ? "PROJECT_ARCHIVED" : "ENVIRONMENT_NOT_FOUND",
+      );
+    }
 
     if (!(await this.attempts.isAwaitingSignature(ctx, signer.deploymentAttemptId))) {
       throw new SignerError("ATTEMPT_NOT_AWAITING_SIGNATURE");
