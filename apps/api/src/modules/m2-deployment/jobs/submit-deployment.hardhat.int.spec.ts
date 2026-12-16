@@ -45,9 +45,11 @@ describe.skipIf(!rpcUrl)("submit a deployment on hardhat-node", () => {
   let api: INestApplicationContext;
   let worker: INestApplicationContext;
   let db: DatabaseService;
-  const chain = createPublicClient({ transport: http(rpcUrl) });
+  // Created in beforeAll: a skipped suite is still collected, and there is no URL then.
+  let chain: ReturnType<typeof createPublicClient>;
 
   beforeAll(async () => {
+    chain = createPublicClient({ transport: http(rpcUrl) });
     database = await startTestDatabase();
     storage = await mkdtemp(join(tmpdir(), "chainops-213-"));
     vi.stubEnv("DATABASE_URL", database.databaseUrl);
