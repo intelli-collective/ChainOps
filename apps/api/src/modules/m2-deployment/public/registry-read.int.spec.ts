@@ -109,6 +109,18 @@ const latestDeployment: DeploymentSummary = {
   requestedAt: "2026-12-05T10:59:00.000Z" as IsoUtcString,
 };
 
+const sepoliaDeployment: DeploymentSummary = {
+  deploymentAttemptId: resetSepolia.deploymentAttemptId,
+  environmentId: envSepolia,
+  runId: resetSepolia.runId,
+  contractName: "Vault",
+  status: "confirmed",
+  stage: null,
+  failureReason: null,
+  registrySyncStatus: "registered",
+  requestedAt: "2026-12-05T09:00:00.000Z" as IsoUtcString,
+};
+
 const ctx: CallContext = {
   actor: { kind: "user", userId: fx.user.developer.id },
   organizationId: fx.org.chainOpsTeam.id,
@@ -148,7 +160,7 @@ const registryReadContract = defineContractSuite<RegistryReadService>(
 
     it("[AC-T-M2-001] returns latest deployments for a project and empty for projects without deployments", async () => {
       const latest = await service().getLatestDeployments(ctx, projectId);
-      expect(latest.filter((d) => d.environmentId === envLocal)).toEqual([latestDeployment]);
+      expect(latest).toEqual([latestDeployment, sepoliaDeployment]);
       expect(await service().getLatestDeployments(ctx, emptyProjectId)).toEqual([]);
     });
   },
@@ -164,7 +176,10 @@ registryReadContract(
         { projectId, evidence: activeV2 },
         { projectId, evidence: resetSepolia },
       ],
-      deployments: [{ projectId, summary: latestDeployment }],
+      deployments: [
+        { projectId, summary: latestDeployment },
+        { projectId, summary: sepoliaDeployment },
+      ],
     }),
 );
 

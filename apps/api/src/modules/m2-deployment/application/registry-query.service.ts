@@ -1,5 +1,6 @@
 // Registry HTTP reads (M2.4.F01/F02, #244): project.view check, decimal-string chainId/blockNumber,
-// optional linked release (C-007) and ABI (C-017). Read-only, so archived projects still answer (ADR-024).
+// cursor pagination (API-15), optional linked release (C-007) and ABI (C-017).
+// Read-only, so archived projects still answer (ADR-024).
 import { Inject, Injectable } from "@nestjs/common";
 import {
   type Address,
@@ -12,6 +13,7 @@ import {
   m1,
   m5,
   type Network,
+  type Page,
   type ProjectId,
   type RegistryEntryId,
   type RegistryStatus,
@@ -21,7 +23,11 @@ import {
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
-import { type RegistryEntryRow, RegistryRepository } from "../infra/registry.repository.js";
+import {
+  type RegistryCursor,
+  type RegistryEntryRow,
+  RegistryRepository,
+} from "../infra/registry.repository.js";
 
 export interface LinkedReleaseSummary {
   readonly runNumber: number;
@@ -49,11 +55,46 @@ export interface RegistryEntryDetail extends RegistryListItem {
   readonly txHash: TxHash;
   readonly deployBlockNumber: string;
   readonly deployBlockHash: BlockHash;
+  readonly confirmedAt: IsoUtcString;
   readonly supersededByEntryId: RegistryEntryId | null;
   readonly supersededAt: IsoUtcString | null;
   readonly resetDetectedAt: IsoUtcString | null;
   readonly abi: ReadonlyArray<m1.AbiItem> | null;
   readonly compilerVersion: string | null;
+}
+
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const CURSOR_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
+
+export function encodeRegistryCursor(row: {
+  readonly registeredAt: Date;
+  readonly registeredAtText?: string;
+  readonly id: RegistryEntryId;
+}): string {
+  return Buffer.from(
+    JSON.stringify({ t: row.registeredAtText ?? row.registeredAt.toISOString(), id: row.id }),
+  ).toString("base64url");
+}
+
+export function decodeRegistryCursor(raw: string): RegistryCursor | null {
+  try {
+    const parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8")) as {
+      t?: unknown;
+      id?: unknown;
+    };
+    if (
+      typeof parsed.t !== "string" ||
+      !CURSOR_TIMESTAMP.test(parsed.t) ||
+      Number.isNaN(Date.parse(parsed.t)) ||
+      typeof parsed.id !== "string" ||
+      !UUID_REGEX.test(parsed.id)
+    ) {
+      return null;
+    }
+    return { registeredAt: parsed.t, id: parsed.id as RegistryEntryId };
+  } catch {
+    return null;
+  }
 }
 
 function notFoundResult<T>(): Result<T> {
@@ -95,23 +136,33 @@ export class RegistryQueryService {
   async listForProject(
     ctx: CallContext,
     projectId: ProjectId,
-  ): Promise<Result<ReadonlyArray<RegistryListItem>>> {
+    options: { readonly limit: number; readonly cursor?: RegistryCursor } = { limit: 25 },
+  ): Promise<Result<Page<RegistryListItem>>> {
     if (!(await this.canView(ctx, projectId))) return notFoundResult();
     const rows = await this.database.withTransaction((tx) =>
-      this.repo.listEntriesByProjectInTx(tx, projectId),
+      this.repo.listEntriesByProjectInTx(tx, projectId, {
+        limit: options.limit + 1,
+        cursor: options.cursor,
+      }),
     );
-    if (rows.length === 0) return ok([]);
+    const hasMore = rows.length > options.limit;
+    const pageRows = hasMore ? rows.slice(0, options.limit) : rows;
+    const last = pageRows.at(-1);
+    const nextCursor = hasMore && last ? encodeRegistryCursor(last) : null;
+
+    if (pageRows.length === 0) return ok({ items: [], nextCursor: null });
 
     const runSummaries = await this.readRunSummaries(
       ctx,
-      rows.map((r) => r.runId),
+      pageRows.map((r) => r.runId),
     );
-    return ok(
-      rows.map((row) => {
+    return ok({
+      items: pageRows.map((row) => {
         const run = runSummaries.get(row.runId);
         return toListItem(row, run ? { runNumber: run.runNumber, commitSha: run.commitSha } : null);
       }),
-    );
+      nextCursor,
+    });
   }
 
   async getById(
@@ -120,10 +171,15 @@ export class RegistryQueryService {
     entryId: RegistryEntryId,
   ): Promise<Result<RegistryEntryDetail>> {
     if (!(await this.canView(ctx, projectId))) return notFoundResult();
-    const row = await this.database.withTransaction((tx) =>
+    const found = await this.database.withTransaction((tx) =>
       this.repo.findEntryByIdInProjectInTx(tx, projectId, entryId),
     );
-    if (!row) return notFoundResult();
+    if (!found) return notFoundResult();
+    const { entry: row } = found;
+    const confirmedAt =
+      found.confirmedAt instanceof Date
+        ? (found.confirmedAt.toISOString() as IsoUtcString)
+        : (new Date(found.confirmedAt).toISOString() as IsoUtcString);
 
     const [runSummaries, artifact] = await Promise.all([
       this.readRunSummaries(ctx, [row.runId]),
@@ -136,6 +192,7 @@ export class RegistryQueryService {
       txHash: row.txHash,
       deployBlockNumber: row.deployBlockNumber.toString(),
       deployBlockHash: row.deployBlockHash,
+      confirmedAt,
       supersededByEntryId: row.supersededByEntryId,
       supersededAt: row.supersededAt ? (row.supersededAt.toISOString() as IsoUtcString) : null,
       resetDetectedAt: row.resetDetectedAt
