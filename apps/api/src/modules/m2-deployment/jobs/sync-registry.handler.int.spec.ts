@@ -7,6 +7,7 @@ import {
   type JobId,
   type m1,
   type m5,
+  QUEUE_PAYLOAD_SCHEMAS,
   type TxHash,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
@@ -162,6 +163,7 @@ function setup(options: { watcherAutoStart?: boolean } = {}) {
       payload: unknown,
       opts?: Parameters<m1.QueueService["sendInTx"]>[3],
     ) => {
+      QUEUE_PAYLOAD_SCHEMAS[name as keyof typeof QUEUE_PAYLOAD_SCHEMAS].parse(payload);
       sent.push({ queue: name, payload, options: opts });
       return Promise.resolve(randomUUID() as JobId);
     },
@@ -291,9 +293,12 @@ describe("m2.sync-registry (#244)", () => {
     await handler.recover({ ...jobFor(id), sourceJobId: randomUUID() as JobId });
 
     const rows = await tx.execute(
-      sql`SELECT registry_sync_status FROM deploy.deployments WHERE id = ${id}`,
+      sql`SELECT registry_sync_status, registry_sync_error FROM deploy.deployments WHERE id = ${id}`,
     );
-    expect(rows.rows[0]).toMatchObject({ registry_sync_status: "sync_failed" });
+    expect(rows.rows[0]).toMatchObject({
+      registry_sync_status: "sync_failed",
+      registry_sync_error: "Registry sync failed.",
+    });
   });
 });
 
