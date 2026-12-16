@@ -1073,6 +1073,56 @@
         "tags": ["Deployments"]
       }
     },
+    "/api/v1/projects/{projectId}/registry": {
+      "get": {
+        "operationId": "RegistryController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Registry"]
+      }
+    },
+    "/api/v1/projects/{projectId}/registry/{entryId}": {
+      "get": {
+        "operationId": "RegistryController_getOne",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "entryId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["Registry"]
+      }
+    },
     "/api/v1/projects/{projectId}/approvals": {
       "get": {
         "operationId": "ApprovalsController_list",
