@@ -67,3 +67,40 @@ The handler starts with `permissions.forJob` (dead letter too), does not import 
 
 ## 9. Unverified items
 - The ticket's manual "How to test" steps: a non-author run.
+
+---
+
+## Review round 2 - 2026-12-16
+- Previous reviewed SHA: f175c552; new reviewed SHA: 0c59fdd8; delta reviewed: f175c552..0c59fdd8. Only the handoff changed after it.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R228-01 | Open | Fixed and verified | M2 + worker wiring integration, with a Hardhat node: 14 files, 69 tests passed, none skipped |
+| R228-02 | Open | Fixed and verified | Body uses "Local Hardhat" / "Sepolia"; asserted in unit and integration tests |
+| R228-03 | Open (owner) | Not fixed (owner/lead decision, not this ticket) | - |
+| R228-04 | Open | Fixed and verified | Throws; unit test |
+| R228-05 | Open | Fixed and verified | Warning with attempt ID and error name; unit test |
+| R228-06 | Open | Fixed and verified | Comment labelled ASSUMPTION |
+| R228-07 | Open | Not fixed (lead, platform path) | - |
+| R228-08 | Open | Fixed and verified | Flag set after the await, `expect.poll` |
+| R228-09 | Open | Fixed and verified | `confirming` skips the timeout; unit test |
+
+- Re-run: `pnpm typecheck` PASS (cached), `pnpm test` PASS (api 784), ESLint and Prettier on the M2 paths PASS.
+- New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R228-10 | Low | jobs/confirm-deployment.handler.ts (`handleMissingOrRpcError`) | Result of the R228-09 fix: a Sepolia attempt in `confirming` whose receipt disappears (reorg, dead RPC) is polled with no end and stays Pending, so the wallet stays blocked | Owner: settle with LATER-M2-001 (a longer limit for `confirming`) | CONFIRMED | Open (owner) |
+
+- Acceptance criteria:
+  - Reverted deployment → Failed with reason: **Met**
+  - Confirmation count respected per network: **Met**
+  - One notification only: **Met**
+  - Status changes without refresh: **Met** by code trace (the detail screen polls until final); the manual run is still pending
+  - A reverting constructor shows Failed, from the screen: **Not met**. Preflight refuses it (`ESTIMATE_FAILED`). The worker path is proven by tests and a Hardhat node check
+- Decision: **FAIL** - only because the "reverting constructor shows Failed" step cannot be done from the screen. No code finding blocks. It becomes PASS WITH WARNINGS if a human owner accepts the automated evidence for that step (record name and date here).
+
+### Owner acceptance - 2026-12-16
+Dulmina (M2 owner) accepted the automated evidence (handler tests and the Hardhat node check) for the step "A reverting constructor shows Failed", which cannot be run from the screen.
+
+**Decision: PASS WITH WARNINGS.** Open: R228-03 (owner/lead), R228-07 (lead), R228-10 (owner). The manual run of the other test steps by a non-author is still required.
