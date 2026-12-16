@@ -9,6 +9,7 @@ import { seedDemoDatabase } from "../scripts/demo-seed/provision.js";
 import { createApi } from "../src/main.js";
 import { startTestDatabase } from "./support/db/global-setup.js";
 import { demoAccounts, fx } from "./support/fixtures/index.js";
+import { m1Ids } from "./support/stand-ins/m1/ids.js";
 import { demoDeploymentIds } from "./support/m2/demo-deployments.js";
 
 describe("[#203] demo deployments on PostgreSQL", () => {
@@ -72,6 +73,24 @@ describe("[#203] demo deployments on PostgreSQL", () => {
       const detail = await fetch(`${deploymentsUrl()}/${item.id}`, { headers });
       expect(detail.status).toBe(200);
     }
+  });
+
+  it("[TM7] run #128 is eligible for both targets", async () => {
+    await seed();
+    const headers = { cookie: await signIn(demoAccounts.developer.email) };
+    const response = await fetch(`${deploymentsUrl()}/eligibility?runIds=${m1Ids.run128}`, {
+      headers,
+    });
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      runs: [
+        {
+          approvalStatus: "approved",
+          policyDecision: "allowed",
+          targets: { local_hardhat: { allowed: true }, sepolia: { allowed: true } },
+        },
+      ],
+    });
   });
 
   it("[AC-M2.3.F01-07] an outsider gets not found", async () => {
