@@ -10,7 +10,7 @@ import {
   type RunId,
   links,
 } from "@chainops/contracts";
-import { ArrowLeft, ArrowRight, Check, CircleX, Minus } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, CircleX, Minus, RefreshCw } from "lucide-react";
 import { ErrorDisplay, type ProblemDetails, retryAfterSeconds } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { Empty, Loading } from "#ui/screen-states";
@@ -84,6 +84,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
 
   const [raws, setRaws] = useState<ReadonlyArray<string>>([]);
   const [showLocalErrors, setShowLocalErrors] = useState(false);
+  const [refreshError, setRefreshError] = useState<unknown>(null);
   const preflight = usePreflight(projectId);
   const deploy = useRequestDeployment(projectId);
   const [deployKey, setDeployKey] = useState("");
@@ -111,6 +112,30 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const initialLoadError = allRuns.length === 0 ? runsError : null;
   const pageLoadError = allRuns.length > 0 ? runsError : null;
   const optionsError = asProblemError(optionsQuery.error);
+  const refreshProblem = asProblemError(refreshError);
+
+  async function handleRefresh() {
+    setRefreshError(null);
+    const refreshed = await optionsQuery.refetch({ throwOnError: false });
+    if (refreshed.error) {
+      setRefreshError(refreshed.error);
+      return;
+    }
+    if (
+      preflight.data &&
+      selectedRunId &&
+      selectedArtifactId &&
+      selectedEnvironmentId &&
+      parsedArguments?.valid
+    ) {
+      preflight.mutate({
+        runId: selectedRunId,
+        artifactId: selectedArtifactId,
+        environmentId: selectedEnvironmentId,
+        constructorArgs: parsedArguments.values,
+      });
+    }
+  }
 
   const canContinueToNetwork = selectedRun !== null && selectedArtifact !== null;
   const canContinueToParameters =
@@ -534,6 +559,9 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           answer={preflight.data ?? null}
           reasons={refusedReasons}
           problem={preflightProblem}
+          onRefresh={() => void handleRefresh()}
+          refreshing={optionsQuery.isFetching || preflight.isPending}
+          refreshProblem={refreshProblem?.problem ?? null}
         />
       ) : step === "review" && selectedArtifact && selectedEnvironment && info && preflight.data ? (
         <ReviewStep
@@ -549,6 +577,9 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           deploying={deploy.isPending || deploy.isSuccess}
           reasons={deployReasons}
           problem={deployProblem}
+          onRefresh={() => void handleRefresh()}
+          refreshing={optionsQuery.isFetching || preflight.isPending}
+          refreshProblem={refreshProblem?.problem ?? null}
         />
       ) : (
         <>
@@ -664,6 +695,15 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                   {selectedEnvironment.walletAddress && (
                     <CopyAddressButton value={selectedEnvironment.walletAddress} />
                   )}
+                  <button
+                    type="button"
+                    className={styles.secondaryButton}
+                    disabled={optionsQuery.isFetching || preflight.isPending}
+                    onClick={() => void handleRefresh()}
+                  >
+                    <RefreshCw size={14} aria-hidden="true" />
+                    {optionsQuery.isFetching ? "Refreshing…" : "Refresh"}
+                  </button>
                   {selectedEnvironment.network === "sepolia" && (
                     <a
                       href={SEPOLIA_FAUCET_URL}
@@ -675,6 +715,13 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                     </a>
                   )}
                 </div>
+              )}
+              {refreshProblem && (
+                <ErrorDisplay
+                  problem={refreshProblem.problem}
+                  tables={[WIZARD_ERROR_MESSAGES]}
+                  retryAfter={refreshProblem.retryAfter}
+                />
               )}
             </div>
           </section>

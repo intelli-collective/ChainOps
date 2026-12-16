@@ -300,3 +300,35 @@ test("[AC-#212-03] a low balance blocks Review and says why", async () => {
   await user.type(input, "0");
   assert.equal(screen.queryByText(/balance is below the maximum cost/), null);
 });
+
+test("[#247] refresh reloads deployment options and re-runs an existing estimate", async () => {
+  seed();
+  let preflightCalls = 0;
+  let optionsCalls = 0;
+  const baseOptions = handlers["GET /api/v1/projects/{projectId}/deployments/options"];
+  handlers["GET /api/v1/projects/{projectId}/deployments/options"] = () => {
+    optionsCalls += 1;
+    const res = baseOptions();
+    if (optionsCalls >= 2) {
+      res.data.environments[0].balanceWei = "2000000000000000000";
+    }
+    return res;
+  };
+  handlers[PREFLIGHT] = () => {
+    preflightCalls += 1;
+    return reply(200, answer);
+  };
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await screen.findByText("768,134 gas");
+  assert.equal(preflightCalls, 1);
+
+  const callsBeforeRefresh = optionsCalls;
+  await user.click(screen.getByRole("button", { name: "Refresh" }));
+  await waitFor(() => {
+    assert.ok(optionsCalls > callsBeforeRefresh);
+    assert.equal(preflightCalls, 2);
+  });
+});
