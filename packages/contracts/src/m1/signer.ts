@@ -9,6 +9,8 @@ import type {
   DeploymentAttemptId,
   EnvironmentId,
   Hex,
+  OrganizationId,
+  ProjectId,
   RunId,
   TxHash,
   UserId,
@@ -27,6 +29,9 @@ export interface UnsignedCreationTx {
 /** Trusted internal context (P-CMD-005) the signer uses for its own re-checks (ADR-017 rule 2). */
 export interface SignerCallContext {
   readonly deploymentAttemptId: DeploymentAttemptId;
+  /** Scope the signer re-reads persisted state in (ADR-020 rule 7). */
+  readonly organizationId: OrganizationId;
+  readonly projectId: ProjectId;
   readonly runId: RunId;
   readonly artifactId: ArtifactId;
   readonly expectedWalletAddress: Address;
