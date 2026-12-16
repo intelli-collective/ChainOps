@@ -8,6 +8,7 @@ import { DeploymentGateService } from "./modules/m4-governance/application/deplo
 import { SlitherStageService } from "./modules/m4-governance/application/slither-stage.service.js";
 import { WalletKeyEncryptionService } from "./modules/m1-pipeline/infra/wallet-key-encryption.service.js";
 import { GenerateWalletHandler } from "./modules/m1-pipeline/jobs/generate-wallet.handler.js";
+import { ConfirmDeploymentHandler } from "./modules/m2-deployment/jobs/confirm-deployment.handler.js";
 import { SubmitDeploymentHandler } from "./modules/m2-deployment/jobs/submit-deployment.handler.js";
 import { PermissionFacade } from "./modules/m5-platform/public/permission.facade.js";
 import { WorkerModule } from "./worker.module.js";
@@ -45,6 +46,9 @@ describe("Worker wallet wiring (T-M1-026)", () => {
       expect(app.get(SubmitDeploymentHandler, { strict: false })).toBeInstanceOf(
         SubmitDeploymentHandler,
       );
+      expect(app.get(ConfirmDeploymentHandler, { strict: false })).toBeInstanceOf(
+        ConfirmDeploymentHandler,
+      );
       expect(app.get<unknown>(Symbol.for("chainops.m1.SIGNER"), { strict: false })).toBeDefined();
       expect((handler as unknown as { permissions: unknown }).permissions).toBe(permissions);
       expect(app.get(WalletKeyEncryptionService, { strict: false })).toBeInstanceOf(
@@ -69,6 +73,7 @@ describe("Worker wallet wiring (T-M1-026)", () => {
       // ADR-017 rule 1.1: the API cannot resolve the signer or the job that uses it.
       expect(() => app.get<unknown>(Symbol.for("chainops.m1.SIGNER"), { strict: false })).toThrow();
       expect(() => app.get(SubmitDeploymentHandler, { strict: false })).toThrow();
+      expect(() => app.get(ConfirmDeploymentHandler, { strict: false })).toThrow();
     } finally {
       await app.close();
     }
