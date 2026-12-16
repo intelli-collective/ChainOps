@@ -1,5 +1,7 @@
-// Every preflight check again, right before signing (ADR-025 rule 2.5, ADR-020 rule 6.2). There is
-// no wallet-busy check: the attempt being sent is itself the unresolved attempt on its wallet.
+// The preflight checks of ADR-025 rule 2.1 again, right before signing (rule 2.5, ADR-020 rule 6.2).
+// There is no wallet-busy check: the attempt being sent is itself the unresolved attempt on its
+// wallet. Constructor arguments and the gas estimate are not repeated: both are frozen on the
+// attempt, and the signer checks the value and the gas cap.
 import { Inject, Injectable } from "@nestjs/common";
 import { type BlockedBeforeSigningDetail, type CallContext, m1, m4, m5 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";

@@ -7,6 +7,8 @@ import {
   type m1,
   type SignerRefusalCode,
   type TxHash,
+  type m5,
+  NOTIFICATION_DATA_SCHEMAS,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -119,6 +121,15 @@ function setup(options: { refuseWith?: SignerRefusalCode } = {}) {
   const permissions = realPermissions(tx);
   const sent: Array<{ queue: string; payload: unknown }> = [];
   const deleted: JobId[] = [];
+  const notified: m5.NotificationPublishInput[] = [];
+  const notifications = {
+    publishInTx: (_tx: unknown, _ctx: unknown, input: m5.NotificationPublishInput) => {
+      // The real service validates the data before it queues the delivery job.
+      NOTIFICATION_DATA_SCHEMAS["deployment.failed"].parse(input.data);
+      notified.push(input);
+      return Promise.resolve(randomUUID() as JobId);
+    },
+  } as m5.NotificationService;
   const queue = {
     sendInTx: (_tx: unknown, name: string, payload: unknown) => {
       sent.push({ queue: name, payload });
@@ -150,8 +161,9 @@ function setup(options: { refuseWith?: SignerRefusalCode } = {}) {
     rpcFactory,
     permissions,
     realAudit(tx),
+    notifications,
   );
-  return { handler, chain, signer, gate, sent, deleted };
+  return { handler, chain, signer, gate, sent, deleted, notified };
 }
 
 const jobData = (deploymentAttemptId: DeploymentAttemptId) => ({
@@ -258,6 +270,29 @@ describe("m2.submit-deployment", () => {
     expect(chain.sentRawTransactions).toEqual([RAW]);
     expect(signer.calls).toHaveLength(0);
     expect(await read(id)).toMatchObject({ stage: "submitted", raw_signed_tx: RAW });
+  });
+
+  it("[AC-#213] a Failed attempt notifies the deployer once", async () => {
+    const { handler, notified } = setup({ refuseWith: "NONCE_MISMATCH" });
+    const id = await insertAttempt();
+
+    await handler.handle(jobFor(id));
+    await handler.handle(jobFor(id));
+    await handler.recover(deadFor(id));
+
+    expect(notified).toMatchObject([
+      {
+        type: "deployment.failed",
+        resource: { type: "deployment", id },
+        hints: { deployerUserId: userId },
+        data: {
+          deploymentAttemptId: id,
+          contractName: "Escrow",
+          failureReason: "blocked_before_signing",
+          detailCode: "NONCE_MISMATCH",
+        },
+      },
+    ]);
   });
 
   it("[ADR-017 r4] a crash after the nonce journal is settled as Signing failed", async () => {

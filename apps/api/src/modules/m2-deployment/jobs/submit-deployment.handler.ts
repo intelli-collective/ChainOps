@@ -18,6 +18,7 @@ import {
   type DeploymentFailureReason,
   type Hex,
   type JobEnvelope,
+  links,
   m1,
   m5,
   type TxHash,
@@ -29,6 +30,7 @@ import { NonRetryableJobError, SignerError } from "../../../platform/errors/plat
 import { SIGNER, SignerModule } from "../../m1-pipeline/signer-internal/index.js";
 import { PresignRecheckService } from "../application/presign-recheck.service.js";
 import { DeploymentModule } from "../deployment.module.js";
+import { deploymentFailedEventId } from "../domain/deployment-failed-event-id.js";
 import { type DeploymentRow, DeploymentsRepository } from "../infra/deployments.repository.js";
 
 const QUEUE = "m2.submit-deployment";
@@ -46,6 +48,7 @@ export class SubmitDeploymentHandler implements OnModuleInit {
     @Inject(m1.RPC_CLIENT_FACTORY) private readonly rpcFactory: m1.RpcClientFactory,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
+    @Inject(m5.NOTIFICATION_SERVICE) private readonly notifications: m5.NotificationService,
   ) {}
 
   onModuleInit(): void {
@@ -237,6 +240,29 @@ export class SubmitDeploymentHandler implements OnModuleInit {
           ...(detailCode === null ? {} : { detailCode }),
         },
         detailsSchemaVersion: 1,
+      });
+      // The data schema refuses an empty name, which would roll the Failed status back.
+      const contractName = row.contractName || "Contract";
+      await this.notifications.publishInTx(tx, ctx, {
+        eventId: deploymentFailedEventId(row.id),
+        type: "deployment.failed",
+        organizationId: ctx.organizationId,
+        projectId: row.projectId,
+        resource: { type: "deployment", id: row.id },
+        hints: { deployerUserId: row.requestedByUserId },
+        display: { title: "Deployment failed", body: `Deploying ${contractName} failed.` },
+        // ASSUMPTION: the inbox link, as M1 and M4 use: a job has no organization slug for a
+        // deployment link.
+        link: links.notifications(),
+        data: {
+          deploymentAttemptId: row.id,
+          runId: row.runId,
+          environmentId: row.environmentId,
+          network: row.network,
+          contractName,
+          failureReason,
+          ...(detailCode === null ? {} : { detailCode }),
+        },
       });
     });
   }
