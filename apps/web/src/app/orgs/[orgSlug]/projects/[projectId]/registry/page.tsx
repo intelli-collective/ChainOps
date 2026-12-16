@@ -1,6 +1,11 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import type { ProjectId } from "@chainops/contracts";
+import { RegistryListScreen } from "#m2/registry";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ContractRegistryPage() {
-  return <PlaceholderPage title="Contract Registry" />;
+export default async function ContractRegistryPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: ProjectId }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <RegistryListScreen orgSlug={orgSlug} projectId={projectId} />;
 }
