@@ -540,6 +540,19 @@ test("[#247] copy address shows toast on success and error on failure; faucet li
     shouldFailCopy = true;
     await user.click(screen.getByRole("button", { name: "Copy deployer address" }));
     await screen.findByText("Could not copy address.");
+
+    // Failed Refresh shows error by code using ErrorDisplay + WIZARD_ERROR_MESSAGES.
+    handlers["GET /api/v1/projects/{projectId}/deployments/options"] = () =>
+      reply(503, {
+        status: 503,
+        code: "PLATFORM_UNAVAILABLE",
+        detail: "RPC down",
+        correlationId: "corr-refresh-fail",
+      });
+    await user.click(screen.getByRole("button", { name: "Refresh" }));
+    await waitFor(() => {
+      assert.ok(screen.getAllByText(/ChainOps is temporarily unavailable/).length >= 1);
+    });
   } finally {
     if (origSecure) Object.defineProperty(globalThis.window, "isSecureContext", origSecure);
     if (origClipboard) Object.defineProperty(globalThis.navigator, "clipboard", origClipboard);

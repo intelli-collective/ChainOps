@@ -1,7 +1,7 @@
 "use client";
 
 // Parameters and Review steps of the Deploy Wizard (F-09, #212, #229).
-import { ArrowLeft, ArrowRight, Check } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, RefreshCw } from "lucide-react";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { Loading } from "#ui/screen-states";
 import styles from "./deploy-wizard.module.css";
@@ -23,12 +23,18 @@ export function CostPanel({
   pending,
   reasons,
   problem,
+  onRefresh,
+  refreshing,
+  refreshProblem,
 }: {
   readonly environment: WizardEnvironment;
   readonly answer: PreflightAnswer | null;
   readonly pending: boolean;
   readonly reasons: ReadonlyArray<PreflightReasonView>;
   readonly problem: ProblemDetails | null;
+  readonly onRefresh?: () => void;
+  readonly refreshing?: boolean;
+  readonly refreshProblem?: ProblemDetails | null;
 }) {
   const symbol = networkSymbol(environment.network);
   const view = answer ? costView(answer, symbol) : null;
@@ -37,12 +43,28 @@ export function CostPanel({
     <section className={styles.panel} aria-label="Deployment cost and funding">
       <div className={styles.costHeader}>
         <h2>Deployment cost and funding</h2>
-        {view && (
-          <span className={view.enoughFunds ? styles.fundsOk : styles.fundsBad}>
-            {view.enoughFunds ? "Enough funds · no top-up needed" : "Not enough funds"}
-          </span>
-        )}
+        <div className={styles.accountActions}>
+          {view && (
+            <span className={view.enoughFunds ? styles.fundsOk : styles.fundsBad}>
+              {view.enoughFunds ? "Enough funds · no top-up needed" : "Not enough funds"}
+            </span>
+          )}
+          {onRefresh && view && (
+            <button
+              type="button"
+              className={styles.secondaryButton}
+              disabled={refreshing}
+              onClick={onRefresh}
+            >
+              <RefreshCw size={14} aria-hidden="true" />
+              {refreshing ? "Refreshing…" : "Refresh"}
+            </button>
+          )}
+        </div>
       </div>
+      {refreshProblem && (
+        <ErrorDisplay problem={refreshProblem} tables={[WIZARD_ERROR_MESSAGES]} retryAfter={null} />
+      )}
       {pending ? (
         <Loading message="Estimating the cost…" />
       ) : view ? (
@@ -137,6 +159,9 @@ export interface ParametersStepProps {
   readonly answer: PreflightAnswer | null;
   readonly reasons: ReadonlyArray<PreflightReasonView>;
   readonly problem: ProblemDetails | null;
+  readonly onRefresh?: () => void;
+  readonly refreshing?: boolean;
+  readonly refreshProblem?: ProblemDetails | null;
 }
 
 export function ParametersStep(props: ParametersStepProps) {
@@ -225,6 +250,9 @@ export function ParametersStep(props: ParametersStepProps) {
         pending={props.validating}
         reasons={props.reasons}
         problem={props.problem}
+        onRefresh={props.onRefresh}
+        refreshing={props.refreshing}
+        refreshProblem={props.refreshProblem}
       />
       <SummaryBar artifact={props.artifact} environment={props.environment} />
 
@@ -261,6 +289,9 @@ export interface ReviewStepProps {
   /** Why "Deploy now" was refused, if it was. */
   readonly reasons: ReadonlyArray<PreflightReasonView>;
   readonly problem: ProblemDetails | null;
+  readonly onRefresh?: () => void;
+  readonly refreshing?: boolean;
+  readonly refreshProblem?: ProblemDetails | null;
 }
 
 function shorten(value: string): string {
@@ -344,6 +375,9 @@ export function ReviewStep(props: ReviewStepProps) {
         pending={false}
         reasons={[]}
         problem={null}
+        onRefresh={props.onRefresh}
+        refreshing={props.refreshing}
+        refreshProblem={props.refreshProblem}
       />
 
       {props.reasons.length > 0 && (
