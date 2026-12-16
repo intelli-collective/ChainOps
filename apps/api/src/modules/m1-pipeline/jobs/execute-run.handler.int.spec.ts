@@ -150,7 +150,14 @@ describe("m1.execute-run", () => {
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
     const handler = new ExecuteRunHandler(
-      { register, sendInTx: vi.fn(), every: vi.fn(), providePeriodicPayloads: vi.fn() },
+      {
+        register,
+        sendInTx: vi.fn(),
+        every: vi.fn(),
+        providePeriodicPayloads: vi.fn(),
+        onDeadLetter: vi.fn(),
+        deleteJob: vi.fn(),
+      },
       permissions,
       db,
       new RunExecutionRepository(),

@@ -34,6 +34,12 @@ export interface JobContext<Q extends QueueName> {
   readonly retryCount: number;
 }
 
+/** A job that failed for good, read from its queue's dead letter (ADR-008 rule 12). */
+export interface DeadLetterContext<Q extends QueueName> extends JobContext<Q> {
+  /** The failed job on the source queue. It holds a `key_strict_fifo` key until deleted. */
+  readonly sourceJobId: JobId;
+}
+
 /** Queues the worker may schedule with `every` (Jobs-and-Events.md §2, "Periodic"). */
 export type PeriodicQueueName =
   | "m1.sweep-orphan-containers"
@@ -61,6 +67,13 @@ export interface QueueService {
   ): Promise<JobId>;
   /** Worker only. */
   register<Q extends QueueName>(queue: Q, handler: (job: JobContext<Q>) => Promise<void>): void;
+  /** Worker only. Handles the jobs of `<queue>.dead`; delivery is at least once. */
+  onDeadLetter<Q extends QueueName>(
+    queue: Q,
+    handler: (job: DeadLetterContext<Q>) => Promise<void>,
+  ): void;
+  /** Worker only. Removes a settled job; for a failed job this releases its singleton key. */
+  deleteJob(queue: QueueName, id: JobId): Promise<void>;
   /** Worker only. Call once per periodic queue, before `every` and before the worker starts. */
   providePeriodicPayloads<Q extends PeriodicQueueName>(
     queue: Q,

@@ -1,7 +1,7 @@
 import { QUEUE_NAME_VALUES, QUEUE_PAYLOAD_SCHEMAS, deadLetterOf } from "@chainops/contracts";
 import { afterEach, expect, it, vi } from "vitest";
 import { pollSeconds, queueTimers, readQueueProfile } from "./queue-profile.js";
-import { queueRegistry } from "./queue-registry.js";
+import { deadLetterRetries, queueRegistry } from "./queue-registry.js";
 
 afterEach(() => vi.unstubAllEnvs());
 
@@ -16,7 +16,10 @@ it("[JOB-03] has a definition and payload schema for every primary queue", () =>
   expect(registry.find(({ name }) => name === "m2.submit-deployment")).toMatchObject({
     policy: "key_strict_fifo",
     retryLimit: 0,
+    heartbeatSeconds: 30,
   });
+  expect(deadLetterRetries("m2.submit-deployment").retryLimit).toBeGreaterThan(0);
+  expect(deadLetterRetries("m5.send-email")).toEqual({ retryLimit: 0 });
   expect(registry.find(({ name }) => name === "m1.execute-run")).toMatchObject({
     expireInSeconds: 2_400,
     heartbeatSeconds: 30,

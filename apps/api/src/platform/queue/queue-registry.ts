@@ -24,6 +24,8 @@ const overrides: Partial<Record<QueueName, Overrides>> = {
   "m2.submit-deployment": {
     policy: "key_strict_fifo",
     retryLimit: 0,
+    // A dead worker is noticed in about a minute, so recovery does not wait for the expiry.
+    heartbeatSeconds: 30,
     overrideReason: "A possible broadcast must never be retried blindly (BR-019)",
   },
   "m2.reconcile-deployment": {
@@ -35,6 +37,14 @@ const overrides: Partial<Record<QueueName, Overrides>> = {
   "m5.cleanup-idempotency-keys": { retryLimit: 0, overrideReason: "Next cleanup retries" },
   "m5.cleanup-sessions": { retryLimit: 0, overrideReason: "Next cleanup retries" },
 };
+
+/** Retries for dead letters that have a handler. Every other dead letter is kept, never retried. */
+export function deadLetterRetries(queue: QueueName) {
+  // Recovery only re-sends stored bytes, so it is safe to repeat (ADR-025 rule 4.3).
+  return queue === "m2.submit-deployment"
+    ? { retryLimit: 20, retryDelay: 5, retryBackoff: true, retryDelayMax: 300 }
+    : { retryLimit: 0 };
+}
 
 function queueOwner(queue: QueueName): ModulePrefix {
   const owner = MODULE_PREFIX_VALUES.find((module) => queue.startsWith(`${module}.`));

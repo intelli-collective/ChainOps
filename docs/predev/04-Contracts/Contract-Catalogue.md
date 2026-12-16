@@ -137,12 +137,12 @@ Default for each entry's "Versioning/change rule" line: **"Rule 1–5"**. Only d
 
 ### Contract C-006 — Queue service and job envelope
 **Provider:** M1 (mechanism; only `QueueService` imports pg-boss) **Consumers:** M1, M2, M3, M5 (producers and handlers) **Kind:** in-process + job
-**Interface:** `QueueService` (`sendInTx`, `register`, `providePeriodicPayloads`, `every`), `PeriodicQueueName`, `PeriodicPayloadProvider`, `JobEnvelope`, `QueuePayloads`, `QueueName`, `QueueDefinition`, `SendOptions`; token `QUEUE_SERVICE`. Binding list: `Jobs-and-Events.md` §2.
+**Interface:** `QueueService` (`sendInTx`, `register`, `onDeadLetter`, `deleteJob`, `providePeriodicPayloads`, `every`), `DeadLetterContext`, `PeriodicQueueName`, `PeriodicPayloadProvider`, `JobEnvelope`, `QueuePayloads`, `QueueName`, `QueueDefinition`, `SendOptions`; token `QUEUE_SERVICE`. Binding list: `Jobs-and-Events.md` §2.
 **Authorization:** any module may send to a queue listed in the registry; only the queue's owner registers its handler. The API only sends; only the worker works (JOB-15). Handlers re-authorize with C-001 `forJob`.
 **Idempotency:** per queue (singletonKey + business key), see Jobs-and-Events.
 **Sync/async:** `sendInTx` is sync inside the caller's transaction (pg-boss as outbox, ADR-008 r20); the API then nudges the worker (speed-up only).
 **Errors:** enqueue failure throws and rolls back the caller's transaction. Handler errors follow the retry rule; `NonRetryableJobError` stops retries.
-**Failure behaviour:** at-least-once delivery; consumers are idempotent (ADR-008 r23). Dead letters are inspected with `pnpm jobs:dead`.
+**Failure behaviour:** at-least-once delivery; consumers are idempotent (ADR-008 r23). Dead letters are inspected with `pnpm jobs:dead`; an owner that must recover uses `onDeadLetter`, then `deleteJob` on the source job to release its key (#213).
 **Versioning/change rule:** Rule 1–5; payload change → `v` bump or new queue (JOB-05).
 **Serves:** INT-004, XMOD-001, FR-M1-072…076, NFR-008, NFR-018, BR-011, BR-019, DEC-M1-001, DEC-M1-014, DEC-M5-009.
 
