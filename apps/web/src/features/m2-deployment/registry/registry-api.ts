@@ -3,21 +3,25 @@ import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import {
   parseRegistryEntryDetail,
-  parseRegistryList,
+  parseRegistryPage,
   type RegistryEntryDetail,
-  type RegistryListItem,
+  type RegistryPage,
 } from "./registry";
 
-export async function fetchRegistryList(
+export async function fetchRegistryPage(
   projectId: ProjectId,
+  cursor: string | null,
   signal: AbortSignal,
-): Promise<ReadonlyArray<RegistryListItem>> {
+): Promise<RegistryPage> {
   const result = await api.GET("/api/v1/projects/{projectId}/registry", {
-    params: { path: { projectId } },
+    params: {
+      path: { projectId },
+      ...(cursor ? { query: { cursor } } : {}),
+    },
     signal,
   });
   if (!result.response.ok) throw new ApiResponseError(result.error, result.response);
-  return parseRegistryList(result.data);
+  return parseRegistryPage(result.data);
 }
 
 export async function fetchRegistryEntry(

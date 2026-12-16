@@ -146,7 +146,7 @@ export function RegistryEntryScreen({
               </div>
               <div>
                 <dt>Deployed</dt>
-                <dd>{formatUtcTimestamp(data.registeredAt)}</dd>
+                <dd>{formatUtcTimestamp(data.confirmedAt)}</dd>
               </div>
             </dl>
           </div>

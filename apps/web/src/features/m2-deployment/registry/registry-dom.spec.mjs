@@ -72,7 +72,17 @@ afterEach(() => {
 });
 
 test("[AC-#244] registry list shows entries with vN version, address link, status and linked release", async () => {
-  handlers["GET /api/v1/projects/{projectId}/registry"] = () => reply(200, { items: [baseItem] });
+  handlers["GET /api/v1/projects/{projectId}/registry"] = (init) => {
+    const cursor = init?.params?.query?.cursor;
+    if (cursor === "c1") {
+      return reply(200, {
+        items: [{ ...baseItem, id: "019ae000-0000-7000-8000-000000000a02", contractName: "Token" }],
+        nextCursor: null,
+      });
+    }
+    return reply(200, { items: [baseItem], nextCursor: "c1" });
+  };
+  const user = userEvent.setup();
   mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
 
   await screen.findByRole("heading", { name: "Contract Registry" });
@@ -84,10 +94,15 @@ test("[AC-#244] registry list shows entries with vN version, address link, statu
   assert.ok(screen.getByText("a3f9c2e · #128"));
   assert.equal(screen.queryByText(/Monitoring/i), null);
   assert.equal(screen.queryByText(/Not monitored/i), null);
+
+  await user.click(screen.getByRole("button", { name: "Load more" }));
+  await screen.findByRole("link", { name: "Token" });
+  assert.equal(screen.queryByRole("button", { name: "Load more" }), null);
 });
 
 test("[AC-#244] registry list shows empty state when no entries exist", async () => {
-  handlers["GET /api/v1/projects/{projectId}/registry"] = () => reply(200, { items: [] });
+  handlers["GET /api/v1/projects/{projectId}/registry"] = () =>
+    reply(200, { items: [], nextCursor: null });
   mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
   await screen.findByRole("heading", { name: "No contracts in registry" });
 });
@@ -99,6 +114,7 @@ test("[AC-#244] contract page shows overview metadata and ABI tab, and handles u
       txHash: `0x${"1".repeat(64)}`,
       deployBlockNumber: "7842311",
       deployBlockHash: `0x${"b".repeat(64)}`,
+      confirmedAt: "2026-10-26T14:31:00.000Z",
       supersededByEntryId: null,
       supersededAt: null,
       resetDetectedAt: null,
@@ -119,6 +135,7 @@ test("[AC-#244] contract page shows overview metadata and ABI tab, and handles u
   assert.ok(screen.getByText(ADDRESS));
   assert.ok(screen.getByText("11155111"));
   assert.ok(screen.getByText("7842311"));
+  assert.ok(screen.getByText("Oct 26, 2026 · 14:31 UTC"));
   assert.ok(screen.getByText("0.8.28"));
 
   await user.click(screen.getByRole("tab", { name: "ABI" }));
@@ -132,6 +149,7 @@ test("[AC-#244] contract page shows overview metadata and ABI tab, and handles u
       txHash: `0x${"1".repeat(64)}`,
       deployBlockNumber: "7842311",
       deployBlockHash: `0x${"b".repeat(64)}`,
+      confirmedAt: "2026-10-26T14:31:00.000Z",
       supersededByEntryId: null,
       supersededAt: null,
       resetDetectedAt: null,

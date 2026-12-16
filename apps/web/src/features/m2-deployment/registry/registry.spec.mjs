@@ -5,7 +5,7 @@ import {
   formatUtcTimestamp,
   networkLabel,
   parseRegistryEntryDetail,
-  parseRegistryList,
+  parseRegistryPage,
   shortHex,
 } from "./registry.ts";
 
@@ -27,15 +27,17 @@ const item = {
 };
 
 test("[AC-#244] parses registry list and detail and rejects malformed responses", () => {
-  const list = parseRegistryList({ items: [item] });
-  assert.equal(list.length, 1);
-  assert.equal(list[0].contractName, "Escrow");
+  const page = parseRegistryPage({ items: [item], nextCursor: "c1" });
+  assert.equal(page.items.length, 1);
+  assert.equal(page.items[0].contractName, "Escrow");
+  assert.equal(page.nextCursor, "c1");
 
   const detail = parseRegistryEntryDetail({
     ...item,
     txHash: `0x${"1".repeat(64)}`,
     deployBlockNumber: "7842311",
     deployBlockHash: `0x${"b".repeat(64)}`,
+    confirmedAt: "2026-10-26T14:31:00.000Z",
     supersededByEntryId: null,
     supersededAt: null,
     resetDetectedAt: null,
@@ -44,8 +46,9 @@ test("[AC-#244] parses registry list and detail and rejects malformed responses"
   });
   assert.equal(detail.abi, null);
   assert.equal(detail.deployBlockNumber, "7842311");
+  assert.equal(detail.confirmedAt, "2026-10-26T14:31:00.000Z");
 
-  assert.throws(() => parseRegistryList({ items: "bad" }), UnreadableRegistryError);
+  assert.throws(() => parseRegistryPage({ items: "bad", nextCursor: null }), UnreadableRegistryError);
   assert.throws(() => parseRegistryEntryDetail({ ...item }), UnreadableRegistryError);
 });
 

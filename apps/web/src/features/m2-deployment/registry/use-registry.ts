@@ -1,8 +1,8 @@
 "use client";
 
 import type { ProjectId, RegistryEntryId } from "@chainops/contracts";
-import { useQuery } from "@tanstack/react-query";
-import { fetchRegistryEntry, fetchRegistryList } from "./registry-api";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { fetchRegistryEntry, fetchRegistryPage } from "./registry-api";
 
 export const registryKeys = {
   list: (projectId: ProjectId) => ["m2", "registry", projectId, "list"] as const,
@@ -11,9 +11,11 @@ export const registryKeys = {
 };
 
 export function useRegistryList(projectId: ProjectId) {
-  return useQuery({
+  return useInfiniteQuery({
     queryKey: registryKeys.list(projectId),
-    queryFn: ({ signal }) => fetchRegistryList(projectId, signal),
+    initialPageParam: null as string | null,
+    queryFn: ({ pageParam, signal }) => fetchRegistryPage(projectId, pageParam, signal),
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
   });
 }
 
