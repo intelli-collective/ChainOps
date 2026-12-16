@@ -1417,7 +1417,10 @@ export interface operations {
   };
   RegistryController_list: {
     parameters: {
-      query?: never;
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
       header?: never;
       path: {
         projectId: string;

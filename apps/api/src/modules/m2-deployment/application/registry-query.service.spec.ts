@@ -64,10 +64,22 @@ function makeService(overrides?: {
     withTransaction: (fn: (tx: object) => unknown) => fn({}),
   } as unknown as DatabaseService;
   const repo = {
-    listEntriesByProjectInTx: vi.fn().mockResolvedValue(overrides?.entry ? [overrides.entry] : []),
+    listEntriesByProjectInTx: vi
+      .fn()
+      .mockResolvedValue(
+        overrides?.entry
+          ? [{ ...overrides.entry, registeredAtText: "2026-10-26T14:32:00.000000Z" }]
+          : [],
+      ),
     findEntryByIdInProjectInTx: vi
       .fn()
-      .mockResolvedValue(overrides && "entry" in overrides ? overrides.entry : sampleRow),
+      .mockResolvedValue(
+        overrides && "entry" in overrides
+          ? overrides.entry
+            ? { entry: overrides.entry, confirmedAt: new Date("2026-10-26T14:31:00.000Z") }
+            : undefined
+          : { entry: sampleRow, confirmedAt: new Date("2026-10-26T14:31:00.000Z") },
+      ),
   } as unknown as RegistryRepository;
   const permissions = {
     can: vi.fn().mockResolvedValue({ allowed }),
@@ -131,6 +143,7 @@ describe("RegistryQueryService", () => {
     if (res.ok) {
       expect(res.value.chainId).toBe("11155111");
       expect(res.value.deployBlockNumber).toBe("7842311");
+      expect(res.value.confirmedAt).toBe("2026-10-26T14:31:00.000Z");
       expect(res.value.compilerVersion).toBe("0.8.28");
       expect(res.value.abi).toEqual([
         { type: "constructor", inputs: [{ name: "arbiter", type: "address" }] },

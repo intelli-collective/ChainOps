@@ -147,6 +147,7 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
   let app: INestApplication;
   let baseUrl: string;
   let entryId: RegistryEntryId;
+  let secondEntryId: RegistryEntryId;
   let otherEntryId: RegistryEntryId;
 
   beforeAll(async () => {
@@ -167,7 +168,9 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       const envId = randomUUID() as EnvironmentId;
       const walletId = randomUUID();
       const depId = randomUUID() as DeploymentAttemptId;
+      const secondDepId = randomUUID() as DeploymentAttemptId;
       entryId = "019ae000-0000-7000-8000-000000000a01" as RegistryEntryId;
+      secondEntryId = "019ae000-0000-7000-8000-000000000a03" as RegistryEntryId;
 
       const otherConfigId = randomUUID();
       const otherRunId = randomUUID() as RunId;
@@ -232,8 +235,36 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
           txHash: TX_HASH,
           nonce: 0n,
           registrySyncStatus: "registered",
+          confirmedAt: new Date("2026-10-26T14:31:00.000Z"),
           requestedByUserId: USER_ID,
           correlationId: "corr-reg-http",
+        },
+        {
+          id: secondDepId,
+          projectId: PROJECT_ID,
+          runId,
+          artifactId,
+          artifactSha256: sha,
+          environmentId: envId,
+          network: "sepolia",
+          chainId: 11155111n,
+          walletId,
+          walletAddress: WALLET,
+          walletGeneration: 1,
+          contractName: "Token",
+          constructorArgs: [],
+          valueWei: 0n,
+          gasLimit: 500_000n,
+          maxFeePerGasWei: 20_000_000_000n,
+          maxPriorityFeePerGasWei: 1_000_000_000n,
+          maxCostWei: 10_000_000_000_000_000n,
+          status: "confirmed",
+          txHash: `0x${"3".repeat(64)}` as TxHash,
+          nonce: 1n,
+          registrySyncStatus: "registered",
+          confirmedAt: new Date("2026-10-25T10:00:00.000Z"),
+          requestedByUserId: USER_ID,
+          correlationId: "corr-reg-http-3",
         },
         {
           id: otherDepId,
@@ -279,6 +310,25 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
           deployBlockNumber: 7842311n,
           deployBlockHash: BLOCK_HASH,
           status: "active",
+          registeredAt: new Date("2026-10-26T14:32:00.000Z"),
+        },
+        {
+          id: secondEntryId,
+          projectId: PROJECT_ID,
+          deploymentId: secondDepId,
+          runId,
+          artifactId,
+          environmentId: envId,
+          network: "sepolia",
+          chainId: 11155111n,
+          contractName: "Token",
+          version: 1,
+          address: "0x3333333333333333333333333333333333333333" as Address,
+          txHash: `0x${"3".repeat(64)}` as TxHash,
+          deployBlockNumber: 7842100n,
+          deployBlockHash: BLOCK_HASH,
+          status: "active",
+          registeredAt: new Date("2026-10-25T10:01:00.000Z"),
         },
         {
           id: otherEntryId,
@@ -316,8 +366,12 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
 
     const listRes = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry`);
     expect(listRes.status).toBe(200);
-    const listBody = (await listRes.json()) as { items: Array<Record<string, unknown>> };
-    expect(listBody.items).toHaveLength(1);
+    const listBody = (await listRes.json()) as {
+      items: Array<Record<string, unknown>>;
+      nextCursor: string | null;
+    };
+    expect(listBody.items).toHaveLength(2);
+    expect(listBody.nextCursor).toBeNull();
     expect(listBody.items[0]).toMatchObject({
       id: entryId,
       contractName: "Escrow",
@@ -327,12 +381,37 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       linkedRelease: { runNumber: 128 },
     });
 
+    // Cursor pagination with limit=1
+    const page1Res = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry?limit=1`);
+    expect(page1Res.status).toBe(200);
+    const page1 = (await page1Res.json()) as {
+      items: Array<Record<string, unknown>>;
+      nextCursor: string | null;
+    };
+    expect(page1.items.map((i) => i.id)).toEqual([entryId]);
+    expect(page1.nextCursor).not.toBeNull();
+
+    const page2Res = await fetch(
+      `${baseUrl}/projects/${PROJECT_ID}/registry?limit=1&cursor=${encodeURIComponent(page1.nextCursor!)}`,
+    );
+    expect(page2Res.status).toBe(200);
+    const page2 = (await page2Res.json()) as {
+      items: Array<Record<string, unknown>>;
+      nextCursor: string | null;
+    };
+    expect(page2.items.map((i) => i.id)).toEqual([secondEntryId]);
+    expect(page2.nextCursor).toBeNull();
+
+    const badCursor = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry?cursor=not-valid`);
+    expect(badCursor.status).toBe(400);
+
     const detailRes = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry/${entryId}`);
     expect(detailRes.status).toBe(200);
     const detail = (await detailRes.json()) as Record<string, unknown>;
     expect(detail).toMatchObject({
       id: entryId,
       deployBlockNumber: "7842311",
+      confirmedAt: "2026-10-26T14:31:00.000Z",
       compilerVersion: "0.8.28",
       abi: [{ type: "constructor", inputs: [{ name: "arbiter", type: "address" }] }],
     });
@@ -358,6 +437,10 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
     const outsiderList = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry`);
     expect(outsiderList.status).toBe(404);
     expect(await outsiderList.json()).toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+
+    const outsiderDetail = await fetch(`${baseUrl}/projects/${PROJECT_ID}/registry/${entryId}`);
+    expect(outsiderDetail.status).toBe(404);
+    expect(await outsiderDetail.json()).toMatchObject({ code: "PLATFORM_NOT_FOUND" });
   });
 
   it("[TST-09] archived project still answers read-only registry routes", async () => {

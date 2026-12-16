@@ -1,7 +1,7 @@
 // M2 repository for deploy.registry_entries (T-30) and C-026 release evidence reads.
 import { Injectable } from "@nestjs/common";
 import type { ProjectId, RegistryEntryId, UserId } from "@chainops/contracts";
-import { and, desc, eq, sql } from "drizzle-orm";
+import { and, desc, eq, getTableColumns, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { type DeploymentRow } from "./deployments.repository.js";
@@ -9,6 +9,23 @@ import { deployments } from "./tables/deployments.table.js";
 import { registryEntries } from "./tables/registry-entries.table.js";
 
 export type RegistryEntryRow = typeof registryEntries.$inferSelect;
+
+export type RegistryEntryRowWithCursor = RegistryEntryRow & { readonly registeredAtText: string };
+
+export interface RegistryCursor {
+  readonly registeredAt: string;
+  readonly id: RegistryEntryId;
+}
+
+export interface ListRegistryOptions {
+  readonly limit: number;
+  readonly cursor?: RegistryCursor;
+}
+
+export interface RegistryDetailRow {
+  readonly entry: RegistryEntryRow;
+  readonly confirmedAt: Date;
+}
 
 export interface ReleaseEvidenceRow {
   readonly entry: RegistryEntryRow;
@@ -82,17 +99,25 @@ export class RegistryRepository {
   async listEntriesByProjectInTx(
     tx: Tx,
     projectId: ProjectId,
-  ): Promise<ReadonlyArray<RegistryEntryRow>> {
+    options: ListRegistryOptions,
+  ): Promise<ReadonlyArray<RegistryEntryRowWithCursor>> {
     try {
-      return await tx
-        .select()
-        .from(registryEntries)
-        .where(eq(registryEntries.projectId, projectId))
-        .orderBy(
-          desc(registryEntries.registeredAt),
-          desc(registryEntries.version),
-          desc(registryEntries.id),
+      const conditions = [eq(registryEntries.projectId, projectId)];
+      if (options.cursor) {
+        const c = options.cursor;
+        conditions.push(
+          sql`(${registryEntries.registeredAt}, ${registryEntries.id}) < (${c.registeredAt}::timestamptz, ${c.id}::uuid)`,
         );
+      }
+      return await tx
+        .select({
+          ...getTableColumns(registryEntries),
+          registeredAtText: sql<string>`to_char(${registryEntries.registeredAt} AT TIME ZONE 'UTC', 'YYYY-MM-DD"T"HH24:MI:SS.US"Z"')`,
+        })
+        .from(registryEntries)
+        .where(and(...conditions))
+        .orderBy(desc(registryEntries.registeredAt), desc(registryEntries.id))
+        .limit(options.limit);
     } catch {
       throw new UnavailableError("database");
     }
@@ -102,11 +127,15 @@ export class RegistryRepository {
     tx: Tx,
     projectId: ProjectId,
     entryId: RegistryEntryId,
-  ): Promise<RegistryEntryRow | undefined> {
+  ): Promise<RegistryDetailRow | undefined> {
     try {
       const [row] = await tx
-        .select()
+        .select({
+          entry: registryEntries,
+          confirmedAt: sql<Date>`coalesce(${deployments.confirmedAt}, ${registryEntries.registeredAt})`,
+        })
         .from(registryEntries)
+        .innerJoin(deployments, eq(registryEntries.deploymentId, deployments.id))
         .where(and(eq(registryEntries.id, entryId), eq(registryEntries.projectId, projectId)))
         .limit(1);
       return row;
