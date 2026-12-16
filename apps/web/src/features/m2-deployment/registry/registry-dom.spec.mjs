@@ -100,6 +100,19 @@ test("[AC-#244] registry list shows entries with vN version, address link, statu
   assert.equal(screen.queryByRole("button", { name: "Load more" }), null);
 });
 
+test("[AC-#244] a failed Load more keeps the list and says so", async () => {
+  handlers["GET /api/v1/projects/{projectId}/registry"] = (init) =>
+    init?.params?.query?.cursor
+      ? reply(404, { code: "PLATFORM_NOT_FOUND", status: 404 })
+      : reply(200, { items: [baseItem], nextCursor: "c1" });
+  const user = userEvent.setup();
+  mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
+
+  await user.click(await screen.findByRole("button", { name: "Load more" }));
+  await screen.findByRole("alert");
+  assert.ok(screen.getByRole("link", { name: "Escrow" }));
+});
+
 test("[AC-#244] registry list shows empty state when no entries exist", async () => {
   handlers["GET /api/v1/projects/{projectId}/registry"] = () =>
     reply(200, { items: [], nextCursor: null });

@@ -48,7 +48,10 @@ test("[AC-#244] parses registry list and detail and rejects malformed responses"
   assert.equal(detail.deployBlockNumber, "7842311");
   assert.equal(detail.confirmedAt, "2026-10-26T14:31:00.000Z");
 
-  assert.throws(() => parseRegistryPage({ items: "bad", nextCursor: null }), UnreadableRegistryError);
+  assert.throws(
+    () => parseRegistryPage({ items: "bad", nextCursor: null }),
+    UnreadableRegistryError,
+  );
   assert.throws(() => parseRegistryEntryDetail({ ...item }), UnreadableRegistryError);
 });
 
