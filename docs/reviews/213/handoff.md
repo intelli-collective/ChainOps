@@ -74,3 +74,18 @@ Store the real deployer wallet ID on a deployment attempt and add the M1 signer 
 - Documentation consistency check needed: yes, C-022 and C-018 catalogue entries
 - Commands to re-run: unit, contracts, integration
 - Out of scope, don't review: `infra/compose/compose.dev.yaml`
+
+## Fix round 1 - 2026-12-16
+- Reviewed implementation commit SHA: cd16c352224715e599da713cb3e3b159dd5744b8 (base unchanged)
+- Changed: `signer.service.ts`, `signer.service.spec.ts`, `environment-read.facade.spec.ts`
+- R213-01: `walletId` asserted in the facade spec, wallet present and absent
+- R213-02: failed gate read covered; the real-gate and Sepolia cases move to PR 2
+- R213-07: only an archived project is `PROJECT_ARCHIVED`; other lifecycle failures are `ENVIRONMENT_NOT_FOUND`
+- Lead (Trishan) approved on 2026-12-16: the C-022 `environmentId` argument, and delivering #213 in two PRs
+- Still open: M2 confirmation of C-018 and C-022
+
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm lint`, `pnpm typecheck` | PASS | |
+| `vitest run --project unit` (apps/api) | PASS | 774 |
+| `vitest run --project integration` (apps/api) | FAIL | 851 passed, 3 failed (5 s timeouts in `database.int.spec.ts`), 3 skipped |
