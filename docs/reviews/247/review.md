@@ -88,3 +88,17 @@ No security surface touched: web wizard only. The faucet link has rel="noopener 
 - Re-run after the rebase: web lint, typecheck and web tests PASS (102 + 250).
 - New findings: none. R247-08 stays open (Low).
 - Decision: **FAIL** - only "Match Figma" is not verified. It blocks marking the PR ready, not opening a draft.
+
+---
+
+## Review round 3 - 2026-12-16
+- No code change since round 2.
+- The author compared the account card with 6290:45274 and the copy message with 6290:45925 and reported "Figma ok". No screenshots were saved.
+
+| Criterion | Outcome |
+|---|---|
+| [#247] Match Figma | Met (author comparison) |
+
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding and the criteria are met.
+- Warnings, owner Dulmina: R247-08 (Low, Retry-After); R247-06 and R247-07 have no test; the 60 s limit and faucet URL are ASSUMPTION for the lead.
+- Still needed outside this review: the DoD A19 run of the test steps by a non-author.
