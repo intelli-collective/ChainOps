@@ -38,6 +38,7 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
+import { DeploymentsRepository } from "../infra/deployments.repository.js";
 import { deployments } from "../infra/tables/deployments.table.js";
 
 const PROJECT_ID = fx.project.chainVault.id;
@@ -391,6 +392,32 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
     expect(second.status).toBe(409);
     const json = (await second.json()) as { code: string; denialReasons: Array<{ code: string }> };
     expect(json.code).toBe("M2_PREFLIGHT_FAILED");
+    expect(json.denialReasons.map((r) => r.code)).toContain("WALLET_BUSY");
+  });
+
+  it("[BR-019] two requests that both pass the check still create one attempt", async () => {
+    const repo = app.get(DeploymentsRepository, { strict: false });
+    const send = () =>
+      fetch(`${baseUrl}/api/v1/projects/${PROJECT_ID}/deployments`, {
+        method: "POST",
+        headers: { "content-type": "application/json", "Idempotency-Key": randomUUID() },
+        body: JSON.stringify({
+          runId: RUN_ID,
+          artifactId: ARTIFACT_ID,
+          environmentId: ENV_ID,
+          constructorArgs: [hardhatAccount0Address],
+          valueWei: "0",
+        }),
+      });
+    expect((await send()).status).toBe(201);
+    // As if the first request had not committed yet when the second one checked.
+    const stale = vi.spyOn(repo, "hasUnresolvedForWalletInTx").mockResolvedValue(false);
+
+    const second = await send();
+
+    stale.mockRestore();
+    expect(second.status).toBe(409);
+    const json = (await second.json()) as { denialReasons: Array<{ code: string }> };
     expect(json.denialReasons.map((r) => r.code)).toContain("WALLET_BUSY");
   });
 });

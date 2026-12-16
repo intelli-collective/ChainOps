@@ -37,13 +37,13 @@ export type TransactionRow = typeof transactions.$inferSelect;
 
 @Injectable()
 export class DeploymentsRepository {
-  async insertAttemptInTx(tx: Tx, input: NewDeploymentRow): Promise<DeploymentRow> {
+  /** `undefined` when the wallet already has a Pending or Unknown attempt (BR-019). */
+  async insertAttemptInTx(tx: Tx, input: NewDeploymentRow): Promise<DeploymentRow | undefined> {
     try {
-      const [row] = await tx.insert(deployments).values(input).returning();
-      if (!row) throw new UnavailableError("database");
+      // The only unique index a new row can hit is deployments_one_unresolved_per_wallet.
+      const [row] = await tx.insert(deployments).values(input).onConflictDoNothing().returning();
       return row;
-    } catch (err) {
-      if (err instanceof UnavailableError) throw err;
+    } catch {
       throw new UnavailableError("database");
     }
   }

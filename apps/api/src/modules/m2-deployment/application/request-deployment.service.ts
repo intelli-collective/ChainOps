@@ -94,15 +94,15 @@ export class RequestDeploymentService {
       const active = await this.projectLifecycle.assertProjectActiveInTx(tx, ctx, input.projectId);
       if (!active.ok) return active;
 
-      const busy = await this.repo.hasUnresolvedForWalletInTx(tx, env.chainId, normalizedWallet);
-      if (busy) {
-        return fail("ineligible", "M2_PREFLIGHT_FAILED", "Deployment preflight failed.", [
+      const walletBusy = () =>
+        fail("ineligible", "M2_PREFLIGHT_FAILED", "Deployment preflight failed.", [
           {
             code: "WALLET_BUSY",
             message: "Another deployment attempt is already pending or unknown for this wallet.",
           },
         ]);
-      }
+      const busy = await this.repo.hasUnresolvedForWalletInTx(tx, env.chainId, normalizedWallet);
+      if (busy) return walletBusy();
 
       const row = await this.repo.insertAttemptInTx(tx, {
         projectId: input.projectId,
@@ -127,6 +127,8 @@ export class RequestDeploymentService {
         stage: "queued",
         correlationId: ctx.correlationId,
       });
+      // Two requests passed the check at once; the unique index let only one in.
+      if (!row) return walletBusy();
 
       await this.audit.recordInTx(tx, ctx, {
         action: "m2.deployment.requested",
