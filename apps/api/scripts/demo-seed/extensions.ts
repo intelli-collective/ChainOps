@@ -7,12 +7,14 @@ import {
 } from "../../test/support/m1/demo-release.js";
 import { demoRunsStep } from "../../test/support/m1/demo-runs.js";
 import { demoDeploymentsStep } from "../../test/support/m2/demo-deployments.js";
+import { demoGovernanceStep } from "../../test/support/m4/demo-governance.js";
 import { demoNotificationsStep } from "../../test/support/m5/demo-seed-notifications.js";
 import type { DemoSeedStep } from "./provision.js";
 
 export const demoSeedExtensions: readonly DemoSeedStep[] = [
   demoRunsStep,
   demoReleaseStep,
+  demoGovernanceStep,
   demoArtifactFilesStep,
   demoEnvironmentsStep,
   demoDeploymentsStep,
