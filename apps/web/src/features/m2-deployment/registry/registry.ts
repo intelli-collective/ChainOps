@@ -1,0 +1,178 @@
+// Pure rules and parsers for the Contract Registry screens (M2.4.F01/F02, #244).
+import type {
+  Address,
+  ArtifactId,
+  BlockHash,
+  DeploymentAttemptId,
+  EnvironmentId,
+  Network,
+  ProjectId,
+  RegistryEntryId,
+  RegistryStatus,
+  RunId,
+  TxHash,
+} from "@chainops/contracts";
+import type { ErrorMessageTable } from "#api/error-display";
+
+export interface LinkedReleaseSummary {
+  readonly runNumber: number;
+  readonly commitSha: string | null;
+}
+
+export interface RegistryListItem {
+  readonly id: RegistryEntryId;
+  readonly projectId: ProjectId;
+  readonly deploymentId: DeploymentAttemptId;
+  readonly runId: RunId;
+  readonly artifactId: ArtifactId;
+  readonly environmentId: EnvironmentId;
+  readonly network: Network;
+  readonly chainId: string;
+  readonly contractName: string;
+  readonly version: number;
+  readonly address: Address;
+  readonly status: RegistryStatus;
+  readonly registeredAt: string;
+  readonly linkedRelease: LinkedReleaseSummary | null;
+}
+
+export interface RegistryEntryDetail extends RegistryListItem {
+  readonly txHash: TxHash;
+  readonly deployBlockNumber: string;
+  readonly deployBlockHash: BlockHash;
+  readonly supersededByEntryId: RegistryEntryId | null;
+  readonly supersededAt: string | null;
+  readonly resetDetectedAt: string | null;
+  readonly abi: ReadonlyArray<Record<string, unknown>> | null;
+  readonly compilerVersion: string | null;
+}
+
+export const REGISTRY_ERROR_MESSAGES: ErrorMessageTable = {
+  PLATFORM_NOT_FOUND: "Registry entry or project not found.",
+};
+
+export class UnreadableRegistryError extends Error {
+  constructor() {
+    super("Unreadable registry response");
+    this.name = "UnreadableRegistryError";
+  }
+}
+
+const NETWORKS = ["local_hardhat", "sepolia"] as const;
+const STATUSES = ["active", "superseded", "local_network_reset"] as const;
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function parseLinkedRelease(value: unknown): LinkedReleaseSummary | null {
+  if (value === null || value === undefined) return null;
+  if (
+    !isRecord(value) ||
+    typeof value["runNumber"] !== "number" ||
+    !(value["commitSha"] === null || typeof value["commitSha"] === "string")
+  ) {
+    throw new UnreadableRegistryError();
+  }
+  return { runNumber: value["runNumber"], commitSha: value["commitSha"] };
+}
+
+function parseListItem(value: unknown): RegistryListItem {
+  if (
+    !isRecord(value) ||
+    typeof value["id"] !== "string" ||
+    typeof value["projectId"] !== "string" ||
+    typeof value["deploymentId"] !== "string" ||
+    typeof value["runId"] !== "string" ||
+    typeof value["artifactId"] !== "string" ||
+    typeof value["environmentId"] !== "string" ||
+    !NETWORKS.includes(value["network"] as Network) ||
+    typeof value["chainId"] !== "string" ||
+    typeof value["contractName"] !== "string" ||
+    typeof value["version"] !== "number" ||
+    typeof value["address"] !== "string" ||
+    !STATUSES.includes(value["status"] as RegistryStatus) ||
+    typeof value["registeredAt"] !== "string"
+  ) {
+    throw new UnreadableRegistryError();
+  }
+  return {
+    id: value["id"] as RegistryEntryId,
+    projectId: value["projectId"] as ProjectId,
+    deploymentId: value["deploymentId"] as DeploymentAttemptId,
+    runId: value["runId"] as RunId,
+    artifactId: value["artifactId"] as ArtifactId,
+    environmentId: value["environmentId"] as EnvironmentId,
+    network: value["network"] as Network,
+    chainId: value["chainId"],
+    contractName: value["contractName"],
+    version: value["version"],
+    address: value["address"] as Address,
+    status: value["status"] as RegistryStatus,
+    registeredAt: value["registeredAt"],
+    linkedRelease: parseLinkedRelease(value["linkedRelease"]),
+  };
+}
+
+export function parseRegistryList(value: unknown): ReadonlyArray<RegistryListItem> {
+  if (!isRecord(value) || !Array.isArray(value["items"])) {
+    throw new UnreadableRegistryError();
+  }
+  return value["items"].map(parseListItem);
+}
+
+export function parseRegistryEntryDetail(value: unknown): RegistryEntryDetail {
+  const base = parseListItem(value);
+  const raw = value as Record<string, unknown>;
+  if (
+    typeof raw["txHash"] !== "string" ||
+    typeof raw["deployBlockNumber"] !== "string" ||
+    typeof raw["deployBlockHash"] !== "string" ||
+    !(raw["supersededByEntryId"] === null || typeof raw["supersededByEntryId"] === "string") ||
+    !(raw["supersededAt"] === null || typeof raw["supersededAt"] === "string") ||
+    !(raw["resetDetectedAt"] === null || typeof raw["resetDetectedAt"] === "string") ||
+    !(raw["abi"] === null || Array.isArray(raw["abi"])) ||
+    !(raw["compilerVersion"] === null || typeof raw["compilerVersion"] === "string")
+  ) {
+    throw new UnreadableRegistryError();
+  }
+  return {
+    ...base,
+    txHash: raw["txHash"] as TxHash,
+    deployBlockNumber: raw["deployBlockNumber"],
+    deployBlockHash: raw["deployBlockHash"] as BlockHash,
+    supersededByEntryId: raw["supersededByEntryId"] as RegistryEntryId | null,
+    supersededAt: raw["supersededAt"],
+    resetDetectedAt: raw["resetDetectedAt"],
+    abi: raw["abi"] as ReadonlyArray<Record<string, unknown>> | null,
+    compilerVersion: raw["compilerVersion"],
+  };
+}
+
+export function networkLabel(network: Network): string {
+  return network === "sepolia" ? "Sepolia" : "Local Hardhat";
+}
+
+export function shortHex(value: string, head = 6, tail = 4): string {
+  if (tail === 0) return value.slice(0, head);
+  if (value.length <= head + tail + 3) return value;
+  return `${value.slice(0, head)}...${value.slice(-tail)}`;
+}
+
+export function formatUtcTimestamp(iso: string): string {
+  const ts = Date.parse(iso);
+  if (!Number.isFinite(ts)) return "";
+  const date = new Intl.DateTimeFormat("en", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(ts);
+  const time = new Intl.DateTimeFormat("en", {
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+    timeZone: "UTC",
+  }).format(ts);
+  return `${date} · ${time} UTC`;
+}

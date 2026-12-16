@@ -1,0 +1,215 @@
+/* Contract Registry & Contract Page (Figma 6290:42209, 6290:42244, 6290:43427). */
+.root {
+  display: grid;
+  gap: 20px;
+  max-inline-size: 1120px;
+}
+
+.breadcrumbs {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-secondary);
+}
+
+.backChip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: 28px;
+  block-size: 28px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-sm);
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+
+.link {
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+
+.link:hover {
+  text-decoration: underline;
+}
+
+.header h1 {
+  margin: 0;
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  color: var(--co-text-primary);
+}
+
+.subtitle {
+  margin: 6px 0 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+}
+
+.tableWrap {
+  overflow-x: auto;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+
+.table {
+  inline-size: 100%;
+  border-collapse: collapse;
+  font-size: var(--co-type-small-size);
+}
+
+.table th {
+  padding: 12px 16px;
+  border-bottom: 1px solid var(--co-border-divider);
+  background: var(--co-bg-section);
+  color: var(--co-text-secondary);
+  font-weight: 600;
+  text-align: start;
+}
+
+.table td {
+  padding: 14px 16px;
+  border-bottom: 1px solid var(--co-border-divider);
+  color: var(--co-text-primary);
+}
+
+.table tr:last-child td {
+  border-bottom: 0;
+}
+
+.mono {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.releaseBanner {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+
+.eyebrow {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  color: var(--co-text-link);
+}
+
+.bannerTitle {
+  margin: 4px 0 0;
+  font-size: 18px;
+  font-weight: 700;
+  color: var(--co-text-primary);
+}
+
+.muted {
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+
+.tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tab {
+  padding: 8px 16px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-pill);
+  background: transparent;
+  color: var(--co-text-secondary);
+  font: inherit;
+  font-size: var(--co-type-small-size);
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.tab[aria-selected="true"] {
+  border-color: var(--co-action-primary-bg);
+  background: var(--co-action-primary-bg);
+  color: var(--co-action-primary-fg);
+}
+
+.card {
+  display: grid;
+  gap: 16px;
+  padding: 20px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+
+.cardHeader {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.cardHeader h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 600;
+}
+
+.addressBox {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 14px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-sm);
+  background: var(--co-bg-section);
+}
+
+.addressValue {
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: var(--co-type-small-size);
+  overflow-wrap: anywhere;
+}
+
+.metaGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
+  gap: 16px;
+  margin: 0;
+}
+
+.metaGrid dt {
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  color: var(--co-text-secondary);
+  text-transform: uppercase;
+}
+
+.metaGrid dd {
+  margin: 4px 0 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-small-size);
+  overflow-wrap: anywhere;
+}
+
+.abiPre {
+  margin: 0;
+  padding: 14px;
+  overflow-x: auto;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-sm);
+  background: var(--co-bg-section);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--co-text-primary);
+}
