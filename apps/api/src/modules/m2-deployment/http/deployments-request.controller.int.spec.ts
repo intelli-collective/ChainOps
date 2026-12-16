@@ -415,6 +415,8 @@ describe("POST /api/v1/projects/:projectId/deployments (T-M2-004)", () => {
 
     const second = await send();
 
+    // Without this, the ordinary pre-check would answer the same 409.
+    expect(stale).toHaveBeenCalled();
     stale.mockRestore();
     expect(second.status).toBe(409);
     const json = (await second.json()) as { denialReasons: Array<{ code: string }> };
