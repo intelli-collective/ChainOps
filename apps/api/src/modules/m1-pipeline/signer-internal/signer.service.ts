@@ -176,7 +176,7 @@ export class SignerService implements m1.Signer {
   }
 
   private async sign(wallet: NonNullable<Wallet>, tx: m1.UnsignedCreationTx): Promise<m1.SignedTx> {
-    const account = this.accountFor(wallet);
+    const account = this.accountFor(wallet, tx);
     if (account.address.toLowerCase() !== wallet.address.toLowerCase()) {
       throw new SignerError("WALLET_MISMATCH");
     }
@@ -197,8 +197,10 @@ export class SignerService implements m1.Signer {
     };
   }
 
-  private accountFor(wallet: NonNullable<Wallet>) {
+  private accountFor(wallet: NonNullable<Wallet>, tx: m1.UnsignedCreationTx) {
     if (wallet.keySource === "builtin") {
+      // The public test key signs for Local Hardhat only, whatever the row says.
+      if (tx.chainId !== CHAIN_IDS.local_hardhat) throw new SignerError("SIGNER_UNAVAILABLE");
       const key = mnemonicToAccount(HARDHAT_MNEMONIC).getHdKey().privateKey;
       if (!key) throw new SignerError("SIGNER_UNAVAILABLE");
       return privateKeyToAccount(bytesToHex(key));

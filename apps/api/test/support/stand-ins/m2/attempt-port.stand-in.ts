@@ -7,6 +7,7 @@ import type {
   DeploymentAttemptId,
   EnvironmentId,
   m2,
+  ProjectId,
 } from "@chainops/contracts";
 
 type DeploymentAttemptPort = m2.DeploymentAttemptPort;
@@ -16,7 +17,11 @@ export interface DeploymentAttemptPortSeed {
   /** Journaled nonces by attempt ID, with the environment the attempt belongs to. */
   readonly journaledNonces?: ReadonlyMap<
     DeploymentAttemptId,
-    { readonly environmentId: EnvironmentId; readonly nonce: bigint }
+    {
+      readonly environmentId: EnvironmentId;
+      readonly projectId: ProjectId;
+      readonly nonce: bigint;
+    }
   >;
   readonly unresolvedWallets?: ReadonlyArray<{
     readonly chainId: ChainId;
@@ -49,12 +54,16 @@ export class DeploymentAttemptPortStandIn implements DeploymentAttemptPort {
   }
 
   getJournaledNonce(
-    _ctx: CallContext,
+    ctx: CallContext,
     environmentId: EnvironmentId,
     deploymentAttemptId: DeploymentAttemptId,
   ): Promise<bigint | null> {
     const entry = this.journaled.get(deploymentAttemptId);
-    return Promise.resolve(entry?.environmentId === environmentId ? entry.nonce : null);
+    return Promise.resolve(
+      entry?.environmentId === environmentId && entry.projectId === ctx.projectId
+        ? entry.nonce
+        : null,
+    );
   }
 
   hasUnresolvedForWallet(_ctx: CallContext, chainId: ChainId, address: Address): Promise<boolean> {
