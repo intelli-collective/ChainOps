@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -19,7 +19,12 @@ import { ToastProvider } from "#ui/toast";
 import { CopyAddressButton } from "./copy-address-button";
 import styles from "./deploy-wizard.module.css";
 import { ParametersStep, ReviewStep } from "./parameters-step";
-import { parseArguments, serverFieldErrors } from "./parameters";
+import {
+  ESTIMATE_STALE_MS,
+  type PreflightAnswer,
+  parseArguments,
+  serverFieldErrors,
+} from "./parameters";
 import { preflightReasons } from "./wizard-api";
 import {
   useConstructorInfo,
@@ -85,6 +90,10 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const [raws, setRaws] = useState<ReadonlyArray<string>>([]);
   const [showLocalErrors, setShowLocalErrors] = useState(false);
   const [refreshError, setRefreshError] = useState<unknown>(null);
+  // The last good answer is kept here: the mutation drops its own while it runs again.
+  const [estimate, setEstimate] = useState<{ readonly answer: PreflightAnswer } | null>(null);
+  const [staleEstimate, setStaleEstimate] = useState<typeof estimate>(null);
+  const inputsVersion = useRef(0);
   const preflight = usePreflight(projectId);
   const deploy = useRequestDeployment(projectId);
   const [deployKey, setDeployKey] = useState("");
@@ -114,26 +123,57 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const optionsError = asProblemError(optionsQuery.error);
   const refreshProblem = asProblemError(refreshError);
 
+  useEffect(() => {
+    if (estimate === null) return;
+    const timer = setTimeout(() => setStaleEstimate(estimate), ESTIMATE_STALE_MS);
+    return () => clearTimeout(timer);
+  }, [estimate]);
+  const estimateStale = estimate !== null && staleEstimate === estimate;
+
+  function clearEstimate() {
+    inputsVersion.current += 1;
+    preflight.reset();
+    setEstimate(null);
+    setRefreshError(null);
+  }
+
+  function runEstimate(
+    runId: RunId,
+    artifactId: ArtifactId,
+    environmentId: EnvironmentId,
+    constructorArgs: ReadonlyArray<unknown>,
+  ) {
+    preflight.mutate(
+      { runId, artifactId, environmentId, constructorArgs },
+      {
+        onSuccess: (answer) => setEstimate({ answer }),
+        // Review has nothing to show without an answer; Parameters shows why it failed.
+        onError: () => {
+          setEstimate(null);
+          setStep((current) => (current === "review" ? "parameters" : current));
+        },
+      },
+    );
+  }
+
   async function handleRefresh() {
     setRefreshError(null);
-    const refreshed = await optionsQuery.refetch({ throwOnError: false });
+    const version = inputsVersion.current;
+    const refreshed = await optionsQuery.refetch();
+    // The inputs changed while we waited, so this refresh no longer applies to them.
+    if (version !== inputsVersion.current) return;
     if (refreshed.error) {
       setRefreshError(refreshed.error);
       return;
     }
     if (
-      preflight.data &&
+      !preflight.isIdle &&
       selectedRunId &&
       selectedArtifactId &&
       selectedEnvironmentId &&
       parsedArguments?.valid
     ) {
-      preflight.mutate({
-        runId: selectedRunId,
-        artifactId: selectedArtifactId,
-        environmentId: selectedEnvironmentId,
-        constructorArgs: parsedArguments.values,
-      });
+      runEstimate(selectedRunId, selectedArtifactId, selectedEnvironmentId, parsedArguments.values);
     }
   }
 
@@ -156,7 +196,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
       next[index] = value;
       return next;
     });
-    preflight.reset();
+    clearEstimate();
   }
 
   function validateParameters() {
@@ -167,15 +207,10 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
       !selectedArtifactId ||
       !selectedEnvironmentId
     ) {
-      preflight.reset();
+      clearEstimate();
       return;
     }
-    preflight.mutate({
-      runId: selectedRunId,
-      artifactId: selectedArtifactId,
-      environmentId: selectedEnvironmentId,
-      constructorArgs: parsedArguments.values,
-    });
+    runEstimate(selectedRunId, selectedArtifactId, selectedEnvironmentId, parsedArguments.values);
   }
 
   function openReview() {
@@ -362,7 +397,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                                     setSelectedEnvironmentId(null);
                                     setRaws([]);
                                     setShowLocalErrors(false);
-                                    preflight.reset();
+                                    clearEstimate();
                                   }}
                                 />
                                 <span>Run #{run.runNumber}</span>
@@ -445,7 +480,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                 title="Select a run first"
                 message="Choose an approved run above to view its compiled contracts."
               />
-            ) : optionsError ? (
+            ) : optionsError && !optionsQuery.data ? (
               <ErrorDisplay
                 problem={optionsError.problem}
                 tables={[WIZARD_ERROR_MESSAGES]}
@@ -562,8 +597,9 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           onRefresh={() => void handleRefresh()}
           refreshing={optionsQuery.isFetching || preflight.isPending}
           refreshProblem={refreshProblem?.problem ?? null}
+          estimateStale={estimateStale}
         />
-      ) : step === "review" && selectedArtifact && selectedEnvironment && info && preflight.data ? (
+      ) : step === "review" && selectedArtifact && selectedEnvironment && info && estimate ? (
         <ReviewStep
           runNumber={selectedRun?.runNumber ?? 0}
           commitShort={shortSha(selectedRun?.commitSha ?? null)}
@@ -571,7 +607,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           environment={selectedEnvironment}
           info={info}
           raws={raws}
-          answer={preflight.data}
+          answer={estimate.answer}
           onBack={() => setStep("parameters")}
           onDeploy={deployNow}
           deploying={deploy.isPending || deploy.isSuccess}
@@ -580,6 +616,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           onRefresh={() => void handleRefresh()}
           refreshing={optionsQuery.isFetching || preflight.isPending}
           refreshProblem={refreshProblem?.problem ?? null}
+          estimateStale={estimateStale}
         />
       ) : (
         <>
@@ -596,7 +633,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
               </Link>
             </div>
 
-            {optionsError ? (
+            {optionsError && !optionsQuery.data ? (
               <ErrorDisplay
                 problem={optionsError.problem}
                 tables={[WIZARD_ERROR_MESSAGES]}
@@ -642,7 +679,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                                 disabled={!state.selectable}
                                 onChange={() => {
                                   setSelectedEnvironmentId(env.id);
-                                  preflight.reset();
+                                  clearEstimate();
                                 }}
                               />
                               <span>{env.name}</span>
@@ -693,7 +730,10 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
               {selectedEnvironment && (
                 <div className={styles.accountActions}>
                   {selectedEnvironment.walletAddress && (
-                    <CopyAddressButton value={selectedEnvironment.walletAddress} />
+                    <CopyAddressButton
+                      key={selectedEnvironment.id}
+                      value={selectedEnvironment.walletAddress}
+                    />
                   )}
                   <button
                     type="button"
