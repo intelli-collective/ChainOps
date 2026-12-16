@@ -693,3 +693,59 @@ it("[ADR-008 rule 6] the API finishes an in-flight send before it stops the queu
     vi.unstubAllEnvs();
   }
 }, 20_000);
+
+it("[C-006] hands a failed job to its dead-letter handler and deleteJob frees its key", async () => {
+  vi.stubEnv("DATABASE_URL", appUrl);
+  vi.stubEnv("DB_PROFILE", "standard");
+  vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "1");
+  const queue = "m2.submit-deployment";
+  const producer = new QueueService("api");
+  const worker = new QueueService("worker");
+  const database = new DatabaseService("worker");
+  const payload = () =>
+    QUEUE_PAYLOAD_SCHEMAS[queue].parse({
+      v: 1,
+      orgId: randomUUID(),
+      projectId: randomUUID(),
+      correlationId: randomUUID(),
+      actor: { kind: "system", component: "m2.deployment-submitter" },
+      deploymentAttemptId: randomUUID(),
+      requestedByUserId: randomUUID(),
+    });
+  const crashing = payload();
+  const waiting = payload();
+  const handled: string[] = [];
+  const dead: Array<{ source: JobId; attempt: string }> = [];
+  worker.register(queue, ({ data }) => {
+    if (data.deploymentAttemptId === crashing.deploymentAttemptId) {
+      return Promise.reject(new Error("Intentional failure"));
+    }
+    handled.push(data.deploymentAttemptId);
+    return Promise.resolve();
+  });
+  worker.onDeadLetter(queue, ({ data, sourceJobId }) => {
+    dead.push({ source: sourceJobId, attempt: data.deploymentAttemptId });
+    return Promise.resolve();
+  });
+  try {
+    await producer.start();
+    const singletonKey = `31337:0x${"1".repeat(40)}`;
+    const send = (data: typeof crashing) =>
+      database.withTransaction((tx) => producer.sendInTx(tx, queue, data, { singletonKey }));
+    const failedId = await send(crashing);
+    const waitingId = await send(waiting);
+    await worker.start();
+    await expect
+      .poll(() => dead, { timeout: 10_000 })
+      .toEqual([{ source: failedId, attempt: crashing.deploymentAttemptId }]);
+    expect(await producer.findJobState(queue, waitingId)).toBe("created");
+
+    await worker.deleteJob(queue, failedId);
+    await expect.poll(() => handled, { timeout: 10_000 }).toEqual([waiting.deploymentAttemptId]);
+  } finally {
+    await worker.stop();
+    await producer.stop();
+    await database.onApplicationShutdown();
+    vi.unstubAllEnvs();
+  }
+}, 30_000);

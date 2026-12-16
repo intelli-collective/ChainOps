@@ -145,6 +145,8 @@ function makeSetup(overrides?: {
   const sentJobs: Array<{ queue: string; payload: unknown; options: unknown }> = [];
   const queue: m1.QueueService = {
     register: () => {},
+    onDeadLetter: () => {},
+    deleteJob: () => Promise.resolve(),
     providePeriodicPayloads: () => {},
     every: () => {},
     sendInTx: (_tx, queueName, payload, options) => {

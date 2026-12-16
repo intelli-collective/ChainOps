@@ -5,6 +5,7 @@ import {
   QUEUE_PAYLOAD_SCHEMAS,
   deadLetterOf,
   type CorrelationId,
+  type DeadLetterQueueName,
   type JobId,
   type QueueName,
   type QueuePayloads,
@@ -24,7 +25,7 @@ import {
   readQueueProfile,
   type QueueProfile,
 } from "./queue-profile.js";
-import { queueRegistry } from "./queue-registry.js";
+import { deadLetterRetries, queueRegistry } from "./queue-registry.js";
 import {
   PeriodicQueue,
   assertPeriodicActor,
@@ -34,6 +35,8 @@ import {
 import { requestQueueNudge } from "./queue-nudge.client.js";
 
 type Handler<Q extends QueueName> = (job: m1.JobContext<Q>) => Promise<void>;
+type DeadLetterHandler<Q extends QueueName> = (job: m1.DeadLetterContext<Q>) => Promise<void>;
+type WorkerName = QueueName | DeadLetterQueueName;
 
 export const queueCorrelation = new AsyncLocalStorage<CorrelationId>();
 
@@ -60,10 +63,10 @@ export class QueueService
   private pool?: pg.Pool;
   private boss?: PgBoss;
   private readonly registrations = new Map<
-    QueueName,
+    WorkerName,
     (boss: PgBoss, profile: QueueProfile) => Promise<string>
   >();
-  private readonly workerIds = new Map<QueueName, string>();
+  private readonly workerIds = new Map<WorkerName, string>();
   private readonly periodic = new PeriodicQueue();
   private readonly payloadProviders = new Map<
     m1.PeriodicQueueName,
@@ -85,11 +88,14 @@ export class QueueService
       await boss.start();
       const existing = new Map((await boss.getQueues()).map((queue) => [queue.name, queue]));
       for (const definition of queueRegistry(runTimeoutMinutes)) {
-        if (!existing.has(definition.deadLetter)) {
-          await boss.createQueue(definition.deadLetter, {
-            retryLimit: 0,
-            deleteAfterSeconds: definition.deleteAfterSeconds,
-          });
+        const deadLetterOptions = {
+          ...deadLetterRetries(definition.name),
+          deleteAfterSeconds: definition.deleteAfterSeconds,
+        };
+        if (existing.has(definition.deadLetter)) {
+          await boss.updateQueue(definition.deadLetter, deadLetterOptions);
+        } else {
+          await boss.createQueue(definition.deadLetter, deadLetterOptions);
         }
         const options = {
           retryLimit: definition.retryLimit,
@@ -199,13 +205,47 @@ export class QueueService
   }
 
   register<Q extends QueueName>(queue: Q, handler: Handler<Q>): void {
+    this.registerWorker(queue, queue, (job) =>
+      handler({ id: job.id as JobId, queue, data: job.data, retryCount: job.retryCount }),
+    );
+  }
+
+  onDeadLetter<Q extends QueueName>(queue: Q, handler: DeadLetterHandler<Q>): void {
+    this.registerWorker(deadLetterOf(queue), queue, (job) => {
+      // pg-boss records the source on every job it dead-letters; one sent by hand has none.
+      if (!job.sourceId) {
+        throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Dead letter has no source");
+      }
+      return handler({
+        id: job.id as JobId,
+        queue,
+        data: job.data,
+        retryCount: job.retryCount,
+        sourceJobId: job.sourceId as JobId,
+      });
+    });
+  }
+
+  async deleteJob(queue: QueueName, id: JobId): Promise<void> {
+    if (this.runtime !== "worker") throw new Error("Only the worker deletes jobs");
+    if (!this.boss) throw new Error("Queue service has not started");
+    await this.boss.deleteJob(queue, id);
+    // Deleting a failed job can release a waiting job on the same key.
+    this.nudge(queue);
+  }
+
+  private registerWorker<Q extends QueueName>(
+    name: WorkerName,
+    queue: Q,
+    run: (job: JobWithMetadata<unknown> & { data: QueuePayloads[Q] }) => Promise<void>,
+  ): void {
     if (this.runtime !== "worker") throw new Error("Only the worker registers job handlers");
     if (this.boss) throw new Error("Register job handlers before starting the queue service");
     if (!QUEUE_NAME_VALUES.includes(queue)) throw new Error("Unknown queue");
-    if (this.registrations.has(queue)) throw new Error(`Handler already registered for ${queue}`);
-    this.registrations.set(queue, (boss, profile) =>
+    if (this.registrations.has(name)) throw new Error(`Handler already registered for ${name}`);
+    this.registrations.set(name, (boss, profile) =>
       boss.work(
-        queue,
+        name,
         {
           batchSize: 1,
           perJobResults: true,
@@ -213,9 +253,9 @@ export class QueueService
           pollingIntervalSeconds: pollSeconds(queue, profile),
         },
         async (jobs) => {
-          const results = await Promise.all(jobs.map((job) => this.handle(queue, handler, job)));
+          const results = await Promise.all(jobs.map((job) => this.handle(queue, run, job)));
           // A wake-up drains ready work one job at a time even with Neon's long idle backstop.
-          this.nudge(queue);
+          this.nudge(name);
           return results;
         },
       ),
@@ -277,7 +317,7 @@ export class QueueService
     if (failures.length) throw failures[0];
   }
 
-  nudge(queue: QueueName): void {
+  nudge(queue: WorkerName): void {
     const id = this.workerIds.get(queue);
     if (id) this.boss?.notifyWorker(id);
   }
@@ -296,15 +336,13 @@ export class QueueService
 
   private async handle<Q extends QueueName>(
     queue: Q,
-    handler: Handler<Q>,
+    run: (job: JobWithMetadata<unknown> & { data: QueuePayloads[Q] }) => Promise<void>,
     job: JobWithMetadata<unknown>,
   ): Promise<JobResult> {
     try {
       const data = readPayload(queue, job.data);
       // Business handlers re-authorize the actor and scope with permissions.forJob (JOB-10).
-      await queueCorrelation.run(data.correlationId, () =>
-        handler({ id: job.id as JobId, queue, data, retryCount: job.retryCount }),
-      );
+      await queueCorrelation.run(data.correlationId, () => run({ ...job, data }));
       return { id: job.id, status: "completed" };
     } catch (error) {
       const terminal = error instanceof NonRetryableJobError;
