@@ -441,6 +441,32 @@
   gap: 8px;
 }
 
+.accountActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+}
+
+.copyWrap {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+
+.staleNotice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 12px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-status-warning-bg);
+  color: var(--co-status-warning-fg);
+  font-size: var(--co-type-small-size);
+}
+
 @media (max-width: 900px) {
   .twoColumns {
     grid-template-columns: 1fr;

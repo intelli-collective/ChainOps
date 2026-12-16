@@ -421,3 +421,127 @@ test("[AC-209] failed Load more or later eligibility keeps loaded runs on screen
   assert.ok(screen.getByRole("radio", { name: "Run #135" }));
   assert.equal(screen.getByRole("radio", { name: "Run #135" }).disabled, false);
 });
+
+test("[#247] copy address shows toast on success and error on failure; faucet link shown for Sepolia only", async () => {
+  const ARTIFACT_ID = "019ae000-0000-7000-8000-000000000801";
+  const LOCAL_ENV_ID = "019ae000-0000-7000-8000-000000000701";
+  const SEPOLIA_ENV_ID = "019ae000-0000-7000-8000-000000000702";
+  const WALLET_ADDR = "0x7B21A4dE93C05f18b6A2D1c47e3F90aB6c1D9E04";
+
+  handlers["GET /api/v1/projects/{projectId}/runs"] = () =>
+    reply(200, {
+      items: [
+        {
+          runId: AUTO_RUN_ID,
+          projectId: PROJECT_ID,
+          runNumber: 128,
+          status: "finished",
+          outcome: "passed",
+          branch: "main",
+          commitSha: "a3f9c2e111111111111111111111111111111111",
+          createdAt: "2026-10-26T14:28:00.000Z",
+        },
+      ],
+    });
+  handlers["GET /api/v1/projects/{projectId}/deployments/eligibility"] = () =>
+    reply(200, {
+      runs: [
+        {
+          runId: AUTO_RUN_ID,
+          approvalStatus: "approved",
+          approvalSource: "human",
+          approvedAt: "2026-10-26T14:29:00.000Z",
+          policyDecision: "allowed",
+          policyVersion: 3,
+          targets: {
+            local_hardhat: { allowed: true, denialReasons: [] },
+            sepolia: { allowed: true, denialReasons: [] },
+          },
+        },
+      ],
+    });
+  handlers["GET /api/v1/projects/{projectId}/deployments/options"] = () =>
+    reply(200, {
+      runId: AUTO_RUN_ID,
+      artifacts: [
+        {
+          artifactId: ARTIFACT_ID,
+          runId: AUTO_RUN_ID,
+          contractName: "Token",
+          sourcePath: "contracts/Token.sol",
+          sha256: "b4f8c9a1234567890abcdef1234567890abcdef1234567890abcdef1234567890",
+          kind: "deployable",
+        },
+      ],
+      environments: [
+        {
+          id: LOCAL_ENV_ID,
+          projectId: PROJECT_ID,
+          name: "Local Hardhat",
+          network: "local_hardhat",
+          chainId: 31337,
+          confirmations: 0,
+          connectionStatus: "reachable",
+          walletAddress: WALLET_ADDR,
+          balanceWei: "1000000000000000000",
+        },
+        {
+          id: SEPOLIA_ENV_ID,
+          projectId: PROJECT_ID,
+          name: "Sepolia Staging",
+          network: "sepolia",
+          chainId: 11155111,
+          confirmations: 2,
+          connectionStatus: "reachable",
+          walletAddress: WALLET_ADDR,
+          balanceWei: "500000000000000000",
+        },
+      ],
+    });
+
+  let copiedValue = null;
+  let shouldFailCopy = false;
+  const origSecure = Object.getOwnPropertyDescriptor(globalThis.window, "isSecureContext");
+  const origClipboard = Object.getOwnPropertyDescriptor(globalThis.navigator, "clipboard");
+  try {
+    const user = userEvent.setup();
+    Object.defineProperty(globalThis.window, "isSecureContext", { value: true, configurable: true });
+    Object.defineProperty(globalThis.navigator, "clipboard", {
+      value: {
+        writeText: async (text) => {
+          if (shouldFailCopy) throw new Error("denied");
+          copiedValue = text;
+        },
+      },
+      configurable: true,
+    });
+    mount();
+    await user.click(await screen.findByRole("radio", { name: "Run #128" }));
+    await user.click(await screen.findByRole("radio", { name: "Token" }));
+    await user.click(screen.getByRole("button", { name: /Continue to Network/i }));
+
+    // Local Hardhat: no faucet link.
+    await user.click(await screen.findByRole("radio", { name: "Local Hardhat" }));
+    assert.equal(screen.queryByRole("link", { name: /Get Sepolia test ETH/i }), null);
+
+    // Sepolia: shows faucet link with target="_blank" and rel="noopener noreferrer".
+    await user.click(screen.getByRole("radio", { name: "Sepolia Staging" }));
+    const faucet = screen.getByRole("link", { name: /Get Sepolia test ETH/i });
+    assert.equal(faucet.getAttribute("target"), "_blank");
+    assert.equal(faucet.getAttribute("rel"), "noopener noreferrer");
+
+    // Copy address success raises toast.
+    await user.click(screen.getByRole("button", { name: "Copy deployer address" }));
+    assert.equal(copiedValue, WALLET_ADDR);
+    await screen.findByText("Address copied");
+    await screen.findByText("The deployer address is ready to paste into your wallet.");
+
+    // Copy address failure shows clear message.
+    shouldFailCopy = true;
+    await user.click(screen.getByRole("button", { name: "Copy deployer address" }));
+    await screen.findByText("Could not copy address.");
+  } finally {
+    if (origSecure) Object.defineProperty(globalThis.window, "isSecureContext", origSecure);
+    if (origClipboard) Object.defineProperty(globalThis.navigator, "clipboard", origClipboard);
+  }
+});
