@@ -7,6 +7,7 @@ import type {
   DeploymentFailureReason,
   DeploymentStatus,
   Hex,
+  m1,
   Network,
   ProjectId,
   TxHash,
@@ -211,6 +212,132 @@ export class DeploymentsRepository {
     }
   }
 
+  // Compare-and-set methods for the confirmation stage (submitted / confirming). Each returns
+  // false if the attempt moved on; `transactions` is updated only when the CAS succeeds.
+
+  async recordConfirmingInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    input: ReceiptUpdateInput,
+  ): Promise<boolean> {
+    const moved = await this.updateConfirmingOrSubmittedInTx(tx, row, { stage: "confirming" });
+    if (!moved) return false;
+    await this.updateTransactionReceiptInTx(tx, row, input);
+    return true;
+  }
+
+  async markConfirmedInTx(tx: Tx, row: DeploymentRow, input: ReceiptUpdateInput): Promise<boolean> {
+    // Always step through `confirming` before `confirmed` (canTransitionAttempt, ADR-025 rule 3).
+    const confirming = await this.updateConfirmingOrSubmittedInTx(tx, row, { stage: "confirming" });
+    if (!confirming) return false;
+    let confirmed: boolean;
+    try {
+      const updated = await tx
+        .update(deployments)
+        .set({
+          status: "confirmed",
+          stage: null,
+          confirmedAt: sql`now()`,
+          registrySyncStatus: "sync_pending",
+          updatedAt: sql`now()`,
+        })
+        .where(
+          and(
+            eq(deployments.projectId, row.projectId),
+            eq(deployments.id, row.id),
+            eq(deployments.status, "pending"),
+            eq(deployments.stage, "confirming"),
+          ),
+        )
+        .returning({ id: deployments.id });
+      confirmed = updated.length === 1;
+    } catch {
+      throw new UnavailableError("database");
+    }
+    if (!confirmed) return false;
+    await this.updateTransactionReceiptInTx(tx, row, input);
+    return true;
+  }
+
+  async markRevertedInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    input: ReceiptUpdateInput,
+    errorMessage: string,
+  ): Promise<boolean> {
+    const failed = await this.updateConfirmingOrSubmittedInTx(tx, row, {
+      status: "failed",
+      stage: null,
+      failureReason: "reverted",
+      failureDetailCode: null,
+      errorMessage,
+      failedAt: sql`now()`,
+    });
+    if (!failed) return false;
+    await this.updateTransactionReceiptInTx(tx, row, input);
+    return true;
+  }
+
+  async markSubmittedOrConfirmingUnknownInTx(tx: Tx, row: DeploymentRow): Promise<boolean> {
+    return this.updateConfirmingOrSubmittedInTx(tx, row, {
+      status: "unknown",
+      stage: null,
+      unknownAt: sql`now()`,
+    });
+  }
+
+  private async updateConfirmingOrSubmittedInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    values: PgUpdateSetSource<typeof deployments>,
+  ): Promise<boolean> {
+    try {
+      const updated = await tx
+        .update(deployments)
+        .set({ ...values, updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(deployments.projectId, row.projectId),
+            eq(deployments.id, row.id),
+            eq(deployments.status, "pending"),
+            inArray(deployments.stage, ["submitted", "confirming"]),
+          ),
+        )
+        .returning({ id: deployments.id });
+      return updated.length === 1;
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  private async updateTransactionReceiptInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    { receipt, confirmations }: ReceiptUpdateInput,
+  ): Promise<void> {
+    try {
+      await tx
+        .update(transactions)
+        .set({
+          blockNumber: receipt.blockNumber,
+          blockHash: receipt.blockHash,
+          confirmations,
+          receiptStatus: receipt.status,
+          gasUsed: receipt.gasUsed,
+          effectiveGasPriceWei: receipt.effectiveGasPriceWei,
+          feeWei: receipt.gasUsed * receipt.effectiveGasPriceWei,
+          receipt: serializeReceipt(receipt),
+          receiptAt: sql`coalesce(${transactions.receiptAt}, now())`,
+          updatedAt: sql`now()`,
+        })
+        .where(
+          and(eq(transactions.projectId, row.projectId), eq(transactions.deploymentId, row.id)),
+        );
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
   async listByProjectInTx(
     tx: Tx,
     projectId: ProjectId,
@@ -245,6 +372,25 @@ export class DeploymentsRepository {
       throw new UnavailableError("database");
     }
   }
+}
+
+export interface ReceiptUpdateInput {
+  readonly receipt: m1.RpcReceipt;
+  readonly confirmations: bigint;
+}
+
+function serializeReceipt(receipt: m1.RpcReceipt): Record<string, string | null> {
+  return {
+    txHash: receipt.txHash,
+    status: receipt.status,
+    blockNumber: String(receipt.blockNumber),
+    blockHash: receipt.blockHash,
+    contractAddress: receipt.contractAddress,
+    gasUsed: String(receipt.gasUsed),
+    effectiveGasPriceWei: String(receipt.effectiveGasPriceWei),
+    from: receipt.from,
+    to: receipt.to,
+  };
 }
 
 export interface DeploymentListFilter {
