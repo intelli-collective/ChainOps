@@ -101,3 +101,11 @@ See `git diff --name-status <base>...<head>`. Main groups:
 
 - Commands re-run: M2 unit (40 PASS), M2 integration (30 PASS, 2 skipped), web tests (92 + 228 PASS), api and web lint PASS, web and api typecheck PASS.
 - Not fixed: the Figma match (R212-01) and a live run of the hardhat-node test.
+
+## Manual test and fix round 2 (2026-12-16)
+- New reviewed SHA: a9821dfe42ebe5f6c74a88d857de133edf874a61. Delta: `git diff aa41ea3c..a9821dfe -- apps/`.
+- A first tester was blocked at Test A: the demo seed wrote no policy evaluation or approval for run #128. `test/support/m4/demo-governance.ts` adds both (ASSUMPTION: M4 owner to confirm the direct writes).
+- Manual browser run by the author: reported as all passing. No screenshots or per-test notes were saved. This is not the non-author run that DoD A19 needs.
+- TST-12 (R212-01, part): `estimate.hardhat.int.spec.ts` run against a throwaway `chainops-hardhat-node` container with `CHAINOPS_LOCAL_RPC_URL`: 2 passed.
+- Seed checks: `test/demo-seed` and `test/demo-runs` integration 41 passed, `test/demo-seed` unit 41 passed.
+- Still open: screenshot evidence for the Figma comparison (R212-01) and the non-author run.
