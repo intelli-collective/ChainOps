@@ -19,8 +19,15 @@ export function RegistryListScreen({
   readonly orgSlug: string;
   readonly projectId: ProjectId;
 }) {
-  const { data, error, isPending, hasNextPage, isFetchingNextPage, fetchNextPage } =
-    useRegistryList(projectId);
+  const {
+    data,
+    error,
+    isPending,
+    hasNextPage,
+    isFetchingNextPage,
+    isFetchNextPageError,
+    fetchNextPage,
+  } = useRegistryList(projectId);
 
   if (isPending) return <Loading message="Loading contract registry…" />;
   if (!data) {
@@ -129,6 +136,9 @@ export function RegistryListScreen({
               >
                 {isFetchingNextPage ? "Loading…" : "Load more"}
               </Button>
+              {isFetchNextPageError && !isFetchingNextPage && (
+                <p role="alert">Could not load more contracts. Try again.</p>
+              )}
             </div>
           )}
         </>
