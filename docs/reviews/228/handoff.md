@@ -79,3 +79,25 @@ Implement the `m2.confirm-deployment` worker job handler (`ConfirmDeploymentHand
 - Documentation consistency check needed: no
 - Commands to re-run: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts` (with Docker running)
 - Out of scope, don't review: `packages/contracts`, migrations, signer, web screens.
+
+---
+
+## Fix round 1
+- New reviewed commit SHA: `0c59fdd82b5e39956898b5129e286517ea46eec7`
+- Previous reviewed commit SHA: `f175c5529ce7e54a8ce7bd8de8e74b2733902eff`
+
+| Finding ID | What changed | File paths | Test evidence |
+|---|---|---|---|
+| R228-01 | Fixed `key_source` `'kms'` -> `'generated'`, unique `tx_hash` per seeded transaction, finalized first Pending attempt before seeding second in timeout test, and registered pg-boss handler before `queue.start()` | `apps/api/src/modules/m2-deployment/infra/deployments.repository.int.spec.ts`, `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.int.spec.ts` | `vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts` (11 files passed, 3 skipped; 65 tests passed, 4 skipped) |
+| R228-02 | Mapped `local_hardhat` / `sepolia` to `"Local Hardhat"` / `"Sepolia"` in `deployment.confirmed` notification body | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.ts`, `confirm-deployment.handler.spec.ts`, `confirm-deployment.handler.int.spec.ts` | `[#228] confirms on Local...`, `[#228] Sepolia 1 confirmation...` |
+| R228-04 | Removed `ZERO_ADDRESS` fallback; throw when a confirmed receipt has `contractAddress === null` | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.ts`, `confirm-deployment.handler.spec.ts` | `[#228] throws when a confirmed receipt is missing contractAddress` |
+| R228-05 | Added NestJS `Logger` warning with attempt ID and error name in `pollChain` catch | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.ts`, `confirm-deployment.handler.spec.ts` | `[#228] logs warning with attempt id and error name when pollChain throws` |
+| R228-06 | Marked the `singletonKey` self-re-enqueue comment as `ASSUMPTION:` | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.ts` | Comment updated |
+| R228-08 | Set `handled = true` after `await handler.handle(job)` and waited with `expect.poll` | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.int.spec.ts` | `[#228] follow-up m2.confirm-deployment job exists in pg-boss after re-enqueue` |
+| R228-09 | Skipped timeout transition to `unknown` when `row.stage === "confirming"` | `apps/api/src/modules/m2-deployment/jobs/confirm-deployment.handler.ts`, `confirm-deployment.handler.spec.ts` | `[#228] confirming attempt past timeout keeps polling instead of becoming unknown` |
+| R228-03, R228-07 | Not fixed here | - | Owner/lead follow-ups outside #228 scope per `review.md` |
+
+- Commands re-run:
+  - `pnpm typecheck`: PASS (7/7 tasks)
+  - `pnpm test`: PASS (7/7 tasks; `@chainops/api` 94 files, 784 tests passed; `@chainops/web` 247 tests passed)
+  - `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts`: PASS (11 files passed, 3 skipped; 65 tests passed, 4 skipped; skipped are `CHAINOPS_LOCAL_RPC_URL` Hardhat tests)
