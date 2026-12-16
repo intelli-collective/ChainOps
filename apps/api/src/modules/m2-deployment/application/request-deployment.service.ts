@@ -11,6 +11,7 @@ import {
   type Result,
   type RunId,
   type UserId,
+  type WalletId,
   type WeiString,
   m1,
   m2,
@@ -41,6 +42,7 @@ interface PreflightBundle {
   readonly contractName: string;
   readonly maxPriorityFeePerGasWei: bigint;
   readonly walletAddress: Address;
+  readonly walletId: WalletId;
 }
 
 @Injectable()
@@ -77,8 +79,15 @@ export class RequestDeploymentService {
     const pre = await this.evaluatePreflight(ctx, input);
     if (!pre.ok) return pre;
 
-    const { preflight, env, artifact, contractName, maxPriorityFeePerGasWei, walletAddress } =
-      pre.value;
+    const {
+      preflight,
+      env,
+      artifact,
+      contractName,
+      maxPriorityFeePerGasWei,
+      walletAddress,
+      walletId,
+    } = pre.value;
     const normalizedWallet = walletAddress.toLowerCase() as Address;
 
     return this.db.withTransaction<Result<DeploymentRow>>(async (tx) => {
@@ -95,9 +104,6 @@ export class RequestDeploymentService {
         ]);
       }
 
-      // ASSUMPTION: EnvironmentDescriptor (C-018) exposes walletAddress and walletGeneration but
-      // not walletId, whereas deploy.deployments.wallet_id has an FK to pipeline.deployer_wallets.
-      // Using env.id until C-018 adds walletId: WalletId | null (raised as OPEN in handoff).
       const row = await this.repo.insertAttemptInTx(tx, {
         projectId: input.projectId,
         runId: input.runId,
@@ -106,7 +112,7 @@ export class RequestDeploymentService {
         environmentId: env.id,
         network: env.network,
         chainId: BigInt(env.chainId),
-        walletId: env.id,
+        walletId,
         walletAddress: normalizedWallet,
         walletGeneration: env.walletGeneration,
         contractName,
@@ -237,7 +243,8 @@ export class RequestDeploymentService {
     }
 
     const walletAddress = env.walletAddress;
-    if (!walletAddress || env.walletGeneration <= 0) {
+    const walletId = env.walletId;
+    if (!walletAddress || !walletId || env.walletGeneration <= 0) {
       reasons.push({ code: "WALLET_NOT_READY", message: "Deployer wallet is not ready." });
     }
     if (env.connectionStatus !== "reachable") {
@@ -260,7 +267,13 @@ export class RequestDeploymentService {
       (r) => r.code === "CONSTRUCTOR_ARGS_INVALID" || r.code === "VALUE_NOT_ALLOWED",
     );
 
-    if (!artifact || !walletAddress || env.connectionStatus !== "reachable" || hasCtorError) {
+    if (
+      !artifact ||
+      !walletAddress ||
+      !walletId ||
+      env.connectionStatus !== "reachable" ||
+      hasCtorError
+    ) {
       return fail("ineligible", "M2_PREFLIGHT_FAILED", "Deployment preflight failed.", reasons);
     }
 
@@ -363,6 +376,7 @@ export class RequestDeploymentService {
       contractName,
       maxPriorityFeePerGasWei: feeData.maxPriorityFeePerGasWei,
       walletAddress,
+      walletId,
     });
   }
 }

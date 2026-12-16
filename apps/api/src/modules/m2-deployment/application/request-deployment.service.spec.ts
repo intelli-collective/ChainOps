@@ -90,6 +90,7 @@ function makeSetup(overrides?: {
     ...localEnvironment,
     connectionStatus: overrides?.envReachable === false ? "unreachable" : "reachable",
     walletAddress: overrides?.noWallet ? null : localEnvironment.walletAddress,
+    walletId: overrides?.noWallet ? null : localEnvironment.walletId,
     walletGeneration: overrides?.noWallet ? 0 : 1,
   };
   const environments = new EnvironmentReadServiceStandIn({ environments: [env] });
