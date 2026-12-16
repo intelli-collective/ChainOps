@@ -70,3 +70,44 @@ Both routes carry `@Requires("project.view")`. Detail reads filter by project an
 - Screens in a real browser and against Figma: run the stack, open the seeded Escrow entry, check its ABI loads.
 - Full `pnpm test:int` and e2e: not run.
 - The local `chainops-worker-1` container fails on invalid `CHAINOPS_STAGE_TIMEOUT_*` configuration; not caused by this branch.
+
+---
+
+## Review round 2 - 2026-12-16
+- Previous reviewed SHA: a85008fc; new reviewed SHA: a77f97be; delta reviewed: a85008fc..a77f97be. Only the handoff was added after it.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R244-01 | Open | Fixed and verified | `registry: true`; shell specs pass |
+| R244-02 | Open | Fixed and verified | `limit`/`cursor`/`nextCursor` with microsecond keyset; paging and bad-cursor tests; "Load more" test |
+| R244-03 | Open | Fixed and verified | detail returns `confirmedAt`; screen shows it |
+| R244-04 | Open | Fixed and verified | suite asserts the full list on stand-in and real |
+| R244-05 | Open | Not fixed (Low, left open) | handoff says so |
+| R244-07 | Open | Fixed and verified | handoff has the sections |
+
+New findings:
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R244-08 | High | apps/web/src/features/m2-deployment/registry/registry.spec.mjs | Fails `prettier --check`, so root `pnpm lint` (a required CI check) fails; only the per-package lint was run | `pnpm exec prettier --write` on the file | CONFIRMED | Open |
+| R244-09 | Low | apps/web/src/features/m2-deployment/registry/registry-list-screen.tsx | A failed "Load more" shows no error | Show an error under the button | CONFIRMED | Open |
+| R244-10 | Low | docs/reviews/244/handoff.md | "Figma deviations" still says pagination controls were omitted | Update the line | CONFIRMED | Open |
+
+- Re-run: typecheck PASS; package lint PASS; `pnpm test` PASS (API 777, web 105+248); M2, demo-seed and worker-wiring integration PASS (77 passed, 2 skipped); web build PASS; `openapi:generate` no drift; prettier FAIL (R244-08).
+- Still unverified: screens in a browser and against Figma; e2e; full `pnpm test:int`.
+- Decision: **FAIL** - R244-08 would fail CI. The deferred ticket criteria (round 1, section 6) stay unmet until #228, so the PR can only be partial (`Refs #244`, lead approval).
+
+## Review round 3 - 2026-12-16
+
+Fixes made by the reviewer (Claude) at the developer's direction, so they have no independent review.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R244-08 | Open | Fixed and verified | `prettier --check` passes on the branch's files |
+| R244-09 | Open | Fixed and verified | error message under "Load more"; new DOM test |
+| R244-10 | Open | Fixed and verified | handoff line updated |
+| R244-05 | Open | Not fixed (Low, left open; owner M2) | - |
+
+- Re-run: web tests PASS (105+249); typecheck PASS; package lint PASS. `pnpm lint` warns only on the untracked local `.github/modernize` file.
+- Browser and Figma check: passed, reported by the developer on `64e090ec` (handoff, "Manual check"); not a non-author run.
+- Decision: **FAIL for the full ticket** (the criteria that need #228 are unmet). No open finding above Low in Part 1; it can go up as a partial PR (`Refs #244`) with the lead's approval.

@@ -65,7 +65,7 @@ Built from `docs/reviews/244/evidence/` (`6290-42209.png`, `6290-42244.png`, `62
 - **Tabs & sections:** omitted `Activity` tab, `Versions` tab, `Recent events` table, and `"View release report"` link.
 - **Unbacked metadata:** omitted `"Verified"`, `"Approved"`, contract type, EVM target, optimizer, source file, metadata IPFS link, and license.
 - **Versions:** formatted as `v1`, `v2` (ADR-025 rule 7) rather than `"v1.4"`.
-- **List controls:** omitted search input, network/contract/status filters, and pagination controls.
+- **List controls:** omitted search input, network/contract/status filters, and page controls (the list has a "Load more" button instead).
 
 ## Remaining (out of scope for Part 1)
 
@@ -132,3 +132,14 @@ Built from `docs/reviews/244/evidence/` (`6290-42209.png`, `6290-42244.png`, `62
 - `pnpm --filter @chainops/web test`: PASS (105 pure unit tests + 248 DOM/component tests = 353 passed, 0 failed)
 - **Not run in Fix round 1:** full `pnpm test` across unrelated packages (`@chainops/contracts`, `@chainops/config`), full `pnpm test:int`, `pnpm test:e2e`, `pnpm --filter @chainops/web build`, and R244-05 (`select distinct on` optimization in `listDeploymentsNewestFirstInTx`).
 
+## Manual check (developer, not a non-author run)
+
+- **Tester:** Dulmina (developer of this ticket) · **Commit:** `64e090ec` · **Date:** 2026-12-16
+
+| Check | Result |
+|---|---|
+| Registry opens from the sidebar; list shows the seeded Escrow entry | Pass |
+| Contract page shows its details | Pass |
+| ABI tab and copy buttons | Pass |
+| Outsider gets not found | Pass |
+| Comparison with the Figma screenshots, within the listed deviations | Pass |
