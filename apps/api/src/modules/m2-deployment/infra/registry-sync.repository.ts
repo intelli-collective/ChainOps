@@ -99,6 +99,7 @@ export class RegistrySyncRepository {
         .update(deployments)
         .set({
           registrySyncStatus: "sync_failed",
+          registrySyncError: "Registry sync failed.",
           updatedAt: sql`now()`,
         })
         .where(
