@@ -235,6 +235,10 @@ describe("RequestDeploymentService", () => {
 
     expect(sentJobs).toHaveLength(1);
     expect(sentJobs[0]?.queue).toBe("m2.submit-deployment");
+    // The worker acts as itself and re-checks the requester (ADR-020 rule 6.2).
+    expect(sentJobs[0]?.payload).toMatchObject({
+      actor: { kind: "system", component: "m2.deployment-submitter" },
+    });
     expect(sentJobs[0]?.options).toEqual({
       singletonKey: `${localEnvironment.chainId}:${hardhatAccount0Address.toLowerCase()}`,
     });

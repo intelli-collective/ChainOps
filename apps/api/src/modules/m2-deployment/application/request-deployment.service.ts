@@ -152,7 +152,12 @@ export class RequestDeploymentService {
         {
           v: 1,
           correlationId: ctx.correlationId,
-          actor: ctx.actor,
+          // The worker acts as itself; the requester's permission is checked again there (ADR-020 r6.2).
+          actor: {
+            kind: "system",
+            component: "m2.deployment-submitter",
+            onBehalfOfUserId: requestedByUserId,
+          },
           orgId: ctx.organizationId,
           projectId: input.projectId,
           deploymentAttemptId: row.id,

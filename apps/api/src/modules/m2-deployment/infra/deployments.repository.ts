@@ -4,11 +4,28 @@ import type {
   Address,
   ChainId,
   DeploymentAttemptId,
+  DeploymentFailureReason,
   DeploymentStatus,
+  Hex,
   Network,
   ProjectId,
+  TxHash,
 } from "@chainops/contracts";
-import { and, asc, desc, eq, gt, inArray, lt, or, type SQL, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  gt,
+  inArray,
+  isNotNull,
+  isNull,
+  lt,
+  or,
+  type SQL,
+  sql,
+} from "drizzle-orm";
+import type { PgUpdateSetSource } from "drizzle-orm/pg-core";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { deployments } from "./tables/deployments.table.js";
@@ -96,6 +113,99 @@ export class DeploymentsRepository {
         )
         .limit(1);
       return row !== undefined;
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  // The writes below are the submit job's compare-and-set steps (ADR-025 rule 4.2). Each returns
+  // false when the attempt has already moved on, so a repeated or competing job changes nothing.
+
+  async journalNonceInTx(tx: Tx, row: DeploymentRow, nonce: bigint): Promise<boolean> {
+    return this.updateQueuedInTx(tx, row, isNull(deployments.rawSignedTx), { nonce });
+  }
+
+  /** Stores the signed bytes and the chain transaction before anything is broadcast. */
+  async storeSignedInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    signed: { readonly rawTransaction: Hex; readonly txHash: TxHash; readonly from: Address },
+    nonce: bigint,
+  ): Promise<boolean> {
+    const stored = await this.updateQueuedInTx(tx, row, isNull(deployments.rawSignedTx), {
+      rawSignedTx: signed.rawTransaction,
+      txHash: signed.txHash,
+      signedAt: sql`now()`,
+    });
+    if (!stored) return false;
+    try {
+      await tx.insert(transactions).values({
+        deploymentId: row.id,
+        projectId: row.projectId,
+        environmentId: row.environmentId,
+        chainId: row.chainId,
+        txHash: signed.txHash,
+        signerAddress: signed.from,
+        nonce,
+      });
+    } catch {
+      throw new UnavailableError("database");
+    }
+    return true;
+  }
+
+  async markSubmittedInTx(tx: Tx, row: DeploymentRow): Promise<boolean> {
+    return this.updateQueuedInTx(tx, row, isNotNull(deployments.rawSignedTx), {
+      stage: "submitted",
+      submittedAt: sql`now()`,
+    });
+  }
+
+  async markUnknownInTx(tx: Tx, row: DeploymentRow): Promise<boolean> {
+    return this.updateQueuedInTx(tx, row, isNotNull(deployments.rawSignedTx), {
+      status: "unknown",
+      stage: null,
+      unknownAt: sql`now()`,
+    });
+  }
+
+  /** Only an unsigned attempt can fail here; once bytes exist it may have been sent. */
+  async markFailedInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    failureReason: DeploymentFailureReason,
+    failureDetailCode: string | null,
+  ): Promise<boolean> {
+    return this.updateQueuedInTx(tx, row, isNull(deployments.rawSignedTx), {
+      status: "failed",
+      stage: null,
+      failureReason,
+      failureDetailCode,
+      failedAt: sql`now()`,
+    });
+  }
+
+  private async updateQueuedInTx(
+    tx: Tx,
+    row: DeploymentRow,
+    rawState: SQL,
+    values: PgUpdateSetSource<typeof deployments>,
+  ): Promise<boolean> {
+    try {
+      const updated = await tx
+        .update(deployments)
+        .set({ ...values, updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(deployments.projectId, row.projectId),
+            eq(deployments.id, row.id),
+            eq(deployments.status, "pending"),
+            eq(deployments.stage, "queued"),
+            rawState,
+          ),
+        )
+        .returning({ id: deployments.id });
+      return updated.length === 1;
     } catch {
       throw new UnavailableError("database");
     }
