@@ -379,7 +379,7 @@ describe("m2.submit-deployment", () => {
       await expectRefused(id, "blocked_before_signing", "PROJECT_ARCHIVED");
     });
 
-    it("[BR-007] the run was rejected after the request", async () => {
+    it("[AC-#259-05] [BR-007] a gate denial ends the attempt Failed (Blocked before signing) and frees the wallet", async () => {
       const { handler, signer, gate } = setup();
       gate.deny(m1Ids.run128, "local_hardhat", ["APPROVAL_REJECTED"]);
       const id = await insertAttempt();
