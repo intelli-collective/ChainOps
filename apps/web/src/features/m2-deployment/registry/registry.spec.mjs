@@ -6,7 +6,10 @@ import {
   networkLabel,
   parseRegistryEntryDetail,
   parseRegistryPage,
+  familyVersions,
+  latestVersionId,
   shortHex,
+  sortRegistryItems,
   watcherLabel,
 } from "./registry.ts";
 
@@ -79,4 +82,53 @@ test("[AC-#282-06] watcher labels use M3's exact state name, Not monitored, or U
       parseRegistryPage({ items: [{ ...item, watcher: { kind: "healthy" } }], nextCursor: null }),
     UnreadableRegistryError,
   );
+});
+
+const mk = (id, contractName, version, registeredAt, extra = {}) => ({
+  ...item,
+  id,
+  contractName,
+  version,
+  registeredAt,
+  ...extra,
+});
+const e1 = mk("a", "Escrow", 1, "2026-10-01T00:00:00.000Z", { status: "superseded" });
+const e2 = mk("b", "Escrow", 2, "2026-10-02T00:00:00.000Z");
+const t1 = mk("c", "Token", 1, "2026-10-03T00:00:00.000Z");
+
+test("[AC-#283] sorts the registry by date and by name without changing the input", () => {
+  const input = [e1, t1, e2];
+  assert.deepEqual(
+    sortRegistryItems(input, "newest").map((i) => i.id),
+    ["c", "b", "a"],
+  );
+  assert.deepEqual(
+    sortRegistryItems(input, "oldest").map((i) => i.id),
+    ["a", "b", "c"],
+  );
+  assert.deepEqual(
+    sortRegistryItems(input, "name_asc").map((i) => i.id),
+    ["b", "a", "c"],
+  );
+  assert.deepEqual(
+    sortRegistryItems(input, "name_desc").map((i) => i.id),
+    ["c", "b", "a"],
+  );
+  assert.deepEqual(
+    input.map((i) => i.id),
+    ["a", "c", "b"],
+  );
+});
+
+test("[AC-#283] a family is one environment and contract name; the newest non-reset version is Latest", () => {
+  const other = mk("d", "Escrow", 1, "2026-10-04T00:00:00.000Z", { environmentId: "env-2" });
+  const family = familyVersions([e1, t1, e2, other], e2);
+  assert.deepEqual(
+    family.map((i) => i.id),
+    ["b", "a"],
+  );
+  assert.equal(latestVersionId(family), "b");
+  const reset = { ...e2, status: "local_network_reset" };
+  assert.equal(latestVersionId([reset, e1]), "a");
+  assert.equal(latestVersionId([reset]), null);
 });

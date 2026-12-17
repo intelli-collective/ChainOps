@@ -213,3 +213,38 @@
   line-height: 1.5;
   color: var(--co-text-primary);
 }
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+
+.select {
+  padding: 8px 12px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+  color: inherit;
+  font: inherit;
+}
+
+.resetRow td {
+  opacity: 0.6;
+}
+
+.resetRow td:nth-child(5) {
+  opacity: 1;
+}
+
+.latestBadge {
+  margin-left: 8px;
+  padding: 2px 8px;
+  border: 1px solid var(--co-action-primary-bg);
+  border-radius: var(--co-radius-pill);
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}

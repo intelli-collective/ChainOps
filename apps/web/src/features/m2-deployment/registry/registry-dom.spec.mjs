@@ -180,3 +180,82 @@ test("[AC-#244] contract page shows overview metadata and ABI tab, and handles u
   await user.click(screen.getByRole("tab", { name: "ABI" }));
   await screen.findByText("ABI is unavailable for this contract.");
 });
+
+const detailOf = (item) => ({
+  ...item,
+  txHash: `0x${"1".repeat(64)}`,
+  deployBlockNumber: "7842311",
+  deployBlockHash: `0x${"b".repeat(64)}`,
+  confirmedAt: "2026-10-26T14:31:00.000Z",
+  supersededByEntryId: null,
+  supersededAt: null,
+  resetDetectedAt: null,
+  abi: null,
+  compilerVersion: null,
+});
+
+test("[AC-#283] sorting the registry list by name and date reorders rows", async () => {
+  const token = {
+    ...baseItem,
+    id: "019ae000-0000-7000-8000-000000000a02",
+    contractName: "Token",
+    registeredAt: "2026-10-27T10:00:00.000Z",
+  };
+  handlers["GET /api/v1/projects/{projectId}/registry"] = () =>
+    reply(200, { items: [token, baseItem], nextCursor: null });
+  const user = userEvent.setup();
+  mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
+  await screen.findByRole("heading", { name: "Contract Registry" });
+  const names = () =>
+    screen
+      .getAllByRole("row")
+      .slice(1)
+      .map((r) => r.querySelector("a").textContent);
+  assert.deepEqual(names(), ["Token", "Escrow"]);
+  await user.selectOptions(screen.getByLabelText("Sort by"), "name_asc");
+  assert.deepEqual(names(), ["Escrow", "Token"]);
+  await user.selectOptions(screen.getByLabelText("Sort by"), "oldest");
+  assert.deepEqual(names(), ["Escrow", "Token"]);
+});
+
+test("[AC-#283] a reset entry is greyed with a Redeploy link", async () => {
+  handlers["GET /api/v1/projects/{projectId}/registry"] = () =>
+    reply(200, { items: [{ ...baseItem, status: "local_network_reset" }], nextCursor: null });
+  mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
+  await screen.findByRole("heading", { name: "Contract Registry" });
+  assert.ok(screen.getByRole("link", { name: "Redeploy" }));
+});
+
+test("[AC-#283] contract page lists every version of the contract and marks the newest", async () => {
+  const v2 = {
+    ...baseItem,
+    id: "019ae000-0000-7000-8000-000000000a02",
+    version: 2,
+    registeredAt: "2026-10-27T10:00:00.000Z",
+  };
+  const v1 = { ...baseItem, status: "superseded" };
+  const other = { ...baseItem, id: "019ae000-0000-7000-8000-000000000a03", contractName: "Token" };
+  handlers["GET /api/v1/projects/{projectId}/registry"] = () =>
+    reply(200, { items: [v2, v1, other], nextCursor: null });
+  handlers["GET /api/v1/projects/{projectId}/registry/{entryId}"] = () => reply(200, detailOf(v2));
+  const user = userEvent.setup();
+  mount(
+    createElement(RegistryEntryScreen, {
+      orgSlug: "chainops-team",
+      projectId: PROJECT_ID,
+      entryId: v2.id,
+    }),
+  );
+  await screen.findByRole("heading", { level: 1, name: "Escrow v2" });
+
+  await user.click(screen.getByRole("tab", { name: "Versions" }));
+  await screen.findByRole("heading", { name: "Version history" });
+  const rows = await screen.findAllByRole("row");
+  assert.equal(rows.length, 3);
+  assert.match(rows[1].textContent, /v2Latest/);
+  assert.match(rows[2].textContent, /v1.*Superseded/);
+  assert.equal(screen.queryByRole("link", { name: "Token" }), null);
+
+  await user.click(screen.getByRole("tab", { name: "Activity" }));
+  assert.ok(screen.getByRole("heading", { name: "Contract activity" }));
+});

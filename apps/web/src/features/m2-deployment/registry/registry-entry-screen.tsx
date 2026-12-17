@@ -11,15 +11,25 @@ import { ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import {
   REGISTRY_ERROR_MESSAGES,
+  familyVersions,
   formatUtcTimestamp,
+  latestVersionId,
   networkLabel,
   shortHex,
   watcherLabel,
 } from "./registry";
-import { useRegistryEntry } from "./use-registry";
+import { RegistryTable } from "./registry-table";
+import { useAllRegistryEntries, useRegistryEntry } from "./use-registry";
 import styles from "./registry.module.css";
 
-type Tab = "overview" | "abi";
+type Tab = "overview" | "activity" | "abi" | "versions";
+
+const TABS: ReadonlyArray<{ readonly id: Tab; readonly label: string }> = [
+  { id: "overview", label: "Overview" },
+  { id: "activity", label: "Activity" },
+  { id: "abi", label: "ABI" },
+  { id: "versions", label: "Versions" },
+];
 
 export function RegistryEntryScreen({
   orgSlug,
@@ -32,6 +42,7 @@ export function RegistryEntryScreen({
 }) {
   const [tab, setTab] = useState<Tab>("overview");
   const { data, error, isPending } = useRegistryEntry(projectId, entryId);
+  const all = useAllRegistryEntries(projectId);
 
   if (isPending) return <Loading message="Loading contract…" />;
   if (!data) {
@@ -53,6 +64,7 @@ export function RegistryEntryScreen({
   }
 
   const versionTitle = `${data.contractName} v${data.version}`;
+  const versions = familyVersions(all.data?.pages.flatMap((page) => page.items) ?? [], data);
   const abiText = data.abi ? JSON.stringify(data.abi, null, 2) : null;
 
   return (
@@ -100,24 +112,18 @@ export function RegistryEntryScreen({
       </div>
 
       <div className={styles.tabs} role="tablist" aria-label="Contract sections">
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "overview"}
-          className={styles.tab}
-          onClick={() => setTab("overview")}
-        >
-          Overview
-        </button>
-        <button
-          type="button"
-          role="tab"
-          aria-selected={tab === "abi"}
-          className={styles.tab}
-          onClick={() => setTab("abi")}
-        >
-          ABI
-        </button>
+        {TABS.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            role="tab"
+            aria-selected={tab === t.id}
+            className={styles.tab}
+            onClick={() => setTab(t.id)}
+          >
+            {t.label}
+          </button>
+        ))}
       </div>
 
       {tab === "overview" ? (
@@ -180,6 +186,30 @@ export function RegistryEntryScreen({
               </div>
             </dl>
           </div>
+        </div>
+      ) : tab === "activity" ? (
+        <div role="tabpanel" aria-label="Activity" className={styles.card}>
+          <div className={styles.cardHeader}>
+            <h2>Contract activity</h2>
+          </div>
+          {/* ASSUMPTION: no contract-events read exists for M2 yet (LATER-M2-010, M3 read interface); until it does this tab shows an empty state. */}
+          <p className={styles.muted}>No contract activity is available here yet.</p>
+        </div>
+      ) : tab === "versions" ? (
+        <div role="tabpanel" aria-label="Versions" className={styles.root}>
+          <h2>Version history</h2>
+          {all.isPending ? (
+            <Loading message="Loading versions…" />
+          ) : all.isError && !all.data ? (
+            <ErrorPanel title="Could not load versions" message="Try again shortly." />
+          ) : (
+            <RegistryTable
+              orgSlug={orgSlug}
+              projectId={projectId}
+              items={versions}
+              latestId={latestVersionId(versions)}
+            />
+          )}
         </div>
       ) : (
         <div role="tabpanel" aria-label="ABI" className={styles.card}>
