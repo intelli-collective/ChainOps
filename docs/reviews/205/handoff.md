@@ -1,5 +1,23 @@
 # Review Handoff - #205 watcher starts and shows health
 
+## Fix round 7 - readiness delta, 18 December 2026
+
+- Current reviewed implementation: `ea0174610f4d18d5afef2f43d8c5a2f8f78997b4`; base remains `d1fd61b1a7d1ad1c9325aa916cab018188b13708`. This section supersedes historical readiness statements below; previous rounds remain evidence for their pinned revisions.
+- Change from approved `ab1c7588`: consume the existing stop queue, tenant-scoped pause with invalidation precedence, and serialize init/stop on the designated host. A held-init regression covers the lost-stop race identified during delta review; the recheck found no remaining confirmed High correctness/security findings. No fresh human approval is claimed.
+- Developer accepted the recommended designated single watcher host scope on 18 December 2026. Multi-host leases are not implemented; other workers must disable watchers. This records the developer decision, not a separate lead-authored ADR change.
+- Full Local chain-reset detection belongs to M2 post-demo #266 / TM11. M3 stop consumption for its reset reason is tested here; the absent M2 producer is not represented as completed. The prior claim that full #266 completion blocks this Demo 1 PR was too broad.
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `vitest run --project unit src/modules/m3-monitoring` | Health, runtime, handler and held-init race | PASS | 40/40. |
+| `CHAINOPS_LOCAL_RPC_URL=http://127.0.0.1:18545 vitest run --project integration --maxWorkers=1 test/m3-registry-handoff.hardhat.int.spec.ts src/modules/m3-monitoring/application/watchers.int.spec.ts` | Real PostgreSQL/Hardhat handoff, recovery, worker restart, v2 queued supersession stop; tenant/replay/reset-reason persistence | PASS | 21/21. Run/artifact/governance prerequisites seeded. |
+| Scoped `eslint` over all five changed API/test files and API `tsc -p tsconfig.json --noEmit` | Final delta | PASS | Exit 0; initial test-helper lint errors were fixed. |
+| Normal commit hooks | Formatting, ESLint and workspace typecheck/build | PASS | Seven workspace tasks passed; no bypass. |
+
+- The former reviewed head's full CI passed: https://github.com/intelli-collective/ChainOps/actions/runs/50153458430 and e2e https://github.com/intelli-collective/ChainOps/actions/runs/50153458284. New-head CI is required after push; those links do not validate this delta.
+- Coverage UNAVAILABLE (not enabled). No new UI changes; prior owner UI evidence retained, not rerun. Final non-author manual acceptance and module sign-off remain pending, as does refreshed owner review of this delta. Ready for review is not a merge or acceptance claim.
+- Outage test interrupts RPC transport without a destructive chain reset. The final real test additionally deploys v2, observes v1 Paused/Superseded and verifies only one remaining loop. Full #266 reset detection is NOT RUN / outside this Demo 1 ticket.
+
 **DRAFT — implementation committed; final acceptance and independent review pending.**
 
 ## 1. Phase
