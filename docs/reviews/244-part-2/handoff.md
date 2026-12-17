@@ -96,3 +96,21 @@ Implement the `m2.sync-registry` worker job handler (`SyncRegistryHandler`), `Re
   - `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/ src/worker-wiring.int.spec.ts`: PASS (13 files passed, 4 skipped; 74 tests passed, 5 skipped `CHAINOPS_LOCAL_RPC_URL` Hardhat tests)
   - `pnpm typecheck`: PASS (7/7 tasks)
   - `pnpm lint`: 5 package lints PASS (`@chainops/api`, `@chainops/web`, `@chainops/contracts`, `@chainops/config`, `@chainops/api-client`); `//:lint:root` FAIL only on pre-existing `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs`
+
+---
+
+## Rebase record (17 Dec 2026)
+Rebased onto `main` `069dc46f4df4b99f34c1d3d6ce3e4fe14c23be4a`; one conflict in `deployment.module.ts` (kept `RegistryRepository` from #244 part 1 and `RegistrySyncRepository`). Force-pushed with `--force-with-lease`. PR: #496.
+
+| Old SHA | New SHA | Commit |
+|---|---|---|
+| `2401fabd` | `2e6bf530` | feat(m2): add registry-sync repository and integration tests |
+| `f1459a3a` | `07ed399d` | feat(m2): add sync-registry worker handler and tests |
+| `690121f2` | `223b21bd` | feat(m2): wire sync-registry handler and add hardhat test (reviewed code, fixup already squashed) |
+| `92d7d551` | `eb29428f` | docs: review handoff |
+| `bc381280` | `dae442e4` | docs: fix round 1 record |
+| `e7d5af3f` | `07aa92ec` | docs: claude review |
+
+- Base commit SHA is now `069dc46f4df4b99f34c1d3d6ce3e4fe14c23be4a`; reviewed implementation commit SHA is now `223b21bd` (tip of code, before the docs commits). Review range: `069dc46f...223b21bd`.
+- Sections 9 and 10 and Fix round 1 above keep the original SHAs as history; they no longer exist on the branch.
+- Re-run after rebase: typecheck, api lint, api unit tests (791 passed). Integration and Hardhat tests were not re-run.
