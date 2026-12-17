@@ -8,7 +8,7 @@ import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { REGISTRY_ERROR_MESSAGES, networkLabel, shortHex } from "./registry";
+import { REGISTRY_ERROR_MESSAGES, networkLabel, shortHex, watcherLabel } from "./registry";
 import { useRegistryList } from "./use-registry";
 import styles from "./registry.module.css";
 
@@ -88,6 +88,7 @@ export function RegistryListScreen({
                   <th>Address</th>
                   <th>Network</th>
                   <th>Status</th>
+                  <th>Watcher</th>
                   <th>Linked Release</th>
                 </tr>
               </thead>
@@ -115,6 +116,7 @@ export function RegistryListScreen({
                     <td>
                       <StatusBadge domain="registryStatus" value={item.status} />
                     </td>
+                    <td>{watcherLabel(item.watcher)}</td>
                     <td className={styles.mono}>
                       {item.linkedRelease
                         ? item.linkedRelease.commitSha

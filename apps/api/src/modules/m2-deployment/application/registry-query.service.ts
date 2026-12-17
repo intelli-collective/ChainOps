@@ -11,6 +11,7 @@ import {
   type EnvironmentId,
   type IsoUtcString,
   m1,
+  m3,
   m5,
   type Network,
   type Page,
@@ -23,6 +24,7 @@ import {
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { toWatcherDisplay } from "../domain/watcher-display.js";
 import {
   type RegistryCursor,
   type RegistryEntryRow,
@@ -49,6 +51,8 @@ export interface RegistryListItem {
   readonly status: RegistryStatus;
   readonly registeredAt: IsoUtcString;
   readonly linkedRelease: LinkedReleaseSummary | null;
+  /** C-025 / DEC-M2-013. `null` = M3 could not be read, so the screen says "Unavailable", not "Not monitored". */
+  readonly watcher: m3.WatcherDisplay | null;
 }
 
 export interface RegistryEntryDetail extends RegistryListItem {
@@ -104,6 +108,7 @@ function notFoundResult<T>(): Result<T> {
 function toListItem(
   row: RegistryEntryRow,
   linkedRelease: LinkedReleaseSummary | null,
+  watcher: m3.WatcherDisplay | null,
 ): RegistryListItem {
   return {
     id: row.id,
@@ -120,6 +125,7 @@ function toListItem(
     status: row.status,
     registeredAt: row.registeredAt.toISOString() as IsoUtcString,
     linkedRelease,
+    watcher,
   };
 }
 
@@ -131,6 +137,7 @@ export class RegistryQueryService {
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m1.RUN_READ_SERVICE) private readonly runs: m1.RunReadService,
     @Inject(m1.ARTIFACT_READ_SERVICE) private readonly artifacts: m1.ArtifactReadService,
+    @Inject(m3.WATCHER_READ_SERVICE) private readonly watchers: m3.WatcherReadService,
   ) {}
 
   async listForProject(
@@ -152,14 +159,24 @@ export class RegistryQueryService {
 
     if (pageRows.length === 0) return ok({ items: [], nextCursor: null });
 
-    const runSummaries = await this.readRunSummaries(
-      ctx,
-      pageRows.map((r) => r.runId),
-    );
+    const [runSummaries, watcherDisplays] = await Promise.all([
+      this.readRunSummaries(
+        ctx,
+        pageRows.map((r) => r.runId),
+      ),
+      this.readWatchers(
+        ctx,
+        pageRows.map((r) => r.id),
+      ),
+    ]);
     return ok({
       items: pageRows.map((row) => {
         const run = runSummaries.get(row.runId);
-        return toListItem(row, run ? { runNumber: run.runNumber, commitSha: run.commitSha } : null);
+        return toListItem(
+          row,
+          run ? { runNumber: run.runNumber, commitSha: run.commitSha } : null,
+          watcherDisplays.get(row.id) ?? null,
+        );
       }),
       nextCursor,
     });
@@ -181,14 +198,19 @@ export class RegistryQueryService {
         ? (found.confirmedAt.toISOString() as IsoUtcString)
         : (new Date(found.confirmedAt).toISOString() as IsoUtcString);
 
-    const [runSummaries, artifact] = await Promise.all([
+    const [runSummaries, artifact, watcherDisplays] = await Promise.all([
       this.readRunSummaries(ctx, [row.runId]),
       this.readArtifact(ctx, row.artifactId),
+      this.readWatchers(ctx, [row.id]),
     ]);
     const run = runSummaries.get(row.runId);
 
     return ok({
-      ...toListItem(row, run ? { runNumber: run.runNumber, commitSha: run.commitSha } : null),
+      ...toListItem(
+        row,
+        run ? { runNumber: run.runNumber, commitSha: run.commitSha } : null,
+        watcherDisplays.get(row.id) ?? null,
+      ),
       txHash: row.txHash,
       deployBlockNumber: row.deployBlockNumber.toString(),
       deployBlockHash: row.deployBlockHash,
@@ -211,6 +233,19 @@ export class RegistryQueryService {
     if (unique.length === 0) return new Map();
     try {
       return await this.runs.getRunSummaries(ctx, unique);
+    } catch {
+      return new Map();
+    }
+  }
+
+  /** One batched C-025 read. If M3 fails, the map is empty and the screen shows "Unavailable". */
+  private async readWatchers(
+    ctx: CallContext,
+    ids: ReadonlyArray<RegistryEntryId>,
+  ): Promise<ReadonlyMap<RegistryEntryId, m3.WatcherDisplay>> {
+    try {
+      const views = await this.watchers.getStatusForRegistryEntries(ctx, ids);
+      return new Map(ids.map((id) => [id, toWatcherDisplay(views.get(id))] as const));
     } catch {
       return new Map();
     }

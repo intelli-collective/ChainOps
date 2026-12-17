@@ -9,7 +9,13 @@ import { ApiResponseError } from "#api/response-error";
 import { CopyButton } from "#ui/copy-button";
 import { ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { REGISTRY_ERROR_MESSAGES, formatUtcTimestamp, networkLabel, shortHex } from "./registry";
+import {
+  REGISTRY_ERROR_MESSAGES,
+  formatUtcTimestamp,
+  networkLabel,
+  shortHex,
+  watcherLabel,
+} from "./registry";
 import { useRegistryEntry } from "./use-registry";
 import styles from "./registry.module.css";
 
@@ -147,6 +153,10 @@ export function RegistryEntryScreen({
               <div>
                 <dt>Deployed</dt>
                 <dd>{formatUtcTimestamp(data.confirmedAt)}</dd>
+              </div>
+              <div>
+                <dt>Watcher</dt>
+                <dd>{watcherLabel(data.watcher)}</dd>
               </div>
             </dl>
           </div>

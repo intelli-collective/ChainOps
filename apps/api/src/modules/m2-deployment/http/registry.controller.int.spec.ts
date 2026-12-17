@@ -379,6 +379,7 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       chainId: "11155111",
       status: "active",
       linkedRelease: { runNumber: 128 },
+      watcher: { kind: "not_monitored" },
     });
 
     // Cursor pagination with limit=1
@@ -413,6 +414,7 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       deployBlockNumber: "7842311",
       confirmedAt: "2026-10-26T14:31:00.000Z",
       compilerVersion: "0.8.28",
+      watcher: { kind: "not_monitored" },
       abi: [{ type: "constructor", inputs: [{ name: "arbiter", type: "address" }] }],
     });
   });
