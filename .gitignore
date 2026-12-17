@@ -18,6 +18,7 @@ test-results/
 
 # Local artifact storage
 apps/api/storage/
+.local/
 
 # Personal agent overrides
 .claude/settings.local.json
@@ -29,4 +30,6 @@ AGENTS.override.md
 .idea/
 .vscode/*
 !.vscode/extensions.json
+!.vscode/launch.json
+!.vscode/tasks.json
 .DS_Store
