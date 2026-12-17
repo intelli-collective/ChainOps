@@ -7,6 +7,7 @@ import {
   type InitWatcherPayload,
   type IsoUtcString,
   type RecoverWatchersPayload,
+  type StopWatcherPayload,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { InitWatcherService } from "../application/init-watcher.service.js";
@@ -15,6 +16,25 @@ import { WatchersRepository } from "../infra/watchers.repository.js";
 
 @Injectable()
 export class WatchersHandler implements OnModuleInit {
+  private readonly pendingTargets = new Map<string, Promise<void>>();
+
+  // Serialize lifecycle work on the designated host so a stop cannot disappear
+  // between initialization's provider reads and its watcher insertion.
+  private async forTarget<T>(key: string, work: () => Promise<T>): Promise<T> {
+    const previous = this.pendingTargets.get(key);
+    let release!: () => void;
+    const current = new Promise<void>((resolve) => {
+      release = resolve;
+    });
+    this.pendingTargets.set(key, current);
+    await previous;
+    try {
+      return await work();
+    } finally {
+      release();
+      if (this.pendingTargets.get(key) === current) this.pendingTargets.delete(key);
+    }
+  }
   constructor(
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
@@ -27,6 +47,7 @@ export class WatchersHandler implements OnModuleInit {
     if (!this.runtime.enabled) return;
     // Only the designated host consumes watcher jobs, so a new handoff starts its loop promptly.
     this.queue.register("m3.init-watcher", (job) => this.initialize(job.data));
+    this.queue.register("m3.stop-watcher", (job) => this.pause(job.data));
     this.queue.providePeriodicPayloads("m3.recover-watchers", async (scheduledAt) => {
       const targets = await this.database.withTransaction((tx) =>
         this.watchers.recoverableInTx(tx),
@@ -45,11 +66,32 @@ export class WatchersHandler implements OnModuleInit {
   }
   async initialize(payload: InitWatcherPayload) {
     const ctx = await this.permissions.forJob(payload, "system.watcher.lifecycle");
-    await this.initializer.initialize(ctx, payload);
-    await this.runtime.reconcile(payload.orgId);
+    await this.forTarget(
+      `${payload.orgId}:${payload.projectId}:${payload.registryEntryId}`,
+      async () => {
+        await this.initializer.initialize(ctx, payload);
+        await this.runtime.reconcile(payload.orgId);
+      },
+    );
   }
   async recover(payload: RecoverWatchersPayload) {
     await this.permissions.forJob(payload, "system.watcher.lifecycle");
     await this.runtime.reconcile(payload.orgId);
+  }
+  async pause(payload: StopWatcherPayload) {
+    const ctx = await this.permissions.forJob(
+      payload,
+      payload.actor.kind === "user" ? "watcher.manage" : "system.watcher.lifecycle",
+    );
+    // Reject malformed direct invocations as well as queue payloads (which are schema checked).
+    if (Boolean(payload.watcherId) === Boolean(payload.registryEntryId))
+      throw new Error("Exactly one watcher target is required.");
+    await this.forTarget(
+      `${payload.orgId}:${payload.projectId}:${payload.registryEntryId ?? payload.watcherId}`,
+      async () => {
+        await this.database.withTransaction((tx) => this.watchers.pauseInTx(tx, payload));
+        await this.runtime.reconcile(ctx.organizationId);
+      },
+    );
   }
 }

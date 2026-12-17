@@ -221,6 +221,27 @@ describe.skipIf(!rpcUrl)(
       const recoveredRuntime = worker.get(WatcherRuntimeService, { strict: false });
       await expect.poll(() => recoveredRuntime.loopCount, { timeout: 45000 }).toBe(1);
       expect(await watcher()).toEqual([first]);
+      // A second real registration must consume the queued supersession stop, not just emit it.
+      const next = await api
+        .get(RequestDeploymentService, { strict: false })
+        .requestDeployment(userCtx(userId), {
+          projectId,
+          runId: m1Ids.run128,
+          artifactId: m1Ids.escrowArtifact,
+          environmentId: m1Ids.localEnvironment,
+          constructorArgs: [hardhatAccount0Address],
+          valueWei: 0n,
+        });
+      if (!next.ok) throw new Error(JSON.stringify(next.error));
+      await expect
+        .poll(() => readRegistry(next.value.id), { timeout: 45000 })
+        .toMatchObject({ version: 2, status: "active" });
+      await expect.poll(async () => (await watcher())[0]?.state, { timeout: 45000 }).toBe("paused");
+      const stops = await db.db.execute(
+        sql`select pause_reason from monitor.watchers where id = ${first.id}`,
+      );
+      expect(stops.rows).toEqual([{ pause_reason: "superseded" }]);
+      await expect.poll(() => recoveredRuntime.loopCount, { timeout: 45000 }).toBe(1);
       await recoveredRuntime.onApplicationShutdown();
       expect(recoveredRuntime.loopCount).toBe(0);
       await runtime.onApplicationShutdown();

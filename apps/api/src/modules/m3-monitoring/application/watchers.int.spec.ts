@@ -6,7 +6,12 @@ import { ArtifactReadServiceStandIn } from "../../../../test/support/stand-ins/m
 import { RegistryReadStandIn } from "../../../../test/support/stand-ins/m2/registry-read.stand-in.js";
 import { ProjectLifecycleStandIn } from "../../../../test/support/stand-ins/m5/project-lifecycle.stand-in.js";
 import { AuditStandIn } from "../../../../test/support/stand-ins/m5/audit.stand-in.js";
-import type { IsoUtcString, RegistryStatus } from "@chainops/contracts";
+import type {
+  IsoUtcString,
+  RegistryStatus,
+  StopWatcherPayload,
+  OrganizationId,
+} from "@chainops/contracts";
 import { ConfigService } from "@nestjs/config";
 import {
   type CallContext,
@@ -46,6 +51,38 @@ const ctx: CallContext = {
   correlationId: "019ae000-0000-7000-8000-000000000c01" as CorrelationId,
 };
 const repository = new WatchersRepository();
+
+it.each(["superseded", "local_network_reset"] as const)(
+  "[AC-M3.1.F01-01] repeated %s stop pauses only its tenant target and preserves M2 status",
+  (reason) =>
+    withRollbackTx(async (tx) => {
+      const test = await setup(tx);
+      const id = await test.initializer.initialize(ctx, test.payload);
+      const payload: StopWatcherPayload = {
+        ...test.payload,
+        registryEntryId: test.payload.registryEntryId,
+        reason,
+      };
+      await repository.pauseInTx(tx, {
+        ...payload,
+        orgId: "019ae000-0000-7000-8000-000000000299" as OrganizationId,
+      });
+      expect((await repository.findInTx(tx, payload.projectId, id))?.state).toBe("starting");
+      await repository.pauseInTx(tx, payload);
+      await repository.pauseInTx(tx, payload);
+      expect(await repository.findInTx(tx, payload.projectId, id)).toMatchObject({
+        state: "paused",
+        pauseReason: reason,
+      });
+      await repository.pauseInTx(tx, { ...payload, reason: "user" });
+      expect((await repository.findInTx(tx, payload.projectId, id))?.pauseReason).toBe(reason);
+      expect(await repository.recoverableInTx(tx, payload.orgId)).toHaveLength(0);
+      const status = await tx.execute(
+        sql`select status from deploy.deployments where id = ${test.target.deploymentId}`,
+      );
+      expect(status.rows[0]?.status).toBe("confirmed");
+    }),
+);
 // Services use real PostgreSQL transactions/savepoints under the rollback harness.
 const dbFor = (tx: Tx) =>
   ({
