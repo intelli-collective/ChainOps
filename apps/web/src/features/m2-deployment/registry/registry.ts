@@ -219,3 +219,48 @@ export function formatUtcTimestamp(iso: string): string {
   }).format(ts);
   return `${date} · ${time} UTC`;
 }
+
+export type RegistrySort = "newest" | "oldest" | "name_asc" | "name_desc";
+
+export const REGISTRY_SORT_OPTIONS: ReadonlyArray<{
+  readonly value: RegistrySort;
+  readonly label: string;
+}> = [
+  { value: "newest", label: "Newest first" },
+  { value: "oldest", label: "Oldest first" },
+  { value: "name_asc", label: "Name A–Z" },
+  { value: "name_desc", label: "Name Z–A" },
+];
+
+function byDate(a: RegistryListItem, b: RegistryListItem): number {
+  return Date.parse(a.registeredAt) - Date.parse(b.registeredAt) || a.version - b.version;
+}
+
+/** Sort the loaded entries. Name sorts keep one contract's versions together, newest version first. */
+export function sortRegistryItems(
+  items: ReadonlyArray<RegistryListItem>,
+  sort: RegistrySort,
+): ReadonlyArray<RegistryListItem> {
+  const copy = [...items];
+  if (sort === "oldest") return copy.sort(byDate);
+  if (sort === "newest") return copy.sort((a, b) => byDate(b, a));
+  const dir = sort === "name_asc" ? 1 : -1;
+  return copy.sort(
+    (a, b) => dir * a.contractName.localeCompare(b.contractName, "en") || byDate(b, a),
+  );
+}
+
+/** ADR-025 r7.1: a family is (project, environment, contract name). Newest version first. */
+export function familyVersions<T extends RegistryListItem>(
+  items: ReadonlyArray<T>,
+  entry: RegistryListItem,
+): ReadonlyArray<T> {
+  return items
+    .filter((i) => i.environmentId === entry.environmentId && i.contractName === entry.contractName)
+    .sort((a, b) => b.version - a.version);
+}
+
+/** The newest version of a family that is not reset (ADR-025 r5.4); the screen marks it "Latest". */
+export function latestVersionId(versions: ReadonlyArray<RegistryListItem>): RegistryEntryId | null {
+  return versions.find((v) => v.status !== "local_network_reset")?.id ?? null;
+}

@@ -1,5 +1,6 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { type ProjectId, links } from "@chainops/contracts";
 import { ArrowLeft } from "lucide-react";
@@ -7,8 +8,13 @@ import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error
 import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
-import { StatusBadge } from "#ui/status-badge";
-import { REGISTRY_ERROR_MESSAGES, networkLabel, shortHex, watcherLabel } from "./registry";
+import {
+  REGISTRY_ERROR_MESSAGES,
+  REGISTRY_SORT_OPTIONS,
+  sortRegistryItems,
+  type RegistrySort,
+} from "./registry";
+import { RegistryTable } from "./registry-table";
 import { useRegistryList } from "./use-registry";
 import styles from "./registry.module.css";
 
@@ -19,6 +25,7 @@ export function RegistryListScreen({
   readonly orgSlug: string;
   readonly projectId: ProjectId;
 }) {
+  const [sort, setSort] = useState<RegistrySort>("newest");
   const {
     data,
     error,
@@ -48,7 +55,10 @@ export function RegistryListScreen({
     );
   }
 
-  const items = data.pages.flatMap((page) => page.items);
+  const items = sortRegistryItems(
+    data.pages.flatMap((page) => page.items),
+    sort,
+  );
 
   return (
     <section className={styles.root} aria-labelledby="registry-heading">
@@ -79,56 +89,23 @@ export function RegistryListScreen({
         />
       ) : (
         <>
-          <div className={styles.tableWrap}>
-            <table className={styles.table}>
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th>Version</th>
-                  <th>Address</th>
-                  <th>Network</th>
-                  <th>Status</th>
-                  <th>Watcher</th>
-                  <th>Linked Release</th>
-                </tr>
-              </thead>
-              <tbody>
-                {items.map((item) => (
-                  <tr key={item.id}>
-                    <td>
-                      <Link
-                        className={styles.link}
-                        href={links.registryEntry(orgSlug, projectId, item.id)}
-                      >
-                        {item.contractName}
-                      </Link>
-                    </td>
-                    <td>v{item.version}</td>
-                    <td className={styles.mono}>
-                      <Link
-                        className={styles.link}
-                        href={links.registryEntry(orgSlug, projectId, item.id)}
-                      >
-                        {shortHex(item.address)}
-                      </Link>
-                    </td>
-                    <td>{networkLabel(item.network)}</td>
-                    <td>
-                      <StatusBadge domain="registryStatus" value={item.status} />
-                    </td>
-                    <td>{watcherLabel(item.watcher)}</td>
-                    <td className={styles.mono}>
-                      {item.linkedRelease
-                        ? item.linkedRelease.commitSha
-                          ? `${shortHex(item.linkedRelease.commitSha, 7, 0)} · #${item.linkedRelease.runNumber}`
-                          : `#${item.linkedRelease.runNumber}`
-                        : "—"}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+          <div className={styles.toolbar}>
+            <label htmlFor="registry-sort">Sort by</label>
+            <select
+              id="registry-sort"
+              className={styles.select}
+              value={sort}
+              onChange={(e) => setSort(e.target.value as RegistrySort)}
+            >
+              {REGISTRY_SORT_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+            {hasNextPage && <span className={styles.muted}>Sorting the loaded contracts</span>}
           </div>
+          <RegistryTable orgSlug={orgSlug} projectId={projectId} items={items} />
           {hasNextPage && (
             <div>
               <Button

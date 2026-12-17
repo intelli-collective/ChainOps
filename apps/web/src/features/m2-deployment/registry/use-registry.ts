@@ -1,6 +1,7 @@
 "use client";
 
 import type { ProjectId, RegistryEntryId } from "@chainops/contracts";
+import { useEffect } from "react";
 import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { fetchRegistryEntry, fetchRegistryPage } from "./registry-api";
 
@@ -24,4 +25,14 @@ export function useRegistryEntry(projectId: ProjectId, entryId: RegistryEntryId)
     queryKey: registryKeys.detail(projectId, entryId),
     queryFn: ({ signal }) => fetchRegistryEntry(projectId, entryId, signal),
   });
+}
+
+/** All entries of the project, paging until done. The versions tab filters them by family. */
+export function useAllRegistryEntries(projectId: ProjectId) {
+  const query = useRegistryList(projectId);
+  const { hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = query;
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && !isFetchNextPageError) void fetchNextPage();
+  }, [hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage]);
+  return query;
 }
