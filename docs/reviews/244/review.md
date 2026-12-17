@@ -112,3 +112,47 @@ Fixes made by the reviewer (Claude) at the developer's direction, so they have n
 - Browser and Figma check: passed, reported by the developer on `64e090ec` (handoff, "Manual check"); not a non-author run.
 - Decision: **FAIL for the full ticket** (the criteria that need #228 are unmet). No open finding above Low in Part 1; it can go up as a partial PR (`Refs #244`) with the lead's approval.
 - After round 3 the branch was rebased onto `origin/main` 92f2eb66 (second part of #213) with no conflicts, so the SHAs above are pre-rebase. Re-run: typecheck, package lint and unit tests PASS; no OpenAPI drift. The M2, demo-seed and worker-wiring integration set had 2 failures in one run and passed (94, 3 skipped) in the next; treat as intermittent and watch CI.
+
+## Review round 4 - 2026-12-17 (Part 2: remaining acceptance, branch 244-registry-sync-checks)
+
+- Range: base `22ff2f7c` (= `origin/main`, merge-base confirmed) to reviewed SHA `c89b7a5e`; head `bfcbf788` adds only the handoff (Part 2 section). 4 commits, all `Refs #244`, no AI trailers, no `.skip`/`.only`, no secrets in the diff.
+- Revision check: the changed files match the handoff's areas (16 files; no migration, no `packages/contracts`, no OpenAPI change). Reviewer: Claude. Skills applied: code-review; security surfaces traced by hand (no signer, wallet, key or permission change).
+- Not an independent build: the same session wrote the code and asked for this review.
+
+### Findings
+
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Status |
+|---|---|---|---|---|---|---|
+| R244-11 | Medium | apps/api/src/modules/m2-deployment/jobs/sync-registry.handler.int.spec.ts | The new "no code at the address" behaviour is tested only with mocks. No integration test shows the dead-letter path ending as Sync Failed with no entry after a failed code read. | Add one int case: stub `getCode` returning `0x`, run `handle` (expect a throw), then `recover`, and assert `sync_failed` and zero entries | CONFIRMED | Open |
+| R244-12 | Low | apps/api/src/modules/m2-deployment/jobs/sync-registry.handler.spec.ts and others | `[AC-#244-01…04]`, `[AC-#282-…]`, `[AC-#259-…]` are numbers chosen by the developer, not IDs from the ticket. TST-02 wants the AC ID from the ticket. | Use the ticket's IDs, or write one mapping table in the handoff (the Part 2 acceptance table is a start) | CONFIRMED | Open |
+| R244-13 | Low | apps/api/src/modules/m2-deployment/application/temp-stand-in.providers.ts | The new M3 stand-in answers "no watcher" instead of failing closed like the other bindings, and its own spec still says bindings fail closed. It is read-only and labelled ASSUMPTION, but the screen will say "Not monitored" for a contract that M3 may in fact watch. | Keep, but make sure #205 removes it (T-INT-009 lists TEMP-STAND-IN). Say so in the PR | CONFIRMED | Open (accepted risk needs an owner) |
+| R244-14 | Low | apps/web/src/features/m2-deployment/registry/registry-list-screen.tsx | The Watcher column and the contract page row are not in Figma `6290:42209`, `6290:42244`, `6290:43427`; not compared | Ask the design owner, or remove the column | CONFIRMED | Open |
+
+No Critical or High finding. Traced by hand:
+- The code read runs before the transaction (BE-12 respected). A throw before `markSyncRegisteredInTx` leaves the attempt `sync_pending`, so the retry is safe and a replay of a registered deployment skips the RPC call (unit-tested).
+- `clientFor` is given the job context, which carries the project, so it only serves the entry's own project's environment. Default retry is 3 with 5 s delay, so a lagging node gets a few chances; after that the existing `recover` marks Sync Failed (Jobs-and-Events row for `m2.sync-registry`).
+- The watcher read is one batched C-025 call per request; an M3 failure gives `watcher: null` and the entry still loads. `project.view` is checked before any of it.
+- The gate-denial criterion needed no code: `[AC-#259-05]` (the renamed BR-007 test) shows `blocked_before_signing` and a free wallet.
+
+### Requirements compliance
+
+| AC | Result | Evidence |
+|---|---|---|
+| Replay returns the existing entry | Met in unit; int not run | unit `[AC-#244-01]` PASS; int spec UNVERIFIED |
+| Version unique per family | Not verified | int only; Docker not available |
+| Handoff job only when the setting is on | Met | unit PASS (two cases); int UNVERIFIED |
+| Deploy again: new version supersedes | Not verified | int only |
+| [#282] Watcher summary (C-025 mapping) | Met against the stand-in | unit and web tests PASS; real M3 pending (#205) |
+| [#259] Code exists at the address | Met in unit; hardhat spec skipped | unit PASS |
+| [#259] Gate denial → Failed, wallet not blocked | Met | int spec on `main`; renamed here; int UNVERIFIED in this session |
+| Visible result and the three "How to test" steps | Not verified | no browser run, no non-author run (DoD A19) |
+
+### Re-run by the reviewer
+- `pnpm typecheck` PASS (7/7). `pnpm --filter @chainops/api test` PASS (97 files, 800 tests). `pnpm --filter @chainops/web test` PASS (106 + 256). `prettier --check` on every changed file PASS.
+- Not run: all `*.int.spec.ts`, the hardhat spec, e2e, a browser check (no Docker in this session). No PR exists yet, so there are no CI results to read (`gh pr checks`).
+
+### Decision
+**FAIL (unverified, no open High finding).** Three required criteria rest on integration specs that nobody has run (unique version, supersede, gate denial through the full path), and the ticket's visible-result steps have no non-author run. Next steps:
+1. Push the branch and open the draft PR; read `gh pr checks`. Green `test-integration` closes the three Not-verified rows.
+2. Fix R244-11 (one int case), then re-review the delta.
+3. A non-author runs the three "How to test" steps on `main` after merge. Keep `Closes #244` only if the lead accepts R244-13 and R244-14.
