@@ -79,3 +79,6 @@ The job starts with `permissions.forJob(..., "system.registry.sync")`; reads and
 - Decision: **PASS** - all criteria met and verified; only one Low owner question is open. The fixup commit must be squashed before review on GitHub (ADR-030 r2). Section 9 items still stand.
 
 Note: after the fixup was squashed, the SHAs above and in the handoff no longer exist on the branch. The reviewed code tree is unchanged: 2401fabd, f1459a3a, 690121f2 (was 540288f7 plus the fixup), then the handoff commits 92d7d551 and bc381280.
+
+## Rebase check (17 Dec 2026)
+Branch rebased onto `main` `069dc46f`. Old to new SHAs: 2401fabd→2e6bf530, f1459a3a→07ed399d, 690121f2→223b21bd (reviewed code), 92d7d551→eb29428f, bc381280→dae442e4, e7d5af3f→07aa92ec. The only conflict was the provider list in `deployment.module.ts` (both repositories kept). The decision above (PASS) was given on the earlier SHAs; integration and Hardhat tests were not re-run after the rebase. See the rebase record in the handoff.
