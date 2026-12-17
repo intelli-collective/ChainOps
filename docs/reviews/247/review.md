@@ -102,3 +102,10 @@ No security surface touched: web wizard only. The faucet link has rel="noopener 
 - Decision: **PASS WITH WARNINGS** - no open Critical or High finding and the criteria are met.
 - Warnings, owner Dulmina: R247-08 (Low, Retry-After); R247-06 and R247-07 have no test; the 60 s limit and faucet URL are ASSUMPTION for the lead.
 - Still needed outside this review: the DoD A19 run of the test steps by a non-author.
+
+## Rebase check (17 Dec 2026)
+Branch rebased onto `main` `707960b7` (PR #491). Old to new SHAs: ff883a42→53f463ea, 3802f047→81d786dd, cdda4949→4f724017 (reviewed code), a48edf86→76eafa0a, 6deec2da→800aab0a, bf77a898→3b7eb7ac. The review range and SHAs quoted above are history and no longer exist on the branch. New reviewed code tip: `4f724017`.
+
+Conflicts: `deploy-wizard.tsx` and `parameters-step.tsx` (kept both the #213 Deploy now props and the #247 refresh props). A second problem: `parameters-dom.spec.mjs` had two `reachReview` helpers after the merge. The #247 one was renamed to `reachReviewScreen` and folded into 4f724017.
+
+Re-run after the rebase: web tests (105 passed), api tests (256 passed), typecheck, web lint, all PASS. The earlier PASS decision was given on the old SHAs; manual and Figma checks were not repeated.
