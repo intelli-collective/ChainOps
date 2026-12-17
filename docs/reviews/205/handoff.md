@@ -194,3 +194,54 @@ Commands below ran inside the pinned local dev image; paths are relative to the 
 - `git diff --exit-code backup-205-approved-before-update-20261214 04839c1 -- apps packages infra`: PASS, no changes to application code, contracts, generated API/client, infrastructure or migrations. Main introduced no schema or migration change; the existing generated migration is unchanged.
 - Before this rebase, all 14 PR checks passed at the approved head: CI run `49241994932` and e2e run `49241917297`. New CI results belong to the newly published head and are checked after pushing.
 - No application or manual UI change requires repeating owner UI checks. #244 remains OPEN; real-chain/non-author acceptance and mandatory independent review remain unverified. Confirm approval retention after the branch update; do not claim the previous approval covers a different SHA without checking GitHub.
+
+## Fix round 5 — authorized real Registry integration, 17 December 2026
+
+- Previous published head: `2175550054da468603aebddfff90dd09c3935c87`; backup: `backup-205-before-registry-20261217`.
+- New base: `22ff2f7c3f2e8ebbc62161b13b37a008cb55b6d7`. Rebased head: `8d6c49d2795e8cb1cfce852ced2e0c688e436676`.
+- Reviewed fix commit: UNAVAILABLE — the additional fix/test/documentation files remain uncommitted. Results here describe this worktree, not a pushed or independently reviewed revision. No remote update was performed.
+- The user authorized the M2 handoff scope extension and then explicitly authorized the narrow C-026 system-read authorization extension. M2/lead human review remains required; developer scope authorization is not a submitted reviewer approval.
+
+| Finding | Change | Evidence |
+| --- | --- | --- |
+| Registry jobs dead-lettered with M5_FORBIDDEN | Init and supersession-stop envelopes use the existing permitted `m3.watcher` lifecycle component. Incoming sync authorization is unchanged. | `sync-registry.handler.ts`, producer unit assertions, real deployment/queued-handoff run. |
+| Registry evidence lookup returned PLATFORM_NOT_FOUND for the watcher | Only `getReleaseEvidence` accepts `system: m3.watcher` with explicit matching project, real lifecycle permission and C-002 organization/deletion verification. User/list/dashboard authorization remains `project.view`. | `registry-read.facade.ts`; seven added real-permission/lifecycle cases, including tenant/component denial, archived read and deleted-project refusal. C-026 catalogue/type documentation and permission-catalogue call site aligned. |
+| Main gained migrations and API/navigation work | Rebase preserves both features; private context migration regenerated as 0031 after main's migrations; OpenAPI/client regenerated. No existing database was migrated/reset. | Generated SQL matches the original context table/foreign key; builds and existing M3 persistence suite pass. |
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `vitest run --project unit --maxWorkers=1 src/modules/m3-monitoring src/worker.spec.ts` | Existing M3/worker regression | PASS | 39/39. |
+| `node --import ./src/components/register-test-modules.mjs --test src/features/m3-monitoring/watchers/*.spec.mjs src/shell/*.spec.mjs` | Watcher UI/navigation | PASS | 17/17. |
+| `vitest run --project integration --maxWorkers=1 src/modules/m3-monitoring` | Existing real PostgreSQL M3 suite | PASS | 31/31; existing provider stand-ins remain in that harness. |
+| `vitest run --project unit --maxWorkers=1 src/modules/m2-deployment/jobs/sync-registry.handler.spec.ts` | Handoff producer | PASS | 4/4. |
+| `vitest run --project integration --maxWorkers=1 src/modules/m2-deployment/jobs/sync-registry.handler.int.spec.ts src/modules/m2-deployment/public/registry-read.int.spec.ts` before the facade extension | M2 registration/read baseline after actor repair | PASS | 16/16. |
+| `CHAINOPS_LOCAL_RPC_URL=http://127.0.0.1:18545 vitest run --project integration --maxWorkers=1 test/m3-registry-handoff.hardhat.int.spec.ts src/modules/m2-deployment/public/registry-read.int.spec.ts` after the facade extension | Real handoff plus expanded authorization cases | PASS | 18/18. |
+| Same real-flow command restricted to `test/m3-registry-handoff.hardhat.int.spec.ts`, with worker restart added | Actual submit/confirm/register/queue/init/poll/recovery | PASS | 1/1: active watcher; original payload replay twice leaves one row/loop; RPC outage disconnects, restoration recovers; M2 remains confirmed/registered; a new worker recovers one loop; shutdown stops loops. |
+| API types and scoped authorization lint | Facade and negative tests | PASS | Exit 0. Final expanded type/lint/format command recorded in the final supplement. |
+
+- Earlier failing real runs and test-only lint/type diagnostics are retained in `registry-integration-2026-12-17.md` and `handoff-actor-fix-2026-12-17.md`; they are not final success claims.
+- Coverage: UNAVAILABLE — no coverage reporter was enabled. No flaky failure identified.
+- The new real-flow harness seeds run/artifact/governance prerequisites; registration, handoff and polling are real. It is not a no-shortcut module sign-off and does not establish end-to-end GitHub/policy/approval delivery.
+- RPC outage is a real transport interruption through a test forwarding server; a full Hardhat stop/start can reset chain state and remains unverified. Supersession-stop consumption, Local reset lifecycle completion, non-author manual acceptance, explicit lead hosting-criterion disposition, and independent review remain pending. Do not mark the whole ticket complete or PR ready based only on these results.
+
+## Fix round 6 — current-main verification and publication preparation
+
+- Developer explicitly requested updating the local checkout and pushing PR #461 on 17 December 2026. Existing rebase/leased-update authorization remains in effect.
+- New main/base: `d1fd61b1a7d1ad1c9325aa916cab018188b13708`.
+- Reviewed implementation SHA: `b516e8af4f0c23bce09d631f6e4c56e1abcca9b6`. Application tests ran at `c32085a` on this same base; the only subsequent implementation change is Prettier formatting of `apps/web/src/shell/navigation.spec.mjs`. Normal commit hooks then passed all seven workspace typecheck/build tasks.
+- Backup before autosquash: `backup-205-integration-before-final-rebase-20261217` / `3fa20ebce13ac87c0633903d5d8bd80ffe60e773`. Old base was `22ff2f7c3f2e8ebbc62161b13b37a008cb55b6d7`.
+- Fixups folded into the original migration/backend commits. The handoff's historical content was restored into the documentation update after resolving its ordering conflict; review history and earlier failures remain intact.
+- Preserved latest main's actual `eth_getCode` check before Registry registration, watcher-display mapping and native-dev setup. The real handoff test below passed with that actual code check enabled.
+
+| Command | Scope | Result | Key output |
+| --- | --- | --- | --- |
+| `vitest run --project unit --maxWorkers=1 src/modules/m3-monitoring src/modules/m2-deployment/jobs/sync-registry.handler.spec.ts src/worker.spec.ts` | Final-base M3, M2 producer and worker startup | PASS | 47/47. |
+| `CHAINOPS_LOCAL_RPC_URL=http://127.0.0.1:18545 vitest run --project integration --maxWorkers=1 test/m3-registry-handoff.hardhat.int.spec.ts src/modules/m3-monitoring src/modules/m2-deployment/jobs/sync-registry.handler.int.spec.ts src/modules/m2-deployment/public/registry-read.int.spec.ts` | Real disposable PostgreSQL/Hardhat plus provider contract regressions | PASS | 56/56; actual contract code, queued handoff, replay, outage/recovery and worker restart verified. |
+| `node --import ./src/components/register-test-modules.mjs --test src/features/m3-monitoring/watchers/*.spec.mjs src/shell/*.spec.mjs` | Watcher UI and shared shell | PASS | 17/17. |
+| Normal pre-commit `pnpm typecheck` on implementation/formatting commits | All workspaces | PASS | Seven successful tasks; no bypass. |
+
+- Full repository lint initially reported only navigation-test formatting; corrected in the reviewed style commit. Its final rerun result is recorded before publication.
+- Final `pnpm exec turbo run lint lint:root --concurrency=1`: PASS, all eight tasks successful (including full API/web ESLint, tokens and repository Prettier), 7m30s. No hook/check was skipped.
+- No current-head remote CI result is claimed in this local handoff; publishing starts new checks. No new human, M2 or independent approval is claimed.
+- Coverage remains UNAVAILABLE (not enabled). Test limitations and outstanding acceptance from Fix round 5 remain unchanged. The disposable chain was stopped after tests; user databases were not reset or migrated.
+- Local `ChainOps` main checkout was fast-forwarded and its existing PostgreSQL port-5433 change preserved. The official native initializer created ignored local env files without printing values; host Node/Corepack remain older than the new guide's required versions, so native app startup is NOT VERIFIED. Those user-specific files are not part of this PR.
