@@ -18,6 +18,66 @@ Terms: **Compose** = Docker Compose, which starts all services from YAML files. 
 
 ASSUMPTION: Node and pnpm on the host are needed for editors, hooks and running tests; the Compose stack itself runs in containers. Line endings: the repository sets `* text=auto eol=lf` in `.gitattributes` so shell scripts work on Windows.
 
+## 2.0 Quick local setup (default for daily work)
+
+Infrastructure in Docker, apps on the host. Needs `compose.local.yaml` (PROPOSED, lead approval pending: publishes hardhat-node and the run-docker proxy on `127.0.0.1`, see the OPEN note in that file).
+
+1. `corepack enable && pnpm install`, then `pnpm chainops:init` (once).
+2. `pnpm chainops:init:local` (once): writes `.env.local-dev` (worker, migrate) and `.env.local-api` (api, without the wallet keys) with `localhost` hosts and `CHAINOPS_STORAGE_DIR=<repo>/.local/storage`. If port 5432 is taken, run it as `CHAINOPS_POSTGRES_PORT=5433 pnpm chainops:init:local`.
+3. `pnpm dev:infra` starts `postgres` and `hardhat-node`. Use `pnpm dev:infra:runs` instead when you test pipeline runs: it adds `run-docker-proxy`, which the worker needs to create runner containers. `pnpm dev:packages && pnpm dev:migrate` builds the shared packages and applies migrations.
+4. Start the apps: VS Code **Run and Debug → Full local (api + worker + web)** (`.vscode/launch.json`), or `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:web` in separate terminals. `pnpm dev:build:watch` rebuilds the api on save; the api and worker scripts restart on new output.
+5. Check: `http://localhost:3001/api/v1/health/ready` and `http://localhost:3002/internal/health/live` answer 200, and `http://localhost:3000` loads.
+6. `pnpm dev:infra:down` stops the containers; the database volume is kept.
+
+ASSUMPTION: the native flow was verified for migrate, api, worker and web health only. Pipeline runs (docker proxy at `tcp://localhost:2375`), a Local Hardhat deploy, `pnpm db:seed:demo` (still a Compose service) and the smee relay are not verified natively; if wrong, use the full stack below.
+
+`pnpm dev` (section 2, the full Compose stack) stays as the optional prod-like check.
+
+### 2.0.1 What runs where
+
+| Part | Native flow (default) | Full stack (`pnpm dev`) |
+|---|---|---|
+| `postgres`, `hardhat-node` | Docker (`pnpm dev:infra`) | Docker |
+| `run-docker-proxy` | Docker, only with `pnpm dev:infra:runs` | Docker |
+| `api`, `worker`, `web` | host, started from VS Code or `pnpm dev:*` | Docker |
+| `migrate` | host, `pnpm dev:migrate` | Docker one-shot |
+| `smee` relay, `demo-seed` | not available (see ASSUMPTION above) | Docker |
+
+The native flow reads two files, both created by `pnpm chainops:init:local`, both git-ignored and mode 600:
+
+| File | Used by | Difference from `.env` |
+|---|---|---|
+| `.env.local-dev` | worker, migrate | Docker hostnames replaced by `localhost`; `CHAINOPS_STORAGE_DIR=<repo>/.local/storage`; `NODE_ENV=development`; `CHAINOPS_POSTGRES_PORT` |
+| `.env.local-api` | api | Same, without `CHAINOPS_WALLET_KEY` and `CHAINOPS_WALLET_KEY_PREVIOUS`. The api refuses deployer keys (ADR-016, CFG-04) and fails to start if they are present. |
+
+The web app needs no env file: it defaults to `http://localhost:3001` for the api. `pnpm chainops:init:local` needs an existing `.env` and never overwrites its own files; delete them to regenerate (for example after `pnpm chainops:init` created a new `.env`). `CHAINOPS_POSTGRES_PORT` only exists in these local files and in `infra/compose/compose.local.yaml`; it is not an application setting (default `5432`).
+
+### 2.0.2 Run and debug in VS Code
+
+1. Open the repository folder in VS Code. Run `pnpm dev:infra` once (or run the task **chainops: infra up**).
+2. Open **Run and Debug**, pick **Full local (api + worker + web)** and press start. The api configuration first runs the tasks that build the shared packages, migrate, and watch-compile the api (`tsc --watch`).
+3. Set breakpoints in `.ts` files under `apps/api/src`; source maps map them to `apps/api/dist`. After you save a file, restart the **API** or **Worker** configuration to load the new build (the terminal scripts restart by themselves, see below).
+4. Stop with the red square. Stopping the compound stops all three.
+
+Without VS Code, use one terminal per process: `pnpm dev:build:watch` (optional), `pnpm dev:api`, `pnpm dev:worker`, `pnpm dev:web`. `dev:api` and `dev:worker` restart when `apps/api/dist` changes.
+
+### 2.0.3 Troubleshooting the native flow
+
+| Symptom | Cause and fix |
+|---|---|
+| `failed to bind host port 127.0.0.1:5432: address already in use` | Another Postgres uses 5432. Delete `.env.local-*` and run `CHAINOPS_POSTGRES_PORT=5433 pnpm chainops:init:local` again, then `pnpm dev:infra`. |
+| `Invalid config: CHAINOPS_WALLET_KEY (not allowed)` | The api was started with `.env.local-dev` or `.env`. Use `.env.local-api` (`pnpm dev:api` and the **API** launch configuration do). |
+| `.env not found` from `pnpm chainops:init:local` | Run `pnpm chainops:init` first. |
+| `password authentication failed` | The `postgres-data` volume was created with different passwords (the passwords are set only on the first start of an empty volume). Run `pnpm dev:infra:down`, `docker volume rm chainops_postgres-data` (this deletes the local database) and start again. |
+| api, worker or web cannot reach the database after changing the port | `.env.local-*` still has the old port. Regenerate them as in the first row. |
+| A pipeline run stays queued or fails at Checkout | The proxy is not running. Use `pnpm dev:infra:runs`, and make sure the runner image exists locally (`CHAINOPS_RUNNER_IMAGE`). |
+| `--env-file= is not allowed in NODE_OPTIONS` | Do not start Next.js with `node --env-file`. Use `pnpm dev:web` or the **Web (next dev)** configuration. |
+| `ECONNREFUSED 127.0.0.1:8545` when deploying to Local Hardhat | `hardhat-node` is not running. `pnpm dev:infra`. |
+
+Ports used on the host: 3000 web, 3001 api, 3002 worker health, `CHAINOPS_POSTGRES_PORT` (5432) Postgres, 8545 local chain, 2375 docker proxy (only with `dev:infra:runs`). All bind to `127.0.0.1` (SET-01).
+
+PROPOSED, lead decision pending (ADR-011 rule 17, ADR-015 rule 3): `compose.local.yaml` publishes `hardhat-node` and, with `dev:infra:runs`, `run-docker-proxy` on loopback. While the proxy port is open, any local process can start containers through it. Use this flow on a developer laptop only, never on a shared host or hosted install.
+
 ## 2. First run (target: under 30 minutes)
 
 1. Clone `intelli-collective/ChainOps` and `cd` into it. Default (and only long-lived) branch is `main` (ADR-030).
@@ -138,7 +198,11 @@ Hosted installs do not need a tunnel: GitHub calls `https://<HOSTED_DOMAIN>/api/
 
 | Command | What it does |
 |---|---|
-| `pnpm dev` | Compose dev stack with hot reload |
+| `pnpm dev` | Full Compose dev stack with hot reload (optional prod-like check) |
+| `pnpm chainops:init:local` | Once: write `.env.local-dev` and `.env.local-api` for the native flow |
+| `pnpm dev:infra` / `pnpm dev:infra:runs` / `pnpm dev:infra:down` | Start postgres + hardhat-node / also the docker proxy for pipeline runs / stop all |
+| `pnpm dev:packages` / `pnpm dev:migrate` | Build shared packages / apply migrations natively |
+| `pnpm dev:api` / `pnpm dev:worker` / `pnpm dev:web` / `pnpm dev:build:watch` | Run one process natively; rebuild the api on save |
 | `pnpm lint` / `pnpm typecheck` | ESLint + Prettier / TypeScript |
 | `pnpm test` / `pnpm test:int` / `pnpm test:e2e` | unit / integration (Docker) / E2E (stack running) |
 | `pnpm db:generate` / `pnpm db:migrate` | Drizzle migration generate / apply (ADR-004) |

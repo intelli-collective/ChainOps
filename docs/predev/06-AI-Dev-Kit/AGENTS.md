@@ -93,7 +93,10 @@ Short version: files kebab-case with a role suffix (`*.service.ts`, `*.facade.ts
 ```bash
 corepack enable && pnpm install        # install (pnpm version from package.json)
 pnpm chainops:init                     # first time only: creates .env with generated secrets
-pnpm dev                               # full Compose stack with hot reload (local dev is always in Docker)
+pnpm dev:infra                         # daily local dev: postgres + hardhat-node in Docker (pnpm dev:infra:runs adds the docker proxy)
+pnpm chainops:init:local               # once, after chainops:init: .env.local-dev + .env.local-api for native api/worker/web
+pnpm dev:packages && pnpm dev:migrate  # then run api, worker, web from VS Code "Full local" or pnpm dev:api|dev:worker|dev:web
+pnpm dev                               # optional prod-like check: full Compose stack with hot reload
 pnpm lint && pnpm typecheck            # must pass before every commit (hook runs them)
 pnpm test                              # unit tests
 pnpm test:int                          # integration tests (Docker, Testcontainers)
