@@ -166,7 +166,7 @@ Built from `docs/reviews/244/evidence/` (`6290-42209.png`, `6290-42244.png`, `62
 | `[#265]` Contract suite passes | Met (Part 1) | `registry-read.int.spec.ts` |
 | `[#265]` Match Figma frames | Part 1 deviations listed; Part 2 adds a Watcher column and row that I did not compare with Figma | ASSUMPTION |
 | `[#282]` Watcher summary uses the C-025 mapping | Met against the stand-in | `[AC-#282-01…06]`; `watcher-display.ts`; real M3 service still pending (#205) |
-| `[#259]` Contract code exists at the Registry address | Met | `[AC-#259-01…04]` unit; hardhat int spec asserts non-empty bytecode (skipped without a node) |
+| `[#259]` Contract code exists at the Registry address | Met (also `[AC-#259-06]` int) | `[AC-#259-01…04]` unit; hardhat int spec asserts non-empty bytecode (skipped without a node) |
 | `[#259]` Gate denial → Failed "Blocked before signing", wallet not blocked | Met (already on `main`) | `[AC-#259-05]` in `submit-deployment.handler.int.spec.ts` (frees the wallet via `expectRefused`) |
 
 ### Assumptions and open questions

@@ -139,7 +139,7 @@ async function seedConfirmedAttempt(
   return { id, contractAddress };
 }
 
-function setup(options: { watcherAutoStart?: boolean } = {}) {
+function setup(options: { watcherAutoStart?: boolean; code?: string } = {}) {
   const db = {
     withTransaction: <T>(op: (t: Tx) => Promise<T>) => op(tx),
   } as unknown as DatabaseService;
@@ -177,7 +177,10 @@ function setup(options: { watcherAutoStart?: boolean } = {}) {
     queue,
     {
       clientFor: () =>
-        Promise.resolve({ ok: true, value: { getCode: () => Promise.resolve("0x6001") } }),
+        Promise.resolve({
+          ok: true,
+          value: { getCode: () => Promise.resolve(options.code ?? "0x6001") },
+        }),
     } as unknown as m1.RpcClientFactory,
     realPermissions(tx),
   );
@@ -288,6 +291,27 @@ describe("m2.sync-registry (#244)", () => {
 
     expect(await readEntries()).toHaveLength(1);
     expect(sent).toHaveLength(1);
+  });
+
+  it("[AC-#259-06] no contract code: the job throws, no entry or job is created, and the dead letter ends Sync Failed", async () => {
+    const { handler, sent } = setup({ code: "0x" });
+    const { id } = await seedConfirmedAttempt(tx);
+
+    await expect(handler.handle(jobFor(id))).rejects.toThrow(/No contract code/);
+    expect(await readEntries()).toEqual([]);
+    expect(sent).toEqual([]);
+    const pending = await tx.execute(
+      sql`SELECT registry_sync_status FROM deploy.deployments WHERE id = ${id}`,
+    );
+    expect(pending.rows[0]).toMatchObject({ registry_sync_status: "sync_pending" });
+
+    await handler.recover({ ...jobFor(id), sourceJobId: randomUUID() as JobId });
+
+    const failed = await tx.execute(
+      sql`SELECT registry_sync_status FROM deploy.deployments WHERE id = ${id}`,
+    );
+    expect(failed.rows[0]).toMatchObject({ registry_sync_status: "sync_failed" });
+    expect(await readEntries()).toEqual([]);
   });
 
   it("[#244] dead letter sets registrySyncStatus to sync_failed", async () => {
