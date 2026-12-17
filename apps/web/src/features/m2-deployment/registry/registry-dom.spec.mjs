@@ -224,6 +224,7 @@ test("[AC-#283] a reset entry is greyed with a Redeploy link", async () => {
   mount(createElement(RegistryListScreen, { orgSlug: "chainops-team", projectId: PROJECT_ID }));
   await screen.findByRole("heading", { name: "Contract Registry" });
   assert.ok(screen.getByRole("link", { name: "Redeploy" }));
+  assert.ok(screen.getByRole("columnheader", { name: "Monitoring" }));
 });
 
 test("[AC-#283] contract page lists every version of the contract and marks the newest", async () => {
@@ -248,6 +249,7 @@ test("[AC-#283] contract page lists every version of the contract and marks the 
   );
   await screen.findByRole("heading", { level: 1, name: "Escrow v2" });
 
+  assert.equal(calls.filter((c) => c.path === "/api/v1/projects/{projectId}/registry").length, 0);
   await user.click(screen.getByRole("tab", { name: "Versions" }));
   await screen.findByRole("heading", { name: "Version history" });
   const rows = await screen.findAllByRole("row");
