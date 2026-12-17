@@ -3,15 +3,16 @@ import type {
   InitWatcherPayload,
   JobId,
   RecoverWatchersPayload,
+  StopWatcherPayload,
   m1,
   m5,
 } from "@chainops/contracts";
 import { expect, it, vi } from "vitest";
 import { fx } from "../../../../test/support/fixtures/index.js";
-import type { DatabaseService } from "../../../platform/db/database.service.js";
+import type { DatabaseService, Tx } from "../../../platform/db/database.service.js";
 import type { InitWatcherService } from "../application/init-watcher.service.js";
 import type { WatcherRuntimeService } from "../application/watcher-runtime.service.js";
-import { WatchersRepository } from "../infra/watchers.repository.js";
+import type { WatchersRepository } from "../infra/watchers.repository.js";
 import { WatchersHandler } from "./watchers.handler.js";
 
 function setup(enabled = true) {
@@ -23,22 +24,65 @@ function setup(enabled = true) {
   const forJob = vi.fn<() => Promise<CallContext>>().mockRejectedValue(new Error("Denied"));
   const initialize = vi.fn();
   const reconcile = vi.fn().mockResolvedValue(undefined);
+  const pauseInTx = vi.fn();
   const handler = new WatchersHandler(
     queue as unknown as m1.QueueService,
     { forJob } as unknown as m5.PermissionService,
     { initialize } as unknown as InitWatcherService,
     { enabled, reconcile } as unknown as WatcherRuntimeService,
-    {} as DatabaseService,
-    new WatchersRepository(),
+    { withTransaction: <T>(op: (tx: Tx) => Promise<T>) => op({} as Tx) } as DatabaseService,
+    { pauseInTx } as unknown as WatchersRepository,
   );
-  return { handler, queue, forJob, initialize, reconcile };
+  return { handler, queue, forJob, initialize, reconcile, pauseInTx };
 }
 it("[AC-M3.1.F01-01] the designated host registers init and periodic recovery, never a poll queue", () => {
   const test = setup();
   test.handler.onModuleInit();
   expect(test.queue.register).toHaveBeenCalledWith("m3.init-watcher", expect.any(Function));
   expect(test.queue.every).toHaveBeenCalledWith("m3.recover-watchers", 300, expect.any(Function));
-  expect(test.queue.register).toHaveBeenCalledTimes(1);
+  expect(test.queue.register).toHaveBeenCalledWith("m3.stop-watcher", expect.any(Function));
+  expect(test.queue.register).toHaveBeenCalledTimes(2);
+});
+
+it("[AC-M3.1.F01-01] denied stop never reconciles or writes", async () => {
+  const test = setup();
+  await expect(
+    test.handler.pause({
+      actor: { kind: "system", component: "m3.watcher" },
+    } as StopWatcherPayload),
+  ).rejects.toThrow("Denied");
+  expect(test.reconcile).not.toHaveBeenCalled();
+});
+
+it("[AC-M3.1.F01-01] stop waits for an in-flight init and replay remains serialized", async () => {
+  const test = setup();
+  test.forJob.mockResolvedValue({ organizationId: fx.org.chainOpsTeam.id } as CallContext);
+  const entered = Promise.withResolvers<void>();
+  const insert = Promise.withResolvers<void>();
+  const order: string[] = [];
+  test.initialize.mockImplementation(async () => {
+    entered.resolve();
+    await insert.promise;
+    order.push("insert");
+  });
+  test.pauseInTx.mockImplementation(() => {
+    order.push("pause");
+    return Promise.resolve();
+  });
+  const payload = {
+    orgId: fx.org.chainOpsTeam.id,
+    projectId: fx.project.chainVault.id,
+    registryEntryId: fx.project.chainVault.id,
+    actor: { kind: "system", component: "m3.watcher" },
+  } as unknown as InitWatcherPayload;
+  const init = test.handler.initialize(payload);
+  await entered.promise;
+  const stop = test.handler.pause({ ...payload, reason: "superseded" });
+  expect(test.pauseInTx).not.toHaveBeenCalled();
+  insert.resolve();
+  await Promise.all([init, stop]);
+  await test.handler.pause({ ...payload, reason: "superseded" });
+  expect(order).toEqual(["insert", "pause", "pause"]);
 });
 it("[AC-M3.1.F01-01] a disabled host consumes no watcher jobs", () => {
   const test = setup(false);

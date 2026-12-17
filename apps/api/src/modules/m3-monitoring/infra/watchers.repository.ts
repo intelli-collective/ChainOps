@@ -5,6 +5,7 @@ import type {
   RegistryEntryId,
   WatcherId,
   WatcherState,
+  StopWatcherPayload,
 } from "@chainops/contracts";
 import { and, asc, eq, gt, inArray, ne, sql, getTableColumns } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
@@ -27,6 +28,32 @@ export interface RecoverableWatcher {
 
 @Injectable()
 export class WatchersRepository {
+  async pauseInTx(tx: Tx, payload: StopWatcherPayload) {
+    await tx
+      .update(watchers)
+      .set({
+        state: "paused",
+        pauseReason: sql`case when ${watchers.pauseReason} = 'local_network_reset' then ${watchers.pauseReason} when ${payload.reason} = 'user' and ${watchers.pauseReason} = 'superseded' then ${watchers.pauseReason} else ${payload.reason} end`,
+        stateChangedAt: sql`now()`,
+        updatedAt: sql`now()`,
+      })
+      .where(
+        and(
+          eq(watchers.projectId, payload.projectId),
+          inArray(
+            watchers.id,
+            tx
+              .select({ id: watcherContexts.watcherId })
+              .from(watcherContexts)
+              .where(eq(watcherContexts.organizationId, payload.orgId)),
+          ),
+          payload.watcherId ? eq(watchers.id, payload.watcherId) : undefined,
+          payload.registryEntryId
+            ? eq(watchers.registryEntryId, payload.registryEntryId)
+            : undefined,
+        ),
+      );
+  }
   async findInTx(tx: Tx, projectId: ProjectId, id: WatcherId): Promise<WatcherRow | null> {
     return (
       (
