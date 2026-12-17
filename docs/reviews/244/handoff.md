@@ -143,3 +143,43 @@ Built from `docs/reviews/244/evidence/` (`6290-42209.png`, `6290-42244.png`, `62
 | ABI tab and copy buttons | Pass |
 | Outsider gets not found | Pass |
 | Comparison with the Figma screenshots, within the listed deviations | Pass |
+
+## Part 2 — remaining acceptance (#282, #259, replay/version/handoff)
+
+- **Branch:** `244-registry-sync-checks` (from `main` at `22ff2f7c`)
+- **Commits:**
+  - `5fbdb073` `feat(m2): show the watcher state on the registry screens`
+  - `de792ad4` `fix(m2): check contract code before registering a deployment`
+  - `c89b7a5e` `test(m2): name registry sync and gate denial tests by criterion`
+- **Changed areas:** `registry-query.service.ts`, `domain/watcher-display.ts`, `temp-stand-in.providers.ts`, `deployment.module.ts`, `sync-registry.handler.ts`, registry web screens and parsers, and the specs next to them. No migration, no `packages/contracts` change, no OpenAPI change (the registry responses are plain typed returns).
+
+### Acceptance (all items)
+
+| Criterion | Status | Evidence |
+|---|---|---|
+| Confirmed contract listed with address and ABI | Met (Part 1) | `registry-dom.spec.mjs`, `registry.controller.int.spec.ts` |
+| Deploy again: new version supersedes old | Met | `[AC-#244-04]` in `sync-registry.handler.int.spec.ts` (not run here: needs Docker) |
+| Outsider gets not found | Met (Part 1) | `registry.controller.int.spec.ts` |
+| `[#244]` Replay returns the existing entry | Met | `[AC-#244-01]` unit and int |
+| `[#244]` Version unique per family | Met | `[AC-#244-02]` int (not run here) |
+| `[#244]` Handoff job only when the setting is on | Met | `[AC-#244-03]` unit and int |
+| `[#265]` Contract suite passes | Met (Part 1) | `registry-read.int.spec.ts` |
+| `[#265]` Match Figma frames | Part 1 deviations listed; Part 2 adds a Watcher column and row that I did not compare with Figma | ASSUMPTION |
+| `[#282]` Watcher summary uses the C-025 mapping | Met against the stand-in | `[AC-#282-01…06]`; `watcher-display.ts`; real M3 service still pending (#205) |
+| `[#259]` Contract code exists at the Registry address | Met | `[AC-#259-01…04]` unit; hardhat int spec asserts non-empty bytecode (skipped without a node) |
+| `[#259]` Gate denial → Failed "Blocked before signing", wallet not blocked | Met (already on `main`) | `[AC-#259-05]` in `submit-deployment.handler.int.spec.ts` (frees the wallet via `expectRefused`) |
+
+### Assumptions and open questions
+
+- **ASSUMPTION (watcher stand-in):** until M3's `WatcherReadService` is bound (#205), `temp-stand-in.providers.ts` binds a stand-in that returns "no watcher" for every entry, so screens show "Not monitored". If M3 binds the token first, remove the stand-in. T-INT-009 flags a forgotten one.
+- **ASSUMPTION (C-036):** `toWatcherDisplay` is not in `packages/contracts`, and contracts are fixed here, so M2 has a local copy (`domain/watcher-display.ts`). If C-036 lands with another shape, swap it.
+- **ASSUMPTION (no code at address):** a missing contract code throws inside `m2.sync-registry`; the job retries, then `recover` marks the sync Failed and no entry exists. No new `failure_reason` value. If the lead wants another outcome, only `assertCodeAtAddress` changes.
+- **ASSUMPTION (Figma):** the Watcher column and row are not in frames `6290:42209`, `6290:42244`, `6290:43427`. Ask the design owner if they should stay.
+- **Unreadable M3:** the API returns `watcher: null` and the screens say "Unavailable", so an M3 error is not shown as "Not monitored".
+
+### Tests
+
+- `pnpm typecheck`: PASS. `pnpm --filter @chainops/api test`: 800 passed. `pnpm --filter @chainops/web test`: 106 + 256 passed. ESLint: clean on changed files.
+- `pnpm lint` fails at the root only on the untracked-by-this-branch file `.github/modernize/.runtime/agent-hooks/guardModernizeDelegation.mjs` (prettier), as in review round 1.
+- **Not run (no Docker in this session):** all `*.int.spec.ts` (including the two sync-registry specs whose handler constructor I changed and the new `watcher` assertions in `registry.controller.int.spec.ts`), the hardhat spec, `pnpm test:e2e`, and the manual "How to test" steps in a browser. CI runs the integration specs; the manual steps need the Compose stack and a non-author.
+- **Security surfaces:** no change to permissions, signer, wallet, keys or sandbox. The new RPC read uses the existing `deploy` client from `RPC_CLIENT_FACTORY`, outside any transaction.
