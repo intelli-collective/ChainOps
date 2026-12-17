@@ -215,7 +215,7 @@ async function readEntries() {
 }
 
 describe("m2.sync-registry (#244)", () => {
-  it("[#244] double delivery creates one registry entry and sends m3.init-watcher once", async () => {
+  it("[AC-#244-01] replay: double delivery creates one registry entry and sends m3.init-watcher once", async () => {
     const { handler, sent } = setup({ watcherAutoStart: true });
     const { id } = await seedConfirmedAttempt(tx);
 
@@ -231,7 +231,7 @@ describe("m2.sync-registry (#244)", () => {
     expect(sent[0]?.queue).toBe("m3.init-watcher");
   });
 
-  it("[#244] v2 supersedes v1 and sends m3.stop-watcher + m3.init-watcher; another environment is separate family", async () => {
+  it("[AC-#244-04] v2 supersedes v1 and sends m3.stop-watcher + m3.init-watcher; another environment is separate family", async () => {
     const { handler, sent } = setup({ watcherAutoStart: true });
     const first = await seedConfirmedAttempt(tx);
     await handler.handle(jobFor(first.id));
@@ -269,7 +269,7 @@ describe("m2.sync-registry (#244)", () => {
     });
   });
 
-  it("[#244] watcherAutoStart false sends no m3.init-watcher", async () => {
+  it("[AC-#244-03] handoff job sent only when the setting is on: false sends no m3.init-watcher", async () => {
     const { handler, sent } = setup({ watcherAutoStart: false });
     const { id } = await seedConfirmedAttempt(tx);
 
@@ -323,7 +323,7 @@ describe("m2.sync-registry concurrent syncs (#244)", () => {
     await database.stop();
   });
 
-  it("[#244] two concurrent syncs in one family get distinct versions", async () => {
+  it("[AC-#244-02] version unique per family: two concurrent syncs get distinct versions", async () => {
     let id1!: DeploymentAttemptId;
     let id2!: DeploymentAttemptId;
 

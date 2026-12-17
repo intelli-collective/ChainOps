@@ -268,7 +268,7 @@ function makeHarness(
 }
 
 describe("SyncRegistryHandler (#244)", () => {
-  it("[#244] registers v1 and sends m3.init-watcher without m3.stop-watcher when watcherAutoStart is true", async () => {
+  it("[AC-#244-03] registers v1 and sends m3.init-watcher without m3.stop-watcher when watcherAutoStart is true", async () => {
     const { handler, markSyncRegisteredInTx, registerEntryInTx, sendInTx } = makeHarness({
       watcherAutoStart: true,
       supersededEntryId: null,
@@ -292,7 +292,7 @@ describe("SyncRegistryHandler (#244)", () => {
     );
   });
 
-  it("[#244] sends m3.stop-watcher for superseded entry and skips m3.init-watcher when watcherAutoStart is false", async () => {
+  it("[AC-#244-03] sends m3.stop-watcher for superseded entry and skips m3.init-watcher when watcherAutoStart is false", async () => {
     const { handler, sendInTx } = makeHarness({
       watcherAutoStart: false,
       supersededEntryId: oldEntryId,
@@ -312,7 +312,7 @@ describe("SyncRegistryHandler (#244)", () => {
     );
   });
 
-  it("[#244] does nothing when entry already exists or attempt is not confirmed + sync_pending", async () => {
+  it("[AC-#244-01] replay: does nothing when entry already exists or attempt is not confirmed + sync_pending", async () => {
     const replay = makeHarness({ existing: makeEntry() });
     await replay.handler.handle(makeJob());
     expect(replay.markSyncRegisteredInTx).not.toHaveBeenCalled();
