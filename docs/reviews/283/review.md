@@ -56,3 +56,17 @@ No security surface touched: web-only read screens, no new routes, no contract/t
 ## 9. Unverified items
 - Visual match to Figma at 1440 px was not checked in a browser; only the code was compared to the screenshots. A non-author must run the ticket's test steps (DoD A19).
 - #266 (accept-after) is still open.
+
+---
+
+## Review round 2 - 2026-12-18
+- Previous reviewed SHA: 3195d1b0; new reviewed SHA: 682e568c; delta reviewed: 3195d1b0..682e568c (the code fixes landed inside the commit titled "docs(m2): record review rounds for #283" because the first fix commit failed commitlint)
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R283-01 | Open | Partially fixed | Header renamed to "Monitoring" (registry-table.tsx), tested. Activity content and list filters/pagination still differ from Figma; needs owner acceptance or a follow-up ticket |
+| R283-02 | Open | Fixed and verified | `useAllRegistryEntries(projectId, tab === "versions")`; DOM test asserts no list request before the Versions tab opens |
+| R283-03 | Open | Not fixed (awaiting owner decision) | Client-side sort kept; hint shown while more pages exist |
+| R283-04 | Open | Fixed | Alert shown when a later page fails (registry-entry-screen.tsx); no dedicated test |
+| R283-05 | Open | Not fixed (follow-up) | Pre-existing tab pattern |
+- New findings: none
+- Decision: **FAIL** - R283-01 stays open until the owner accepts the Activity/filters gap or splits it out. No other Critical or High items remain.
