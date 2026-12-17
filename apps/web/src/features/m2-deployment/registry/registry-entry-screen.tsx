@@ -42,7 +42,7 @@ export function RegistryEntryScreen({
 }) {
   const [tab, setTab] = useState<Tab>("overview");
   const { data, error, isPending } = useRegistryEntry(projectId, entryId);
-  const all = useAllRegistryEntries(projectId);
+  const all = useAllRegistryEntries(projectId, tab === "versions");
 
   if (isPending) return <Loading message="Loading contract…" />;
   if (!data) {
@@ -203,12 +203,17 @@ export function RegistryEntryScreen({
           ) : all.isError && !all.data ? (
             <ErrorPanel title="Could not load versions" message="Try again shortly." />
           ) : (
-            <RegistryTable
-              orgSlug={orgSlug}
-              projectId={projectId}
-              items={versions}
-              latestId={latestVersionId(versions)}
-            />
+            <>
+              <RegistryTable
+                orgSlug={orgSlug}
+                projectId={projectId}
+                items={versions}
+                latestId={latestVersionId(versions)}
+              />
+              {all.isFetchNextPageError && (
+                <p role="alert">Could not load every version. The list may be incomplete.</p>
+              )}
+            </>
           )}
         </div>
       ) : (

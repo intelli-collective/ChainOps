@@ -28,7 +28,7 @@ export function RegistryTable({
             <th>Address</th>
             <th>Network</th>
             <th>Status</th>
-            <th>Watcher</th>
+            <th>Monitoring</th>
             <th>Linked Release</th>
           </tr>
         </thead>
