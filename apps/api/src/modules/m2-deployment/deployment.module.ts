@@ -1,5 +1,5 @@
 import { Module } from "@nestjs/common";
-import { m2 } from "@chainops/contracts";
+import { m2, m3 } from "@chainops/contracts";
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { DeploymentsRepository } from "./infra/deployments.repository.js";
 import { RegistryRepository } from "./infra/registry.repository.js";
@@ -26,6 +26,7 @@ import { RegistryReadFacade } from "./public/registry-read.facade.js";
     m2.DEPLOYMENT_ATTEMPT_PORT,
     m2.DEPLOYMENT_LIFECYCLE_HOOKS,
     m2.REGISTRY_READ_SERVICE,
+    m3.WATCHER_READ_SERVICE,
   ],
 })
 export class DeploymentModule {}

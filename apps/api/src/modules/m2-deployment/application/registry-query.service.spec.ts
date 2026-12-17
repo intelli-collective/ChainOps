@@ -7,6 +7,7 @@ import type {
   DeploymentAttemptId,
   EnvironmentId,
   m1,
+  m3,
   m5,
   RegistryEntryId,
   RunId,
@@ -58,6 +59,7 @@ function makeService(overrides?: {
   entry?: RegistryEntryRow | undefined;
   artifactResult?: Promise<m1.ArtifactDetail> | "fail" | "reject";
   runsReject?: boolean;
+  watchers?: m3.WatcherReadService;
 }) {
   const allowed = overrides?.allowed ?? true;
   const db = {
@@ -124,7 +126,10 @@ function makeService(overrides?: {
     }),
   } as unknown as m1.ArtifactReadService;
 
-  return new RegistryQueryService(db, repo, permissions, runs, artifacts);
+  const watchers: m3.WatcherReadService = overrides?.watchers ?? {
+    getStatusForRegistryEntries: vi.fn().mockResolvedValue(new Map()),
+  };
+  return new RegistryQueryService(db, repo, permissions, runs, artifacts, watchers);
 }
 
 describe("RegistryQueryService", () => {
@@ -167,5 +172,41 @@ describe("RegistryQueryService", () => {
         expect(res.value.linkedRelease).toBeNull();
       }
     }
+  });
+
+  it("[AC-#282-03] list and detail show M3's state name from one batched C-025 read", async () => {
+    const getStatusForRegistryEntries = vi
+      .fn()
+      .mockResolvedValue(new Map([[entryId, { state: "lagging", pauseReason: null }]]));
+    const svc = makeService({
+      entry: sampleRow,
+      watchers: { getStatusForRegistryEntries } as unknown as m3.WatcherReadService,
+    });
+    const list = await svc.listForProject(ctx, projectId);
+    const detail = await svc.getById(ctx, projectId, entryId);
+    const shown = { kind: "state", state: "lagging", pauseReason: null };
+    expect(list).toMatchObject({ ok: true, value: { items: [{ watcher: shown }] } });
+    expect(detail).toMatchObject({ ok: true, value: { watcher: shown } });
+    expect(getStatusForRegistryEntries).toHaveBeenCalledTimes(2);
+    expect(getStatusForRegistryEntries.mock.calls[0]?.[1]).toEqual([entryId]);
+  });
+
+  it("[AC-#282-04] an entry without a watcher shows Not monitored", async () => {
+    const svc = makeService({ entry: sampleRow });
+    const detail = await svc.getById(ctx, projectId, entryId);
+    expect(detail).toMatchObject({ ok: true, value: { watcher: { kind: "not_monitored" } } });
+  });
+
+  it("[AC-#282-05] when M3 cannot be read the entry still loads with watcher: null", async () => {
+    const svc = makeService({
+      entry: sampleRow,
+      watchers: {
+        getStatusForRegistryEntries: vi.fn().mockRejectedValue(new Error("m3 down")),
+      } as unknown as m3.WatcherReadService,
+    });
+    const list = await svc.listForProject(ctx, projectId);
+    const detail = await svc.getById(ctx, projectId, entryId);
+    expect(list).toMatchObject({ ok: true, value: { items: [{ watcher: null }] } });
+    expect(detail).toMatchObject({ ok: true, value: { watcher: null } });
   });
 });

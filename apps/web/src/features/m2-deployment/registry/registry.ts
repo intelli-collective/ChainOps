@@ -19,6 +19,18 @@ export interface LinkedReleaseSummary {
   readonly commitSha: string | null;
 }
 
+/** C-025 / DEC-M2-013: M3's exact state name, or no watcher. `null` on the item = M3 unreadable. */
+export type WatcherDisplay =
+  | { readonly kind: "state"; readonly state: string; readonly pauseReason: string | null }
+  | { readonly kind: "not_monitored" };
+
+export function watcherLabel(watcher: WatcherDisplay | null): string {
+  if (watcher === null) return "Unavailable";
+  if (watcher.kind === "not_monitored") return "Not monitored";
+  const state = watcher.state.charAt(0).toUpperCase() + watcher.state.slice(1);
+  return watcher.pauseReason ? `${state} (${watcher.pauseReason.replaceAll("_", " ")})` : state;
+}
+
 export interface RegistryListItem {
   readonly id: RegistryEntryId;
   readonly projectId: ProjectId;
@@ -34,6 +46,7 @@ export interface RegistryListItem {
   readonly status: RegistryStatus;
   readonly registeredAt: string;
   readonly linkedRelease: LinkedReleaseSummary | null;
+  readonly watcher: WatcherDisplay | null;
 }
 
 export interface RegistryEntryDetail extends RegistryListItem {
@@ -83,6 +96,20 @@ function parseLinkedRelease(value: unknown): LinkedReleaseSummary | null {
   return { runNumber: value["runNumber"], commitSha: value["commitSha"] };
 }
 
+function parseWatcher(value: unknown): WatcherDisplay | null {
+  if (value === null || value === undefined) return null;
+  if (isRecord(value) && value["kind"] === "not_monitored") return { kind: "not_monitored" };
+  if (
+    isRecord(value) &&
+    value["kind"] === "state" &&
+    typeof value["state"] === "string" &&
+    (value["pauseReason"] === null || typeof value["pauseReason"] === "string")
+  ) {
+    return { kind: "state", state: value["state"], pauseReason: value["pauseReason"] };
+  }
+  throw new UnreadableRegistryError();
+}
+
 function parseListItem(value: unknown): RegistryListItem {
   if (
     !isRecord(value) ||
@@ -117,6 +144,7 @@ function parseListItem(value: unknown): RegistryListItem {
     status: value["status"] as RegistryStatus,
     registeredAt: value["registeredAt"],
     linkedRelease: parseLinkedRelease(value["linkedRelease"]),
+    watcher: parseWatcher(value["watcher"]),
   };
 }
 

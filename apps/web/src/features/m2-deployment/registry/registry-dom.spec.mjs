@@ -58,6 +58,7 @@ const baseItem = {
   status: "active",
   registeredAt: "2026-10-26T14:32:00.000Z",
   linkedRelease: { runNumber: 128, commitSha: "a3f9c2e111111111111111111111111111111111" },
+  watcher: { kind: "state", state: "lagging", pauseReason: null },
 };
 
 function mount(node) {
@@ -92,8 +93,7 @@ test("[AC-#244] registry list shows entries with vN version, address link, statu
   assert.ok(screen.getByText("Sepolia"));
   assert.ok(screen.getByText("Active"));
   assert.ok(screen.getByText("a3f9c2e · #128"));
-  assert.equal(screen.queryByText(/Monitoring/i), null);
-  assert.equal(screen.queryByText(/Not monitored/i), null);
+  assert.ok(screen.getByText("Lagging"));
 
   await user.click(screen.getByRole("button", { name: "Load more" }));
   await screen.findByRole("link", { name: "Token" });
