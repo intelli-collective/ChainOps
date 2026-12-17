@@ -28,8 +28,27 @@ Slither and Docker Compose.
 
 ## Run the project
 
-Local development always runs in Docker. Node and pnpm on the host are for editors, git hooks
-and tests.
+Day-to-day development runs `api`, `worker` and `web` natively on the host, with only PostgreSQL,
+and the local chain in Docker (2 containers; the run-docker proxy is added only when you test pipeline runs). Debug them with VS Code
+Run and Debug. The full all-in-Docker stack (`pnpm dev`, below) stays as an optional prod-like check.
+
+```bash
+corepack enable && pnpm install
+pnpm chainops:init                  # first time only: creates .env with generated secrets
+pnpm chainops:init:local            # first time only: creates .env.local-dev and .env.local-api
+                                    # (set CHAINOPS_POSTGRES_PORT=5433 first if 5432 is taken)
+pnpm dev:infra                      # postgres + hardhat-node, ports on 127.0.0.1
+                                    # pipeline runs too? use pnpm dev:infra:runs (adds the docker proxy)
+pnpm dev:packages && pnpm dev:migrate
+# then in VS Code: Run and Debug -> "Full local (api + worker + web)"
+# or in three terminals: pnpm dev:build:watch (optional), pnpm dev:api, pnpm dev:worker, pnpm dev:web
+pnpm dev:infra:down                 # stop the containers (data is kept)
+```
+
+Not covered by the native flow yet: `pnpm db:seed:demo` and the smee webhook relay (both run
+as Compose services in `pnpm dev`).
+
+Full Docker stack:
 
 ```bash
 git clone https://github.com/intelli-collective/ChainOps.git
