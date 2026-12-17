@@ -175,6 +175,10 @@ function setup(options: { watcherAutoStart?: boolean } = {}) {
     registrySyncRepo,
     environments,
     queue,
+    {
+      clientFor: () =>
+        Promise.resolve({ ok: true, value: { getCode: () => Promise.resolve("0x6001") } }),
+    } as unknown as m1.RpcClientFactory,
     realPermissions(tx),
   );
   return { handler, sent };
@@ -365,6 +369,10 @@ describe("m2.sync-registry concurrent syncs (#244)", () => {
       registrySyncRepo,
       environments,
       queue,
+      {
+        clientFor: () =>
+          Promise.resolve({ ok: true, value: { getCode: () => Promise.resolve("0x6001") } }),
+      } as unknown as m1.RpcClientFactory,
       permissions,
     );
 

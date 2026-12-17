@@ -20,6 +20,7 @@ export class SyncRegistryHandler implements OnModuleInit {
     @Inject(m1.ENVIRONMENT_READ_SERVICE)
     private readonly environments: m1.EnvironmentReadService,
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
+    @Inject(m1.RPC_CLIENT_FACTORY) private readonly rpcFactory: m1.RpcClientFactory,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
   ) {}
 
@@ -76,6 +77,11 @@ export class SyncRegistryHandler implements OnModuleInit {
       throw new Error(`Failed to read environment ${row.environmentId}: ${envResult.error.code}`);
     }
     const watcherAutoStart = envResult.value.watcherAutoStart;
+
+    // #259: never register an address with no contract code (a lagging node, or a reset local chain).
+    // The read is a network call, so it runs outside any transaction (BE-12). A throw retries the job;
+    // after the last retry `recover` marks the sync Failed and no registry entry exists.
+    await this.assertCodeAtAddress(ctx, row.environmentId, contractAddress);
 
     await this.db.withTransaction(async (tx) => {
       const registered = await this.registrySync.markSyncRegisteredInTx(tx, row);
@@ -135,6 +141,20 @@ export class SyncRegistryHandler implements OnModuleInit {
         );
       }
     });
+  }
+
+  private async assertCodeAtAddress(
+    ctx: Awaited<ReturnType<m5.PermissionService["forJob"]>>,
+    environmentId: Parameters<m1.RpcClientFactory["clientFor"]>[1],
+    address: Address,
+  ): Promise<void> {
+    const rpc = await this.rpcFactory.clientFor(ctx, environmentId, "deploy");
+    if (!rpc.ok)
+      throw new Error(`No RPC client for environment ${environmentId}: ${rpc.error.code}`);
+    const code = await rpc.value.getCode(address);
+    if (code === "0x") {
+      throw new Error(`No contract code at ${address} yet; registry entry not created`);
+    }
   }
 
   async recover(job: m1.DeadLetterContext<"m2.sync-registry">): Promise<void> {

@@ -158,6 +158,8 @@ function makeHarness(
     watcherAutoStart?: boolean;
     supersededEntryId?: RegistryEntryId | null;
     casReturns?: boolean;
+    code?: string;
+    rpcOk?: boolean;
   } = {},
 ) {
   const attempt = options.attempt ?? makeAttempt();
@@ -226,6 +228,16 @@ function makeHarness(
     providePeriodicPayloads: vi.fn(),
   };
 
+  const getCode = vi.fn().mockResolvedValue(options.code ?? "0x6001");
+  const clientFor = vi
+    .fn()
+    .mockResolvedValue(
+      options.rpcOk === false
+        ? { ok: false, error: { category: "dependency", code: "RPC_UNAVAILABLE", message: "down" } }
+        : { ok: true, value: { getCode } },
+    );
+  const rpcFactory = { clientFor } as unknown as m1.RpcClientFactory;
+
   const permissions: m5.PermissionService = {
     forJob: vi.fn().mockResolvedValue(ctx),
     can: vi.fn(),
@@ -239,6 +251,7 @@ function makeHarness(
     registrySyncRepo,
     environments,
     queue,
+    rpcFactory,
     permissions,
   );
 
@@ -249,6 +262,7 @@ function makeHarness(
     registerEntryInTx,
     getDescriptor,
     sendInTx,
+    getCode,
     ctx,
   };
 }
@@ -316,5 +330,34 @@ describe("SyncRegistryHandler (#244)", () => {
     await handler.recover({ ...makeJob(), sourceJobId: "src-1" as JobId });
     expect(markSyncFailedInTx).toHaveBeenCalledWith(expect.anything(), projectId, attemptId);
     expect(sendInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-#259-01] registers when the address has contract code", async () => {
+    const { handler, getCode, registerEntryInTx } = makeHarness({ code: "0x6001" });
+    await handler.handle(makeJob());
+    expect(getCode).toHaveBeenCalledWith(contractAddress);
+    expect(registerEntryInTx).toHaveBeenCalledTimes(1);
+  });
+
+  it("[AC-#259-02] throws and creates no entry or jobs when there is no code at the address", async () => {
+    const { handler, markSyncRegisteredInTx, registerEntryInTx, sendInTx } = makeHarness({
+      code: "0x",
+    });
+    await expect(handler.handle(makeJob())).rejects.toThrow(/No contract code/);
+    expect(markSyncRegisteredInTx).not.toHaveBeenCalled();
+    expect(registerEntryInTx).not.toHaveBeenCalled();
+    expect(sendInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-#259-03] throws (so the job retries) when no RPC client is available", async () => {
+    const { handler, registerEntryInTx } = makeHarness({ rpcOk: false });
+    await expect(handler.handle(makeJob())).rejects.toThrow(/No RPC client/);
+    expect(registerEntryInTx).not.toHaveBeenCalled();
+  });
+
+  it("[AC-#259-04] a replay of an already registered deployment makes no RPC call", async () => {
+    const { handler, getCode } = makeHarness({ existing: makeEntry() });
+    await handler.handle(makeJob());
+    expect(getCode).not.toHaveBeenCalled();
   });
 });
