@@ -156,3 +156,6 @@ No Critical or High finding. Traced by hand:
 1. Push the branch and open the draft PR; read `gh pr checks`. Green `test-integration` closes the three Not-verified rows.
 2. Fix R244-11 (one int case), then re-review the delta.
 3. A non-author runs the three "How to test" steps on `main` after merge. Keep `Closes #244` only if the lead accepts R244-13 and R244-14.
+
+### Round 4 fix (same day)
+- R244-11: added `[AC-#259-06]` to `sync-registry.handler.int.spec.ts` (no code → `handle` throws, no entry, no job, stays `sync_pending`; `recover` then gives `sync_failed`). Typecheck and ESLint pass; the case itself is UNVERIFIED until CI runs `test-integration` (no Docker here). Status: fixed, pending CI.
