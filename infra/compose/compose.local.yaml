@@ -1,0 +1,25 @@
+# Local-native overlay (`pnpm dev:infra`). Used with compose.yaml, never with compose.dev.yaml.
+# Starts only the infrastructure: postgres and hardhat-node (run-docker-proxy only with `pnpm dev:infra:runs`). api, worker and
+# web run on the host (VS Code Run and Debug, or `pnpm dev:api|dev:worker|dev:web`) and read
+# `.env.local-dev` (`pnpm chainops:init:local`).
+# Every port is bound to 127.0.0.1 only (SET-01).
+#
+# OPEN (lead decision, AGENTS.md section 8):
+#  - ADR-011 rule 17 says hardhat-node is never published. Here it is published on loopback
+#    only; account #0's key is public, so only a local process can reach the local chain.
+#  - ADR-015 rule 3 makes the proxy the only socket holder. Publishing it on loopback lets any
+#    local process create containers through it, so use this overlay on a developer laptop only.
+
+services:
+  postgres:
+    ports:
+      - "127.0.0.1:${CHAINOPS_POSTGRES_PORT:-5432}:5432"
+
+  hardhat-node:
+    ports:
+      - "127.0.0.1:8545:8545"
+
+  # Only needed when a pipeline run starts a runner container: `pnpm dev:infra:runs`.
+  run-docker-proxy:
+    ports:
+      - "127.0.0.1:2375:2375"
