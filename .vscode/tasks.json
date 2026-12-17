@@ -1,0 +1,42 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "chainops: infra up",
+      "type": "shell",
+      "command": "pnpm dev:infra",
+      "problemMatcher": []
+    },
+    {
+      "label": "chainops: build packages and migrate",
+      "type": "shell",
+      "command": "pnpm dev:packages && pnpm dev:migrate",
+      "dependsOn": ["chainops: infra up"],
+      "problemMatcher": []
+    },
+    {
+      "label": "chainops: api tsc watch",
+      "type": "shell",
+      "command": "pnpm dev:build:watch",
+      "isBackground": true,
+      "dependsOn": ["chainops: build packages and migrate"],
+      "problemMatcher": {
+        "owner": "typescript",
+        "pattern": {
+          "regexp": "^(.+)\\((\\d+),(\\d+)\\): (error) (TS\\d+): (.*)$",
+          "file": 1,
+          "line": 2,
+          "column": 3,
+          "severity": 4,
+          "code": 5,
+          "message": 6
+        },
+        "background": {
+          "activeOnStart": true,
+          "beginsPattern": "File change detected|Starting compilation",
+          "endsPattern": "Found \\d+ errors?\\. Watching for file changes"
+        }
+      }
+    }
+  ]
+}
