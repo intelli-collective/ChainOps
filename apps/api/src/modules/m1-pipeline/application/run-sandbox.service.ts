@@ -34,6 +34,8 @@ export interface SandboxTarget {
   readonly projectId: ProjectId;
   readonly runId: RunId;
   readonly containerId: string;
+  /** When the run's container was created (epoch ms); the run's time budget counts from here. */
+  readonly startedAt: number;
 }
 
 /**
@@ -81,6 +83,7 @@ export class RunSandboxService {
       log,
       this.docker,
       this.config.getOrThrow<number>("CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES") * 60_000,
+      target.startedAt + this.config.getOrThrow<number>("CHAINOPS_RUN_TIMEOUT_MINUTES") * 60_000,
       this.logger,
     );
     return { capability: sandbox.capability(), close: () => sandbox.close() };
@@ -90,6 +93,7 @@ export class RunSandboxService {
 export class RunContainerSandbox {
   readonly runId: RunId;
   private closed = false;
+  private readonly lifecycle = new AbortController();
 
   constructor(
     private readonly target: SandboxTarget,
@@ -97,6 +101,8 @@ export class RunContainerSandbox {
     private readonly log: StageLog,
     private readonly docker: SandboxDocker,
     private readonly maxTimeoutMs: number,
+    /** End of the run's time budget (epoch ms): no call may outlive it. */
+    private readonly deadlineAt: number,
     private readonly logger: Pick<Logger, "warn">,
   ) {
     this.runId = target.runId;
@@ -119,6 +125,14 @@ export class RunContainerSandbox {
   /** What Cleanup does. Every later call throws `M1_SANDBOX_CLOSED`. */
   close(): void {
     this.closed = true;
+    // A call still running is stopped; Cleanup removes the container anyway.
+    this.lifecycle.abort();
+  }
+
+  /** A signal for one call: its own limit, the run's remaining budget, and Cleanup. */
+  private signal(limitMs: number): AbortSignal {
+    const left = Math.max(this.deadlineAt - Date.now(), 1);
+    return AbortSignal.any([AbortSignal.timeout(Math.min(limitMs, left)), this.lifecycle.signal]);
   }
 
   async runTool(
@@ -133,6 +147,11 @@ export class RunContainerSandbox {
       throw new SandboxError("M1_SANDBOX_ARGS_REJECTED");
     }
     const { containerId, runId } = this.target;
+    const started = Date.now();
+    if (this.deadlineAt - started <= 0) {
+      // The run's time budget is spent: do not start a scan.
+      return this.result(-1, true, started);
+    }
     const input = { rootDirectory: this.rootDirectory, jsonOutPath };
     // Build the specs first: a bad value fails before anything runs in the container.
     const cleanup = slitherOutputCleanupSpec(input);
@@ -143,31 +162,29 @@ export class RunContainerSandbox {
     // What an earlier stage left running must not touch the scan.
     await this.docker.killProcesses(containerId, runId);
     // A file at the output path before the scan is not Slither's result.
-    const removed = await this.exec(cleanup, AbortSignal.timeout(10_000));
+    const removed = await this.exec(cleanup, this.signal(10_000));
     if (removed !== 0) throw new UnavailableError("docker");
 
-    const signal = AbortSignal.timeout(Math.min(timeoutMs, this.maxTimeoutMs));
-    const started = Date.now();
+    const signal = this.signal(Math.min(timeoutMs, this.maxTimeoutMs));
     let exitCode: number;
     try {
       exitCode = await this.exec(command, signal, (text) => this.log.write(text));
     } catch (error) {
+      this.assertOpen();
       if (!signal.aborted) throw error;
       await this.docker.killProcesses(containerId, runId).catch((err: unknown) => {
         this.logger.warn({ event: "run.sandbox_kill_failed", runId, err });
       });
-      return {
-        exitCode: -1,
-        timedOut: true,
-        stdoutRef: SLITHER_LOG_REF,
-        stderrRef: SLITHER_LOG_REF,
-        durationMs: Date.now() - started,
-      };
+      return this.result(-1, true, started);
     }
     // Both streams go to the one stage log, so both references name it.
+    return this.result(exitCode, false, started);
+  }
+
+  private result(exitCode: number, timedOut: boolean, started: number): m1.ToolRunResult {
     return {
       exitCode,
-      timedOut: false,
+      timedOut,
       stdoutRef: SLITHER_LOG_REF,
       stderrRef: SLITHER_LOG_REF,
       durationMs: Date.now() - started,
@@ -181,13 +198,9 @@ export class RunContainerSandbox {
 
     // The archive call follows a symlinked parent folder. The real path must be the one asked for.
     let real = "";
-    const code = await this.exec(
-      workspaceRealpathExecSpec(path),
-      AbortSignal.timeout(10_000),
-      (text) => {
-        if (real.length < 1024) real += text;
-      },
-    );
+    const code = await this.exec(workspaceRealpathExecSpec(path), this.signal(10_000), (text) => {
+      if (real.length < 1024) real += text;
+    });
     if (code !== 0) throw new SandboxError("PLATFORM_NOT_FOUND");
     if (real.trim() !== path) throw new SandboxError("M1_SANDBOX_PATH_REJECTED");
 
@@ -198,7 +211,7 @@ export class RunContainerSandbox {
         runId,
         path,
         WORKSPACE_FILE_CAP_BYTES + ARCHIVE_OVERHEAD_BYTES,
-        AbortSignal.timeout(60_000),
+        this.signal(60_000),
       );
     } catch (error) {
       if (error instanceof ArchiveTooLargeError)
@@ -238,13 +251,9 @@ export class RunContainerSandbox {
     this.assertOpen();
     let text = "";
     try {
-      const code = await this.exec(
-        slitherVersionExecSpec(),
-        AbortSignal.timeout(120_000),
-        (chunk) => {
-          if (text.length < 1024) text += chunk;
-        },
-      );
+      const code = await this.exec(slitherVersionExecSpec(), this.signal(120_000), (chunk) => {
+        if (text.length < 1024) text += chunk;
+      });
       const version = text.trim().split("\n").at(-1)?.trim() ?? "";
       if (code === 0 && VERSION.test(version)) return { slither: version };
     } catch (err: unknown) {
@@ -253,12 +262,24 @@ export class RunContainerSandbox {
     return {};
   }
 
-  private exec(
+  private async exec(
     spec: ExecSpec,
     signal: AbortSignal,
     onOutput: (text: string) => void = () => undefined,
   ) {
-    return this.docker.exec(this.target.containerId, this.target.runId, spec, onOutput, signal);
+    try {
+      return await this.docker.exec(
+        this.target.containerId,
+        this.target.runId,
+        spec,
+        onOutput,
+        signal,
+      );
+    } catch (error) {
+      // A call stopped by Cleanup reports the closed sandbox, not a Docker outage.
+      this.assertOpen();
+      throw error;
+    }
   }
 
   private assertOpen(): void {

@@ -11,6 +11,7 @@ const target = {
   projectId: "p" as ProjectId,
   runId: "r" as RunId,
   containerId: "a".repeat(64),
+  startedAt: 0,
 };
 const args = { target: ".", jsonOutPath: ".chainops-slither-1.json" };
 const OUT = "/workspace/app/.chainops-slither-1.json";
@@ -64,8 +65,8 @@ function fake(
   return { docker, calls, specs };
 }
 
-const open = (docker: SandboxDocker, maxTimeoutMs = 60_000) =>
-  new RunContainerSandbox(target, "./app", new StageLog(10_000), docker, maxTimeoutMs, {
+const open = (docker: SandboxDocker, maxTimeoutMs = 60_000, deadlineAt = Date.now() + 3_600_000) =>
+  new RunContainerSandbox(target, "./app", new StageLog(10_000), docker, maxTimeoutMs, deadlineAt, {
     warn: () => undefined,
   });
 const code = async (run: () => Promise<unknown>) => {
@@ -97,9 +98,17 @@ describe("RunSandbox (C-008)", () => {
         return Promise.resolve(255);
       },
     });
-    const sandbox = new RunContainerSandbox(target, "./app", log, docker, 60_000, {
-      warn: () => undefined,
-    });
+    const sandbox = new RunContainerSandbox(
+      target,
+      "./app",
+      log,
+      docker,
+      60_000,
+      Date.now() + 3_600_000,
+      {
+        warn: () => undefined,
+      },
+    );
     expect((await sandbox.runTool("slither", args, { timeoutMs: 5_000 })).exitCode).toBe(255);
     expect(log.finish().text).toContain("analyzed");
   });
@@ -158,6 +167,51 @@ describe("RunSandbox (C-008)", () => {
     const result = await open(docker, 30).runTool("slither", args, { timeoutMs: 600_000 });
     expect(result).toMatchObject({ timedOut: true });
     expect(calls.at(-1)).toBe("kill");
+  });
+
+  it("[C-008] never lets a scan outlive the run's time budget", async () => {
+    const { docker, calls } = fake({
+      exec: (spec, signal) =>
+        spec.Cmd[0] === "/bin/rm"
+          ? Promise.resolve(0)
+          : new Promise((_resolve, reject) => {
+              signal.addEventListener("abort", () => reject(new UnavailableError("docker")));
+            }),
+    });
+    // 40 ms of budget left, a 9 minute stage limit and a 9 minute request.
+    const result = await open(docker, 540_000, Date.now() + 40).runTool("slither", args, {
+      timeoutMs: 540_000,
+    });
+    expect(result).toMatchObject({ timedOut: true });
+    expect(calls.at(-1)).toBe("kill");
+  });
+
+  it("[C-008] does not start a scan after the run's time budget is spent", async () => {
+    const { docker, calls } = fake();
+    const result = await open(docker, 60_000, Date.now() - 1).runTool("slither", args, {
+      timeoutMs: 5_000,
+    });
+    expect(result).toMatchObject({ timedOut: true });
+    expect(calls).toEqual([]);
+  });
+
+  it("[C-008] Cleanup stops a call that is still running and reports the closed sandbox", async () => {
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    const { docker } = fake({
+      exec: (spec, signal) =>
+        spec.Cmd[0] === "/bin/rm"
+          ? Promise.resolve(0)
+          : new Promise((_resolve, reject) => {
+              started();
+              signal.addEventListener("abort", () => reject(new UnavailableError("docker")));
+            }),
+    });
+    const sandbox = open(docker);
+    const pending = sandbox.runTool("slither", args, { timeoutMs: 60_000 });
+    await running;
+    sandbox.close();
+    await expect(pending).rejects.toMatchObject({ code: "M1_SANDBOX_CLOSED" });
   });
 
   it("[C-008] an error that is not a timeout passes through", async () => {
