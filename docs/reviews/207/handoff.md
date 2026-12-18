@@ -27,7 +27,7 @@ Local runs on 18 Dec (Linux filesystem, default timeouts): `pnpm --filter @chain
 |---|---|
 | M1 RunSandbox production adapter and Slither argv (#226, C-008) | **Moved out of #207** into a separate M1 ticket and PR (D1, D2). Not written. #207 depends on it for production use. |
 | Migration ordering | 0032/0033 are numbered after main's 0031. DB-31: regenerate if main gains a migration first; open PR #477 also adds M3 migrations. The lead reviews the table, grants and migration. |
-| Zero-contract success rule | Needs `--json-types detectors,console` from M1; the lead has not confirmed that argument (D5, OPEN). Experiment only. |
+| Zero-contract success rule | **Experiment done (18 Dec): a forged empty build-info gives exit 0 and `results: {}`, which M4 stores as a successful scan with zero findings; only the `--json-types` console summary distinguishes it.** Needs `--json-types detectors,console` from M1; the lead has not confirmed that argument (D5, OPEN). Experiment only. |
 | `/security/scans` | Proposed to move to #220 (OPEN). The Findings tab is done but has not been seen in a running browser (no e2e for it). |
 | Policy result for the fixture (#237) | Needs #219 (F-05). |
 | Non-author test run and independent review (CP2/CP3) | Not done. |
