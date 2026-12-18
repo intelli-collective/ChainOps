@@ -36,7 +36,15 @@ export interface SandboxTarget {
   readonly containerId: string;
 }
 
-export type OpenSandbox = m1.RunSandbox & { close(): void };
+/**
+ * What the stage runner holds. `capability` is the only thing M4 gets: a frozen object with the four
+ * C-008 members. It holds no Docker client, no container id and no `close`, so M4 cannot reach them
+ * (TypeScript `private` does not exist at runtime, so the class itself is never handed out).
+ */
+export interface OpenSandbox {
+  readonly capability: m1.RunSandbox;
+  close(): void;
+}
 
 /** The part of the Docker client the sandbox uses, so tests can replace it. */
 export type SandboxDocker = Pick<
@@ -67,7 +75,7 @@ export class RunSandboxService {
       return this.configs.findByIdInTx(tx, target.projectId, row.configVersionId);
     });
     if (!settings) return undefined;
-    return new RunContainerSandbox(
+    const sandbox = new RunContainerSandbox(
       target,
       settings.rootDirectory,
       log,
@@ -75,10 +83,11 @@ export class RunSandboxService {
       this.config.getOrThrow<number>("CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES") * 60_000,
       this.logger,
     );
+    return { capability: sandbox.capability(), close: () => sandbox.close() };
   }
 }
 
-export class RunContainerSandbox implements OpenSandbox {
+export class RunContainerSandbox {
   readonly runId: RunId;
   private closed = false;
 
@@ -91,6 +100,20 @@ export class RunContainerSandbox implements OpenSandbox {
     private readonly logger: Pick<Logger, "warn">,
   ) {
     this.runId = target.runId;
+  }
+
+  /** The object M4 receives: the four members of C-008 and nothing else. */
+  capability(): m1.RunSandbox {
+    return Object.freeze({
+      runId: this.runId,
+      runTool: (
+        tool: "slither",
+        args: m1.SlitherArgs,
+        options: { readonly timeoutMs: DurationMs },
+      ) => this.runTool(tool, args, options),
+      readWorkspaceFile: (relPath: string) => this.readWorkspaceFile(relPath),
+      toolVersions: () => this.toolVersions(),
+    });
   }
 
   /** What Cleanup does. Every later call throws `M1_SANDBOX_CLOSED`. */
@@ -190,7 +213,10 @@ export class RunContainerSandbox implements OpenSandbox {
         maxFiles: 1,
       });
       const [file] = files;
-      if (files.length !== 1 || !file) throw new SandboxError("M1_SANDBOX_PATH_REJECTED");
+      // A directory that holds one file also gives one entry, named below the requested name.
+      if (files.length !== 1 || !file || file.path !== posix.basename(path)) {
+        throw new SandboxError("M1_SANDBOX_PATH_REJECTED");
+      }
       return file.bytes;
     } catch (error) {
       if (error instanceof SandboxError) throw error;
@@ -203,15 +229,28 @@ export class RunContainerSandbox implements OpenSandbox {
     }
   }
 
+  /**
+   * The recorded versions of this run stay M4's fallback, so a failed query returns nothing instead of
+   * an infrastructure error: a compiler cache that Test changed (exit 70) is a failed scan, which
+   * `runTool` reports, not an outage. Closed is still an error.
+   */
   async toolVersions(): Promise<Readonly<Record<string, string>>> {
     this.assertOpen();
     let text = "";
-    const code = await this.exec(slitherVersionExecSpec(), AbortSignal.timeout(60_000), (chunk) => {
-      if (text.length < 1024) text += chunk;
-    });
-    const version = text.trim().split("\n").at(-1)?.trim() ?? "";
-    if (code !== 0 || !VERSION.test(version)) throw new UnavailableError("docker");
-    return { slither: version };
+    try {
+      const code = await this.exec(
+        slitherVersionExecSpec(),
+        AbortSignal.timeout(120_000),
+        (chunk) => {
+          if (text.length < 1024) text += chunk;
+        },
+      );
+      const version = text.trim().split("\n").at(-1)?.trim() ?? "";
+      if (code === 0 && VERSION.test(version)) return { slither: version };
+    } catch (err: unknown) {
+      this.logger.warn({ event: "run.sandbox_version_failed", runId: this.target.runId, err });
+    }
+    return {};
   }
 
   private exec(
