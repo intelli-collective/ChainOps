@@ -123,9 +123,9 @@ export class AlertRulesService {
       organizationId: ctx.organizationId,
       projectId,
     });
-    const releases = await this.registry.listLatestReleases(ctx, projectId);
+    const releases = await this.registry.listActiveReleases(ctx, projectId);
     const items = [];
-    for (const { release } of releases) {
+    for (const release of releases) {
       if (!release || release.lifecycle !== "active") continue;
       const artifact = await this.artifacts.get(ctx, release.artifactId);
       if (!artifact.ok) throw toProblem(artifact.error);
@@ -162,7 +162,11 @@ export class AlertRulesService {
       input.registryEntryId as RegistryEntryId,
     );
     if (!target.ok) throw toProblem(target.error);
-    if (target.value.lifecycle !== "active")
+    const activeTargets = await this.registry.listActiveReleases(ctx, projectId);
+    if (
+      target.value.lifecycle !== "active" ||
+      !activeTargets.some((release) => release.registryEntryId === target.value.registryEntryId)
+    )
       throw new RuleFieldError(
         "M3_RULE_INVALID",
         "registryEntryId",
@@ -248,7 +252,11 @@ export class AlertRulesService {
     if (enabled) {
       const target = await this.registry.getReleaseEvidence(ctx, current.registryEntryId);
       if (!target.ok) throw toProblem(target.error);
-      if (target.value.lifecycle !== "active")
+      const activeTargets = await this.registry.listActiveReleases(ctx, projectId);
+      if (
+        target.value.lifecycle !== "active" ||
+        !activeTargets.some((release) => release.registryEntryId === target.value.registryEntryId)
+      )
         throw new RuleFieldError(
           "M3_RULE_INVALID",
           "registryEntryId",

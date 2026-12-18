@@ -148,6 +148,11 @@ const registryReadContract = defineContractSuite<RegistryReadService>(
       }
     });
 
+    it("[AC-M3.6.F01-01] lists all active contract families in one environment without superseded/reset entries", async () => {
+      expect(await service().listActiveReleases(ctx, projectId)).toEqual([activeV2, activeTokenV3]);
+      expect(await service().listActiveReleases(ctx, emptyProjectId)).toEqual([]);
+    });
+
     it("[AC-T-M2-001] lists newest active release by confirmedAt across contract families (excludes superseded/reset)", async () => {
       const releases = await service().listLatestReleases(ctx, projectId);
       // ASSUMPTION: empty-state (omit vs release: null) is open under M5.6.F01; the real side decides.
@@ -303,6 +308,7 @@ describe("RegistryReadFacade (real)", () => {
       value: activeV2,
     });
     expect(await facade.listLatestReleases(watcherCtx, projectId)).toEqual([]);
+    expect(await facade.listActiveReleases(watcherCtx, projectId)).toEqual([]);
     expect(await facade.getLatestDeployments(watcherCtx, projectId)).toEqual([]);
   });
 
@@ -352,6 +358,13 @@ describe("RegistryReadFacade (real)", () => {
       correlationId: "019ae000-0000-7000-8000-000000000c14" as CorrelationId,
     };
     const result = await facade.getReleaseEvidence(outsiderCtx, activeV2.registryEntryId);
+    expect(await facade.listActiveReleases(outsiderCtx, projectId)).toEqual([]);
+    expect(
+      await facade.listActiveReleases(
+        { ...ctx, organizationId: randomUUID() as CallContext["organizationId"] },
+        projectId,
+      ),
+    ).toEqual([]);
     expect(result).toEqual({
       ok: false,
       error: {
