@@ -58,14 +58,17 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
 
   // One `chainops-stage` call copies the compiler cache, so setup steps are combined.
   const inContainer = async (command: string) => {
+    let output = "";
     const result = await client.exec(
       containerId,
       runId,
       stageExecSpec({ command, rootDirectory: ".", env: {} }),
-      () => undefined,
+      (text) => {
+        output = (output + text).slice(-2000);
+      },
       AbortSignal.timeout(300_000),
     );
-    expect(result).toBe(0);
+    if (result !== 0) throw new Error(`exec failed (${result}): ${command}\n${output}`);
   };
   const scan = async (name: string) => {
     const result = await sandbox.runTool(
@@ -158,11 +161,14 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
       deadline: Math.floor(Date.now() / 1000) + 3000,
     });
     await client.start(containerId, runId);
-    const { tar } = repackSource(gzipSync(makeTar(await fixtureEntries()).subarray()), {
-      maxTotalBytes: 50 * 1024 * 1024,
-      maxFileBytes: 10 * 1024 * 1024,
-      maxFiles: 2000,
-    });
+    const { tar } = repackSource(
+      gzipSync(makeTar((await fixtureEntries()).map((e) => ({ ...e, path: `repo/${e.path}` })))),
+      {
+        maxTotalBytes: 50 * 1024 * 1024,
+        maxFileBytes: 10 * 1024 * 1024,
+        maxFiles: 2000,
+      },
+    );
     await client.putArchive(containerId, runId, tar, AbortSignal.timeout(60_000));
     // Build output for Slither (offline, from the image's compiler cache; ADR-015 r2.3).
     await inContainer(
