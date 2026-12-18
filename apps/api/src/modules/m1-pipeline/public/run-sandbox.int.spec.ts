@@ -1,12 +1,17 @@
 // C-008 contract suite: RunSandbox capability (ADR-026 rule 13.2, TST-11).
-// Runs against the stand-in now; the real side is added by the M1 sandbox ticket.
-import type { m1 } from "@chainops/contracts";
+// Runs against the real adapter (over a fake Docker client) and the stand-in.
+import { randomUUID } from "node:crypto";
+import type { m1, ProjectId } from "@chainops/contracts";
 import { expect, it } from "vitest";
+import { makeTar } from "../../../../test/support/m1/tar.js";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import {
+  m1Ids,
   RunSandboxStandIn,
   WORKSPACE_FILE_CAP_BYTES,
 } from "../../../../test/support/stand-ins/m1/index.js";
+import { RunContainerSandbox } from "../application/run-sandbox.service.js";
+import { StageLog } from "../domain/stage-log.js";
 
 type RunSandbox = m1.RunSandbox;
 
@@ -55,6 +60,36 @@ const sandboxContract = defineContractSuite<RunSandbox & { close(): void }>(
     });
   },
 );
+
+// The real adapter over a fake Docker client: it proves the C-008 behaviour of the adapter itself.
+// It does not show that Docker or Slither behave this way; run-sandbox.real.int.spec.ts does, when
+// CHAINOPS_REAL_RUNNER_IMAGE is set.
+function realAdapter() {
+  const docker = {
+    detachNetworks: () => Promise.resolve(),
+    killProcesses: () => Promise.resolve(),
+    exec: (
+      _id: string,
+      _run: string,
+      spec: { Cmd: string[] },
+      onOutput: (text: string) => void,
+    ) => {
+      if (spec.Cmd[0] === "/usr/bin/realpath") onOutput(`${spec.Cmd.at(-1) ?? ""}\n`);
+      return Promise.resolve(0);
+    },
+    getArchive: () =>
+      Promise.resolve(makeTar([{ path: "slither.json", content: '{"results":{"detectors":[]}}' }])),
+  };
+  return new RunContainerSandbox(
+    { projectId: randomUUID() as ProjectId, runId: m1Ids.run128, containerId: "a".repeat(64) },
+    ".",
+    new StageLog(10_000),
+    docker,
+    60_000,
+    { warn: () => undefined },
+  );
+}
+sandboxContract("real", realAdapter);
 
 sandboxContract(
   "stand-in",
