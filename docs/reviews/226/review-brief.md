@@ -16,12 +16,26 @@ For a fresh-context reviewer (CP2). Not a self-review: the author must not fill 
 8. **Untrusted text:** normalization bounds, repository-relative paths, Findings tab renders text only.
 
 ## Known gaps (do not treat as passed)
-- Real-runner test ran once on the author's machine; CI skips it. Re-run it on your own image: `CHAINOPS_REAL_RUNNER_IMAGE=<image> pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/infra/docker/run-sandbox.real.int.spec.ts` (each run copies a 1.4 GB cache several times and grows Docker's disk).
-- A forged zero-contract build-info is stored as a successful scan with zero findings (experiment, 18 Dec). Needs D5 or a guard.
+- **Real-runner evidence is local.** `run-sandbox.real.int.spec.ts` (6 tests, including a nested project) passed on the author's machine on image `chainops-runner:207-unmodified` (`sha256:15d16446f0f4...`); CI skips it. Re-run it on your own image: `CHAINOPS_REAL_RUNNER_IMAGE=<image> pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/infra/docker/run-sandbox.real.int.spec.ts`.
+- **Path base (open for the lead).** Slither runs from the repository root with the root directory as target; finding paths are repository-relative. Verified only for a nested project that is the only project in the repository. If the root also holds same-named source files, Slither reported root-relative paths (observed). Confirmation requested on #226.
+- **D5 is OPEN and not in the baseline.** A forged zero-contract build-info is stored as a successful scan with zero findings (experiment, 18 Dec). Proposed: fixed `--json-types detectors,console` in M1 plus a zero-contract guard in M4. Needs the lead's written decision. The console summary does not prove artifact authenticity.
 - `excludeDetectors` and `filterPaths` are refused; the lead has not confirmed that.
-- No e2e or browser check of the Findings tab; no non-author run of the ticket steps; Policy result needs #219; `/security/scans` is proposed for #220.
-- The trigger on T-22 `security_scans` and migrations 0032/0033 are lead-reviewed paths (DB-36). Migration numbers must be regenerated if main gains a migration (DB-31).
-- Lead concurrence on D1 to D3 was relayed by the M4 owner; there is no written approval on GitHub yet.
+- **Browser check is fixture-backed**, local, not a CI e2e and not a real pipeline run (see `docs/reviews/207/handoff.md`). No non-author run of the ticket steps. Policy result needs #219; `/security/scans` is proposed for #220.
+- The trigger on T-22 `security_scans` and migrations 0032/0033 are lead-reviewed paths (DB-36). Migration numbers must be regenerated if main gains a migration (DB-31). `@Fazreen11` has not confirmed the `platform.projects` FK.
+- Lead concurrence on D1 to D3 was relayed by the M4 owner; there is no written approval on GitHub yet. A confirmation request is on #226 (issuecomment-7846727467).
+- Run budget starts at the run row's `started_at`, not at container creation (the container's own deadline label counts from creation). Noted for the lead.
+
+## Evidence by kind
+| Claim | Evidence | Kind |
+|---|---|---|
+| Slither argv, flags, no user field | `exec-spec.spec.ts` snapshots, `sandbox-args.spec.ts` | unit |
+| Capability is four members only; budget clamp; close aborts | `run-sandbox.service.spec.ts` (fake Docker) | unit, mocked Docker |
+| C-008 behaviour | `run-sandbox.int.spec.ts` (adapter over fake Docker, and stand-in) | integration, mocked Docker |
+| Real image: findings, config bypass, suppressions, symlink, oversize, nested paths | `run-sandbox.real.int.spec.ts` | real runner, local only |
+| Atomic finish, counts equal rows, rollback, concurrent finishers, failed scan without rows | `scan-observations.repository.int.spec.ts`, `finding-observations.int.spec.ts`, `stage-service.int.spec.ts` | PostgreSQL (Testcontainers), CI |
+| Scan read routes and tenant isolation | `scan-read.int.spec.ts` | integration, CI |
+| Findings tab states | `findings*.spec.mjs`; browser check in the #207 handoff | unit and local browser, fixture data |
+| Full pipeline run on a real stack | not done | none |
 
 ## Output
 `docs/reviews/<issue>/review.md` with PASS, PASS WITH WARNINGS or FAIL, per the `chainops-code-review` skill. Findings must cite file and line.
