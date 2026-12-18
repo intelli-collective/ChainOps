@@ -239,6 +239,20 @@
       "when": 1797596040973,
       "tag": "0033_m3_alert_rules_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797849236869,
+      "tag": "0034_m4_add_finding_observations",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797849238484,
+      "tag": "0035_m4_finding_observation_integrity",
+      "breakpoints": true
     }
   ]
 }
