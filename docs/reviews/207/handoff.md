@@ -6,7 +6,8 @@
 - Ticket: #207 (F-04a), absorbs #226 (M1 RunSandbox) and #237. Module: M4 (M1 adapter and a migration still to come, both need lead concurrence).
 - Branch `207-slither-stage-finding-counts`, draft PR #493, `Refs #207`.
 - Developer: Kaveesha (M4). Development tool: Claude Code.
-- Concurrence request to the lead: https://github.com/intelli-collective/ChainOps/issues/207#issuecomment-7768963625 (no reply as of 18 Dec).
+- Concurrence request to the lead: https://github.com/intelli-collective/ChainOps/issues/207#issuecomment-7768963625.
+- 18 Dec: the M4 owner reported Trishan's concurrence with three conditions (separate M1 sandbox PR, M1 owns the Slither argv, `finding_observations` for persistence). **No written reply from Trishan is on GitHub yet.** See `plan.md` (CP1 revision 2) for the decisions and `m1-sandbox-ticket-draft.md` for the M1 work.
 
 ## Delivered so far (verified)
 | Commit | What | Evidence |
@@ -20,10 +21,10 @@ Local runs on 18 Dec (Linux filesystem, default timeouts): `pnpm --filter @chain
 ## Not delivered yet (blocked or pending)
 | Item | State |
 |---|---|
-| M1 RunSandbox production adapter (#226, C-008) | Not written. Needs the lead's concurrence (M1 code). |
-| `governance.scan_findings` table and migration | Not generated. Needs lead approval (DB-29..36). |
+| M1 RunSandbox production adapter and Slither argv (#226, C-008) | **Moved out of #207** into a separate M1 ticket and PR (D1, D2). Not written. #207 depends on it for production use. |
+| `governance.finding_observations` table and migration | Approved in principle (D3). Not generated yet; the lead reviews the table, grants and migration. |
 | Atomic persistence (observations + counts + running to succeeded in one transaction, R183-03) | Not written; depends on the table. |
-| Slither argument changes (`--compile-force-framework hardhat`, `--json-types detectors,console`, zero-contract success rule) | Experiment only, not in production code. |
+| Zero-contract success rule | Needs `--json-types detectors,console` from M1; the lead has not confirmed that argument (D5, OPEN). Experiment only. |
 | Findings tab on run detail (Figma 6290:41116), `/security/scans` | Not started; `/security/scans` proposed to move to #220. |
 | Policy result for the fixture (#237) | Needs #219 (F-05). |
 | Non-author test run and independent review (CP2/CP3) | Not done. |
@@ -46,8 +47,8 @@ Local runs on 18 Dec (Linux filesystem, default timeouts): `pnpm --filter @chain
 Image `chainops-runner:207-unmodified`, id `sha256:15d16446f0f41b1f1fca28968acfe581dd31224056130e624eba220fed4ed78b`, built from unmodified `docker/runner` at repository `d1fd61b`; `docker/runner/test/smoke.py` exit 0. Hardening flags as in the smoke test. Raw results: `docs/reviews/207/evidence/real-runner-experiments.md`. Experiment code is not committed; it is a script outside the repository.
 Observed: baseline 8 findings, byte-identical twice; a repository `slither.config.json` cut 8 to 2 and `--config-file /dev/null` restored 8; a `foundry.toml` fails the scan (exit 1) unless the framework is forced; `--json-types detectors,console` adds the line `analyzed (3 contracts with 102 detectors), 8 result(s) found`; a nested project scanned from the repository root yields `packages/c/contracts/...` paths. Still to run on this image: balanced suppression comments with and without `--show-ignored-findings`, and a forged zero-contract build output.
 
-## Security decisions awaiting recording (PROPOSED, not DECIDED)
-Only decisions the lead has approved may be recorded as `DECIDED` in `Deferred-Decisions/M4.md` (a lead path). Pending: adapter capability model, Slither argument set, success rule, private `scan_findings` table, migration order, integrated delivery. See the comment linked above for each.
+## Decisions
+D1 to D3 are recorded as DECIDED (18 Dec, reported by the M4 owner; written lead confirmation pending) in `plan.md` and in `Deferred-Decisions/M4.md` (LATER-M4-002). D5 (the console argument for the zero-contract guard), `/security/scans` moving to #220 and the migration order stay OPEN.
 
 ## ASSUMPTION and OPEN
 - OPEN: lead concurrence on all items of the request comment.
