@@ -2481,6 +2481,139 @@
         "tags": ["RunScan"]
       }
     },
+    "/api/v1/projects/{projectId}/runs/{runId}/scan/findings": {
+      "get": {
+        "operationId": "RunScanController_findings",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "runId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 50,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 200
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "ordinal": {
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991
+                          },
+                          "detector": {
+                            "type": "string"
+                          },
+                          "severity": {
+                            "type": "string",
+                            "enum": ["high", "medium", "low", "informational", "optimization"]
+                          },
+                          "confidence": {
+                            "type": "string",
+                            "enum": ["high", "medium", "low"]
+                          },
+                          "title": {
+                            "type": "string"
+                          },
+                          "description": {
+                            "type": "string"
+                          },
+                          "file": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "line": {
+                            "nullable": true,
+                            "type": "integer",
+                            "minimum": 0,
+                            "exclusiveMinimum": true,
+                            "maximum": 9007199254740991
+                          },
+                          "contract": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "functionSignature": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "origin": {
+                            "type": "string",
+                            "enum": ["project", "dependency", "mixed", "unknown"]
+                          }
+                        },
+                        "required": [
+                          "ordinal",
+                          "detector",
+                          "severity",
+                          "confidence",
+                          "title",
+                          "description",
+                          "file",
+                          "line",
+                          "contract",
+                          "functionSignature",
+                          "origin"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["items", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["RunScan"]
+      }
+    },
     "/api/v1/auth/sign-up": {
       "post": {
         "operationId": "SignUpController_signUp",
