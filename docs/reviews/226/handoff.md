@@ -1,0 +1,36 @@
+# Review Handoff - #226 (T-M1-020) real RunSandbox for M4's Slither stage
+
+Status: DRAFT, not ready for review. Plan: `plan.md`. Author: Kaveesha (M4 owner). M1 owner and reviewer: Trishan. The scope is the lead's concurrence relayed by the M4 owner (D1, D2); there is no written approval on GitHub yet.
+Merge order: PR #493 (#207) first.
+
+## Delivered (code on the branch)
+| What | Where | Evidence |
+|---|---|---|
+| Fixed exec builders: Slither argv (no shell, no env, user `runner`), output-file removal, real-path check, version query | `infra/docker/exec-spec.ts` | inline snapshots and refusal table in `exec-spec.spec.ts` |
+| Argument validation (`target "."`, flat `.json` output name, no `excludeDetectors` or `filterPaths`, plain relative read paths) | `domain/sandbox-args.ts` | `sandbox-args.spec.ts` |
+| `RunSandboxService` and `RunContainerSandbox` (C-008): detach networks, kill leftovers, clear output, run, timeout clamp, closed state, single-file bounded read | `application/run-sandbox.service.ts` | `run-sandbox.service.spec.ts` (fake Docker client, 27 tests) |
+| Stage runner passes the sandbox to M4 and closes it after the stage and at Cleanup; the unavailable stub is removed | `application/stage-runner.service.ts` | `stage-runner.service.spec.ts` |
+| C-008 contract suite on the real adapter (fake Docker) and the stand-in | `public/run-sandbox.int.spec.ts` | 17 tests passed locally |
+
+## Not shown yet
+| Item | State |
+|---|---|
+| Behaviour on the real runner image (planted output, repo config, foundry file, symlinked file and folder, 20 MiB refusal, closed state) | `infra/docker/run-sandbox.real.int.spec.ts` is written and **has not been run**. It is skipped unless `CHAINOPS_REAL_RUNNER_IMAGE` is set. CI's `test-integration` does not build the image, so the CI result says nothing about it. Not run locally because host storage is critical (C: has almost no free space). |
+| Docker-level snapshot of the container spec | Existing `container-spec` snapshot is unchanged: this PR adds no container-create field. |
+| No network during Slither | `detachNetworks` is called and read back before each scan (unit-tested with a fake). Not exercised on a real daemon here; the existing network spike in ADR-015 covers the policy. |
+| Whole pipeline run on the real image (Checkout, Build, Test, Slither) with M4 persistence | Stage C: needs #493 merged, a Compose stack and enough storage. |
+| D5 `--json-types detectors,console` and the zero-contract guard | OPEN, not in the baseline. |
+| Policy result | #219. |
+
+## Decisions and ASSUMPTIONs
+- ASSUMPTION: `readWorkspaceFile` paths are relative to the run's root directory (`/workspace/<rootDirectory>`), the same base the Slither output uses. The contract says "repo-relative"; for a root directory other than `.` the two differ. M4 reads only the file it asked Slither to write.
+- ASSUMPTION: Docker's archive call follows a symlinked parent folder (from its documented path resolution). The sandbox therefore checks `realpath -e` against the requested path first. The real-runner test covers it once it runs.
+- A tool version query uses `chainops-verify-cache`, not `chainops-stage`, so it does not copy the 1.4 GB compiler cache. It fails if the cache no longer matches its manifest.
+- `exitCode` is `-1` on timeout (M4 checks `timedOut` first).
+- `stdoutRef` and `stderrRef` are one reference to the Slither stage log, because the exec stream merges them.
+- Failures to confirm "no network" or to clear the output path throw `PLATFORM_UNAVAILABLE` (the job retries) rather than returning a result.
+
+## Questions for the lead
+1. Is rejecting non-empty `excludeDetectors` and `filterPaths` acceptable, or should a fixed list be allowed?
+2. Should CI build or pull the real runner image for the real-runner test, or is it an operator-run check?
+3. Confirm D5 or reject it.
