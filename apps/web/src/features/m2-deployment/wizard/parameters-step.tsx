@@ -12,6 +12,7 @@ import {
   costView,
   networkSymbol,
   reasonText,
+  valueLabel,
 } from "./parameters";
 import { WIZARD_ERROR_MESSAGES, formatEnvironmentBalance, shortDigest } from "./wizard";
 import type { WizardArtifact, WizardEnvironment } from "./wizard";
@@ -27,7 +28,9 @@ export function CostPanel({
   refreshing,
   refreshProblem,
   estimateStale,
+  valueWei = "0",
 }: {
+  readonly valueWei?: string;
   readonly environment: WizardEnvironment;
   readonly answer: PreflightAnswer | null;
   readonly pending: boolean;
@@ -103,9 +106,8 @@ export function CostPanel({
             </div>
           </div>
           <p className={styles.costSub}>
-            Value sent with the deployment: 0 {symbol === "ETH" ? "ETH" : symbol}. The estimate
-            updates when the parameters change; the worker re-checks the balance right before
-            signing.
+            Value sent with the deployment: {valueLabel(valueWei, symbol)}. The estimate updates
+            when the parameters change; the worker re-checks the balance right before signing.
           </p>
         </>
       ) : blocking.length > 0 ? (
@@ -155,6 +157,10 @@ export interface ParametersStepProps {
   readonly raws: ReadonlyArray<string>;
   readonly onChange: (index: number, value: string) => void;
   readonly fieldErrors: Readonly<Record<number, string>>;
+  /** What was typed in the value field (coin units); the field shows only for payable constructors. */
+  readonly valueText: string;
+  readonly onValueChange: (text: string) => void;
+  readonly valueError: string | null;
   readonly validated: boolean;
   readonly validating: boolean;
   readonly onValidate: () => void;
@@ -164,6 +170,8 @@ export interface ParametersStepProps {
   readonly artifact: WizardArtifact;
   readonly environment: WizardEnvironment;
   readonly answer: PreflightAnswer | null;
+  /** The value the shown estimate was made for (whole wei). */
+  readonly answerValueWei?: string;
   readonly reasons: ReadonlyArray<PreflightReasonView>;
   readonly problem: ProblemDetails | null;
   readonly onRefresh?: () => void;
@@ -225,6 +233,33 @@ export function ParametersStep(props: ParametersStepProps) {
               </div>
             );
           })}
+          {info.payable && (
+            <div className={styles.field}>
+              <label htmlFor="ctor-value" className={styles.fieldLabel}>
+                Value to send ({networkSymbol(props.environment.network)}) · Optional
+              </label>
+              <input
+                id="ctor-value"
+                className={`${styles.fieldInput} ${props.valueError ? styles.fieldInputInvalid : ""}`}
+                value={props.valueText}
+                placeholder="0"
+                inputMode="decimal"
+                spellCheck={false}
+                autoComplete="off"
+                aria-invalid={props.valueError ? true : undefined}
+                aria-describedby="ctor-value-note"
+                onChange={(event) => props.onValueChange(event.target.value)}
+              />
+              <p
+                id="ctor-value-note"
+                className={props.valueError ? styles.fieldError : styles.fieldOk}
+                role={props.valueError ? "alert" : undefined}
+              >
+                {props.valueError ??
+                  "This constructor is payable. The amount is sent with the deployment, on top of the gas."}
+              </p>
+            </div>
+          )}
           <div>
             <button
               type="button"
@@ -262,6 +297,7 @@ export function ParametersStep(props: ParametersStepProps) {
         refreshing={props.refreshing}
         refreshProblem={props.refreshProblem}
         estimateStale={props.estimateStale}
+        valueWei={props.answerValueWei}
       />
       <SummaryBar artifact={props.artifact} environment={props.environment} />
 
@@ -291,6 +327,8 @@ export interface ReviewStepProps {
   readonly info: ConstructorInfo;
   readonly raws: ReadonlyArray<string>;
   readonly answer: PreflightAnswer;
+  /** Whole wei sent with the deployment; "0" for a non-payable constructor. */
+  readonly valueWei: string;
   readonly onBack: () => void;
   readonly onDeploy: () => void;
   /** True from the click until the page leaves, so one click sends one request. */
@@ -359,6 +397,12 @@ export function ReviewStep(props: ReviewStepProps) {
                     ))}
               </dd>
             </div>
+            {props.valueWei !== "0" && (
+              <div>
+                <dt>Value sent</dt>
+                <dd>{valueLabel(props.valueWei, networkSymbol(environment.network))}</dd>
+              </div>
+            )}
             <div>
               <dt>Gas limit</dt>
               <dd>{view.gasLimit} gas</dd>
@@ -389,6 +433,7 @@ export function ReviewStep(props: ReviewStepProps) {
         refreshing={props.refreshing}
         refreshProblem={props.refreshProblem}
         estimateStale={props.estimateStale}
+        valueWei={props.valueWei}
       />
 
       {props.reasons.length > 0 && (
