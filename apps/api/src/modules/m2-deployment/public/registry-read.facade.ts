@@ -63,6 +63,17 @@ export class RegistryReadFacade implements m2.RegistryReadService {
     return ok(toReleaseEvidence(row));
   }
 
+  async listActiveReleases(
+    ctx: CallContext,
+    projectId: ProjectId,
+  ): Promise<ReadonlyArray<m2.ReleaseEvidence>> {
+    if (!(await this.canView(ctx, projectId))) return [];
+    const rows = await this.database.withTransaction((tx) =>
+      this.repo.listActiveEvidenceByProjectInTx(tx, projectId),
+    );
+    return rows.map(toReleaseEvidence);
+  }
+
   async listLatestReleases(
     ctx: CallContext,
     projectId: ProjectId,
