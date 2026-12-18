@@ -12,11 +12,14 @@ import {
   UnavailableError,
 } from "../../../platform/errors/platform.error.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
-import { countDetectors, readSlitherOutput, type SlitherDetector } from "./slither-output.js";
+import { normalizeDetectors, type ScanObservation } from "../domain/finding-normalization.js";
+import { finishSucceededScanInTx } from "../infra/scan-observations.repository.js";
+import { readSlitherOutput } from "./slither-output.js";
 
 type Scan = typeof securityScans.$inferSelect;
 type Binding = Pick<Scan, "runId" | "projectId" | "commitSha" | "branch">;
-type Execution = { detectors: readonly SlitherDetector[] } | { failureReason: ScanFailureReason };
+type Execution =
+  { observations: readonly ScanObservation[] } | { failureReason: ScanFailureReason };
 
 const notFound = () =>
   new ResultFailureError({
@@ -53,6 +56,16 @@ function terminalResult(scan: Scan, binding: Binding): m4.SlitherStageResult {
 
 function nonblank(version: string | undefined): string | null {
   return version && /[^\p{White_Space}]/u.test(version) ? version : null;
+}
+
+/** PostgreSQL class 23: the data broke a constraint, so retrying the same write cannot help. */
+function isConstraintViolation(error: unknown): boolean {
+  for (let current = error, depth = 0; current && depth < 5; depth++) {
+    const code = typeof current === "object" && "code" in current ? current.code : undefined;
+    if (typeof code === "string" && code.startsWith("23")) return true;
+    current = typeof current === "object" && "cause" in current ? current.cause : undefined;
+  }
+  return false;
 }
 
 function rethrowInfrastructure(error: unknown): void {
@@ -139,19 +152,48 @@ export class SlitherStageService implements m4.StageService {
       execution = { failureReason: "tool_error" };
     }
 
-    // #207 can consume the validated detectors here, before finalization and M1 Cleanup.
-    const outcome =
-      "detectors" in execution
-        ? { status: "succeeded" as const, findingCounts: countDetectors(execution.detectors) }
-        : { status: "failed" as const, failureReason: execution.failureReason };
+    if ("observations" in execution) {
+      const { observations } = execution;
+      // Persist observations, counts and the terminal status in one transaction (R183-03).
+      // No sandbox, scanner or network call happens inside it.
+      try {
+        const finished = await this.withDatabase(() =>
+          this.database.withTransaction((tx) =>
+            finishSucceededScanInTx(tx, claimed, observations, toolVersion),
+          ),
+        );
+        return finished ? terminalResult(finished, binding) : this.replayScan(binding);
+      } catch (error) {
+        // The transaction rolled back, so no observation exists. Only a constraint violation is
+        // final; an unavailable database leaves the claim for the existing recovery rules.
+        if (!(error instanceof UnavailableError) || !isConstraintViolation(error.cause))
+          throw error;
+        execution = { failureReason: "unreadable_output" };
+      }
+    }
+    return this.finishFailed(claimed, binding, execution.failureReason, toolVersion);
+  }
+
+  private async finishFailed(
+    claimed: Scan,
+    binding: Binding,
+    failureReason: ScanFailureReason,
+    toolVersion: string | null,
+  ): Promise<m4.SlitherStageResult> {
     const [finished] = await this.withDatabase(() =>
       this.database.db
         .update(securityScans)
-        .set({ ...outcome, toolVersion, finishedAt: sql`now()`, updatedAt: sql`now()` })
+        .set({
+          status: "failed",
+          failureReason,
+          toolVersion,
+          finishedAt: sql`now()`,
+          updatedAt: sql`now()`,
+        })
         .where(
           and(
             eq(securityScans.id, claimed.id),
-            eq(securityScans.projectId, projectId),
+            eq(securityScans.projectId, binding.projectId),
             eq(securityScans.status, "running"),
           ),
         )
@@ -190,10 +232,11 @@ export class SlitherStageService implements m4.StageService {
       };
     }
     const output = readSlitherOutput(bytes, exitCode);
-    if ("detectors" in output && (exitCode === 255) !== output.detectors.length > 0) {
-      return { failureReason: "tool_error" };
-    }
-    return output;
+    if (!("detectors" in output)) return output;
+    if ((exitCode === 255) !== output.detectors.length > 0) return { failureReason: "tool_error" };
+    // Unsupported or unsafe results make the whole scan unreadable, never a smaller clean one.
+    const observations = normalizeDetectors(output.detectors);
+    return observations === null ? { failureReason: "unreadable_output" } : { observations };
   }
 
   private async findScan(binding: Binding): Promise<Scan | undefined> {
