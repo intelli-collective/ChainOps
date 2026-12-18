@@ -136,6 +136,33 @@ export class RunContainerSandbox {
     return AbortSignal.any([AbortSignal.timeout(Math.min(limitMs, left)), this.lifecycle.signal]);
   }
 
+  /**
+   * Runs one Docker step that takes no signal of its own, and stops waiting for it when the
+   * step's limit, the run's budget or Cleanup ends it. The step itself is still bounded by the
+   * Docker client's own request timeouts.
+   */
+  private async bounded<T>(step: () => Promise<T>, limitMs: number): Promise<T> {
+    this.assertOpen();
+    const signal = this.signal(limitMs);
+    let onAbort: () => void = () => undefined;
+    const ended = new Promise<never>((_resolve, reject) => {
+      onAbort = () => reject(new UnavailableError("docker"));
+      if (signal.aborted) onAbort();
+      else signal.addEventListener("abort", onAbort, { once: true });
+    });
+    const running = step();
+    running.catch(() => undefined);
+    try {
+      return await Promise.race([running, ended]);
+    } catch (error) {
+      // A step stopped by Cleanup reports the closed sandbox, not a Docker outage.
+      this.assertOpen();
+      throw error;
+    } finally {
+      signal.removeEventListener("abort", onAbort);
+    }
+  }
+
   async runTool(
     tool: "slither",
     args: m1.SlitherArgs,
@@ -159,9 +186,16 @@ export class RunContainerSandbox {
     const command = slitherExecSpec(input);
 
     // ADR-015 r7.3: no network in this stage. Read the container back; fail closed.
-    await this.docker.detachNetworks(containerId, runId);
-    // What an earlier stage left running must not touch the scan.
-    await this.docker.killProcesses(containerId, runId);
+    // These steps end with the run's budget and with Cleanup too, like the scan itself.
+    try {
+      await this.bounded(() => this.docker.detachNetworks(containerId, runId), 60_000);
+      // What an earlier stage left running must not touch the scan.
+      await this.bounded(() => this.docker.killProcesses(containerId, runId), 30_000);
+    } catch (error) {
+      // Budget spent during setup: the scan did not start, and no result is invented.
+      if (Date.now() >= this.deadlineAt) return this.result(-1, true, started);
+      throw error;
+    }
     // A file at the output path before the scan is not Slither's result.
     const removed = await this.exec(cleanup, this.signal(10_000));
     if (removed !== 0) throw new UnavailableError("docker");
@@ -216,6 +250,8 @@ export class RunContainerSandbox {
         this.signal(60_000),
       );
     } catch (error) {
+      // A read stopped by Cleanup reports the closed sandbox.
+      this.assertOpen();
       if (error instanceof ArchiveTooLargeError)
         throw new SandboxError("M1_SANDBOX_FILE_TOO_LARGE");
       throw error;
@@ -259,6 +295,9 @@ export class RunContainerSandbox {
       const version = text.trim().split("\n").at(-1)?.trim() ?? "";
       if (code === 0 && VERSION.test(version)) return { slither: version };
     } catch (err: unknown) {
+      // Cleanup during the query is a closed sandbox, not an unreadable version.
+      this.assertOpen();
+      if (err instanceof SandboxError) throw err;
       this.logger.warn({ event: "run.sandbox_version_failed", runId: this.target.runId, err });
     }
     return {};
