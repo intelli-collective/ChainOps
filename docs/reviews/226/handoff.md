@@ -30,7 +30,13 @@ Merge order: PR #493 (#207) first.
 - `stdoutRef` and `stderrRef` are one reference to the Slither stage log, because the exec stream merges them.
 - Failures to confirm "no network" or to clear the output path throw `PLATFORM_UNAVAILABLE` (the job retries) rather than returning a result.
 
+## Review feedback addressed (18 Dec, relayed paste)
+- Run budget: `runTool` and every side exec now end at the earlier of their own limit and the run's remaining time (container creation time plus `CHAINOPS_RUN_TIMEOUT_MINUTES`); no scan starts after the budget is spent. Unit-tested.
+- `close()` now aborts a call that is still running, and that call reports `M1_SANDBOX_CLOSED`. Unit-tested.
+- Not done: the path base (below), D5 and its zero-contract guard (needs the lead's written decision, then a parser change in M4 with a fixture test and an updated argv snapshot here).
+
 ## Questions for the lead
+0. **Path base.** Slither runs from `/workspace/<rootDirectory>`, so for a root directory other than `.` finding paths are root-relative, while T-23 and C-008 say repo-relative. Running from the repo root (experiment e8) would give repo-relative paths. Which do you want? This changes the argv and the read base, not the contract.
 1. Is rejecting non-empty `excludeDetectors` and `filterPaths` acceptable, or should a fixed list be allowed?
 2. Should CI build or pull the real runner image for the real-runner test, or is it an operator-run check?
 3. Confirm D5 or reject it.
