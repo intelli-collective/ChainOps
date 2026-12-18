@@ -5,6 +5,7 @@ import { posix } from "node:path";
 import { z } from "zod";
 import { NonRetryableJobError } from "../../../../platform/errors/platform.error.js";
 import { isRootDirectory } from "../../domain/root-directory.js";
+import { SLITHER_OUTPUT_FILE } from "../../domain/sandbox-args.js";
 
 // Names that would change how `chainops-stage` checks the compiler cache before the command runs.
 const RESERVED_ENV = /^(?:HOME|PATH|XDG_CACHE_HOME|LD_.*|PYTHON.*)$/;
@@ -73,8 +74,11 @@ export const SLITHER_FLAGS = [
   "hardhat",
 ] as const;
 
-/** A flat file name in the workspace, so the output path never leaves the root directory. */
-export const SLITHER_OUTPUT_FILE = /^[A-Za-z0-9.][A-Za-z0-9._-]{0,99}\.json$/;
+const workspacePathSchema = z
+  .string()
+  .max(400)
+  .regex(/^\/workspace(?:\/[A-Za-z0-9._-]+)+$/)
+  .refine((path) => !path.split("/").includes(".."));
 
 const slitherSchema = z
   .object({
@@ -109,12 +113,30 @@ export function slitherOutputCleanupSpec(input: unknown) {
   return { ...fixed, WorkingDir: "/", Env: [], Cmd: ["/bin/rm", "-f", "--", output] };
 }
 
+/**
+ * Prints the real path of a workspace file. Docker's archive call follows a symlinked parent
+ * folder, so the sandbox compares this with the path it asked for before it reads.
+ */
+export function workspaceRealpathExecSpec(path: unknown) {
+  const parsed = workspacePathSchema.safeParse(path);
+  if (!parsed.success) {
+    throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid workspace path");
+  }
+  return {
+    ...fixed,
+    WorkingDir: "/",
+    Env: [],
+    Cmd: ["/usr/bin/realpath", "-e", "--", parsed.data],
+  };
+}
+
 export function slitherVersionExecSpec() {
   return {
     ...fixed,
     WorkingDir: "/",
     Env: [],
-    Cmd: ["/usr/local/bin/chainops-stage", "slither", "--version"],
+    // Verify, not stage: a version query must not copy the compiler cache again (1.4 GB).
+    Cmd: ["/usr/local/bin/chainops-verify-cache", "slither", "--version"],
   };
 }
 
@@ -128,4 +150,5 @@ export type ExecSpec =
   | ReturnType<typeof killExecSpec>
   | ReturnType<typeof slitherExecSpec>
   | ReturnType<typeof slitherOutputCleanupSpec>
+  | ReturnType<typeof workspaceRealpathExecSpec>
   | ReturnType<typeof slitherVersionExecSpec>;
