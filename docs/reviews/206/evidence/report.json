@@ -1,0 +1,13 @@
+{
+  "scope": "Fixture-intercepted browser UI/geometry checks only; real HTTP/DB checks run separately",
+  "checks": [
+    "Desktop list and rule navigation",
+    "Five exact Figma section assets at 20x20; switch asset at 52x28",
+    "Server field errors",
+    "Create payload, request key and return to list",
+    "390px mobile form without horizontal overflow",
+    "List error and retry",
+    "Read-only action visibility"
+  ],
+  "errors": []
+}

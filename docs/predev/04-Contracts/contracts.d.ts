@@ -1769,6 +1769,8 @@ export interface DeploymentSummary {
 export interface RegistryReadService {
   getReleaseEvidence(ctx: CallContext, registryEntryId: RegistryEntryId): Promise<Result<ReleaseEvidence>>;
   listLatestReleases(ctx: CallContext, projectId: ProjectId): Promise<ReadonlyArray<LatestRelease>>;
+  /** All active contract families, newest confirmed first; authorized by project.view. */
+  listActiveReleases(ctx: CallContext, projectId: ProjectId): Promise<ReadonlyArray<ReleaseEvidence>>;
   getLatestDeployments(ctx: CallContext, projectId: ProjectId): Promise<ReadonlyArray<DeploymentSummary>>;
 }
 

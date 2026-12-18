@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { CrossModuleWiringModule } from "./cross-module-wiring.module.js";
 import { PipelineHttpModule } from "./modules/m1-pipeline/pipeline.http.module.js";
 import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.module.js";
+import { DeploymentModule } from "./modules/m2-deployment/deployment.module.js";
 import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
 import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.module.js";
 import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
@@ -17,7 +18,7 @@ import { PlatformModule } from "./platform/platform.module.js";
     HealthHttpModule,
     PipelineHttpModule,
     DeploymentHttpModule,
-    MonitoringHttpModule,
+    MonitoringHttpModule.withDependencies([DeploymentModule]),
     GovernanceHttpModule,
     PlatformAccessHttpModule.withDependencies([PipelineModule, GovernanceModule]),
   ],
