@@ -24,4 +24,18 @@
 
 Nested project from repository root: paths `['packages/c/contracts/Escrow.sol', 'packages/c/contracts/Escrow.t.sol']`.
 
-Not yet repeated on this image: balanced `slither-disable` comments with and without `--show-ignored-findings` (E3 here used an unbalanced `disable-start`, which Slither reports as a tool error), and a forged zero-contract build output (an empty project produces no build-info, which fails closed). Earlier scratch-image probes (same pinned lock, not the runner image) showed that a build-info with no contracts gives exit 0, `success: true`, `results: {}`; this must be confirmed on the runner image.
+## Second run (18 Dec, same image `sha256:15d16446…ed78b`, one `chainops-stage` call, approved flags unless noted)
+Balanced `slither-disable-start/end` and `slither-disable-next-line` comments were added to the ChainVault fixture, and a forged build-info with zero contracts was made. Command and script: `real-probe-2.py` in the author's notes; the output below was copied from the console (the script's JSON file was empty, so these lines are the record).
+
+| Case | Flags | Exit | `success` | Findings |
+|---|---|---|---|---|
+| Balanced disable block, default | without `--show-ignored-findings` | 255 | true | **4** (8 without the comment) |
+| Balanced disable block | with `--show-ignored-findings` | 255 | true | 8 |
+| `disable-next-line`, default | without `--show-ignored-findings` | 255 | true | **5** |
+| `disable-next-line` | with `--show-ignored-findings` | 255 | true | 8 |
+| Forged zero-contract build-info | approved flags | **0** | true | `results: {}`, no `detectors` key |
+| Forged zero-contract build-info | plus `--json-types detectors,console` | **0** | true | `results` has only `console`; console reads "analyzed (0 contracts with 102 detectors)" |
+
+What this shows (experiment, not a guarantee):
+- In-source suppression comments hide findings by default, and `--show-ignored-findings` restores all 8. The flag is what keeps a repository from silently dropping findings this way.
+- A forged empty build-info makes Slither exit 0 with an empty result. M4's `readSlitherOutput` accepts exit 0 with `results: {}` as zero findings (it relies on that for a clean contract), so such a scan would be stored as **succeeded with zero findings**. Only the console summary (D5, OPEN) tells the two cases apart. The build-info is produced by the repository's own toolchain (ADR-015 accepts that the evidence describes what the repo's toolchain made), but the user-visible result would read "clean". This is a risk for the lead; it is not fixed in the baseline.
