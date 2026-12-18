@@ -532,6 +532,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/runs/{runId}/scan": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["RunScanController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/sign-up": {
     parameters: {
       query?: never;
@@ -1723,6 +1739,49 @@ export interface operations {
             policyVersionId: string;
             /** Format: date-time */
             decidedAt: string;
+          };
+        };
+      };
+    };
+  };
+  RunScanController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            scan: {
+              /** Format: uuid */
+              scanId: string;
+              /** Format: uuid */
+              runId: string;
+              /** @enum {string} */
+              status: "running" | "succeeded" | "failed";
+              /** @enum {string|null} */
+              failureReason: "timeout" | "tool_error" | "unreadable_output" | null;
+              findingCounts: {
+                high: number;
+                medium: number;
+                low: number;
+                informational: number;
+                optimization: number;
+              };
+              slitherVersion: string | null;
+              /** Format: date-time */
+              finishedAt: string | null;
+            } | null;
           };
         };
       };
