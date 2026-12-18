@@ -1,5 +1,27 @@
 # Review Handoff - #206 create an event alert rule
 
+> Current refresh: see [refresh-2026-12-18.md](./refresh-2026-12-18.md).
+> The sections below preserve the 15 Dec review request. #244 and the all-active selector blocker
+> have since been resolved in code; #230, current non-author acceptance and independent review remain pending.
+
+## Fix round - 18 Dec 2026
+
+- New base: `6c63af8f70c01e5ea51477ef0bd40d9d2f8f2599`.
+- New reviewed implementation SHA: `8c89f49137f4ed4abde79fbb19635f483303e3ac`.
+- Previous base/head: `97cbe7acfd4d440a5d6fa2a7558a0f6e589bc4fc` / `67b879f8d7050c68b2eba24f9f1ffde49a1af7d1`.
+- Branch: `206-create-alert-rules`; PR #477 remains draft pending final acceptance and review.
+- Authorized scope addition: C-026 all-active release read and M2 provider, under unchanged project.view checks.
+- Additional changed paths: `packages/contracts/src/m2/registry.ts`, C-026 canonical declarations/catalogue,
+  M2 public Registry facade/contract tests, shared Registry stand-in, M3 HTTP test composition,
+  and M3 targets/create/enable scope checks. Migrations regenerated as 0032/0033.
+- Re-run: focused rules domain tests; integration files `registry-read.int.spec.ts`,
+  `alert-rules.int.spec.ts`, `alert-rules.controller.int.spec.ts`, `demo-seed-alert-rules.int.spec.ts`;
+  web `test:m3`, navigation tests and both app typechecks. Commands/results and Windows full-suite
+  limitations are in `refresh-2026-12-18.md`.
+- Coverage: UNAVAILABLE - no coverage runner used. New manual/non-author acceptance: PENDING.
+- Independent review remains PENDING; no Claude review report or human approval is claimed.
+- All implementation changes are committed; only #206 documentation follows this reviewed code SHA.
+
 ## 1. Phase
 - Ticket: #206 / F-14 - create an alert rule; associated UI issue #217.
 - Module: M3 Monitoring & Alerts / TM8.
