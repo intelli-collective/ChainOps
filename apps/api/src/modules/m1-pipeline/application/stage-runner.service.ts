@@ -134,7 +134,7 @@ export class StageRunnerService {
           if (sandbox === undefined) return failed("Pipeline settings unavailable");
           let scan: Awaited<ReturnType<m4.StageService["runSlither"]>>;
           try {
-            scan = await this.stages.runSlither(ctx, sandbox, evidence.value);
+            scan = await this.stages.runSlither(ctx, sandbox.capability, evidence.value);
           } finally {
             sandbox.close();
           }

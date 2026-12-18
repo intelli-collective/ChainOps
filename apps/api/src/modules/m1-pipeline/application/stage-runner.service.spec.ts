@@ -4,7 +4,7 @@ import { StageLog } from "../domain/stage-log.js";
 import type { BuildStageService } from "./build-stage.service.js";
 import type { CheckoutStageService } from "./checkout-stage.service.js";
 import { StageRunnerService } from "./stage-runner.service.js";
-import type { RunSandboxService } from "./run-sandbox.service.js";
+import { RunContainerSandbox, type RunSandboxService } from "./run-sandbox.service.js";
 import type { TestStageService } from "./test-stage.service.js";
 
 const runId = "r" as RunId;
@@ -31,8 +31,9 @@ const cases: readonly Case[] = [
 
 function runner(
   c: Case,
-  open: () => Promise<unknown> = () => Promise.resolve({ runId, close: () => undefined }),
-  runSlither?: () => Promise<unknown>,
+  open: () => Promise<unknown> = () =>
+    Promise.resolve({ capability: { runId }, close: () => undefined }),
+  runSlither?: (...args: unknown[]) => Promise<unknown>,
 ) {
   const build = {
     build: vi.fn(() =>
@@ -108,7 +109,7 @@ describe("Slither stage sandbox (C-008)", () => {
 
   it("[C-008] hands M4 an open sandbox and closes it when the stage ends", async () => {
     const close = vi.fn();
-    const sandbox = { runId, close };
+    const sandbox = { capability: { runId }, close };
     const stages = runner(
       policy,
       () => Promise.resolve(sandbox),
@@ -126,7 +127,7 @@ describe("Slither stage sandbox (C-008)", () => {
     const close = vi.fn();
     const stages = runner(
       policy,
-      () => Promise.resolve({ runId, close }),
+      () => Promise.resolve({ capability: { runId }, close }),
       () => Promise.reject(new Error("docker down")),
     );
     await stages.run("checkout", new StageLog(10_000));
@@ -148,5 +149,32 @@ describe("Slither stage sandbox (C-008)", () => {
     const stages = runner(policy, () => Promise.resolve(undefined));
     await stages.run("checkout", new StageLog(10_000));
     expect(await stages.run("slither", new StageLog(10_000))).toMatchObject({ status: "failed" });
+  });
+
+  it("[C-008] M4 receives only the capability: no Docker client, container id or close", async () => {
+    const real = new RunContainerSandbox(
+      { projectId: "p" as never, runId, containerId: "a".repeat(64) },
+      ".",
+      new StageLog(1000),
+      {} as never,
+      1000,
+      { warn: () => undefined },
+    );
+    let received: unknown;
+    const stages = runner(
+      policy,
+      () => Promise.resolve({ capability: real.capability(), close: () => real.close() }),
+      (_ctx, argument) => {
+        received = argument;
+        return Promise.resolve({ status: "passed", scanId: "s" });
+      },
+    );
+    await stages.run("checkout", new StageLog(10_000));
+    await stages.run("slither", new StageLog(10_000));
+    expect(Reflect.ownKeys(received as object).sort()).toEqual(
+      ["readWorkspaceFile", "runId", "runTool", "toolVersions"].sort(),
+    );
+    expect(Object.isFrozen(received)).toBe(true);
+    expect(received).not.toBe(real);
   });
 });

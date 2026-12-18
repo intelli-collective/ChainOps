@@ -89,7 +89,10 @@ function realAdapter() {
     { warn: () => undefined },
   );
 }
-sandboxContract("real", realAdapter);
+sandboxContract("real", () => {
+  const sandbox = realAdapter();
+  return { ...sandbox.capability(), close: () => sandbox.close() };
+});
 
 sandboxContract(
   "stand-in",

@@ -143,7 +143,7 @@ describe("m1.execute-run", () => {
   // The real sandbox needs Docker; its own unit spec and the contract suite cover it.
   const sandboxes = {
     open: vi.fn((target: { runId: RunId }) =>
-      Promise.resolve({ runId: target.runId, close: () => undefined }),
+      Promise.resolve({ capability: { runId: target.runId }, close: () => undefined }),
     ),
   };
 
