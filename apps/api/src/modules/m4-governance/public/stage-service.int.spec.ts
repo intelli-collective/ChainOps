@@ -1,4 +1,5 @@
 // C-009 Slither contract for real and stand-in providers. Policy coverage remains stand-in only.
+import { readFileSync } from "node:fs";
 import { m1, m4, type CallContext, type ScanFailureReason } from "@chainops/contracts";
 import type { INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -29,6 +30,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { NonRetryableJobError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { WorkerModule } from "../../../worker.module.js";
 import { SLITHER_OUTPUT_MAX_BYTES } from "../application/slither-output.js";
+import { findingObservations } from "../infra/tables/finding-observations.table.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
 
 type StageService = m4.StageService;
@@ -159,6 +161,15 @@ async function getScan({ runId, projectId }: m1.RunEvidence) {
 
 const output = (results: unknown) => JSON.stringify({ success: true, error: null, results });
 const empty = output({ detectors: [] });
+// Real Slither 0.11.6 output for ChainVault (test/fixtures/slither/README.md).
+const realChainVault = (
+  JSON.parse(
+    readFileSync(
+      new URL("../../../../test/fixtures/slither/chainvault-slither-0.11.6.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { results: { detectors: Record<string, unknown>[] } }
+).results.detectors;
 const chainVault = [
   ["reentrancy-eth", "High"],
   ["reentrancy-events", "Low"],
@@ -197,9 +208,12 @@ stageContract("real", async () => {
 });
 
 it.each([
-  { detectors: chainVault, optimization: 0 },
+  { detectors: realChainVault, optimization: 0 },
   {
-    detectors: [...chainVault, { check: "cache-array-length", impact: "Optimization" }],
+    detectors: [
+      ...realChainVault,
+      { ...realChainVault[0], check: "cache-array-length", impact: "Optimization" },
+    ],
     optimization: 1,
   },
 ])(
@@ -216,6 +230,16 @@ it.each([
       status: "succeeded",
       findingCounts: { high: 1, medium: 2, low: 1, informational: 4, optimization },
     });
+    // One observation per result: the counts and the stored rows describe the same scan.
+    const stored = await fixtureDatabase.db
+      .select()
+      .from(findingObservations)
+      .where(eq(findingObservations.scanId, result.scanId));
+    expect(stored).toHaveLength(detectors.length);
+    expect(stored.map((row) => row.ordinal).sort((a, b) => a - b)).toEqual(
+      detectors.map((_, index) => index + 1),
+    );
+    expect(stored.every((row) => row.projectId === evidence.projectId)).toBe(true);
     const path = sandbox.toolRuns[0]?.args.jsonOutPath;
     expect(path).toMatch(/^\.chainops-slither-[a-f0-9-]{36}\.json$/);
     expect(run).toHaveBeenCalledExactlyOnceWith(
@@ -331,6 +355,12 @@ const failedOutputs: [string, string | Uint8Array | undefined, number, ScanFailu
     0,
     "unreadable_output",
   ],
+  [
+    "a result the normalizer cannot accept",
+    output({ detectors: [{ check: "fixture", impact: "High" }] }),
+    255,
+    "unreadable_output",
+  ],
   ["native empty at exit 255", output({}), 255, "unreadable_output"],
   ["explicit empty at exit 255", empty, 255, "tool_error"],
   ["findings at exit 0", output({ detectors: chainVault }), 0, "tool_error"],
@@ -355,8 +385,47 @@ it.each(failedOutputs)(
       id: result.scanId,
       finishedAt: expect.any(Date) as unknown,
     });
+    // A failed scan keeps no observations.
+    expect(
+      await fixtureDatabase.db
+        .select()
+        .from(findingObservations)
+        .where(eq(findingObservations.scanId, result.scanId)),
+    ).toHaveLength(0);
   },
 );
+
+it("[AC-M4.1.F01-01] two concurrent deliveries run Slither once and store one set of observations", async () => {
+  const evidence = await newEvidence();
+  const first = sandboxFor(evidence, output({ detectors: realChainVault }), {
+    ...cleanSlitherRun,
+    exitCode: 255,
+  });
+  const second = sandboxFor(evidence, output({ detectors: realChainVault }), {
+    ...cleanSlitherRun,
+    exitCode: 255,
+  });
+  const settled = await Promise.allSettled([
+    service.runSlither(ctx, first.sandbox, evidence),
+    service.runSlither(ctx, second.sandbox, evidence),
+  ]);
+  expect(settled.some((entry) => entry.status === "fulfilled")).toBe(true);
+  expect(first.run.mock.calls.length + second.run.mock.calls.length).toBe(1);
+  const scan = await getScan(evidence);
+  if (!scan) throw new Error("Expected a scan");
+  const stored = await fixtureDatabase.db
+    .select()
+    .from(findingObservations)
+    .where(eq(findingObservations.scanId, scan.id));
+  expect(stored).toHaveLength(realChainVault.length);
+  expect(scan.findingCounts).toEqual({
+    high: 1,
+    medium: 2,
+    low: 1,
+    informational: 4,
+    optimization: 0,
+  });
+});
 
 it("[AC-M4.1.F01-02] timeout wins over valid output and replays the persisted failure", async () => {
   const evidence = await newEvidence();
@@ -525,7 +594,8 @@ it("[C-009] commits the running claim before tool execution and executes only on
   const invocations = [a, b].map(({ sandbox }) => service.runSlither(ctx, sandbox, evidence));
   const settled = Promise.allSettled(invocations);
   try {
-    await Promise.race([started, Promise.race(invocations)]);
+    // The loser may reject before the winner's tool starts; only the tool starting is awaited.
+    await started;
     expect(await getScan(evidence)).toMatchObject({
       status: "running",
       failureReason: null,
@@ -568,8 +638,12 @@ it("[C-009] compare-and-set returns terminal evidence from the competing writer"
 it("[C-009] persistence failure after execution leaves a claim that cannot resume", async () => {
   const evidence = await newEvidence();
   const { sandbox, run, read, versions } = sandboxFor(evidence, empty);
-  const update = vi.spyOn(database.db, "update").mockImplementationOnce(() => {
-    throw new Error("fixture database fault");
+  // The successful path finishes inside one transaction, so the fault is injected there: only a
+  // transaction opened after Slither ran fails (earlier ones belong to the run evidence reads).
+  const original = database.withTransaction.bind(database);
+  const update = vi.spyOn(database, "withTransaction").mockImplementation((operation) => {
+    if (run.mock.calls.length > 0) throw new Error("fixture database fault");
+    return original(operation);
   });
   try {
     await expect(service.runSlither(ctx, sandbox, evidence)).rejects.toMatchObject({
