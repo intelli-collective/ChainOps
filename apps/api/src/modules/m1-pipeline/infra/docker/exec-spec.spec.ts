@@ -78,7 +78,7 @@ describe("exec-create builder", () => {
           "Cmd": [
             "/usr/local/bin/chainops-stage",
             "slither",
-            ".",
+            "app",
             "--hardhat-ignore-compile",
             "--config-file",
             "/dev/null",
@@ -87,13 +87,13 @@ describe("exec-create builder", () => {
             "--compile-force-framework",
             "hardhat",
             "--json",
-            "/workspace/app/.chainops-slither-1.json",
+            "/workspace/.chainops-slither-1.json",
           ],
           "Env": [],
           "Privileged": false,
           "Tty": false,
           "User": "runner",
-          "WorkingDir": "/workspace/app",
+          "WorkingDir": "/workspace",
         }
       `);
       expect(slitherOutputCleanupSpec(slither)).toMatchInlineSnapshot(`
@@ -105,7 +105,7 @@ describe("exec-create builder", () => {
             "/bin/rm",
             "-f",
             "--",
-            "/workspace/app/.chainops-slither-1.json",
+            "/workspace/.chainops-slither-1.json",
           ],
           "Env": [],
           "Privileged": false,
@@ -132,6 +132,22 @@ describe("exec-create builder", () => {
         }
       `);
     });
+
+    it.each([
+      [".", "."],
+      ["./", "."],
+      ["app", "app"],
+      ["./app/", "app"],
+      ["packages/c", "packages/c"],
+    ])(
+      "[T-23] root directory %j is the target %j, run from the repository root",
+      (rootDirectory, target) => {
+        const spec = slitherExecSpec({ rootDirectory, jsonOutPath: "o.json" });
+        expect(spec.WorkingDir).toBe("/workspace");
+        expect(spec.Cmd[2]).toBe(target);
+        expect(spec.Cmd.at(-1)).toBe("/workspace/o.json");
+      },
+    );
 
     it("[ADR-015 r11] prints the real path with no shell", () => {
       expect(workspaceRealpathExecSpec("/workspace/app/out.json").Cmd).toEqual([

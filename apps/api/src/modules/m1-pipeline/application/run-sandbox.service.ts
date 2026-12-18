@@ -34,8 +34,6 @@ export interface SandboxTarget {
   readonly projectId: ProjectId;
   readonly runId: RunId;
   readonly containerId: string;
-  /** When the run's container was created (epoch ms); the run's time budget counts from here. */
-  readonly startedAt: number;
 }
 
 /**
@@ -73,8 +71,11 @@ export class RunSandboxService {
   async open(target: SandboxTarget, log: StageLog): Promise<OpenSandbox | undefined> {
     const settings = await this.database.withTransaction(async (tx) => {
       const [row] = await this.runs.findByIdsInTx(tx, target.projectId, [target.runId]);
-      if (!row) return undefined;
-      return this.configs.findByIdInTx(tx, target.projectId, row.configVersionId);
+      // The whole-run limit (ADR-015 r6) counts from when the run began running, not from the
+      // container: Checkout has already used part of it. A run with no start time fails closed.
+      if (!row?.startedAt) return undefined;
+      const config = await this.configs.findByIdInTx(tx, target.projectId, row.configVersionId);
+      return config && { rootDirectory: config.rootDirectory, startedAt: row.startedAt.getTime() };
     });
     if (!settings) return undefined;
     const sandbox = new RunContainerSandbox(
@@ -83,7 +84,7 @@ export class RunSandboxService {
       log,
       this.docker,
       this.config.getOrThrow<number>("CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES") * 60_000,
-      target.startedAt + this.config.getOrThrow<number>("CHAINOPS_RUN_TIMEOUT_MINUTES") * 60_000,
+      settings.startedAt + this.config.getOrThrow<number>("CHAINOPS_RUN_TIMEOUT_MINUTES") * 60_000,
       this.logger,
     );
     return { capability: sandbox.capability(), close: () => sandbox.close() };
@@ -193,7 +194,8 @@ export class RunContainerSandbox {
 
   async readWorkspaceFile(relPath: string): Promise<Uint8Array> {
     this.assertOpen();
-    const path = posix.join("/workspace", this.rootDirectory, parseWorkspaceFile(relPath));
+    // Repository-relative, as C-008 says: the base is the repository root, not the root directory.
+    const path = posix.join("/workspace", parseWorkspaceFile(relPath));
     const { containerId, runId } = this.target;
 
     // The archive call follows a symlinked parent folder. The real path must be the one asked for.

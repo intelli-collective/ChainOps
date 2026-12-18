@@ -85,7 +85,6 @@ function realAdapter() {
       projectId: randomUUID() as ProjectId,
       runId: m1Ids.run128,
       containerId: "a".repeat(64),
-      startedAt: 0,
     },
     ".",
     new StageLog(10_000),

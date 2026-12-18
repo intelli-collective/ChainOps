@@ -153,7 +153,7 @@ describe("Slither stage sandbox (C-008)", () => {
 
   it("[C-008] M4 receives only the capability: no Docker client, container id or close", async () => {
     const real = new RunContainerSandbox(
-      { projectId: "p" as never, runId, containerId: "a".repeat(64), startedAt: 0 },
+      { projectId: "p" as never, runId, containerId: "a".repeat(64) },
       ".",
       new StageLog(1000),
       {} as never,
