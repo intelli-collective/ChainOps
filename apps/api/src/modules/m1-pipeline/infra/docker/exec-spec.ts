@@ -92,18 +92,21 @@ function parseSlither(input: unknown) {
   if (!parsed.success) {
     throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid Slither command");
   }
-  const workingDir = posix.join("/workspace", parsed.data.rootDirectory);
-  return { workingDir, output: posix.join(workingDir, parsed.data.jsonOutPath) };
+  // Slither runs from the repository root (/workspace) and gets the project's root directory as its
+  // target, so every path in its output is repository-relative (T-23). The output file is at the
+  // repository root too.
+  const target = posix.normalize(parsed.data.rootDirectory).replace(/\/$/, "") || ".";
+  return { target, output: posix.join("/workspace", parsed.data.jsonOutPath) };
 }
 
-/** `chainops-stage slither . <fixed flags> --json <file>`: an argv, never a shell line, no env. */
+/** `chainops-stage slither <root directory> <fixed flags> --json <file>`: an argv, never a shell line, no env. */
 export function slitherExecSpec(input: unknown) {
-  const { workingDir, output } = parseSlither(input);
+  const { target, output } = parseSlither(input);
   return {
     ...fixed,
-    WorkingDir: workingDir,
+    WorkingDir: "/workspace",
     Env: [],
-    Cmd: ["/usr/local/bin/chainops-stage", "slither", ".", ...SLITHER_FLAGS, "--json", output],
+    Cmd: ["/usr/local/bin/chainops-stage", "slither", target, ...SLITHER_FLAGS, "--json", output],
   };
 }
 
