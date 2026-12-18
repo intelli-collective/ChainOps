@@ -3,6 +3,7 @@ import { ConfigService } from "@nestjs/config";
 import { PipelineModule } from "./pipeline.module.js";
 
 import { BUILD_ENV, BuildStageService } from "./application/build-stage.service.js";
+import { RunSandboxService } from "./application/run-sandbox.service.js";
 import { TestStageService } from "./application/test-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
 import { StageCommandService } from "./application/stage-command.service.js";
@@ -51,6 +52,7 @@ export class PipelineJobsModule {
         StageCommandService,
         BuildStageService,
         TestStageService,
+        RunSandboxService,
         CheckoutStageService,
         StageRunnerService,
         RunFinalizeService,

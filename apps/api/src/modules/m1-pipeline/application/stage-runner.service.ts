@@ -8,11 +8,11 @@ import {
   type RunOutcome,
   type StageName,
 } from "@chainops/contracts";
-import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import type { StageLog } from "../domain/stage-log.js";
 import { BuildStageService } from "./build-stage.service.js";
 import { TestStageService } from "./test-stage.service.js";
 import { CheckoutStageService } from "./checkout-stage.service.js";
+import { RunSandboxService, type OpenSandbox } from "./run-sandbox.service.js";
 
 export interface StageResult {
   readonly status: "passed" | "failed";
@@ -29,11 +29,6 @@ export interface RunStages {
   dispose(): Promise<void>;
 }
 
-function unavailableSandbox(runId: RunId): m1.RunSandbox {
-  const unavailable = (): Promise<never> => Promise.reject(new UnavailableError("docker"));
-  return { runId, runTool: unavailable, readWorkspaceFile: unavailable, toolVersions: unavailable };
-}
-
 @Injectable()
 export class StageRunnerService {
   constructor(
@@ -42,11 +37,13 @@ export class StageRunnerService {
     private readonly checkout: CheckoutStageService,
     private readonly build: BuildStageService,
     private readonly testStage: TestStageService,
+    private readonly sandboxes: RunSandboxService,
   ) {}
 
   forRun(ctx: CallContext, runId: RunId): RunStages {
     let scanId: Awaited<ReturnType<m4.StageService["runSlither"]>>["scanId"] | undefined;
     let containerId: string | undefined;
+    let sandbox: OpenSandbox | undefined;
     const removeContainer = async (): Promise<boolean> => {
       if (containerId === undefined) return true;
       const removed = await this.checkout.remove(containerId, runId);
@@ -55,10 +52,12 @@ export class StageRunnerService {
     };
     return {
       dispose: async () => {
+        sandbox?.close();
         await removeContainer();
       },
       run: async (name, log) => {
         if (name === "cleanup") {
+          sandbox?.close();
           if (containerId === undefined) {
             log.writeLine("No run container to remove.");
             return { status: "passed" };
@@ -126,8 +125,19 @@ export class StageRunnerService {
         const evidence = await this.runs.getEvidence(ctx, runId);
         if (!evidence.ok) return failed("Run evidence unavailable");
         if (name === "slither") {
-          // #226 supplies the real capability. This stub exposes no execution or filesystem access.
-          const scan = await this.stages.runSlither(ctx, unavailableSandbox(runId), evidence.value);
+          if (containerId === undefined) return failed("Run container missing");
+          // C-008: the capability is passed as an argument, valid until this stage ends.
+          sandbox = await this.sandboxes.open(
+            { projectId: evidence.value.projectId, runId, containerId },
+            log,
+          );
+          if (sandbox === undefined) return failed("Pipeline settings unavailable");
+          let scan: Awaited<ReturnType<m4.StageService["runSlither"]>>;
+          try {
+            scan = await this.stages.runSlither(ctx, sandbox, evidence.value);
+          } finally {
+            sandbox.close();
+          }
           if (scan.status === "failed") return failed("Slither failed");
           scanId = scan.scanId;
           log.writeLine("Slither finished.");
