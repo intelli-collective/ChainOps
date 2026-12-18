@@ -1,8 +1,8 @@
 // C-016 contract suite: scan reads (ADR-027 rule 3.6, TST-11), against the real service and the
 // stand-in, plus the run scan route.
+import { readFileSync } from "node:fs";
 import { m4, type RunId } from "@chainops/contracts";
 import type { INestApplication } from "@nestjs/common";
-import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -21,11 +21,25 @@ import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { createApi } from "../../../main.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ScanReadService } from "../application/scan-read.service.js";
+import { normalizeDetectors } from "../domain/finding-normalization.js";
+import { finishSucceededScanInTx } from "../infra/scan-observations.repository.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
 
 const ctx = userCtx(fx.user.developer.id);
 const projectId = fx.project.chainVault.id;
 const counts = { high: 1, medium: 2, low: 1, informational: 4, optimization: 0 };
+
+function realObservations() {
+  const raw = JSON.parse(
+    readFileSync(
+      new URL("../../../../test/fixtures/slither/chainvault-slither-0.11.6.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { results: { detectors: unknown[] } };
+  const observations = normalizeDetectors(raw.results.detectors);
+  if (!observations) throw new Error("Expected the golden output to normalize");
+  return observations;
+}
 
 type Subject = { scans: m4.ScanReadService; scannedRunId: RunId };
 
@@ -61,17 +75,23 @@ describe("real scan reads", () => {
     app = await createApi();
     db = app.get(DatabaseService);
     runs = await db.withTransaction(seedGovernanceRuns);
-    for (const run of [runs.first, runs.other]) {
-      await db.db.insert(securityScans).values({
-        runId: run.runId,
-        projectId: run.projectId,
-        commitSha: run.commitSha,
-        branch: run.branch,
-        status: "succeeded",
-        findingCounts: counts,
-        toolVersion: "0.11.6",
-        finishedAt: sql`now()`,
-      });
+    // The first run holds the real ChainVault observations (counts must equal them).
+    const real = realObservations();
+    for (const [run, observations] of [
+      [runs.first, real],
+      [runs.other, []],
+    ] as const) {
+      const [scan] = await db.db
+        .insert(securityScans)
+        .values({
+          runId: run.runId,
+          projectId: run.projectId,
+          commitSha: run.commitSha,
+          branch: run.branch,
+        })
+        .returning();
+      if (!scan) throw new Error("Expected a scan");
+      await db.withTransaction((tx) => finishSucceededScanInTx(tx, scan, observations, "0.11.6"));
     }
     await app.listen(0, "127.0.0.1");
   });
@@ -115,5 +135,52 @@ describe("real scan reads", () => {
 
     await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
     expect((await get(runs.first.runId, cookie)).status).toBe(200);
+  });
+
+  it("[AC-M4.1.F02-02] pages the stored findings of a scan and hides them from others", async () => {
+    const [cookie, outsider] = await db.withTransaction(async (tx) => [
+      await approvalFixtureCookie(app, tx, fx.user.developer.id),
+      await approvalFixtureCookie(app, tx, fx.user.member.id),
+    ]);
+    const base = `${await app.getUrl()}/api/v1/projects/${projectId}/runs`;
+    const get = (runId: string, query = "", session?: string) =>
+      fetch(
+        `${base}/${runId}/scan/findings${query}`,
+        session ? { headers: { cookie: session } } : {},
+      );
+
+    const page = (await (await get(runs.first.runId, "?limit=3", cookie)).json()) as {
+      items: { ordinal: number; severity: string; file: string | null }[];
+      nextCursor: string | null;
+    };
+    expect(page.items.map((item) => item.ordinal)).toEqual([1, 2, 3]);
+    expect(page.nextCursor).toBe("3");
+    const rest = (await (await get(runs.first.runId, "?cursor=3&limit=50", cookie)).json()) as {
+      items: { ordinal: number; severity: string; file: string | null }[];
+      nextCursor: string | null;
+    };
+    expect(rest.items.map((item) => item.ordinal)).toEqual([4, 5, 6, 7, 8]);
+    expect(rest.nextCursor).toBeNull();
+    const all = [...page.items, ...rest.items];
+    const bySeverity = (severity: string) => all.filter((i) => i.severity === severity).length;
+    expect([
+      bySeverity("high"),
+      bySeverity("medium"),
+      bySeverity("low"),
+      bySeverity("informational"),
+    ]).toEqual([1, 2, 1, 4]);
+    expect(all.every((item) => item.file === null || item.file.startsWith("contracts/"))).toBe(
+      true,
+    );
+    // No scan, or a scan with zero findings, is an empty page; another project's run is a 404.
+    expect(await (await get(runs.next.runId, "", cookie)).json()).toEqual({
+      items: [],
+      nextCursor: null,
+    });
+    expect((await get(runs.other.runId, "", cookie)).status).toBe(404);
+    expect((await get(runs.first.runId, "", outsider)).status).toBe(404);
+    expect((await get(runs.first.runId)).status).toBe(401);
+    expect((await get(runs.first.runId, "?limit=0", cookie)).status).toBe(400);
+    expect((await get(runs.first.runId, "?cursor=abc", cookie)).status).toBe(400);
   });
 });
