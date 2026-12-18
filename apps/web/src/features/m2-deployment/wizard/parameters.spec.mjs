@@ -7,8 +7,10 @@ import {
   parseArguments,
   parseConstructorInfo,
   parsePreflightAnswer,
+  parseValueText,
   reasonText,
   serverFieldErrors,
+  valueLabel,
 } from "./parameters.ts";
 
 const ADDRESS = "0x7B21A4dE93C05f18b6A2D1c47e3F90aB6c1D9E04";
@@ -130,4 +132,17 @@ test("[AC-#212-02] malformed server answers are rejected, not shown", () => {
   assert.deepEqual(info.inputs, [{ name: "arbiter", type: "address" }]);
   assert.equal(networkSymbol("sepolia"), "SepoliaETH");
   assert.equal(networkSymbol("local_hardhat"), "ETH");
+});
+
+test("[AC-#246-01] parseValueText turns coin units into exact whole wei", () => {
+  assert.deepEqual(parseValueText(""), { ok: true, wei: "0" });
+  assert.deepEqual(parseValueText(" 1 "), { ok: true, wei: "1000000000000000000" });
+  assert.deepEqual(parseValueText("0.5"), { ok: true, wei: "500000000000000000" });
+  assert.deepEqual(parseValueText("0.000000000000000001"), { ok: true, wei: "1" });
+  for (const bad of ["-1", "1e3", "abc", "1.", ".5", "0.0000000000000000001", "1,5"]) {
+    assert.equal(parseValueText(bad).ok, false, bad);
+  }
+  assert.equal(parseValueText("9".repeat(70)).ok, false);
+  assert.equal(valueLabel("500000000000000000", "SepoliaETH"), "0.5 SepoliaETH");
+  assert.equal(valueLabel("0", "ETH"), "0 ETH");
 });

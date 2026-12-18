@@ -410,3 +410,54 @@ test("[#247] a refused re-estimate on Review goes back to Parameters with the re
   await user.click(screen.getByRole("button", { name: "Refresh" }));
   await waitFor(() => assert.equal(calls, 2));
 });
+
+function seedPayable(payable) {
+  seed();
+  handlers["GET /api/v1/projects/{projectId}/deployments/constructor"] = () =>
+    reply(200, {
+      artifactId: ARTIFACT_ID,
+      contractName: "Escrow",
+      payable,
+      inputs: [{ name: "arbiter", type: "address" }],
+    });
+  handlers[PREFLIGHT] = () => reply(200, answer);
+}
+
+test("[AC-#246-02] a non-payable constructor has no value field and sends valueWei 0", async () => {
+  seedPayable(false);
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  assert.equal(screen.queryByLabelText(/Value to send/), null);
+  await user.type(input, ADDRESS);
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await waitFor(() => assert.ok(screen.getByText("768,134 gas")));
+  assert.equal(calls.find((c) => c.path.endsWith("/preflight")).init.body.valueWei, "0");
+});
+
+test("[AC-#246-03] a payable constructor sends the value in wei and shows it on Review", async () => {
+  seedPayable(true);
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+  await user.type(screen.getByLabelText(/Value to send/), "0.5");
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await waitFor(() => assert.ok(screen.getByText("768,134 gas")));
+  assert.equal(
+    calls.find((c) => c.path.endsWith("/preflight")).init.body.valueWei,
+    "500000000000000000",
+  );
+  assert.ok(screen.getByText(/Value sent with the deployment: 0.5 ETH/));
+  await user.click(screen.getByRole("button", { name: /Continue to Review/ }));
+  assert.ok(await screen.findByText("Value sent"));
+});
+
+test("[AC-#246-04] a bad value shows a field error and sends no estimate", async () => {
+  seedPayable(true);
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+  await user.type(screen.getByLabelText(/Value to send/), "abc");
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  assert.match((await screen.findByRole("alert")).textContent, /Enter an amount/);
+  assert.equal(calls.filter((c) => c.path.endsWith("/preflight")).length, 0);
+});

@@ -99,6 +99,33 @@ export function parseArgument(type: string, raw: string): ParsedArgument {
   return bad(`The type ${type} is not supported here.`);
 }
 
+export type ParsedValue =
+  { readonly ok: true; readonly wei: string } | { readonly ok: false; readonly message: string };
+
+const MAX_VALUE_WEI = 2n ** 256n - 1n;
+
+/**
+ * Turns the amount typed in coin units (for example "0.5") into whole wei as a decimal string.
+ * Empty means 0. Exact decimal parsing, no floats (R10). The server stays the authority.
+ */
+export function parseValueText(raw: string): ParsedValue {
+  const text = raw.trim();
+  if (text === "") return { ok: true, wei: "0" };
+  const match = /^(\d+)(?:\.(\d{1,18}))?$/.exec(text);
+  if (!match) {
+    return { ok: false, message: "Enter an amount like 0.5, with at most 18 decimals." };
+  }
+  const wei = BigInt(match[1]!) * 10n ** 18n + BigInt((match[2] ?? "").padEnd(18, "0"));
+  if (wei > MAX_VALUE_WEI) return { ok: false, message: "This amount is too large." };
+  return { ok: true, wei: wei.toString() };
+}
+
+/** "0.5 ETH" for a wei string, using the network symbol; "0 ETH" when nothing is sent. */
+export function valueLabel(valueWei: string, symbol: string): string {
+  const text = formatEth(valueWei, 18);
+  return text ? text.replace(/ ETH$/, ` ${symbol}`) : `0 ${symbol}`;
+}
+
 export interface ParsedArguments {
   readonly values: ReadonlyArray<unknown>;
   readonly errors: Readonly<Record<number, string>>;
