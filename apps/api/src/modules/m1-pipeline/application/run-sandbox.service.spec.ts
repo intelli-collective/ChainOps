@@ -172,6 +172,17 @@ describe("RunSandbox (C-008)", () => {
     ).rejects.toBeInstanceOf(UnavailableError);
   });
 
+  it("[C-008] M4 gets a frozen object with the four C-008 members and no Docker access", () => {
+    const { docker } = fake();
+    const capability = open(docker).capability();
+    expect(Reflect.ownKeys(capability).sort()).toEqual(
+      ["readWorkspaceFile", "runId", "runTool", "toolVersions"].sort(),
+    );
+    expect(Object.isFrozen(capability)).toBe(true);
+    expect(Object.getPrototypeOf(capability)).toBe(Object.prototype);
+    expect(JSON.stringify(Object.values(capability).map(String))).not.toContain("containerId");
+  });
+
   it("[C-008] every method throws M1_SANDBOX_CLOSED after Cleanup, without touching the container", async () => {
     const { docker, calls } = fake();
     const sandbox = open(docker);
@@ -221,6 +232,16 @@ describe("RunSandbox (C-008)", () => {
       const gone = fake({ exec: realpath(OUT), archive: () => Promise.resolve(undefined) });
       expect(await code(() => open(gone.docker).readWorkspaceFile(args.jsonOutPath))).toBe(
         "PLATFORM_NOT_FOUND",
+      );
+    });
+
+    it("[C-008] refuses a directory that holds one file", async () => {
+      const { docker } = fake({
+        exec: realpath(OUT),
+        archive: archiveOf({ path: ".chainops-slither-1.json/inner.json", content: "{}" }),
+      });
+      expect(await code(() => open(docker).readWorkspaceFile(args.jsonOutPath))).toBe(
+        "M1_SANDBOX_PATH_REJECTED",
       );
     });
 
@@ -286,9 +307,17 @@ describe("RunSandbox (C-008)", () => {
     it.each([
       ["not a version\n", 0],
       ["0.11.6\n", 70],
-    ])("[C-008] refuses %j with exit %s", async (text, exit) => {
-      const { docker } = fake({ exec: version(text, exit) });
-      await expect(open(docker).toolVersions()).rejects.toBeInstanceOf(UnavailableError);
+    ])(
+      "[C-008] returns nothing for %j with exit %s, so M4 keeps the recorded version",
+      async (text, exit) => {
+        const { docker } = fake({ exec: version(text, exit) });
+        expect(await open(docker).toolVersions()).toEqual({});
+      },
+    );
+
+    it("[C-008] returns nothing when the query cannot run", async () => {
+      const { docker } = fake({ exec: () => Promise.reject(new UnavailableError("docker")) });
+      expect(await open(docker).toolVersions()).toEqual({});
     });
   });
 });
