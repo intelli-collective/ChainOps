@@ -44,7 +44,6 @@ export class StageRunnerService {
     let scanId: Awaited<ReturnType<m4.StageService["runSlither"]>>["scanId"] | undefined;
     let containerId: string | undefined;
     let sandbox: OpenSandbox | undefined;
-    let startedAt = Date.now();
     const removeContainer = async (): Promise<boolean> => {
       if (containerId === undefined) return true;
       const removed = await this.checkout.remove(containerId, runId);
@@ -113,7 +112,6 @@ export class StageRunnerService {
             return this.failed("Run evidence unavailable");
           }
           const { projectId, commitSha } = evidence.value;
-          startedAt = Date.now();
           const result = await this.checkout.checkout({ projectId, runId, commitSha }, log);
           containerId = result.containerId;
           return result.status === "passed"
@@ -130,7 +128,7 @@ export class StageRunnerService {
           if (containerId === undefined) return failed("Run container missing");
           // C-008: the capability is passed as an argument, valid until this stage ends.
           sandbox = await this.sandboxes.open(
-            { projectId: evidence.value.projectId, runId, containerId, startedAt },
+            { projectId: evidence.value.projectId, runId, containerId },
             log,
           );
           if (sandbox === undefined) return failed("Pipeline settings unavailable");

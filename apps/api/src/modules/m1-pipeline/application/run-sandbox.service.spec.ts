@@ -5,16 +5,19 @@ import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { StageLog } from "../domain/stage-log.js";
 import type { ExecSpec } from "../infra/docker/exec-spec.js";
 import { ArchiveTooLargeError } from "../infra/docker/run-docker.client.js";
-import { RunContainerSandbox, type SandboxDocker } from "./run-sandbox.service.js";
+import {
+  RunContainerSandbox,
+  RunSandboxService,
+  type SandboxDocker,
+} from "./run-sandbox.service.js";
 
 const target = {
   projectId: "p" as ProjectId,
   runId: "r" as RunId,
   containerId: "a".repeat(64),
-  startedAt: 0,
 };
 const args = { target: ".", jsonOutPath: ".chainops-slither-1.json" };
-const OUT = "/workspace/app/.chainops-slither-1.json";
+const OUT = "/workspace/.chainops-slither-1.json";
 
 type Fake = {
   readonly docker: SandboxDocker;
@@ -84,6 +87,9 @@ describe("RunSandbox (C-008)", () => {
     const result = await open(docker).runTool("slither", args, { timeoutMs: 5_000 });
     expect(calls).toEqual(["detach", "kill", "exec:/bin/rm", "exec:/usr/local/bin/chainops-stage"]);
     expect(specs[1]?.Cmd.slice(-2)).toEqual(["--json", OUT]);
+    // Repository root as the working directory; the root directory is the target (T-23 paths).
+    expect(specs[1]).toMatchObject({ WorkingDir: "/workspace" });
+    expect(specs[1]?.Cmd[2]).toBe("app");
     expect(specs[1]?.Env).toEqual([]);
     expect(result).toMatchObject({ exitCode: 0, timedOut: false });
     expect(result.stdoutRef).toBe(result.stderrRef);
@@ -373,5 +379,45 @@ describe("RunSandbox (C-008)", () => {
       const { docker } = fake({ exec: () => Promise.reject(new UnavailableError("docker")) });
       expect(await open(docker).toolVersions()).toEqual({});
     });
+  });
+});
+
+describe("RunSandboxService.open", () => {
+  const service = (row: { startedAt: Date | null } | undefined, docker: SandboxDocker) =>
+    new RunSandboxService(
+      { withTransaction: (run: (tx: unknown) => unknown) => run({}) } as never,
+      {
+        findByIdsInTx: () => Promise.resolve(row ? [{ ...row, configVersionId: "c" }] : []),
+      } as never,
+      { findByIdInTx: () => Promise.resolve({ rootDirectory: "app" }) } as never,
+      docker as never,
+      { getOrThrow: (key: string) => (key === "CHAINOPS_RUN_TIMEOUT_MINUTES" ? 30 : 9) } as never,
+    );
+
+  it("[ADR-015 r6] the whole-run limit counts from when the run began running", async () => {
+    const { docker, calls } = fake();
+    const late = await service({ startedAt: new Date(Date.now() - 31 * 60_000) }, docker).open(
+      target,
+      new StageLog(1000),
+    );
+    expect(await late?.capability.runTool("slither", args, { timeoutMs: 5_000 })).toMatchObject({
+      timedOut: true,
+    });
+    expect(calls).toEqual([]);
+    const fresh = await service({ startedAt: new Date(Date.now() - 60_000) }, docker).open(
+      target,
+      new StageLog(1000),
+    );
+    expect(await fresh?.capability.runTool("slither", args, { timeoutMs: 5_000 })).toMatchObject({
+      timedOut: false,
+    });
+  });
+
+  it("[ADR-015 r6] fails closed for a run without a start time or a missing run", async () => {
+    const { docker } = fake();
+    expect(
+      await service({ startedAt: null }, docker).open(target, new StageLog(1000)),
+    ).toBeUndefined();
+    expect(await service(undefined, docker).open(target, new StageLog(1000))).toBeUndefined();
   });
 });

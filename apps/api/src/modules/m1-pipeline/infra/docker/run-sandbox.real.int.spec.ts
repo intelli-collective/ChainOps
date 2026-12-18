@@ -175,7 +175,7 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
       "ln -s /opt/chainops/hh3/node_modules node_modules && node_modules/.bin/hardhat compile --force",
     );
     sandbox = new RunContainerSandbox(
-      { projectId, runId, containerId, startedAt: Date.now() },
+      { projectId, runId, containerId },
       ".",
       log,
       client,
@@ -240,6 +240,45 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
       "M1_SANDBOX_FILE_TOO_LARGE",
     );
   }, 600_000);
+
+  it("[T-23] a nested project gives repository-relative finding paths and the same findings", async () => {
+    await inContainer(
+      // The repository becomes a monorepo with one project: nothing at the root can be mistaken for
+      // it. The project is built in place, as Build does, so its artifacts and cache are its own.
+      "mkdir -p packages/c && cp -a contracts hardhat.config.js package.json packages/c/ && rm -rf contracts artifacts cache node_modules variants hardhat.config.js package.json foundry.toml slither.config.json && ln -s /opt/chainops/hh3/node_modules packages/c/node_modules && cd packages/c && node_modules/.bin/hardhat compile --force",
+    );
+    const nested = new RunContainerSandbox(
+      { projectId, runId, containerId },
+      "packages/c",
+      log,
+      client,
+      540_000,
+      Date.now() + 3_600_000,
+      { warn: () => undefined },
+    );
+    const result = await nested.runTool(
+      "slither",
+      { target: ".", jsonOutPath: ".chainops-slither-n.json" },
+      { timeoutMs: 540_000 },
+    );
+    expect(result.exitCode).toBe(255);
+    const json = JSON.parse(
+      new TextDecoder().decode(await nested.readWorkspaceFile(".chainops-slither-n.json")),
+    ) as {
+      results: {
+        detectors: { elements: { source_mapping?: { filename_relative: string } }[] }[];
+      };
+    };
+    expect(json.results.detectors).toHaveLength(8);
+    const paths = json.results.detectors.flatMap((d) =>
+      d.elements.flatMap((e) => (e.source_mapping ? [e.source_mapping.filename_relative] : [])),
+    );
+    expect(paths.length).toBeGreaterThan(0);
+    expect([...new Set(paths)].sort()).toEqual([
+      "packages/c/contracts/Escrow.sol",
+      "packages/c/contracts/Escrow.t.sol",
+    ]);
+  }, 900_000);
 
   it("[C-008] every method throws M1_SANDBOX_CLOSED after Cleanup", async () => {
     sandbox.close();
