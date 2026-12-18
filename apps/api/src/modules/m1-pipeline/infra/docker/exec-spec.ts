@@ -56,9 +56,76 @@ export function stageExecSpec(input: unknown) {
   };
 }
 
+// The Slither command is fixed here (ADR-015 r2.3, ADR-026 r13.2; D2 of #207). Nothing from the
+// repository or from M4 chooses a flag. Why each flag is there:
+// --hardhat-ignore-compile  read the Build output, never compile again (no network in this stage)
+// --config-file /dev/null   a repository slither.config.json would otherwise drop findings
+// --show-ignored-findings   slither-disable comments in the source stay visible in the output
+// --fail-pedantic           exit 255 when there is any finding, the code M4 maps
+// --compile-force-framework hardhat  a foundry.toml in the repository must not change the framework
+export const SLITHER_FLAGS = [
+  "--hardhat-ignore-compile",
+  "--config-file",
+  "/dev/null",
+  "--show-ignored-findings",
+  "--fail-pedantic",
+  "--compile-force-framework",
+  "hardhat",
+] as const;
+
+/** A flat file name in the workspace, so the output path never leaves the root directory. */
+export const SLITHER_OUTPUT_FILE = /^[A-Za-z0-9.][A-Za-z0-9._-]{0,99}\.json$/;
+
+const slitherSchema = z
+  .object({
+    rootDirectory: z.string().refine(isRootDirectory),
+    jsonOutPath: z.string().regex(SLITHER_OUTPUT_FILE),
+  })
+  .strict();
+
+function parseSlither(input: unknown) {
+  const parsed = slitherSchema.safeParse(input);
+  if (!parsed.success) {
+    throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid Slither command");
+  }
+  const workingDir = posix.join("/workspace", parsed.data.rootDirectory);
+  return { workingDir, output: posix.join(workingDir, parsed.data.jsonOutPath) };
+}
+
+/** `chainops-stage slither . <fixed flags> --json <file>`: an argv, never a shell line, no env. */
+export function slitherExecSpec(input: unknown) {
+  const { workingDir, output } = parseSlither(input);
+  return {
+    ...fixed,
+    WorkingDir: workingDir,
+    Env: [],
+    Cmd: ["/usr/local/bin/chainops-stage", "slither", ".", ...SLITHER_FLAGS, "--json", output],
+  };
+}
+
+/** Removes a file already at the output path, so a planted file cannot pass as Slither's result. */
+export function slitherOutputCleanupSpec(input: unknown) {
+  const { output } = parseSlither(input);
+  return { ...fixed, WorkingDir: "/", Env: [], Cmd: ["/bin/rm", "-f", "--", output] };
+}
+
+export function slitherVersionExecSpec() {
+  return {
+    ...fixed,
+    WorkingDir: "/",
+    Env: [],
+    Cmd: ["/usr/local/bin/chainops-stage", "slither", "--version"],
+  };
+}
+
 /** Removes what repository code left running between stages (ADR-015 rule 4.2). */
 export function killExecSpec() {
   return { ...fixed, WorkingDir: "/", Env: [], Cmd: ["/bin/sh", "-c", "kill -KILL -1"] };
 }
 
-export type ExecSpec = ReturnType<typeof stageExecSpec> | ReturnType<typeof killExecSpec>;
+export type ExecSpec =
+  | ReturnType<typeof stageExecSpec>
+  | ReturnType<typeof killExecSpec>
+  | ReturnType<typeof slitherExecSpec>
+  | ReturnType<typeof slitherOutputCleanupSpec>
+  | ReturnType<typeof slitherVersionExecSpec>;
