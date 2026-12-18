@@ -57,3 +57,18 @@ D1 to D3 are recorded as DECIDED (18 Dec, reported by the M4 owner; written lead
 - OPEN: lead concurrence on all items of the request comment.
 - ASSUMPTION: build output forged by repository code can still look like a valid scan (ADR-021 r4.4). Residual risk, not removable by the scan stage.
 - ASSUMPTION: org members without project access get 404 from the scan route (tested). `@Requires` is metadata only until T-M5-007; see `m4-authorization-audit.md`.
+
+## Browser check of the Findings tab (18 Dec, local, fixture-backed)
+
+Run in headless Chromium against `next dev` and a throwaway API on a Testcontainers database, with a signed-in fixture developer session. The data is **fixture data**: the real ChainVault Slither 0.11.6 output, normalized and stored through `finishSucceededScanInTx`. It is not a pipeline run on a real stack, and it is not a Playwright e2e in CI.
+
+| Run state | Result seen in the browser |
+|---|---|
+| Succeeded with findings | counts `1 High 2 Medium 1 Low`, `4 Informational · 0 Optimization`, 8 rows with file, line, detector and confidence |
+| Succeeded, no findings | all-zero counts, no rows |
+| Scan running | "Scan running", "The findings appear here when the scan completes." |
+| Scan failed (`timeout`) | "The scan did not complete", "Slither ran out of time." |
+| No scan yet | "No scan yet", "Slither runs after Build and Test pass." |
+| Findings request aborted | "Findings could not be loaded" |
+
+No page errors in any state. Not checked: pixel comparison with Figma frame `6290:41116`, keyboard and screen-reader behaviour, narrow viewports. Observation: the subtitle "Security evidence from the completed Slither scan." also shows for running, failed and no-scan runs. It is a wording nit, not changed here.
