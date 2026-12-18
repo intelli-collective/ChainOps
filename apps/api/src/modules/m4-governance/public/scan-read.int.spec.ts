@@ -183,4 +183,19 @@ describe("real scan reads", () => {
     expect((await get(runs.first.runId, "?limit=0", cookie)).status).toBe(400);
     expect((await get(runs.first.runId, "?cursor=abc", cookie)).status).toBe(400);
   });
+
+  it("[AC-M4.1.F02-02] archived projects keep their findings readable", async () => {
+    const cookie = await db.withTransaction((tx) =>
+      approvalFixtureCookie(app, tx, fx.user.developer.id),
+    );
+    const url = `${await app.getUrl()}/api/v1/projects/${projectId}/runs/${runs.first.runId}/scan/findings`;
+    await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
+    try {
+      const response = await fetch(url, { headers: { cookie } });
+      expect(response.status).toBe(200);
+      expect(((await response.json()) as { items: unknown[] }).items).toHaveLength(8);
+    } finally {
+      await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, null));
+    }
+  });
 });
