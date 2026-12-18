@@ -15,7 +15,7 @@ Merge order: PR #493 (#207) first.
 ## Not shown yet
 | Item | State |
 |---|---|
-| Behaviour on the real runner image (planted output, repo config, foundry file, symlinked file and folder, 20 MiB refusal, closed state) | `infra/docker/run-sandbox.real.int.spec.ts` is written and **has not been run**. It is skipped unless `CHAINOPS_REAL_RUNNER_IMAGE` is set. CI's `test-integration` does not build the image, so the CI result says nothing about it. Not run locally because host storage is critical (C: has almost no free space). |
+| Behaviour on the real runner image | Ran once locally on 18 Dec against `chainops-runner:207-unmodified` (image id `sha256:15d16446f0f41b1f1fca28968acfe581dd31224056130e624eba220fed4ed78b`, built from unmodified `docker/runner`, Slither 0.11.6): `run-sandbox.real.int.spec.ts`, 5 passed (version, 8 findings with exit 255, repo `slither.config.json` + `foundry.toml` + planted output file, symlinked file and folder refused, 20 MiB file refused, closed state). It is skipped without `CHAINOPS_REAL_RUNNER_IMAGE`, so **CI does not run it**; a reviewer must run it on their own image. One run grew Docker's disk image on D: by about 7 GB. |
 | Docker-level snapshot of the container spec | Existing `container-spec` snapshot is unchanged: this PR adds no container-create field. |
 | No network during Slither | `detachNetworks` is called and read back before each scan (unit-tested with a fake). Not exercised on a real daemon here; the existing network spike in ADR-015 covers the policy. |
 | Whole pipeline run on the real image (Checkout, Build, Test, Slither) with M4 persistence | Stage C: needs #493 merged, a Compose stack and enough storage. |
