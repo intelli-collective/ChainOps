@@ -24,7 +24,7 @@ Merge order: PR #493 (#207) first.
 
 ## Decisions and ASSUMPTIONs
 - ASSUMPTION: `readWorkspaceFile` paths are relative to the run's root directory (`/workspace/<rootDirectory>`), the same base the Slither output uses. The contract says "repo-relative"; for a root directory other than `.` the two differ. M4 reads only the file it asked Slither to write.
-- ASSUMPTION: Docker's archive call follows a symlinked parent folder (from its documented path resolution). The sandbox therefore checks `realpath -e` against the requested path first. The real-runner test covers it once it runs.
+- ASSUMPTION: Docker's archive call follows a symlinked parent folder (from its documented path resolution). The sandbox therefore checks `realpath -e` against the requested path first. The real-runner test shows the symlinked folder is refused; it does not show what the archive call alone would have returned.
 - A tool version query uses `chainops-verify-cache`, not `chainops-stage`, so it does not copy the 1.4 GB compiler cache. It fails if the cache no longer matches its manifest.
 - `exitCode` is `-1` on timeout (M4 checks `timedOut` first).
 - `stdoutRef` and `stderrRef` are one reference to the Slither stage log, because the exec stream merges them.
