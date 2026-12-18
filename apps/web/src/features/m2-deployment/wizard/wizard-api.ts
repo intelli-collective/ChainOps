@@ -107,9 +107,11 @@ export interface PreflightInput {
   readonly artifactId: ArtifactId;
   readonly environmentId: EnvironmentId;
   readonly constructorArgs: ReadonlyArray<unknown>;
+  /** Whole wei as a decimal string; "0" unless the constructor is payable (#246). */
+  readonly valueWei: string;
 }
 
-/** Reads the estimate and the funding check. valueWei is 0: sending value is a separate ticket (#246). */
+/** Reads the estimate and the funding check, including the value sent with the deployment. */
 export async function runPreflight(
   projectId: ProjectId,
   input: PreflightInput,
@@ -119,7 +121,7 @@ export async function runPreflight(
     body(
       await api.POST("/api/v1/projects/{projectId}/deployments/preflight", {
         params: { path: { projectId } },
-        body: { ...input, constructorArgs: [...input.constructorArgs], valueWei: "0" },
+        body: { ...input, constructorArgs: [...input.constructorArgs] },
         signal,
       }),
     ),
@@ -140,7 +142,7 @@ export async function requestDeployment(
   const created = body(
     await api.POST("/api/v1/projects/{projectId}/deployments", {
       params: { path: { projectId }, header: { "Idempotency-Key": idempotencyKey } },
-      body: { ...input, constructorArgs: [...input.constructorArgs], valueWei: "0" },
+      body: { ...input, constructorArgs: [...input.constructorArgs] },
     }),
   ) as { readonly id?: unknown } | null | undefined;
   if (typeof created?.id !== "string") throw new Error("Malformed deployment response.");

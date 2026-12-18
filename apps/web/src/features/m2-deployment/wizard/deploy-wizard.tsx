@@ -21,8 +21,10 @@ import styles from "./deploy-wizard.module.css";
 import { ParametersStep, ReviewStep } from "./parameters-step";
 import {
   ESTIMATE_STALE_MS,
+  type ParsedValue,
   type PreflightAnswer,
   parseArguments,
+  parseValueText,
   serverFieldErrors,
 } from "./parameters";
 import { preflightReasons } from "./wizard-api";
@@ -88,6 +90,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const [selectedEnvironmentId, setSelectedEnvironmentId] = useState<EnvironmentId | null>(null);
 
   const [raws, setRaws] = useState<ReadonlyArray<string>>([]);
+  const [valueText, setValueText] = useState("");
   const [showLocalErrors, setShowLocalErrors] = useState(false);
   const [refreshError, setRefreshError] = useState<unknown>(null);
   // The last good answer is kept here: the mutation drops its own while it runs again.
@@ -142,9 +145,10 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
     artifactId: ArtifactId,
     environmentId: EnvironmentId,
     constructorArgs: ReadonlyArray<unknown>,
+    valueWei: string,
   ) {
     preflight.mutate(
-      { runId, artifactId, environmentId, constructorArgs },
+      { runId, artifactId, environmentId, constructorArgs, valueWei },
       {
         onSuccess: (answer) => setEstimate({ answer }),
         // Review has nothing to show without an answer; Parameters shows why it failed.
@@ -173,7 +177,13 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
       selectedEnvironmentId &&
       parsedArguments?.valid
     ) {
-      runEstimate(selectedRunId, selectedArtifactId, selectedEnvironmentId, parsedArguments.values);
+      runEstimate(
+        selectedRunId,
+        selectedArtifactId,
+        selectedEnvironmentId,
+        parsedArguments.values,
+        parsedValue.ok ? parsedValue.wei : "0",
+      );
     }
   }
 
@@ -186,6 +196,10 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
   const parsedArguments = info ? parseArguments(info.inputs, raws) : null;
   const refusedReasons = preflightReasons(preflight.error);
   const serverErrors = serverFieldErrors(refusedReasons);
+  // A non-payable constructor never sends value, whatever was typed before.
+  const payable = info?.payable === true;
+  const parsedValue: ParsedValue = payable ? parseValueText(valueText) : { ok: true, wei: "0" };
+  const valueError = showLocalErrors && !parsedValue.ok ? parsedValue.message : null;
   const fieldErrors = { ...(showLocalErrors ? parsedArguments?.errors : {}), ...serverErrors };
   const preflightProblem =
     refusedReasons.length === 0 ? (asProblemError(preflight.error)?.problem ?? null) : null;
@@ -199,10 +213,16 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
     clearEstimate();
   }
 
+  function changeValue(text: string) {
+    setValueText(text);
+    clearEstimate();
+  }
+
   function validateParameters() {
     setShowLocalErrors(true);
     if (
       !parsedArguments?.valid ||
+      !parsedValue.ok ||
       !selectedRunId ||
       !selectedArtifactId ||
       !selectedEnvironmentId
@@ -210,7 +230,13 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
       clearEstimate();
       return;
     }
-    runEstimate(selectedRunId, selectedArtifactId, selectedEnvironmentId, parsedArguments.values);
+    runEstimate(
+      selectedRunId,
+      selectedArtifactId,
+      selectedEnvironmentId,
+      parsedArguments.values,
+      parsedValue.ok ? parsedValue.wei : "0",
+    );
   }
 
   function openReview() {
@@ -233,7 +259,8 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
 
   const stepIndex = WIZARD_STEP_ORDER.indexOf(step);
   const parametersInvalid =
-    step === "parameters" && (preflight.isError || (showLocalErrors && !parsedArguments?.valid));
+    step === "parameters" &&
+    (preflight.isError || (showLocalErrors && (!parsedArguments?.valid || !parsedValue.ok)));
   const stepClass = (target: WizardStep) =>
     WIZARD_STEP_ORDER.indexOf(target) < stepIndex
       ? styles.stepDone
@@ -396,6 +423,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                                     setSelectedArtifactId(null);
                                     setSelectedEnvironmentId(null);
                                     setRaws([]);
+                                    setValueText("");
                                     setShowLocalErrors(false);
                                     clearEstimate();
                                   }}
@@ -527,6 +555,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
                                 onChange={() => {
                                   setSelectedArtifactId(artifact.artifactId);
                                   setRaws([]);
+                                  setValueText("");
                                   setShowLocalErrors(false);
                                   preflight.reset();
                                 }}
@@ -582,6 +611,9 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           loadProblem={asProblemError(constructorQuery.error)?.problem ?? null}
           raws={raws}
           onChange={changeArgument}
+          valueText={valueText}
+          onValueChange={changeValue}
+          valueError={valueError}
           fieldErrors={fieldErrors}
           validated={preflight.isSuccess}
           validating={preflight.isPending}
@@ -592,6 +624,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           artifact={selectedArtifact}
           environment={selectedEnvironment}
           answer={preflight.data ?? null}
+          answerValueWei={preflight.variables?.valueWei ?? "0"}
           reasons={refusedReasons}
           problem={preflightProblem}
           onRefresh={() => void handleRefresh()}
@@ -608,6 +641,7 @@ function DeployWizardInner({ orgSlug, projectId }: DeployWizardProps) {
           info={info}
           raws={raws}
           answer={estimate.answer}
+          valueWei={preflight.variables?.valueWei ?? "0"}
           onBack={() => setStep("parameters")}
           onDeploy={deployNow}
           deploying={deploy.isPending || deploy.isSuccess}
