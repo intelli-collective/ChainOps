@@ -33,7 +33,7 @@ function fake(
       onOutput: (text: string) => void,
     ) => Promise<number>;
     detach?: () => Promise<void>;
-    archive?: () => Promise<Uint8Array | undefined>;
+    archive?: (signal: AbortSignal) => Promise<Uint8Array | undefined>;
   } = {},
 ): Fake {
   const calls: string[] = [];
@@ -60,10 +60,12 @@ function fake(
         return options.exec ? options.exec(spec, signal, onOutput) : Promise.resolve(0);
       },
     ),
-    getArchive: vi.fn(() => {
-      calls.push("archive");
-      return options.archive ? options.archive() : Promise.resolve(undefined);
-    }),
+    getArchive: vi.fn(
+      (_id: string, _run: string, _path: string, _cap: number, signal: AbortSignal) => {
+        calls.push("archive");
+        return options.archive ? options.archive(signal) : Promise.resolve(undefined);
+      },
+    ),
   } as unknown as SandboxDocker;
   return { docker, calls, specs };
 }
@@ -215,6 +217,85 @@ describe("RunSandbox (C-008)", () => {
     });
     const sandbox = open(docker);
     const pending = sandbox.runTool("slither", args, { timeoutMs: 60_000 });
+    await running;
+    sandbox.close();
+    await expect(pending).rejects.toMatchObject({ code: "M1_SANDBOX_CLOSED" });
+  });
+
+  it("[C-008] Cleanup during network detachment reports the closed sandbox and starts no scan", async () => {
+    let release!: () => void;
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    const { docker, calls } = fake({
+      detach: () =>
+        new Promise<void>((resolve) => {
+          started();
+          release = resolve;
+        }),
+    });
+    const sandbox = open(docker);
+    const pending = sandbox.runTool("slither", args, { timeoutMs: 60_000 });
+    await running;
+    sandbox.close();
+    await expect(pending).rejects.toMatchObject({ code: "M1_SANDBOX_CLOSED" });
+    release();
+    await Promise.resolve();
+    expect(calls).toEqual(["detach"]);
+  });
+
+  it("[C-008] a detachment that outlives the run's budget ends as a timeout and starts no scan", async () => {
+    const { docker, calls } = fake({ detach: () => new Promise<void>(() => undefined) });
+    const sandbox = open(docker, 60_000, Date.now() + 30);
+    const result = await sandbox.runTool("slither", args, { timeoutMs: 60_000 });
+    expect(result).toMatchObject({ timedOut: true, exitCode: -1 });
+    expect(calls).toEqual(["detach"]);
+  });
+
+  it("[C-008] a stuck leftover-process kill ends with the run's budget and starts no scan", async () => {
+    const { docker, calls } = fake();
+    vi.mocked(docker.killProcesses).mockImplementation(() => {
+      calls.push("kill");
+      return new Promise<void>(() => undefined);
+    });
+    const sandbox = open(docker, 60_000, Date.now() + 50);
+    const result = await sandbox.runTool("slither", args, { timeoutMs: 60_000 });
+    expect(result).toMatchObject({ timedOut: true, exitCode: -1 });
+    expect(calls).toEqual(["detach", "kill"]);
+  });
+
+  it("[C-008] Cleanup during a workspace read reports the closed sandbox", async () => {
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    const { docker } = fake({
+      exec: (_spec, _signal, onOutput) => {
+        onOutput("/workspace/out.json\n");
+        return Promise.resolve(0);
+      },
+      archive: (signal) =>
+        new Promise<Uint8Array | undefined>((_resolve, reject) => {
+          started();
+          signal.addEventListener("abort", () => reject(new UnavailableError("docker")));
+        }),
+    });
+    const sandbox = open(docker);
+    const pending = sandbox.readWorkspaceFile("out.json");
+    await running;
+    sandbox.close();
+    await expect(pending).rejects.toMatchObject({ code: "M1_SANDBOX_CLOSED" });
+  });
+
+  it("[C-008] toolVersions does not hide a Cleanup that happens during the query", async () => {
+    let started!: () => void;
+    const running = new Promise<void>((resolve) => (started = resolve));
+    const { docker } = fake({
+      exec: (_spec, signal) =>
+        new Promise((_resolve, reject) => {
+          started();
+          signal.addEventListener("abort", () => reject(new UnavailableError("docker")));
+        }),
+    });
+    const sandbox = open(docker);
+    const pending = sandbox.toolVersions();
     await running;
     sandbox.close();
     await expect(pending).rejects.toMatchObject({ code: "M1_SANDBOX_CLOSED" });
