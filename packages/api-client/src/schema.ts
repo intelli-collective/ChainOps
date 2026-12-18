@@ -548,6 +548,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/runs/{runId}/scan/findings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["RunScanController_findings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/sign-up": {
     parameters: {
       query?: never;
@@ -1782,6 +1798,49 @@ export interface operations {
               /** Format: date-time */
               finishedAt: string | null;
             } | null;
+          };
+        };
+      };
+    };
+  };
+  RunScanController_findings: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: number;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              ordinal: number;
+              detector: string;
+              /** @enum {string} */
+              severity: "high" | "medium" | "low" | "informational" | "optimization";
+              /** @enum {string} */
+              confidence: "high" | "medium" | "low";
+              title: string;
+              description: string;
+              file: string | null;
+              line: number | null;
+              contract: string | null;
+              functionSignature: string | null;
+              /** @enum {string} */
+              origin: "project" | "dependency" | "mixed" | "unknown";
+            }[];
+            nextCursor: string | null;
           };
         };
       };
