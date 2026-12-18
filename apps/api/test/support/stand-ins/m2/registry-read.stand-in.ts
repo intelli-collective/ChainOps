@@ -58,6 +58,23 @@ export class RegistryReadStandIn implements RegistryReadService {
     return Promise.resolve({ ok: true, value: entry.evidence });
   }
 
+  listActiveReleases(
+    _ctx: CallContext,
+    projectId: ProjectId,
+  ): Promise<ReadonlyArray<ReleaseEvidence>> {
+    return Promise.resolve(
+      this.entries
+        .filter((entry) => entry.projectId === projectId && entry.evidence.lifecycle === "active")
+        .map((entry) => entry.evidence)
+        .sort(
+          (a, b) =>
+            b.confirmedAt.localeCompare(a.confirmedAt) ||
+            b.version - a.version ||
+            b.registryEntryId.localeCompare(a.registryEntryId),
+        ),
+    );
+  }
+
   listLatestReleases(
     _ctx: CallContext,
     projectId: ProjectId,

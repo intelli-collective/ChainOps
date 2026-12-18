@@ -22,7 +22,8 @@ registerHooks({
     return nextResolve(specifier, context);
   },
 });
-const { AlertRulesScreen, CreateAlertRuleScreen } = await import("../index.ts");
+const { AlertRulesScreen } = await import("./rules-screen.tsx");
+const { CreateAlertRuleScreen } = await import("./create-rule-screen.tsx");
 const { calls, pushed, handlers } = await import("./test-stubs.mjs");
 const { ruleErrors } = await import("./rules.ts");
 const props = { orgSlug: "chainops-team", projectId: "019ae000-0000-7000-8000-000000000301" };

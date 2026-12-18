@@ -8,7 +8,21 @@ import {
 } from "../../../../test/support/m3/alert-rules.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { createAlertRuleBody } from "../http/alert-rules.schema.js";
-import type { AlertRuleId } from "@chainops/contracts";
+import type { AlertRuleId, RegistryEntryId } from "@chainops/contracts";
+
+it("[AC-M3.6.F01-01] targets include multiple active families in one environment", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service, registry, evidence } = ruleProviders(tx, id);
+    const otherId = "019ae000-0000-7000-8000-000000000999" as RegistryEntryId;
+    vi.spyOn(registry, "listActiveReleases").mockResolvedValue([
+      evidence,
+      { ...evidence, registryEntryId: otherId, contractName: "Other family" },
+    ]);
+    expect(
+      (await service.targets(ctx, projectId)).items.map((item) => item.registryEntryId),
+    ).toEqual([id, otherId]);
+  }));
 
 const projectId = fx.project.chainVault.id;
 const body = (registryEntryId: string) =>
@@ -74,6 +88,20 @@ it("[AC-M3.6.F01-01] a missing ABI event is refused even for a disabled rule", a
     await expect(
       service.create(ctx, projectId, { ...body(id), eventSignature: "Unknown()", enabled: false }),
     ).rejects.toMatchObject({ code: "M3_RULE_INVALID" });
+  }));
+it("[AC-M3.6.F01-01] readable evidence outside this project's active targets cannot create or enable a rule", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service, registry } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, { ...body(id), enabled: false });
+    vi.spyOn(registry, "listActiveReleases").mockResolvedValue([]);
+    await expect(service.create(ctx, projectId, body(id))).rejects.toMatchObject({
+      code: "M3_RULE_INVALID",
+    });
+    await expect(
+      service.setEnabled(ctx, projectId, row.id as AlertRuleId, true),
+    ).rejects.toMatchObject({ code: "M3_RULE_INVALID" });
+    expect((await service.list(ctx, projectId, { limit: 25 })).items).toHaveLength(1);
   }));
 it("[AC-M3.6.F01-04] no rule or recipient remains when the real audit step fails", async () =>
   withRollbackTx(async (tx) => {

@@ -32,6 +32,8 @@ export function useHttpRuleRegistry(provider: m2.RegistryReadService) {
           registry.getReleaseEvidence(...args),
         listLatestReleases: (...args: Parameters<m2.RegistryReadService["listLatestReleases"]>) =>
           registry.listLatestReleases(...args),
+        listActiveReleases: (...args: Parameters<m2.RegistryReadService["listActiveReleases"]>) =>
+          registry.listActiveReleases(...args),
         getLatestDeployments: (
           ...args: Parameters<m2.RegistryReadService["getLatestDeployments"]>
         ) => registry.getLatestDeployments(...args),
