@@ -175,11 +175,12 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
       "ln -s /opt/chainops/hh3/node_modules node_modules && node_modules/.bin/hardhat compile --force",
     );
     sandbox = new RunContainerSandbox(
-      { projectId, runId, containerId },
+      { projectId, runId, containerId, startedAt: Date.now() },
       ".",
       log,
       client,
       540_000,
+      Date.now() + 3_600_000,
       { warn: () => undefined },
     );
   }, 900_000);

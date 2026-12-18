@@ -81,11 +81,17 @@ function realAdapter() {
       Promise.resolve(makeTar([{ path: "slither.json", content: '{"results":{"detectors":[]}}' }])),
   };
   return new RunContainerSandbox(
-    { projectId: randomUUID() as ProjectId, runId: m1Ids.run128, containerId: "a".repeat(64) },
+    {
+      projectId: randomUUID() as ProjectId,
+      runId: m1Ids.run128,
+      containerId: "a".repeat(64),
+      startedAt: 0,
+    },
     ".",
     new StageLog(10_000),
     docker,
     60_000,
+    Date.now() + 3_600_000,
     { warn: () => undefined },
   );
 }
