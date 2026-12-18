@@ -5,6 +5,7 @@ import {
   slitherOutputCleanupSpec,
   slitherVersionExecSpec,
   stageExecSpec,
+  workspaceRealpathExecSpec,
 } from "./exec-spec.js";
 
 const input = { command: "npm ci", rootDirectory: "./app", env: { API_URL: "https://x.test" } };
@@ -119,7 +120,7 @@ describe("exec-create builder", () => {
           "AttachStdin": false,
           "AttachStdout": true,
           "Cmd": [
-            "/usr/local/bin/chainops-stage",
+            "/usr/local/bin/chainops-verify-cache",
             "slither",
             "--version",
           ],
@@ -130,6 +131,24 @@ describe("exec-create builder", () => {
           "WorkingDir": "/",
         }
       `);
+    });
+
+    it("[ADR-015 r11] prints the real path with no shell", () => {
+      expect(workspaceRealpathExecSpec("/workspace/app/out.json").Cmd).toEqual([
+        "/usr/bin/realpath",
+        "-e",
+        "--",
+        "/workspace/app/out.json",
+      ]);
+      for (const bad of [
+        "/etc/passwd",
+        "/workspace/../etc",
+        "/workspace",
+        "workspace/a",
+        "/workspace/a b",
+      ]) {
+        expect(() => workspaceRealpathExecSpec(bad)).toThrow("Invalid workspace path");
+      }
     });
 
     it.each([
