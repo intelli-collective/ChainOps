@@ -22,6 +22,7 @@
 Local runs on 18 Dec (Linux filesystem, default timeouts): `pnpm --filter @chainops/api test` 97 files / 829 tests passed; typecheck and lint pass in the commit hook; CI on #493 all green at `28b0525` (build, lint, typecheck, test-unit, test-integration, e2e, openapi-drift, migrations-check, commitlint, commit-hygiene, pr-body, pr-title, contract-names). Green CI covers the tested normalization and read behaviour only; it does not show production sandbox integration.
 
 ## Not delivered yet (blocked or pending)
+| Stage A gates | **DB-29:** one generated (0032) plus one `--custom` (0033) migration; 0033 has foreign keys, grants and triggers like the M4 precedent `0022_m4_security_scan_finding_integrity.sql`. The counts trigger on T-22 `security_scans` extends a shared table's behaviour: flagged to the lead on PR #493, not yet confirmed. **Ordering:** regenerate if main gains a migration first (DB-31). **M1 review of `RunTabs`:** requested in a PR comment, not given. **Browser check and Findings e2e:** outstanding. **D5 and the zero-contract guard:** outside the approved baseline until the lead decides. **Merge order:** #493 before #226. |
 | Item | State |
 |---|---|
 | M1 RunSandbox production adapter and Slither argv (#226, C-008) | **Moved out of #207** into a separate M1 ticket and PR (D1, D2). Not written. #207 depends on it for production use. |
