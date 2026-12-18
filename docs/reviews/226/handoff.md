@@ -23,7 +23,7 @@ Merge order: PR #493 (#207) first.
 | Policy result | #219. |
 
 ## Decisions and ASSUMPTIONs
-- ASSUMPTION: `readWorkspaceFile` paths are relative to the run's root directory (`/workspace/<rootDirectory>`), the same base the Slither output uses. The contract says "repo-relative"; for a root directory other than `.` the two differ. M4 reads only the file it asked Slither to write.
+- `readWorkspaceFile` paths are relative to the repository root (`/workspace`), as C-008 says, and so is the Slither output file.
 - ASSUMPTION: Docker's archive call follows a symlinked parent folder (from its documented path resolution). The sandbox therefore checks `realpath -e` against the requested path first. The real-runner test shows the symlinked folder is refused; it does not show what the archive call alone would have returned.
 - A tool version query uses `chainops-verify-cache`, not `chainops-stage`, so it does not copy the 1.4 GB compiler cache. It fails if the cache no longer matches its manifest.
 - `exitCode` is `-1` on timeout (M4 checks `timedOut` first).
@@ -31,12 +31,13 @@ Merge order: PR #493 (#207) first.
 - Failures to confirm "no network" or to clear the output path throw `PLATFORM_UNAVAILABLE` (the job retries) rather than returning a result.
 
 ## Review feedback addressed (18 Dec, relayed paste)
-- Run budget: `runTool` and every side exec now end at the earlier of their own limit and the run's remaining time (container creation time plus `CHAINOPS_RUN_TIMEOUT_MINUTES`); no scan starts after the budget is spent. Unit-tested.
+- Run budget: `runTool` and every side exec now end at the earlier of their own limit and the run's remaining time (`CHAINOPS_RUN_TIMEOUT_MINUTES` counted from the run row's `started_at`, because ADR-015 r6 sets "Whole run" at 30 or 20 minutes and Checkout has already used part of it; the container's own deadline label is set later, after the source fetch); no scan starts after the budget is spent. Unit-tested.
 - `close()` now aborts a call that is still running, and that call reports `M1_SANDBOX_CLOSED`. Unit-tested.
-- Not done: the path base (below), D5 and its zero-contract guard (needs the lead's written decision, then a parser change in M4 with a fixture test and an updated argv snapshot here).
+- Done: path base (below). Not done: D5 and its zero-contract guard (needs the lead's written decision, then a parser change in M4 with a fixture test and an updated argv snapshot here).
 
 ## Questions for the lead
-0. **Path base.** Slither runs from `/workspace/<rootDirectory>`, so for a root directory other than `.` finding paths are root-relative, while T-23 and C-008 say repo-relative. Running from the repo root (experiment e8) would give repo-relative paths. Which do you want? This changes the argv and the read base, not the contract.
+00. For information: the container's `deadline` label (Checkout) counts the whole-run limit from container creation, not from the run's start. The sandbox does not use it. Not changed here; say if it should move.
+0. **Path base** (decided by the M4 owner on 18 Dec, lead confirmation requested on #226): Slither runs from the repository root with the root directory as target, so finding paths are repository-relative. Real-image evidence: `run-sandbox.real.int.spec.ts` nested-project test. Limitation: same-named files at the repository root can be reported with root-relative paths for a nested run.
 1. Is rejecting non-empty `excludeDetectors` and `filterPaths` acceptable, or should a fixed list be allowed?
 2. Should CI build or pull the real runner image for the real-runner test, or is it an operator-run check?
 3. Confirm D5 or reject it.
