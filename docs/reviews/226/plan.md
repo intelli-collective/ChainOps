@@ -14,12 +14,12 @@ Merge order: PR #493 (#207, M4 persistence) merges first. Until then `main` has 
 
 ## Fixed Slither argv (D2), built only by M1
 ```
-chainops-stage slither <rootDirectory> --hardhat-ignore-compile --config-file /dev/null --show-ignored-findings \
-  --fail-pedantic --compile-force-framework hardhat --json /workspace/<jsonOutPath>
+chainops-stage slither . --hardhat-ignore-compile --config-file /dev/null --show-ignored-findings \
+  --fail-pedantic --compile-force-framework hardhat --json-types detectors,console --json /workspace/<jsonOutPath>
 ```
-- **Path base (decided 18 Dec by the M4 owner; the lead's confirmation is requested on #226).** Finding paths must be repository-relative (T-23, #222). Slither runs from the repository root `/workspace` with the run's `rootDirectory` (from its own config version, never from `SlitherArgs`) as its target; the `SlitherArgs.target` `"."` means "the project". The output file and `readWorkspaceFile` paths are relative to the repository root. Verified on the real image for a monorepo whose only project is `packages/c`: paths are `packages/c/contracts/…`. Known limitation: when the repository root also holds files with the same source names as the nested project, Slither reported root-relative paths for the nested run (observed), so a nested project next to same-named root files can be misattributed.
+- **Path base (revised 19 Dec; lead confirmation requested on #226).** Finding paths must be repository-relative (T-23, #222). Slither runs from `/workspace/<rootDirectory>` (the run's own config version, never `SlitherArgs`) with target `.`, like Build and Test. The output file and `readWorkspaceFile` paths are relative to the repository root. The 18 Dec design (run from `/workspace` with the root directory as target) was dropped: with a same-named file at the repository root Slither failed or, for identical files, mapped the nested project's findings onto the root file (real image, experiment 19 Dec). From the project directory, Slither's `filename_absolute` is `/workspace/<rootDirectory>/...`, and M4 derives the repository path from it, refusing anything that does not agree with `filename_relative` (#493).
 - `--config-file /dev/null`: a repository `slither.config.json` otherwise cuts findings (experiment: 8 to 2). `--show-ignored-findings`: in-source suppressions stay visible. `--fail-pedantic`: exit 255 for any finding, the exit code M4 already maps. `--compile-force-framework hardhat`: a `foundry.toml` in the repository otherwise breaks the scan (experiment: exit 1 without it, 8 findings with it). `--hardhat-ignore-compile`: ADR-015 r2.3.
-- Not in the baseline: `--json-types detectors,console` (D5, OPEN) and any zero-contract guard. M4 keeps treating the output as untrusted.
+- D5 (19 Dec): `--json-types detectors,console` is fixed in `SLITHER_FLAGS`, and #493 refuses a clean scan whose console summary does not show an analysed contract. Trishan's agreement was relayed by the M4 owner; his written decision is pending. M4 keeps treating the output as untrusted.
 - `SlitherArgs` stays as it is. M1 accepts `target` `"."` only, a flat `jsonOutPath` (`[A-Za-z0-9._-]{1,100}\.json`), and refuses non-empty `excludeDetectors` and `filterPaths` with `M1_SANDBOX_ARGS_REJECTED` because they can hide findings (INV-03). M4 sends neither today. OPEN for the lead: allow a fixed list of detector names later.
 - Experiments on the real image are in `docs/reviews/207/evidence/real-runner-experiments.md`; they show what the tool did, not a guarantee.
 
@@ -40,7 +40,7 @@ Fixed exec of `slither --version`; the version string is validated and the image
 - Storage: each real `chainops-stage` call copies a 1.4 GB compiler cache into the workspace, so real-runner tests are few and share one container.
 
 ## Not in this PR
-M4 normalization and persistence (#493). Policy (#219). `/security/scans` (#220, proposed). The `--json-types` argument and the zero-contract guard (D5, OPEN).
+M4 normalization and persistence (#493). Policy (#219). `/security/scans` (#220, proposed). The zero-contract guard and the path derivation (#493).
 
 ## ASSUMPTION
 - `chainops-stage slither` accepts a plain argv (the wrapper passes `"$@"`). Verified on the real image in #207 experiments. If the wrapper changes, the snapshot test fails.
