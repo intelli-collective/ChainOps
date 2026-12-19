@@ -35,7 +35,9 @@ describe("ChainVault golden scan", () => {
     const text = JSON.stringify(observations());
     expect(text).not.toContain("/workspace");
     expect(text).not.toMatch(/"file":"\//);
-    for (const o of observations()) if (o.file !== null) expect(o.file).toMatch(/^contracts\//);
+    // The recorded run used a project in /workspace/hh3, so the repository path keeps that folder.
+    for (const o of observations())
+      if (o.file !== null) expect(o.file).toMatch(/^hh3\/contracts\//);
   });
 
   it("is deterministic and keeps unique fingerprints for distinct findings", () => {

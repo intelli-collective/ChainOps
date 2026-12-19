@@ -169,7 +169,7 @@ describe("real scan reads", () => {
       bySeverity("low"),
       bySeverity("informational"),
     ]).toEqual([1, 2, 1, 4]);
-    expect(all.every((item) => item.file === null || item.file.startsWith("contracts/"))).toBe(
+    expect(all.every((item) => item.file === null || item.file.startsWith("hh3/contracts/"))).toBe(
       true,
     );
     // No scan, or a scan with zero findings, is an empty page; another project's run is a 404.
