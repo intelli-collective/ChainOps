@@ -241,11 +241,11 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
     );
   }, 600_000);
 
-  it("[T-23] a nested project gives repository-relative finding paths and the same findings", async () => {
+  it("[T-23] a nested project next to a same-named root file is attributed to its own file", async () => {
     await inContainer(
-      // The repository becomes a monorepo with one project: nothing at the root can be mistaken for
-      // it. The project is built in place, as Build does, so its artifacts and cache are its own.
-      "mkdir -p packages/c && cp -a contracts hardhat.config.js package.json packages/c/ && rm -rf contracts artifacts cache node_modules variants hardhat.config.js package.json foundry.toml slither.config.json && ln -s /opt/chainops/hh3/node_modules packages/c/node_modules && cd packages/c && node_modules/.bin/hardhat compile --force",
+      // The root keeps its own contracts/Escrow.sol. The nested project has a different file of the
+      // same name (one extra line), built in place as Build does.
+      'mkdir -p packages/c/contracts && sed "1i // nested copy" contracts/Escrow.sol > packages/c/contracts/Escrow.sol && cp hardhat.config.js package.json packages/c/ && ln -s /opt/chainops/hh3/node_modules packages/c/node_modules && cd packages/c && node_modules/.bin/hardhat compile --force',
     );
     const nested = new RunContainerSandbox(
       { projectId, runId, containerId },
@@ -266,18 +266,34 @@ describe.skipIf(!image)("RunSandbox on the real runner image", () => {
       new TextDecoder().decode(await nested.readWorkspaceFile(".chainops-slither-n.json")),
     ) as {
       results: {
-        detectors: { elements: { source_mapping?: { filename_relative: string } }[] }[];
+        detectors: {
+          elements: {
+            source_mapping?: {
+              filename_absolute: string;
+              filename_relative: string;
+              lines: number[];
+            };
+          }[];
+        }[];
+        console?: unknown;
       };
     };
-    expect(json.results.detectors).toHaveLength(8);
-    const paths = json.results.detectors.flatMap((d) =>
-      d.elements.flatMap((e) => (e.source_mapping ? [e.source_mapping.filename_relative] : [])),
+    // Only the nested project's one contract was analysed: 4 findings, not the root's 8.
+    expect(json.results.detectors).toHaveLength(4);
+    const mappings = json.results.detectors.flatMap((d) =>
+      d.elements.flatMap((e) => (e.source_mapping ? [e.source_mapping] : [])),
     );
-    expect(paths.length).toBeGreaterThan(0);
-    expect([...new Set(paths)].sort()).toEqual([
-      "packages/c/contracts/Escrow.sol",
-      "packages/c/contracts/Escrow.t.sol",
+    expect([...new Set(mappings.map((m) => m.filename_absolute))]).toEqual([
+      "/workspace/packages/c/contracts/Escrow.sol",
     ]);
+    // Slither's relative name is project-relative; M4 uses the absolute path to place the file.
+    expect([...new Set(mappings.map((m) => m.filename_relative))]).toEqual([
+      "contracts/Escrow.sol",
+    ]);
+    // The nested copy has one extra line, so its findings start one line below the root file's.
+    expect(Math.min(...mappings.map((m) => m.lines[0] ?? 0))).toBe(45);
+    // D5: the console summary is present and names the contract count.
+    expect(JSON.stringify(json.results.console)).toMatch(/analyzed \(1 contracts? with/);
   }, 900_000);
 
   it("[C-008] every method throws M1_SANDBOX_CLOSED after Cleanup", async () => {
