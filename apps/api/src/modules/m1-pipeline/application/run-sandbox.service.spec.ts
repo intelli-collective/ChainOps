@@ -89,9 +89,9 @@ describe("RunSandbox (C-008)", () => {
     const result = await open(docker).runTool("slither", args, { timeoutMs: 5_000 });
     expect(calls).toEqual(["detach", "kill", "exec:/bin/rm", "exec:/usr/local/bin/chainops-stage"]);
     expect(specs[1]?.Cmd.slice(-2)).toEqual(["--json", OUT]);
-    // Repository root as the working directory; the root directory is the target (T-23 paths).
-    expect(specs[1]).toMatchObject({ WorkingDir: "/workspace" });
-    expect(specs[1]?.Cmd[2]).toBe("app");
+    // The project's own directory, as Build and Test use; the output stays at the repository root.
+    expect(specs[1]).toMatchObject({ WorkingDir: "/workspace/app" });
+    expect(specs[1]?.Cmd[2]).toBe(".");
     expect(specs[1]?.Env).toEqual([]);
     expect(result).toMatchObject({ exitCode: 0, timedOut: false });
     expect(result.stdoutRef).toBe(result.stderrRef);
