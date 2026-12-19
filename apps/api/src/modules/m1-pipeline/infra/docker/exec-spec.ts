@@ -64,6 +64,8 @@ export function stageExecSpec(input: unknown) {
 // --show-ignored-findings   slither-disable comments in the source stay visible in the output
 // --fail-pedantic           exit 255 when there is any finding, the code M4 maps
 // --compile-force-framework hardhat  a foundry.toml in the repository must not change the framework
+// --json-types detectors,console  keeps Slither's own "analyzed (N contracts ...)" line in the JSON,
+//   so M4 can refuse a zero-contract run as a scan (D5 of #207; a forged empty build-info gave exit 0)
 export const SLITHER_FLAGS = [
   "--hardhat-ignore-compile",
   "--config-file",
@@ -72,6 +74,8 @@ export const SLITHER_FLAGS = [
   "--fail-pedantic",
   "--compile-force-framework",
   "hardhat",
+  "--json-types",
+  "detectors,console",
 ] as const;
 
 const workspacePathSchema = z
@@ -92,21 +96,24 @@ function parseSlither(input: unknown) {
   if (!parsed.success) {
     throw new NonRetryableJobError("PLATFORM_VALIDATION_FAILED", "Invalid Slither command");
   }
-  // Slither runs from the repository root (/workspace) and gets the project's root directory as its
-  // target, so every path in its output is repository-relative (T-23). The output file is at the
-  // repository root too.
-  const target = posix.normalize(parsed.data.rootDirectory).replace(/\/$/, "") || ".";
-  return { target, output: posix.join("/workspace", parsed.data.jsonOutPath) };
+  // Slither runs from the project's root directory, as Build and Test do. From the repository root
+  // it matched the project's build-info names against same-named files at the root and attributed
+  // findings to the wrong file (or failed). The output file stays at the repository root, and M4
+  // derives repository-relative paths from the absolute paths in the output (T-23).
+  return {
+    workingDir: posix.join("/workspace", parsed.data.rootDirectory).replace(/(?<=.)\/$/, ""),
+    output: posix.join("/workspace", parsed.data.jsonOutPath),
+  };
 }
 
-/** `chainops-stage slither <root directory> <fixed flags> --json <file>`: an argv, never a shell line, no env. */
+/** `chainops-stage slither . <fixed flags> --json <file>`: an argv, never a shell line, no env. */
 export function slitherExecSpec(input: unknown) {
-  const { target, output } = parseSlither(input);
+  const { workingDir, output } = parseSlither(input);
   return {
     ...fixed,
-    WorkingDir: "/workspace",
+    WorkingDir: workingDir,
     Env: [],
-    Cmd: ["/usr/local/bin/chainops-stage", "slither", target, ...SLITHER_FLAGS, "--json", output],
+    Cmd: ["/usr/local/bin/chainops-stage", "slither", ".", ...SLITHER_FLAGS, "--json", output],
   };
 }
 
