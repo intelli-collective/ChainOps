@@ -7,8 +7,11 @@ import {
 } from "./finding-normalization.js";
 
 const contract = { type: "contract", name: "Escrow" };
+// Slither runs from the project's directory: `filename_relative` is project-relative and
+// `filename_absolute` is where the sandbox mounts the file. `base` is the project's directory.
 const at = (file: string, ...lines: number[]) => ({
   filename_relative: file,
+  filename_absolute: `/workspace/${file}`,
   lines,
   is_dependency: false,
 });
@@ -118,6 +121,65 @@ describe("normalizeDetectors", () => {
       severity: "high",
     });
     expect(one(detector({ elements: [dependency, fn("release()", 44)] })).origin).toBe("mixed");
+  });
+
+  const mapped = (mapping: Record<string, unknown>) => [
+    {
+      type: "contract",
+      name: "A",
+      source_mapping: { lines: [3], is_dependency: false, ...mapping },
+    },
+  ];
+
+  it("[T-23] takes the repository-relative path of a nested project from the absolute path", () => {
+    const nested = mapped({
+      filename_relative: "contracts/Escrow.sol",
+      filename_absolute: "/workspace/packages/c/contracts/Escrow.sol",
+    });
+    const root = mapped({
+      filename_relative: "contracts/Escrow.sol",
+      filename_absolute: "/workspace/contracts/Escrow.sol",
+    });
+    const a = one(detector({ elements: nested }));
+    expect(a.file).toBe("packages/c/contracts/Escrow.sol");
+    expect(one(detector({ elements: nested })).fingerprint).toBe(a.fingerprint);
+    // The same contract file in another project directory is a different finding.
+    expect(one(detector({ elements: root })).file).toBe("contracts/Escrow.sol");
+    expect(one(detector({ elements: root })).fingerprint).not.toBe(a.fingerprint);
+  });
+
+  it.each([
+    ["no absolute path", { filename_relative: "contracts/A.sol" }],
+    [
+      "an absolute path outside the workspace",
+      { filename_relative: "A.sol", filename_absolute: "/etc/A.sol" },
+    ],
+    [
+      "a lookalike of the workspace",
+      { filename_relative: "A.sol", filename_absolute: "/workspace-evil/A.sol" },
+    ],
+    [
+      "a traversal below the workspace",
+      { filename_relative: "A.sol", filename_absolute: "/workspace/../etc/A.sol" },
+    ],
+    ["an empty segment", { filename_relative: "A.sol", filename_absolute: "/workspace/a//A.sol" }],
+    [
+      "a relative name that is not the tail of the absolute path",
+      {
+        filename_relative: "contracts/Escrow.sol",
+        filename_absolute: "/workspace/other/Vault.sol",
+      },
+    ],
+    [
+      "a relative name that only ends with the same letters",
+      { filename_relative: "Escrow.sol", filename_absolute: "/workspace/contracts/MyEscrow.sol" },
+    ],
+  ])("[T-23] refuses ambiguous evidence: %s", (_label, mapping) => {
+    expect(normalizeDetectors([detector({ elements: mapped(mapping) })])).toBeNull();
+  });
+
+  it("[T-23] keeps a result without a location when the mapping has no file name", () => {
+    expect(one(detector({ elements: mapped({}) })).file).toBeNull();
   });
 
   it.each([

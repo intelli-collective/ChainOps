@@ -161,6 +161,9 @@ async function getScan({ runId, projectId }: m1.RunEvidence) {
 
 const output = (results: unknown) => JSON.stringify({ success: true, error: null, results });
 const empty = output({ detectors: [] });
+const summary = (analysed: string) => ({
+  console: { stdout: "", stderr: `. analyzed (${analysed} detectors), 0 result(s) found\n` },
+});
 // Real Slither 0.11.6 output for ChainVault (test/fixtures/slither/README.md).
 const realChainVault = (
   JSON.parse(
@@ -274,7 +277,7 @@ it.each([
 
 it.each([
   ["explicit", empty],
-  ["native 0.11.6", output({})],
+  ["native 0.11.6 with the console summary", output(summary("3 contracts with 102"))],
 ])(
   "[C-009] accepts %s empty output at exit 0 and falls back to recorded tool metadata",
   async (_label, data) => {
@@ -362,6 +365,35 @@ const failedOutputs: [string, string | Uint8Array | undefined, number, ScanFailu
     "unreadable_output",
   ],
   ["native empty at exit 255", output({}), 255, "unreadable_output"],
+  ["empty result without a summary at exit 0", output({}), 0, "unreadable_output"],
+  [
+    "a forged zero-contract summary at exit 0",
+    output(summary("0 contracts with 102")),
+    0,
+    "unreadable_output",
+  ],
+  [
+    "a finding whose file cannot be placed in the repository",
+    output({
+      detectors: [
+        {
+          check: "reentrancy-eth",
+          impact: "High",
+          confidence: "Medium",
+          description: "Reentrancy",
+          elements: [
+            {
+              type: "contract",
+              name: "A",
+              source_mapping: { filename_relative: "contracts/A.sol", lines: [1] },
+            },
+          ],
+        },
+      ],
+    }),
+    255,
+    "unreadable_output",
+  ],
   ["explicit empty at exit 255", empty, 255, "tool_error"],
   ["findings at exit 0", output({ detectors: chainVault }), 0, "tool_error"],
 ];

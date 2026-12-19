@@ -47,6 +47,7 @@ const confidences = { High: "high", Medium: "medium", Low: "low" } as const;
 const text = z.string().refine((value) => /[^\p{White_Space}]/u.test(value));
 const sourceMapping = z.looseObject({
   filename_relative: z.string().max(MAX_PATH).optional(),
+  filename_absolute: z.string().max(MAX_PATH).optional(),
   lines: z.array(z.number().int().positive()).optional(),
   is_dependency: z.boolean().optional(),
 });
@@ -94,15 +95,32 @@ function safe(value: string): string {
 
 const sha256 = (value: string) => createHash("sha256").update(value).digest("hex");
 
-/** Refuses a present but unsafe path; an absent one stays absent (never invented). */
+/**
+ * ASSUMPTION: the sandbox mounts the repository at `/workspace` and runs Slither from the project's
+ * own directory (M1, ADR-015). Slither's `filename_relative` is relative to that directory, so the
+ * repository-relative path (T-23) is taken from `filename_absolute` below the mount. If M1 changes
+ * the mount, every scan with a located finding becomes unreadable (fail closed), never mislocated.
+ */
+const WORKSPACE = "/workspace/";
+
+/**
+ * The repository-relative path of a located element. An absent location stays absent (never
+ * invented). A present one must be safe, below the workspace, and agree with Slither's own
+ * relative name; anything ambiguous makes the whole output unreadable.
+ */
 function repositoryPath(mapping: SourceMapping | undefined): string | null {
-  const path = mapping?.filename_relative;
-  if (path === undefined || path === "") return null;
+  const relative = mapping?.filename_relative;
+  if (relative === undefined || relative === "") return null;
+  const absolute = mapping?.filename_absolute;
+  if (absolute === undefined || !absolute.startsWith(WORKSPACE)) throw new Unreadable();
+  const path = absolute.slice(WORKSPACE.length);
   if (
     // eslint-disable-next-line no-control-regex
     /[\u0000-\u001f\u007f\\]/.test(path) ||
     /^(?:\/|[A-Za-z]:)/.test(path) ||
-    path.split("/").some((segment) => segment === "" || segment === "." || segment === "..")
+    path.split("/").some((segment) => segment === "" || segment === "." || segment === "..") ||
+    // The relative name is the tail of the repository path, or the output is ambiguous.
+    !(path === relative || path.endsWith(`/${relative}`))
   ) {
     throw new Unreadable();
   }
