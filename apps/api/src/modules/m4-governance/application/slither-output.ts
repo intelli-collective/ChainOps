@@ -71,14 +71,29 @@ export function readSlitherOutput(bytes: Uint8Array, exitCode: number): SlitherO
   const parsed = detectorResults.safeParse(results);
   if (parsed.success) return parsed.data;
 
-  // Slither 0.11.6 omits the detectors key when there are zero findings.
-  if (
-    exitCode === 0 &&
-    typeof results === "object" &&
-    results !== null &&
-    !Array.isArray(results) &&
-    Object.keys(results).length === 0
-  )
+  // Slither 0.11.6 omits the detectors key when there are zero findings. Exit 0 and an empty result
+  // are not enough: a forged build-info with no contracts gives the same (experiment, #207 D5). The
+  // console summary M1 asks for must say that at least one contract was analysed and nothing found.
+  if (exitCode === 0 && analysedAtLeastOneContractWithoutFindings(results))
     return { detectors: [] };
   return unreadable;
+}
+
+const SUMMARY = /analyzed \((\d+) contracts? with (\d+) detectors?\), 0 result\(s\) found/;
+
+/**
+ * ASSUMPTION: with `--json-types detectors,console` a clean 0.11.6 run has `results.console`
+ * `{ stdout, stderr }` and the summary line in one of them. If a Slither update moves it, clean
+ * scans fail as unreadable output (fail closed), they are never stored as clean.
+ */
+function analysedAtLeastOneContractWithoutFindings(results: unknown): boolean {
+  if (typeof results !== "object" || results === null || Array.isArray(results)) return false;
+  const keys = Object.keys(results);
+  if (keys.length !== 1 || keys[0] !== "console") return false;
+  const parsed = z
+    .object({ stdout: z.string().max(65_536), stderr: z.string().max(65_536) })
+    .safeParse((results as { console: unknown }).console);
+  if (!parsed.success) return false;
+  const match = SUMMARY.exec(`${parsed.data.stdout}\n${parsed.data.stderr}`);
+  return match !== null && Number(match[1]) >= 1 && Number(match[2]) >= 1;
 }
