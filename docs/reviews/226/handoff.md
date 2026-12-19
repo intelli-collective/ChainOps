@@ -8,7 +8,7 @@ Merge order: PR #493 (#207) first.
 |---|---|---|
 | Fixed exec builders: Slither argv (no shell, no env, user `runner`), output-file removal, real-path check, version query | `infra/docker/exec-spec.ts` | inline snapshots and refusal table in `exec-spec.spec.ts` |
 | Argument validation (`target "."`, flat `.json` output name, no `excludeDetectors` or `filterPaths`, plain relative read paths) | `domain/sandbox-args.ts` | `sandbox-args.spec.ts` |
-| `RunSandboxService` and `RunContainerSandbox` (C-008): detach networks, kill leftovers, clear output, run, timeout clamp, closed state, single-file bounded read | `application/run-sandbox.service.ts` | `run-sandbox.service.spec.ts` (fake Docker client, 33 tests) |
+| `RunSandboxService` and `RunContainerSandbox` (C-008): detach networks, kill leftovers, clear output, run, timeout clamp, closed state, single-file bounded read | `application/run-sandbox.service.ts` | `run-sandbox.service.spec.ts` (fake Docker client, 40 tests including `RunSandboxService.open`) |
 | Stage runner passes the sandbox to M4 and closes it after the stage and at Cleanup; the unavailable stub is removed | `application/stage-runner.service.ts` | `stage-runner.service.spec.ts` |
 | C-008 contract suite on the real adapter (fake Docker) and the stand-in | `public/run-sandbox.int.spec.ts` | 17 tests passed locally |
 
