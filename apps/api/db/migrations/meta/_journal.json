@@ -225,6 +225,20 @@
       "when": 1797493952300,
       "tag": "0031_m3_watcher_recovery_context",
       "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797598204192,
+      "tag": "0032_m4_add_finding_observations",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797598206890,
+      "tag": "0033_m4_finding_observation_integrity",
+      "breakpoints": true
     }
   ]
 }
