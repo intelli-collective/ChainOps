@@ -30,6 +30,7 @@ import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
 import { RunFinalizeService } from "../application/run-finalize.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
+import type { RunSandboxService } from "../application/run-sandbox.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
 import { LOG_CUT_MARKER, type StageLog } from "../domain/stage-log.js";
@@ -139,6 +140,13 @@ describe("m1.execute-run", () => {
     }),
   };
 
+  // The real sandbox needs Docker; its own unit spec and the contract suite cover it.
+  const sandboxes = {
+    open: vi.fn((target: { runId: RunId }) =>
+      Promise.resolve({ capability: { runId: target.runId }, close: () => undefined }),
+    ),
+  };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
@@ -167,6 +175,7 @@ describe("m1.execute-run", () => {
         checkout as unknown as CheckoutStageService,
         buildStage,
         testStageService,
+        sandboxes as unknown as RunSandboxService,
       ),
       new RunFinalizeService(new RunExecutionRepository(), governance, notifications),
       logs,
