@@ -10,5 +10,5 @@ Command (run through `chainops-stage` in `/workspace/hh3`, exit code 255 because
     slither . --hardhat-ignore-compile --config-file /dev/null --show-ignored-findings --fail-pedantic --json <file>
 
 Result: 8 findings (1 High, 2 Medium, 1 Low, 4 Informational), identical across two runs.
-The `/workspace/...` paths are the sandbox paths. No secrets are involved.
+The `/workspace/...` paths are the sandbox paths. Because the project was `/workspace/hh3`, M4 reads the repository paths as `hh3/contracts/...`. The file was recorded without `--json-types`. No secrets are involved.
 ASSUMPTION: regenerate this file when the pinned Slither version or the ChainVault fixture changes.
