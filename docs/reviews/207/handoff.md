@@ -27,8 +27,8 @@ Local runs on 18 Dec (Linux filesystem, default timeouts): `pnpm --filter @chain
 |---|---|
 | M1 RunSandbox production adapter and Slither argv (#226, C-008) | **Moved out of #207** into a separate M1 ticket and PR (D1, D2). Not written. #207 depends on it for production use. |
 | Migration ordering | 0032/0033 are numbered after main's 0031. DB-31: regenerate if main gains a migration first; open PR #477 also adds M3 migrations. The lead reviews the table, grants and migration. |
-| Zero-contract success rule | **Experiment done (18 Dec): a forged empty build-info gives exit 0 and `results: {}`, which M4 stores as a successful scan with zero findings; only the `--json-types` console summary distinguishes it.** Needs `--json-types detectors,console` from M1; the lead has not confirmed that argument (D5, OPEN). Experiment only. |
-| `/security/scans` | Proposed to move to #220 (OPEN). The Findings tab is done but has not been seen in a running browser (no e2e for it). |
+| Zero-contract success rule | **Implemented (19 Dec), lead's written decision still pending.** A forged empty build-info gave exit 0 and `results: {}` (experiment, 18 Dec). M1 now passes `--json-types detectors,console` (#502). `readSlitherOutput` accepts a clean scan only when exit is 0 and `results` is exactly `{console}` whose summary shows at least 1 analysed contract, at least 1 detector and `0 result(s) found`; an empty result without the summary is now unreadable. Tests: `slither-output.spec.ts` and the failed-scan rows in `stage-service.int.spec.ts`. The console text is Slither's own claim, not proof that the build-info is authentic. Trishan's agreement was relayed by the M4 owner; it is not written on GitHub yet. |
+| `/security/scans` | Proposed to move to #220 (OPEN). The Findings tab was seen in a local browser with fixture data (below); it has no CI e2e. |
 | Policy result for the fixture (#237) | Needs #219 (F-05). |
 | Non-author test run and independent review (CP2/CP3) | Not done. |
 
@@ -51,7 +51,7 @@ Image `chainops-runner:207-unmodified`, id `sha256:15d16446f0f41b1f1fca28968acfe
 Observed: baseline 8 findings, byte-identical twice; a repository `slither.config.json` cut 8 to 2 and `--config-file /dev/null` restored 8; a `foundry.toml` fails the scan (exit 1) unless the framework is forced; `--json-types detectors,console` adds the line `analyzed (3 contracts with 102 detectors), 8 result(s) found`; a nested project scanned from the repository root yields `packages/c/contracts/...` paths. Still to run on this image: balanced suppression comments with and without `--show-ignored-findings`, and a forged zero-contract build output.
 
 ## Decisions
-D1 to D3 are recorded as DECIDED (18 Dec, reported by the M4 owner; written lead confirmation pending) in `plan.md` and in `Deferred-Decisions/M4.md` (LATER-M4-002). D5 (the console argument for the zero-contract guard), `/security/scans` moving to #220 and the migration order stay OPEN.
+D1 to D3 are recorded as DECIDED (18 Dec, reported by the M4 owner; written lead confirmation pending) in `plan.md` and in `Deferred-Decisions/M4.md` (LATER-M4-002). D5 is implemented (see the zero-contract row) but its written lead decision is pending. `/security/scans` moving to #220 and the migration order (PR #477 also adds 0032 and 0033) stay OPEN.
 
 ## ASSUMPTION and OPEN
 - OPEN: lead concurrence on all items of the request comment.
@@ -72,3 +72,7 @@ Run in headless Chromium against `next dev` and a throwaway API on a Testcontain
 | Findings request aborted | "Findings could not be loaded" |
 
 No page errors in any state. Not checked: pixel comparison with Figma frame `6290:41116`, keyboard and screen-reader behaviour, narrow viewports. Observation: the subtitle "Security evidence from the completed Slither scan." also shows for running, failed and no-scan runs. It is a wording nit, not changed here.
+
+## Finding paths (19 Dec)
+Slither now runs from the project's own directory (#502). Experiment on the real image, project `packages/c` next to a different same-named root file: from the repository root Slither failed (exit 1, no output) or, when the two files were identical, reported root-relative names; from the project directory it analysed only the project and reported `filename_absolute` `/workspace/packages/c/contracts/Escrow.sol` with `filename_relative` `contracts/Escrow.sol` and the right lines. So the repository-root design gave wrong attribution, not wrong artifacts, and was dropped.
+M4 now takes the repository-relative path from `filename_absolute` below `/workspace/` and requires Slither's relative name to be its tail. A missing or outside-workspace absolute path, `..`, an empty segment or a mismatched tail makes the whole output unreadable (failed scan, never a guessed path). ASSUMPTION: the sandbox mount stays `/workspace`; if it changes, located findings fail closed. The golden fixture was recorded in `/workspace/hh3`, so its paths now read `hh3/contracts/...`. Tests: `finding-normalization.spec.ts` (nested project, traversal, absolute, lookalike, empty segment, mismatched tail, missing location, stable fingerprint), golden spec, stage-service rows.
