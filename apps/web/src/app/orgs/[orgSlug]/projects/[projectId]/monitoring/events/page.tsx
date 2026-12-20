@@ -1,6 +1,8 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
-
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function EventsPage() {
-  return <PlaceholderPage title="Events" />;
+import { EventsScreen } from "../../../../../../../features/m3-monitoring";
+export default async function EventsPage({
+  params,
+}: {
+  params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  return <EventsScreen {...await params} />;
 }

@@ -10,6 +10,7 @@ const implemented = {
   registry: true,
   monitoring: true,
   "monitoring-watchers": true,
+  "monitoring-events": true,
   alerts: true,
   "alert-rules": true,
   environments: true,
