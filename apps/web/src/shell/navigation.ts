@@ -55,6 +55,13 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
         ? {
             children: [
               {
+                id: "monitoring-events",
+                label: "Events",
+                section,
+                icon: "monitoring",
+                href: links.events(org, project),
+              },
+              {
                 id: "monitoring-watchers",
                 label: "Watchers",
                 section,
