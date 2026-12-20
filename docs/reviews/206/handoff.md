@@ -133,3 +133,11 @@ Commands below ran in Docker with Node 24.23.0 unless marked browser. Initial ve
 - Commands to re-run: focused HTTP/service integration command, domain tests, web tests, lint/typecheck from section 7.
 - Out of scope, don't review: unrelated #205 worktree, real evaluator/watcher runtime, transaction conditions, M2 provider implementation and shared shell redesign.
 - A single read-only pre-review found the selector restriction above, with no other confirmed finding; this is not Claude signoff or non-author acceptance. Claude executable is unavailable locally.
+
+## Fix round 1 - 2026-12-20
+- Review: `docs/reviews/206/review.md` (Claude, round 1: PASS WITH WARNINGS).
+- Published head before this round: `f715d54`. The "Publication status" note in `refresh-2026-12-18.md` is superseded: the branch was published.
+- Reviewed implementation commit SHA: `41ab14d` on base `6c63af8` (the `8c89f49` implementation with the R206-01 formatting fixup squashed into `feat(db)` `94498ba`).
+- R206-01: Prettier formatting of `meta/_journal.json`, `0032_snapshot.json` and `0033_snapshot.json`; `pnpm lint` 8/8 PASS.
+- Re-verified (Docker 29.10, Node 24.23.0): M3 unit 58/58; rules HTTP + service + M2 registry contract + seed integration 46/46; typecheck 7/7; rules/shell web 19/19.
+- Still open: M2 owner + lead approval of the C-026 `listActiveReleases` extension; migration renumbering against #249 for whichever merges second; non-author F-14 acceptance.
