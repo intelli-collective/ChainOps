@@ -14,6 +14,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformError } from "../../../platform/errors/platform.error.js";
 import { WatchersRepository, type WatcherRow } from "../infra/watchers.repository.js";
 import { watcherHealth } from "../domain/watcher-health.js";
+import { EventIndexerService } from "./event-indexer.service.js";
 
 type Target = Awaited<ReturnType<WatchersRepository["recoverableInTx"]>>[number];
 type Loop = {
@@ -37,6 +38,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     @Inject(m1.RPC_CLIENT_FACTORY) private readonly rpc: m1.RpcClientFactory,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
+    private readonly indexer: EventIndexerService,
   ) {}
 
   get enabled() {
@@ -113,6 +115,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     let head: bigint | null = null;
     let permanentError = false;
     let errorCode: string | null = null;
+    let position = row.lastIndexedBlock ?? row.startBlock - 1n;
     try {
       const client = await this.rpc.clientFor(ctx, row.environmentId, "monitor");
       if (!client.ok) throw new Error("RPC unavailable");
@@ -121,6 +124,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
         errorCode = "M1_RPC_ERROR";
       } else {
         head = await client.value.getBlockNumber();
+        position = await this.indexer.index(ctx, loop.target, row, client.value, head);
         loop.failures = 0;
         loop.successful = true;
       }
@@ -128,7 +132,6 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
       loop.failures++;
       errorCode = error instanceof PlatformError ? error.code : "M1_RPC_ERROR";
     }
-    const position = row.lastIndexedBlock ?? (row.startBlock > 0n ? row.startBlock - 1n : 0n);
     const confirmed = head === null ? null : head - BigInt(row.confirmations) + 1n;
     const lag = confirmed === null ? null : confirmed > position ? confirmed - position : 0n;
     const state = watcherHealth({
@@ -140,8 +143,14 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
       lagBlocks: lag,
       lagThresholdBlocks: BigInt(row.lagThresholdBlocks),
     });
-    // F-13 owns indexing. A head observation must NEVER advance last_indexed_block.
-    if (state !== row.state) await this.saveState(ctx, row, state, errorCode);
+    // Indexing may have updated the checkpoint/revision; health CAS uses the latest row.
+    if (state !== row.state) {
+      const latest = await this.database.withTransaction((tx) =>
+        this.watchers.findInTx(tx, row.projectId, row.id),
+      );
+      if (latest && latest.state !== "paused" && latest.state !== "error")
+        await this.saveState(ctx, latest, state, errorCode);
+    }
     if (state === "error") this.stop(row.id);
   }
   private async saveState(
@@ -162,6 +171,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
       loop.stopped = true;
       clearTimeout(loop.timer);
       this.loops.delete(id);
+      this.indexer.forget(id);
     }
   }
   async onApplicationShutdown() {

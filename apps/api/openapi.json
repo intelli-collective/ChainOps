@@ -1948,6 +1948,289 @@
         "tags": ["AlertRules"]
       }
     },
+    "/api/v1/projects/{projectId}/events": {
+      "get": {
+        "operationId": "EventsController_list",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "limit",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "default": 10,
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "name": "cursor",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 500
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "id": {
+                            "type": "string"
+                          },
+                          "watcherId": {
+                            "type": "string"
+                          },
+                          "registryEntryId": {
+                            "type": "string"
+                          },
+                          "contractName": {
+                            "type": "string"
+                          },
+                          "contractAddress": {
+                            "type": "string"
+                          },
+                          "chainId": {
+                            "type": "string"
+                          },
+                          "eventName": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "eventSignature": {
+                            "nullable": true,
+                            "type": "string"
+                          },
+                          "txHash": {
+                            "type": "string"
+                          },
+                          "blockNumber": {
+                            "type": "string"
+                          },
+                          "blockHash": {
+                            "type": "string"
+                          },
+                          "logIndex": {
+                            "type": "string"
+                          },
+                          "transactionIndex": {
+                            "type": "string"
+                          },
+                          "blockTime": {
+                            "type": "string"
+                          },
+                          "isInvalidated": {
+                            "type": "boolean"
+                          },
+                          "invalidatedAt": {
+                            "nullable": true,
+                            "type": "string"
+                          }
+                        },
+                        "required": [
+                          "id",
+                          "watcherId",
+                          "registryEntryId",
+                          "contractName",
+                          "contractAddress",
+                          "chainId",
+                          "eventName",
+                          "eventSignature",
+                          "txHash",
+                          "blockNumber",
+                          "blockHash",
+                          "logIndex",
+                          "transactionIndex",
+                          "blockTime",
+                          "isInvalidated",
+                          "invalidatedAt"
+                        ],
+                        "additionalProperties": false
+                      }
+                    },
+                    "nextCursor": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": ["items", "nextCursor"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Events"]
+      }
+    },
+    "/api/v1/projects/{projectId}/events/{eventId}": {
+      "get": {
+        "operationId": "EventsController_get",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "eventId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "watcherId": {
+                      "type": "string"
+                    },
+                    "registryEntryId": {
+                      "type": "string"
+                    },
+                    "contractName": {
+                      "type": "string"
+                    },
+                    "contractAddress": {
+                      "type": "string"
+                    },
+                    "chainId": {
+                      "type": "string"
+                    },
+                    "eventName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "eventSignature": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "txHash": {
+                      "type": "string"
+                    },
+                    "blockNumber": {
+                      "type": "string"
+                    },
+                    "blockHash": {
+                      "type": "string"
+                    },
+                    "logIndex": {
+                      "type": "string"
+                    },
+                    "transactionIndex": {
+                      "type": "string"
+                    },
+                    "blockTime": {
+                      "type": "string"
+                    },
+                    "isInvalidated": {
+                      "type": "boolean"
+                    },
+                    "invalidatedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "rawLog": {
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "decodedParameters": {
+                      "nullable": true,
+                      "type": "object",
+                      "additionalProperties": {}
+                    },
+                    "abi": {
+                      "type": "array",
+                      "items": {}
+                    },
+                    "runId": {
+                      "type": "string"
+                    },
+                    "runNumber": {
+                      "type": "integer",
+                      "minimum": -9007199254740991,
+                      "maximum": 9007199254740991
+                    },
+                    "commitSha": {
+                      "type": "string"
+                    },
+                    "previousId": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "nextId": {
+                      "nullable": true,
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "watcherId",
+                    "registryEntryId",
+                    "contractName",
+                    "contractAddress",
+                    "chainId",
+                    "eventName",
+                    "eventSignature",
+                    "txHash",
+                    "blockNumber",
+                    "blockHash",
+                    "logIndex",
+                    "transactionIndex",
+                    "blockTime",
+                    "isInvalidated",
+                    "invalidatedAt",
+                    "rawLog",
+                    "decodedParameters",
+                    "abi",
+                    "runId",
+                    "runNumber",
+                    "commitSha",
+                    "previousId",
+                    "nextId"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Events"]
+      }
+    },
     "/api/v1/projects/{projectId}/approvals": {
       "get": {
         "operationId": "ApprovalsController_list",

@@ -532,6 +532,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/events": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["EventsController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/events/{eventId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["EventsController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -1877,6 +1909,101 @@ export interface operations {
             version: number;
             /** Format: date-time */
             createdAt: string;
+          };
+        };
+      };
+    };
+  };
+  EventsController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              id: string;
+              watcherId: string;
+              registryEntryId: string;
+              contractName: string;
+              contractAddress: string;
+              chainId: string;
+              eventName: string | null;
+              eventSignature: string | null;
+              txHash: string;
+              blockNumber: string;
+              blockHash: string;
+              logIndex: string;
+              transactionIndex: string;
+              blockTime: string;
+              isInvalidated: boolean;
+              invalidatedAt: string | null;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  EventsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        eventId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            watcherId: string;
+            registryEntryId: string;
+            contractName: string;
+            contractAddress: string;
+            chainId: string;
+            eventName: string | null;
+            eventSignature: string | null;
+            txHash: string;
+            blockNumber: string;
+            blockHash: string;
+            logIndex: string;
+            transactionIndex: string;
+            blockTime: string;
+            isInvalidated: boolean;
+            invalidatedAt: string | null;
+            rawLog: {
+              [key: string]: unknown;
+            };
+            decodedParameters: {
+              [key: string]: unknown;
+            } | null;
+            abi: unknown[];
+            runId: string;
+            runNumber: number;
+            commitSha: string;
+            previousId: string | null;
+            nextId: string | null;
           };
         };
       };

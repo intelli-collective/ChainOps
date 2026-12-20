@@ -18,6 +18,7 @@ import {
   type WatcherRow,
 } from "../infra/watchers.repository.js";
 import { WatcherRuntimeService } from "./watcher-runtime.service.js";
+import type { EventIndexerService } from "./event-indexer.service.js";
 
 const runtimes: WatcherRuntimeService[] = [];
 afterEach(async () => {
@@ -109,6 +110,10 @@ function setup(enabled = true) {
     rpc,
     permissions,
     projects,
+    {
+      index: () => Promise.resolve(row.lastIndexedBlock ?? row.startBlock - 1n),
+      forget: vi.fn(),
+    } as unknown as EventIndexerService,
   );
   runtimes.push(runtime);
   return {
