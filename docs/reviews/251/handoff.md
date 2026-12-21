@@ -118,3 +118,16 @@ Diff `9c64c1f...c24ab54` (stacked on #249, see §9).
   - M3 unit 75 PASS;
   - M3 integration with Local Hardhat 94/94 PASS;
   - web test:m3 27 PASS.
+
+## Fix round 2 - rebase after #507 merged (2026-12-21)
+- No review finding fixed; the branch was rebased only.
+- #507 (#249) merged to main with new SHAs. This branch moved with
+  `git rebase --onto origin/main 02cc5a4b` to main d03b9715. There were no conflicts.
+- The tree gained only main's own changes: the #249 review docs and the `platform/config` fix (#509).
+- Main's newest migration is 0037, so `0038_m3_alert_window_invalidation.sql` keeps its number.
+  `drizzle-kit generate` shows no change. #275 (PR #513) also adds a 0038; whichever merges second
+  renumbers.
+- New reviewed implementation commit SHA: e41cabc8f0e9edc8ed3d3d94396edd2ba19c4b1c.
+- Re-run on the new head:
+  - lint 8/8, typecheck 7/7;
+  - indexer + alert evaluation integration 24 passed, 3 Hardhat skipped (no RPC in this run).
