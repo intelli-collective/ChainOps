@@ -83,3 +83,28 @@ A new user confirms their e-mail address from a link: `/verify-email` says it is
 - Documentation consistency check needed: yes, ADR-019 rule 9.3
 - Commands to re-run: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m5-platform/http/email-verification`
 - Out of scope, don't review: generated `openapi.json`, `schema.ts`, `0034_snapshot.json`
+
+## Fix round 1
+
+- New reviewed commit SHA: a2a85fc0486b542228718ae7bb9ee5239b448fa0
+- Previous reviewed SHA: c69cf6023963e77fccd7881e89e1729b9b7d0658
+- Fix-ups squashed on the same base (caba7954331bcf4f36dee386d1a8be6b0019f478): old head 2de7dff3, `git range-diff caba7954..2de7dff3 caba7954..HEAD`
+
+| Finding | What changed | Paths | Test evidence |
+|---|---|---|---|
+| R165-01 | `verify` locks the account before the token, as the job does | `email-verification.service.ts`, `email-verification-tokens.repository.ts` | `[#165] a click while the job makes a new link waits for it` |
+| R165-04 | A refused token is removed from the address; the page says to sign in for a new link. A signed-out visitor still signs in first, then presses the button | `verify-email-screen.tsx`, `verify-email-view.tsx` | `verify-email-dom.spec.mjs` |
+| R165-05 | The e-mail says to ignore it if you did not create the account | `email-templates.ts` | `email-templates.spec.ts` |
+| R165-06 | Resend answers `off`; neutral wording for an unconfirmed address | `email-verification.service.ts`, `verify-email.ts`, `verify-email-view.tsx` | int spec `off` case, `verify-email-screens.spec.mjs` |
+
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm typecheck`; api and web lint | PASS | |
+| M5 unit tests (apps/api) | PASS | 339 tests |
+| M5 integration tests (apps/api) | FAIL | 374 passed, 4 failed in `cleanup.service.int.spec.ts`: it saw rows other specs left in the shared database |
+| cleanup and e-mail verification integration specs alone | PASS | 18 tests |
+| web verify-email and organization specs | PASS | 22 tests |
+
+- Not fixed: R165-02 (lead), R165-03 (before a hosted provider is configured)
+- These fixes have not been re-reviewed.
+- `main` has moved since the base: `0034_m4_*` and `0035_m4_*` now take this migration's number. The branch needs a rebase and a regenerated migration.
