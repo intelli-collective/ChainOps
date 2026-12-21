@@ -81,3 +81,10 @@ test("[AC-M4.3.F02-04] no evaluation is never shown as allowed", () => {
   assert.match(out, /No policy decision/);
   assert.doesNotMatch(out, /Outcome:/);
 });
+
+test("[AC-M4.3.F02-01] the policy page is a tab of the run", () => {
+  const out = html({ evaluation: evaluation() });
+  assert.match(out, /aria-label="Run sections"/);
+  const current = out.match(/<a[^>]*aria-current="page"[^>]*>Policy<\/a>/);
+  assert.ok(current);
+});

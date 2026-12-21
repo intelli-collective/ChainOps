@@ -2,7 +2,7 @@ import Link from "next/link";
 import { links, type ProjectId } from "@chainops/contracts";
 import styles from "./artifacts.module.css";
 
-export type RunTab = "summary" | "findings" | "artifacts";
+export type RunTab = "summary" | "findings" | "policy" | "artifacts";
 
 /**
  * The tab strip of a run (Figma 6290:40980). Only the tabs that have a screen are listed; the
@@ -25,6 +25,7 @@ export function RunTabs({
   const tabs: readonly { id: RunTab; label: string; href: string }[] = [
     { id: "summary", label: "Summary", href: run },
     { id: "findings", label: "Findings", href: `${run}/findings` },
+    { id: "policy", label: "Policy", href: `${run}/policy` },
     { id: "artifacts", label: "Artifacts", href: `${run}/artifacts` },
   ];
   return (
