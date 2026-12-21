@@ -1,6 +1,6 @@
 # Review Handoff - #226 (T-M1-020) real RunSandbox for M4's Slither stage
 
-Status: DRAFT, not ready for review. Plan: `plan.md`. Author: Kaveesha (M4 owner). M1 owner and reviewer: Trishan. The scope is the lead's concurrence relayed by the M4 owner (D1, D2); there is no written approval on GitHub yet.
+Status: READY FOR CODE-OWNER REVIEW ON GITHUB (21 Dec). Do not merge before #493. Plan: `plan.md`. Author: Kaveesha (M4 owner). M1 owner and reviewer: Trishan. No independent Codex (or other AI) review was or will be done; the code-owner reviews are the review. Lead answers on D1, D2, D3 and D5 were given **verbally** (table in `docs/reviews/207/handoff.md` on #493); there is no written GitHub approval yet. The path design changed after the verbal answer and is not yet confirmed.
 Merge order: PR #493 (#207) first.
 
 ## Delivered (code on the branch)
