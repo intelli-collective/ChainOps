@@ -208,3 +208,31 @@ strong.invalidated {
   gap: 10px;
   flex-wrap: wrap;
 }
+.timeline p.note {
+  margin-top: 6px;
+  padding: 9px 12px;
+  background: var(--co-bg-input);
+  border-radius: var(--co-radius-md);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.resolved {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 16px 24px;
+  background: var(--co-bg-card);
+  border-radius: var(--co-radius-md);
+}
+.resolved img {
+  flex: none;
+}
+.resolved strong {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--co-text-link);
+  font-size: var(--co-type-label-size);
+}
+.resolved p {
+  font-size: var(--co-type-small-size);
+}

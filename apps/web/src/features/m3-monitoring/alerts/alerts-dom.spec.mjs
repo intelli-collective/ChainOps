@@ -121,6 +121,9 @@ test("[AC-M3.2.F03-01] a window taken back by a reorg is marked invalid; the ale
     reply(200, {
       ...row,
       occurrences: "0",
+      allowedCommands: [],
+      history: [],
+      historyLimited: false,
       windows: [
         {
           start: row.firstTriggeredAt,
@@ -249,4 +252,49 @@ test("[AC-M3.7.F03-01] a disallowed step shows the catalogue message", async () 
   fireEvent.click(await screen.findByRole("button", { name: "Resolve now" }));
   await screen.findByText("This alert can't be changed that way.");
   assert.equal(screen.queryByRole("button", { name: "Reload alert" }), null);
+});
+test("[AC-M3.7.F03-03] status history lists changes newest first with names and notes as text", async () => {
+  respondWith(() =>
+    reply(
+      200,
+      detail({
+        state: "resolved",
+        allowedCommands: ["reopen"],
+        history: [
+          {
+            fromState: "acknowledged",
+            toState: "resolved",
+            note: "<img src=x onerror=alert(1)> fixed signer",
+            actorDisplayName: "Dev User",
+            at: "2026-12-20T12:00:00Z",
+          },
+          {
+            fromState: "open",
+            toState: "acknowledged",
+            note: null,
+            actorDisplayName: null,
+            at: "2026-12-20T11:30:00Z",
+          },
+        ],
+        historyLimited: true,
+      }),
+    ),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByRole("heading", { name: "Status history" });
+  const items = [...globalThis.document.querySelectorAll("li strong")].map((n) => n.textContent);
+  assert.deepEqual(items.slice(-2), ["Acknowledged → Resolved", "Open → Acknowledged"]);
+  assert.ok(screen.getByText("<img src=x onerror=alert(1)> fixed signer"));
+  assert.equal(globalThis.document.querySelector("img[src='x']"), null);
+  assert.ok(screen.getByText("Unknown user · 2026-12-20 11:30:00 UTC"));
+  assert.ok(screen.getByText("Showing the latest 50 status changes."));
+  const status = screen.getByText("Alert resolved").closest("[role='status']");
+  assert.match(status.textContent, /Alert resolved/);
+  assert.match(status.textContent, /Dev User · 2026-12-20 12:00:00 UTC/);
+});
+test("[AC-M3.7.F03-03] an alert without changes shows an empty history and no resolved banner", async () => {
+  respondWith(() => reply(200, detail()));
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText("No status changes yet.");
+  assert.equal(screen.queryByText("Alert resolved"), null);
 });

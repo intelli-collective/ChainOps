@@ -184,6 +184,50 @@ function AlertActions({
     </div>
   );
 }
+/** Newest first, as the API returns it; notes and names render as text only. */
+function StatusHistory({ row }: { row: AlertDetail }) {
+  return (
+    <article className={styles.panel}>
+      <h2>Status history</h2>
+      {row.history.length === 0 ? (
+        <p className={styles.muted}>No status changes yet.</p>
+      ) : (
+        <ol className={styles.timeline}>
+          {row.history.map((entry, index) => (
+            <li key={`${entry.at}-${index}`}>
+              <img src="/figma/m3-alerts/timeline.svg" width={12} height={12} alt="" />
+              <div>
+                <strong>
+                  {stateLabels[entry.fromState]} → {stateLabels[entry.toState]}
+                </strong>
+                <p>
+                  {entry.actorDisplayName ?? "Unknown user"} · {utc(entry.at)}
+                </p>
+                {entry.note && <p className={styles.note}>{entry.note}</p>}
+              </div>
+            </li>
+          ))}
+        </ol>
+      )}
+      {row.historyLimited && <p className={styles.muted}>Showing the latest 50 status changes.</p>}
+    </article>
+  );
+}
+function ResolvedConfirmation({ row }: { row: AlertDetail }) {
+  const last = row.history[0];
+  if (row.state !== "resolved" || last?.toState !== "resolved") return null;
+  return (
+    <div className={styles.resolved} role="status">
+      <img src="/figma/m3-alerts/resolved.svg" width={20} height={20} alt="" />
+      <div>
+        <strong>Alert resolved</strong>
+        <p className={styles.muted}>
+          {last.actorDisplayName ?? "Unknown user"} · {utc(last.at)}
+        </p>
+      </div>
+    </div>
+  );
+}
 export function AlertsScreen({ orgSlug, projectId }: Scope) {
   const [cursor, setCursor] = useState<string | null>(null),
     [history, setHistory] = useState<(string | null)[]>([]);
@@ -433,7 +477,9 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
             <p className={styles.muted}>Showing the latest 50 matching windows.</p>
           )}
         </article>
+        <StatusHistory row={row} />
       </div>
+      <ResolvedConfirmation row={row} />
     </section>
   );
 }
