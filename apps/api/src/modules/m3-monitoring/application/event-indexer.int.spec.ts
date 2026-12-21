@@ -163,6 +163,7 @@ async function setup(tx: Tx) {
     getLogs,
     client,
     fresh,
+    log,
     database,
     watchers,
     notifications,
@@ -343,24 +344,105 @@ it("[AC-M3.2.F01-01] an archived project refuses event and checkpoint writes", a
     expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(0);
   }));
 
-it("[AC-M3.2.F01-01] changed checkpoint evidence fails closed without advancing", async () =>
+/** Replaces blocks from `from` upward with a fork; the Released log moves with them. */
+function fork(t: Awaited<ReturnType<typeof setup>>, from: bigint, logBlock = 10n) {
+  const forked = (n: bigint) => (n >= from ? hash(n + 1000n) : hash(n));
+  const newTx = `0x${"cd".repeat(32)}` as TxHash;
+  vi.spyOn(t.client, "getBlock").mockImplementation((number: bigint) =>
+    Promise.resolve({
+      number,
+      hash: forked(number),
+      parentHash: forked(number - 1n),
+      timestamp: 1700000000n + number,
+      transactions: (number === logBlock
+        ? [{ hash: logBlock >= from ? newTx : txHash }]
+        : []) as unknown as m1.RpcTransaction[],
+    }),
+  );
+  t.getLogs.mockImplementation(({ fromBlock, toBlock }) =>
+    Promise.resolve(
+      logBlock >= fromBlock && logBlock <= toBlock
+        ? [
+            {
+              ...t.log,
+              blockNumber: logBlock,
+              blockHash: forked(logBlock),
+              transactionHash: logBlock >= from ? newTx : txHash,
+            },
+          ]
+        : [],
+    ),
+  );
+}
+const valid = async (tx: Tx) =>
+  (
+    await tx.execute<{ block_hash: string; is_invalidated: boolean }>(
+      sql`select block_hash, is_invalidated from monitor.contract_events order by is_invalidated desc`,
+    )
+  ).rows;
+
+it("[AC-M3.2.F03-01] a reorg invalidates replaced events, rewinds, and re-indexes the new event once", async () =>
   withRollbackTx(async (tx) => {
     const t = await setup(tx);
     const indexer = t.makeIndexer();
     await indexer.index(ctx, t.target, await t.fresh(), t.client, 12n);
-    vi.spyOn(t.client, "getBlock").mockResolvedValueOnce({
-      number: 11n,
-      hash: hash(999n),
-      parentHash: hash(10n),
-      timestamp: 1700000011n,
-      transactions: [],
+    fork(t, 10n);
+    // Detect: block 11 changed; block 10 holds a stored event with a replaced hash.
+    expect(await indexer.index(ctx, t.target, await t.fresh(), t.client, 15n)).toBe(9n);
+    const rewound = await t.fresh();
+    expect(rewound.lastIndexedBlock).toBeNull();
+    expect(rewound.lastIndexedBlockHash).toBeNull();
+    expect(await valid(tx)).toEqual([{ block_hash: hash(10n), is_invalidated: true }]);
+    // Re-index: the event on the new chain appears once; old evidence is kept.
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 15n);
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 15n);
+    expect(await valid(tx)).toEqual([
+      { block_hash: hash(10n), is_invalidated: true },
+      { block_hash: hash(1010n), is_invalidated: false },
+    ]);
+    expect(await t.fresh()).toMatchObject({
+      lastIndexedBlock: 14n,
+      lastIndexedBlockHash: hash(1014n),
     });
-    await expect(indexer.index(ctx, t.target, await t.fresh(), t.client, 15n)).rejects.toThrow(
-      "Checkpoint chain mismatch",
+  }));
+
+it("[AC-M3.2.F03-01] a reorg above the last event keeps it valid and rewinds to its block", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    const indexer = t.makeIndexer();
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 12n);
+    fork(t, 11n);
+    expect(await indexer.index(ctx, t.target, await t.fresh(), t.client, 15n)).toBe(10n);
+    expect(await t.fresh()).toMatchObject({
+      lastIndexedBlock: 10n,
+      lastIndexedBlockHash: hash(10n),
+    });
+    expect(await valid(tx)).toEqual([{ block_hash: hash(10n), is_invalidated: false }]);
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 15n);
+    expect(await valid(tx)).toEqual([{ block_hash: hash(10n), is_invalidated: false }]);
+  }));
+
+it("[AC-M3.2.F03-01] an archived project or paused watcher is not rewound", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 12n);
+    fork(t, 10n);
+    await tx.execute(
+      sql`update monitor.watchers set state='paused', pause_reason='user' where id=${t.row.id}`,
     );
-    expect((await t.fresh()).lastIndexedBlock).toBe(11n);
-    expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1);
-    expect(t.getLogs).toHaveBeenCalledTimes(1);
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 15n);
+    await tx.execute(
+      sql`update monitor.watchers set state='active', pause_reason=null where id=${t.row.id}`,
+    );
+    await tx.execute(
+      sql`update platform.projects set archived_at=now() where id=${t.row.projectId}`,
+    );
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 15n);
+    expect(await t.fresh()).toMatchObject({
+      lastIndexedBlock: 11n,
+      lastIndexedBlockHash: hash(11n),
+    });
+    expect(await valid(tx)).toEqual([{ block_hash: hash(10n), is_invalidated: false }]);
   }));
 
 // Block n has chain time 1700000000+n; the log at block 10 falls in the window
