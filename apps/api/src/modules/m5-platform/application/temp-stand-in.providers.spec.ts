@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { CallContextFactory } from "../../../platform/context/call-context.factory.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformAccessModule } from "../platform-access.module.js";
+import { MembershipCommandsFacade } from "../public/membership-commands.facade.js";
 
 /**
  * Hosts PlatformAccessModule with the globals it needs. The real permission service (#131) is
@@ -45,18 +46,20 @@ describe("M5 TEMP-STAND-IN bindings", () => {
       m5.AUDIT_SERVICE,
       m5.NOTIFICATION_SERVICE,
       m5.PROJECT_LIFECYCLE_COMMANDS,
-      m5.MEMBERSHIP_COMMANDS,
     ]) {
       expect(app.get(token)).toBeDefined();
     }
   });
 
-  it("fails closed from the bindings that are still temporary", async () => {
-    const membership = app.get<m5.MembershipCommands>(m5.MEMBERSHIP_COMMANDS);
+  it("fails closed from the membership command that is still temporary", async () => {
+    const membership = new MembershipCommandsFacade(
+      {} as ConstructorParameters<typeof MembershipCommandsFacade>[0],
+      {} as ConstructorParameters<typeof MembershipCommandsFacade>[1],
+    );
     await expect(
-      membership.removeProjectMember(
-        {} as Parameters<typeof membership.removeProjectMember>[0],
-        {} as Parameters<typeof membership.removeProjectMember>[1],
+      membership.setRunApprovers(
+        {} as Parameters<typeof membership.setRunApprovers>[0],
+        {} as Parameters<typeof membership.setRunApprovers>[1],
       ),
     ).rejects.toThrow(/TEMP-STAND-IN/);
   });

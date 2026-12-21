@@ -3,7 +3,6 @@ import { m5 } from "@chainops/contracts";
 import { AuditService } from "./application/audit.service.js";
 import { CallContextService } from "./application/call-context.service.js";
 import { IdempotencyService } from "./application/idempotency.service.js";
-import { SelfApprovalService } from "./application/self-approval.service.js";
 import { EMAIL_TOKEN_STORES } from "./application/email-token-store.js";
 import { MembersDirectoryService } from "./application/members-directory.service.js";
 import { NotificationService } from "./application/notification.service.js";
@@ -28,7 +27,6 @@ import { IdempotencyFacade } from "./public/idempotency.facade.js";
 import { MembersDirectoryFacade } from "./public/members-directory.facade.js";
 import { NotificationFacade } from "./public/notification.facade.js";
 import { PermissionFacade } from "./public/permission.facade.js";
-import { MembershipCommandsFacade } from "./public/membership-commands.facade.js";
 import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
 
 // TEMP-STAND-IN (#114): every real-service ticket replaces its token's binding here.
@@ -43,9 +41,6 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // C-001 (#131): the real permission service.
     { provide: m5.PERMISSION_SERVICE, useClass: PermissionFacade },
     ProjectLifecycleService,
-    SelfApprovalService,
-    // C-030 (#414): `setSelfApproval` is real; the other membership commands still fail closed.
-    { provide: m5.MEMBERSHIP_COMMANDS, useClass: MembershipCommandsFacade },
     // C-002 (#143): the real project lifecycle guard.
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useClass: ProjectLifecycleFacade },
     AuditEventsRepository,
@@ -94,7 +89,6 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // Not a facade: only M5's own idempotency interceptor injects it. Other modules use the token.
     IdempotencyService,
     m5.PROJECT_LIFECYCLE_COMMANDS,
-    m5.MEMBERSHIP_COMMANDS,
     // Not a facade: only M5's own PlatformAccessJobsModule injects it, to register the
     // `m5.deliver-notification` handler in the worker. Other modules use the token above.
     NotificationService,

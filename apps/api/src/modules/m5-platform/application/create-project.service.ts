@@ -17,6 +17,7 @@ import { CallContextFactory } from "../../../platform/context/call-context.facto
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { normalizeOrgSlug } from "../domain/org-slug.rules.js";
+import { MembershipRepository } from "../infra/membership.repository.js";
 import { OrganizationsRepository } from "../infra/organizations.repository.js";
 import { ProjectsRepository } from "../infra/projects.repository.js";
 
@@ -64,6 +65,7 @@ export class CreateProjectService implements Pick<m5.ProjectLifecycleCommands, "
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
     @Inject(m1.PROJECT_SETUP_SERVICE) private readonly setup: m1.ProjectSetupService,
     @Inject(m4.POLICY_SERVICE) private readonly policies: m4.PolicyService,
+    private readonly memberships: MembershipRepository,
   ) {}
 
   /**
@@ -121,11 +123,12 @@ export class CreateProjectService implements Pick<m5.ProjectLifecycleCommands, "
         "Invitations can't be sent from the wizard yet.",
       );
     }
-    await this.permissions.assertCan(ctx, "project.create", {
+    const organization: m5.Resource = {
       type: "organization",
       id: input.organizationId,
       organizationId: input.organizationId,
-    });
+    };
+    await this.permissions.assertCan(ctx, "project.create", organization);
 
     const granted = await this.setup.listGrantedRepositories(ctx, input.organizationId);
     if (!granted.ok) return granted;
@@ -146,6 +149,10 @@ export class CreateProjectService implements Pick<m5.ProjectLifecycleCommands, "
     const description = input.description?.trim() || null;
     try {
       const created = await this.database.withTransaction(async (tx) => {
+        // The creator may have been removed or demoted while GitHub was read (#150): hold their
+        // membership until commit, then check again. A removal that waits then sees this project.
+        await this.memberships.lockOrgMemberInTx(tx, input.organizationId, creatorUserId, "share");
+        await this.permissions.assertCan(ctx, "project.create", organization);
         const projectId = await this.projects.insertWithCreatorPmInTx(tx, {
           organizationId: input.organizationId,
           name,

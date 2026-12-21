@@ -21,6 +21,7 @@ import {
 import { PolicyServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import type { CallContextFactory } from "../../../platform/context/call-context.factory.js";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
+import type { MembershipRepository } from "../infra/membership.repository.js";
 import type { OrganizationsRepository } from "../infra/organizations.repository.js";
 import type { ProjectsRepository } from "../infra/projects.repository.js";
 import { CreateProjectService } from "./create-project.service.js";
@@ -100,6 +101,8 @@ function service(options: Options = {}) {
       order.push("policy");
       return createDefaultInTx(t, c, projectId);
     });
+  const lockOrgMemberInTx = vi.fn(() => Promise.resolve("owner"));
+  const memberships = { lockOrgMemberInTx } as unknown as MembershipRepository;
   const subject = new CreateProjectService(
     database,
     organizations,
@@ -109,8 +112,10 @@ function service(options: Options = {}) {
     audit,
     setup,
     policies,
+    memberships,
   );
   return {
+    lockOrgMemberInTx,
     subject,
     setup,
     policies,
@@ -169,6 +174,15 @@ describe("CreateProjectService.createProject", () => {
         detailsSchemaVersion: 1,
       },
     );
+  });
+
+  it("[AC-M5.5.F03-24] a creator removed while GitHub was read gets no project", async () => {
+    const s = service();
+    s.assertCan.mockResolvedValueOnce({}).mockRejectedValueOnce(new Error("NOT_A_MEMBER"));
+    await expect(s.subject.createProject(ctx, input)).rejects.toThrow("NOT_A_MEMBER");
+    expect(s.lockOrgMemberInTx).toHaveBeenCalledWith(tx, org.id, owner, "share");
+    expect(s.insertWithCreatorPmInTx).not.toHaveBeenCalled();
+    expect(s.rolledBack()).toBe(true);
   });
 
   it("[T-M5-014] checks project.create on the organization before anything else", async () => {
