@@ -4,6 +4,7 @@ import type {
   CallContext,
   CorrelationId,
   IsoUtcString,
+  ProjectId,
   RegistryEntryId,
   TxHash,
   m2,
@@ -15,6 +16,7 @@ import { AlertRulesService } from "../../../src/modules/m3-monitoring/applicatio
 import { AlertRulesRepository } from "../../../src/modules/m3-monitoring/infra/alert-rules.repository.js";
 import { MembersDirectoryService } from "../../../src/modules/m5-platform/application/members-directory.service.js";
 import { MembersRepository } from "../../../src/modules/m5-platform/infra/members.repository.js";
+import { projects } from "../../../src/modules/m5-platform/infra/tables/projects.table.js";
 import { MembersDirectoryFacade } from "../../../src/modules/m5-platform/public/members-directory.facade.js";
 import { realAudit } from "../m5/audit-real.js";
 import { realLifecycle } from "../m5/lifecycle-real.js";
@@ -41,6 +43,16 @@ export async function seedRuleTarget(tx: Tx) {
     sql`select id from deploy.registry_entries where deployment_id=${demoDeploymentIds.confirmed}`,
   );
   return result.rows[0]!.id;
+}
+/** A second project of the fixture organization, for "other projects stay untouched" cases. */
+export async function seedSecondProject(tx: Tx, projectId: ProjectId): Promise<void> {
+  await tx.insert(projects).values({
+    id: projectId,
+    organizationId: fx.org.chainOpsTeam.id,
+    name: "Second project",
+    framework: "hardhat",
+    createdByUserId: fx.user.owner.id,
+  });
 }
 export function ruleProviders(
   tx: Tx,
