@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type { AlertRuleId, ProjectId, RegistryEntryId, UserId } from "@chainops/contracts";
-import { and, desc, eq, lt } from "drizzle-orm";
+import type { AlertRuleId, ProjectId, UserId, RegistryEntryId } from "@chainops/contracts";
+import { and, desc, eq, lt, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { alertRuleRecipients, alertRules } from "./tables/alert-rules.table.js";
 export type AlertRuleRow = typeof alertRules.$inferSelect;
@@ -33,6 +33,24 @@ export class AlertRulesRepository {
   ) {
     if (userIds.length)
       await tx.insert(alertRuleRecipients).values(userIds.map((userId) => ({ ruleId, userId })));
+  }
+  async replaceRecipientsInTx(tx: Tx, ruleId: AlertRuleId, userIds: readonly UserId[]) {
+    await tx.delete(alertRuleRecipients).where(eq(alertRuleRecipients.ruleId, ruleId));
+    await this.recipientsInTx(tx, ruleId, userIds);
+  }
+  /** Caller holds the row lock. A content edit is a new rule version (LATER-M3-014). */
+  async updateInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    ruleId: AlertRuleId,
+    values: Partial<typeof alertRules.$inferInsert>,
+  ): Promise<AlertRuleRow> {
+    const [row] = await tx
+      .update(alertRules)
+      .set({ ...values, version: sql`${alertRules.version} + 1` })
+      .where(and(eq(alertRules.projectId, projectId), eq(alertRules.id, ruleId)))
+      .returning();
+    return row!;
   }
   async findInTx(
     tx: Tx,

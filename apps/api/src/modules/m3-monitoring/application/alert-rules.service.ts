@@ -24,6 +24,7 @@ import type {
   AlertRuleTargetsView,
   CreateAlertRuleBody,
   ListAlertRulesQuery,
+  UpdateAlertRuleBody,
 } from "../http/alert-rules.schema.js";
 
 class RuleFieldError extends ValidationFailedError {
@@ -260,6 +261,110 @@ export class AlertRulesService {
           ruleVersion: 1,
           changedFields: Object.keys(input),
         },
+      });
+      return view(row);
+    });
+  }
+  /** Edits create a new rule version; alerts keep their copied text and old version. */
+  async update(
+    ctx: CallContext,
+    projectId: ProjectId,
+    ruleId: AlertRuleId,
+    input: UpdateAlertRuleBody,
+  ): Promise<AlertRuleView> {
+    await this.permissions.assertCan(ctx, "alertRule.manage", {
+      type: "project",
+      id: projectId,
+      organizationId: ctx.organizationId,
+      projectId,
+    });
+    if (ctx.actor.kind !== "user")
+      throw toProblem({
+        category: "denied",
+        code: "M5_FORBIDDEN",
+        message: "A person must edit the rule.",
+      });
+    // Network-capable provider reads finish before the write transaction (BE-12).
+    const target = await this.registry.getReleaseEvidence(
+      ctx,
+      input.registryEntryId as RegistryEntryId,
+    );
+    if (!target.ok) throw toProblem(target.error);
+    const activeTargets = await this.registry.listActiveReleases(ctx, projectId);
+    if (
+      target.value.lifecycle !== "active" ||
+      !activeTargets.some((release) => release.registryEntryId === target.value.registryEntryId)
+    )
+      throw new RuleFieldError(
+        "M3_RULE_INVALID",
+        "registryEntryId",
+        "Choose an active Registry contract.",
+      );
+    const artifact = await this.artifacts.get(ctx, target.value.artifactId);
+    if (!artifact.ok) throw toProblem(artifact.error);
+    if (!alertRuleEvents(artifact.value.abi).includes(input.eventSignature))
+      throw new RuleFieldError(
+        "M3_RULE_INVALID",
+        "eventSignature",
+        "Choose an event from this contract's ABI.",
+      );
+    return this.database.withTransaction(async (tx) => {
+      const active = await this.lifecycle.assertProjectActiveInTx(tx, ctx, projectId);
+      if (!active.ok) throw toProblem(active.error);
+      const locked = await this.rules.findInTx(tx, projectId, ruleId, true);
+      if (!locked)
+        throw toProblem({
+          category: "notFound",
+          code: "PLATFORM_NOT_FOUND",
+          message: "Not found, or you don't have access.",
+        });
+      if (locked.version !== input.expectedVersion)
+        throw new RuleFieldError(
+          "M3_RULE_INVALID",
+          "expectedVersion",
+          "The rule changed. Refresh and try again.",
+        );
+      const userIds = new Set<UserId>();
+      for (const [index, email] of [...new Set(input.recipientEmails)].entries()) {
+        const userId = await this.members.findProjectMemberByEmailInTx(tx, ctx, projectId, email);
+        if (!userId)
+          throw new RuleFieldError(
+            "M3_RULE_RECIPIENT_NOT_MEMBER",
+            `recipientEmails.${index}`,
+            "Recipients must be current members of this project.",
+          );
+        userIds.add(userId);
+      }
+      const next = {
+        registryEntryId: target.value.registryEntryId,
+        artifactId: target.value.artifactId,
+        name: input.name,
+        description: input.description,
+        severity: input.severity,
+        contractName: target.value.contractName,
+        contractAddress: target.value.contractAddress,
+        eventSignature: input.eventSignature,
+        threshold: BigInt(input.threshold),
+        windowMinutes: input.windowMinutes,
+        enabled: input.enabled,
+        defaultRecipients: userIds.size === 0,
+      };
+      const before = [...(await this.rules.recipientIdsInTx(tx, ruleId))].sort();
+      const after = [...userIds].sort();
+      const changedFields = (Object.keys(next) as (keyof typeof next)[]).filter(
+        (key) => next[key] !== locked[key],
+      ) as string[];
+      if (before.join() !== after.join()) changedFields.push("recipientEmails");
+      if (!changedFields.length) return view(locked);
+      const row = await this.rules.updateInTx(tx, projectId, ruleId, next);
+      await this.rules.replaceRecipientsInTx(tx, ruleId, after);
+      await this.audit.recordInTx(tx, ctx, {
+        action: "m3.alert_rule.changed",
+        organizationId: ctx.organizationId,
+        projectId,
+        resource: { type: "alert_rule", id: ruleId },
+        detailsSchemaVersion: 1,
+        details: { ruleId, change: "edited", ruleVersion: row.version, changedFields },
       });
       return view(row);
     });

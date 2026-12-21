@@ -235,3 +235,27 @@ it("[AC-M3.6.F01-01] rule detail shows named recipients and is hidden from outsi
     canManage: true,
   });
 });
+it("[AC-M3.6.F01-01] edits need a request key, are hidden from outsiders and bump the version", async () => {
+  const created = (await (await request(path, { body: fields() })).json()) as { id: string };
+  const rulePath = `${path}/${created.id}`;
+  const edit = { ...fields(), name: "Edited over HTTP", expectedVersion: 1 };
+  const put = (opts: { key?: string; token?: string } = {}) =>
+    fetch(`${origin}${rulePath}`, {
+      method: "PUT",
+      headers: {
+        "content-type": "application/json",
+        "sec-fetch-site": "same-origin",
+        ...(opts.token === ""
+          ? {}
+          : { cookie: `chainops_session=${opts.token ?? httpRuleTokens.pm}` }),
+        ...(opts.key === "" ? {} : { "Idempotency-Key": opts.key ?? randomUUID() }),
+      },
+      body: JSON.stringify(edit),
+    });
+  expect((await put({ token: "" })).status).toBe(401);
+  expect((await put({ token: httpRuleTokens.outsider })).status).toBe(404);
+  expect((await put({ key: "" })).status).toBe(400);
+  const response = await put();
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({ name: "Edited over HTTP", version: 2 });
+});
