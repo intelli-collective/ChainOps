@@ -219,3 +219,41 @@ test("[AC-M3.6.F01-01] rules list links each rule name to its detail page", asyn
   const link = await screen.findByRole("link", { name: row.name });
   assert.equal(link.getAttribute("href"), `${base}/${row.id}`);
 });
+
+test("[AC-M3.6.F01-01] edit prefills the form and saves a new version with the expected version", async () => {
+  handlers.GET = async (path) => ({
+    data: path.endsWith("targets") ? { items: [target] } : detail,
+    response: { status: 200 },
+  });
+  handlers.PUT = async () => ({ data: { ...row, version: 2 } });
+  render(createElement(CreateAlertRuleScreen, { ...props, ruleId: row.id, mode: "edit" }));
+  await screen.findByRole("heading", { name: "Edit Alert Rule" });
+  await waitFor(() => assert.equal(screen.getByLabelText(/Name/).value, row.name));
+  assert.equal(screen.getByLabelText(/Recipients/).value, "developer@example.test");
+  fireEvent.change(screen.getByLabelText(/Threshold/), { target: { value: "900" } });
+  fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+  await waitFor(() => assert.equal(pushed.at(-1), `${base}/${row.id}`));
+  const put = calls.find((call) => call.method === "PUT");
+  assert.equal(put.options.body.threshold, "900");
+  assert.equal(put.options.body.expectedVersion, 1);
+  assert.equal(put.options.params.path.ruleId, row.id);
+});
+test("[AC-M3.6.F01-01] create similar fills the form as a disabled copy and creates a new rule", async () => {
+  handlers.GET = async (path) => ({
+    data: path.endsWith("targets") ? { items: [target] } : detail,
+    response: { status: 200 },
+  });
+  render(createElement(CreateAlertRuleScreen, { ...props, ruleId: row.id, mode: "similar" }));
+  await screen.findByRole("heading", { name: "Create Similar Rule" });
+  await waitFor(() => assert.equal(screen.getByLabelText(/Name/).value, `Copy of ${row.name}`));
+  assert.equal(screen.getByText("Off").textContent, "Off");
+  fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+  await waitFor(() => assert.ok(calls.some((call) => call.method === "POST")));
+  const post = calls.find((call) => call.method === "POST");
+  assert.equal(post.options.body.enabled, false);
+  assert.equal(post.options.body.eventSignature, row.eventSignature);
+  assert.equal(
+    calls.some((call) => call.method === "PUT"),
+    false,
+  );
+});
