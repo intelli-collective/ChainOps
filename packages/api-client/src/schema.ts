@@ -2585,6 +2585,18 @@ export interface operations {
               invalidatedAt: string | null;
             }[];
             windowsLimited: boolean;
+            allowedCommands: ("acknowledge" | "resolve" | "reopen")[];
+            history: {
+              /** @enum {string} */
+              fromState: "open" | "acknowledged" | "resolved";
+              /** @enum {string} */
+              toState: "open" | "acknowledged" | "resolved";
+              note: string | null;
+              actorDisplayName: string | null;
+              /** Format: date-time */
+              at: string;
+            }[];
+            historyLimited: boolean;
           };
         };
       };
@@ -2645,8 +2657,22 @@ export interface operations {
               /** Format: date-time */
               end: string;
               observedCount: string;
+              /** Format: date-time */
+              invalidatedAt: string | null;
             }[];
             windowsLimited: boolean;
+            allowedCommands: ("acknowledge" | "resolve" | "reopen")[];
+            history: {
+              /** @enum {string} */
+              fromState: "open" | "acknowledged" | "resolved";
+              /** @enum {string} */
+              toState: "open" | "acknowledged" | "resolved";
+              note: string | null;
+              actorDisplayName: string | null;
+              /** Format: date-time */
+              at: string;
+            }[];
+            historyLimited: boolean;
           };
         };
       };
@@ -2707,8 +2733,22 @@ export interface operations {
               /** Format: date-time */
               end: string;
               observedCount: string;
+              /** Format: date-time */
+              invalidatedAt: string | null;
             }[];
             windowsLimited: boolean;
+            allowedCommands: ("acknowledge" | "resolve" | "reopen")[];
+            history: {
+              /** @enum {string} */
+              fromState: "open" | "acknowledged" | "resolved";
+              /** @enum {string} */
+              toState: "open" | "acknowledged" | "resolved";
+              note: string | null;
+              actorDisplayName: string | null;
+              /** Format: date-time */
+              at: string;
+            }[];
+            historyLimited: boolean;
           };
         };
       };
@@ -2769,8 +2809,22 @@ export interface operations {
               /** Format: date-time */
               end: string;
               observedCount: string;
+              /** Format: date-time */
+              invalidatedAt: string | null;
             }[];
             windowsLimited: boolean;
+            allowedCommands: ("acknowledge" | "resolve" | "reopen")[];
+            history: {
+              /** @enum {string} */
+              fromState: "open" | "acknowledged" | "resolved";
+              /** @enum {string} */
+              toState: "open" | "acknowledged" | "resolved";
+              note: string | null;
+              actorDisplayName: string | null;
+              /** Format: date-time */
+              at: string;
+            }[];
+            historyLimited: boolean;
           };
         };
       };

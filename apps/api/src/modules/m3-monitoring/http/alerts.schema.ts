@@ -36,6 +36,19 @@ export const alertDetail = alertView.extend({
     }),
   ),
   windowsLimited: z.boolean(),
+  /** Commands this member may run now; empty when the role or an archived project forbids. */
+  allowedCommands: z.array(z.enum(["acknowledge", "resolve", "reopen"])),
+  /** Newest first (LATER-M3-004). The actor name is null for a user M5 no longer returns. */
+  history: z.array(
+    z.strictObject({
+      fromState: z.enum(ALERT_STATE_VALUES),
+      toState: z.enum(ALERT_STATE_VALUES),
+      note: z.string().nullable(),
+      actorDisplayName: z.string().nullable(),
+      at: z.iso.datetime(),
+    }),
+  ),
+  historyLimited: z.boolean(),
 });
 /** Body of acknowledge / resolve / reopen: the state the member saw and an optional note. */
 export const alertCommandBody = z.strictObject({
