@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, isNull, lt, or, sql, getTableColumns } from "drizzle-orm";
+import { and, asc, desc, eq, gt, isNull, lt, lte, or, sql, getTableColumns } from "drizzle-orm";
 import type {
   ArtifactId,
   BlockHash,
@@ -159,5 +159,86 @@ export class EventsRepository {
         ),
       );
     return true;
+  }
+
+  /** Hashes of valid stored events per block in (above, through], for reorg reconciliation. */
+  async storedHashesInTx(
+    tx: Tx,
+    watcherId: WatcherId,
+    above: bigint,
+    through: bigint,
+  ): Promise<Map<bigint, BlockHash>> {
+    const rows = await tx
+      .selectDistinct({ block: contractEvents.blockNumber, hash: contractEvents.blockHash })
+      .from(contractEvents)
+      .where(
+        and(
+          eq(contractEvents.watcherId, watcherId),
+          eq(contractEvents.isInvalidated, false),
+          gt(contractEvents.blockNumber, above),
+          lte(contractEvents.blockNumber, through),
+        ),
+      );
+    return new Map(rows.map((row) => [row.block, row.hash] as const));
+  }
+
+  /**
+   * ADR-023 r5.2: marks events of replaced blocks invalidated (never deleted) and moves the
+   * checkpoint back to `to` (null when no block is left). Only succeeds while the checkpoint
+   * is still `from`, so a concurrent host cannot rewind twice. Returns the invalidated ids.
+   */
+  async rewindInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    watcherId: WatcherId,
+    from: { block: bigint; hash: BlockHash },
+    to: { block: bigint; hash: BlockHash } | null,
+    invalid: readonly { block: bigint; hash: BlockHash }[],
+  ): Promise<string[] | null> {
+    const row = (
+      await tx
+        .select()
+        .from(watchers)
+        .where(and(eq(watchers.id, watcherId), eq(watchers.projectId, projectId)))
+        .for("update")
+    )[0];
+    if (
+      !row ||
+      row.state === "paused" ||
+      row.state === "error" ||
+      row.lastIndexedBlock !== from.block ||
+      row.lastIndexedBlockHash !== from.hash
+    )
+      return null;
+    const ids = invalid.length
+      ? await tx
+          .update(contractEvents)
+          .set({ isInvalidated: true, invalidatedAt: sql`now()` })
+          .where(
+            and(
+              eq(contractEvents.watcherId, watcherId),
+              eq(contractEvents.isInvalidated, false),
+              or(
+                ...invalid.map((i) =>
+                  and(
+                    eq(contractEvents.blockNumber, i.block),
+                    eq(contractEvents.blockHash, i.hash),
+                  ),
+                ),
+              ),
+            ),
+          )
+          .returning({ id: contractEvents.id })
+      : [];
+    await tx
+      .update(watchers)
+      .set({
+        lastIndexedBlock: to?.block ?? null,
+        lastIndexedBlockHash: to?.hash ?? null,
+        checkpointSavedAt: to ? sql`now()` : null,
+        updatedAt: sql`now()`,
+      })
+      .where(and(eq(watchers.id, watcherId), eq(watchers.lastIndexedBlock, from.block)));
+    return ids.map((r) => r.id);
   }
 }

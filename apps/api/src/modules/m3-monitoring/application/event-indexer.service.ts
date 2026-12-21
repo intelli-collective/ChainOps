@@ -13,6 +13,7 @@ import { toProblem } from "../../../platform/errors/result.js";
 import { EventsRepository, type EventInsert } from "../infra/events.repository.js";
 import { WatchersRepository, type RecoverableWatcher } from "../infra/watchers.repository.js";
 import { decodeLog } from "../domain/event-decode.js";
+import { findReorgAnchor, REORG_MAX_DEPTH } from "../domain/reorg.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
 type Progress = {
@@ -63,11 +64,11 @@ export class EventIndexerService {
       };
       this.progress.set(row.id, cursor);
     }
-    // #251 owns rewind/invalidation. A changed checkpoint must never be advanced silently.
+    // ADR-023 r5.1: the checkpoint block must still be on the chain before advancing.
     if (cursor.hash && cursor.block >= 0n) {
       const checkpoint = await client.getBlock(cursor.block, false);
       if (!checkpoint || checkpoint.hash !== cursor.hash)
-        throw new Error("Checkpoint chain mismatch");
+        return this.reconcile(ctx, row, client, cursor);
     }
     const confirmed = head - BigInt(row.confirmations) + 1n;
     const from = cursor.block + 1n;
@@ -216,6 +217,56 @@ export class EventIndexerService {
     cursor.block = to;
     cursor.hash = end.hash;
     return to;
+  }
+
+  /**
+   * ADR-023 r5.2: the chain no longer holds the checkpoint. RPC reads first (BE-12), then one
+   * transaction invalidates events of replaced blocks and moves the checkpoint back to the
+   * last matching block, so the next poll re-indexes the range. Returns the new position.
+   */
+  private async reconcile(
+    ctx: CallContext,
+    row: RecoverableWatcher["watcher"],
+    client: m1.MonitorRpcClient,
+    cursor: Progress,
+  ): Promise<bigint> {
+    this.forget(row.id);
+    const floor = row.startBlock - 1n;
+    const saved = cursor.savedBlock;
+    const savedHash = cursor.savedHash;
+    if (saved === null || savedHash === null) return floor;
+    // Only unsaved in-memory progress changed: restart from the saved checkpoint.
+    const current = await client.getBlock(saved, false);
+    if (current && current.hash === savedHash) return saved;
+    const lowest = saved - REORG_MAX_DEPTH;
+    const stored = await this.database.withTransaction((tx) =>
+      this.events.storedHashesInTx(tx, row.id, lowest > floor ? lowest : floor, saved),
+    );
+    const chain = new Map<bigint, BlockHash | null>();
+    for (const block of stored.keys())
+      chain.set(block, (await client.getBlock(block, false))?.hash ?? null);
+    // ASSUMPTION: a reorg deeper than 64 blocks is out of scope (ADR-023 r5.2); events below
+    // the window stay valid and the checkpoint restarts at the window floor.
+    const { anchor, invalidBlocks } = findReorgAnchor({ checkpoint: saved, floor, stored, chain });
+    let to: { block: bigint; hash: BlockHash } | null = null;
+    if (anchor > floor) {
+      const block = await client.getBlock(anchor, false);
+      if (!block || block.number !== anchor) throw new Error("Checkpoint block unavailable");
+      to = { block: anchor, hash: block.hash };
+    }
+    const invalid = invalidBlocks.map((block) => ({ block, hash: stored.get(block)! }));
+    const done = await this.database.withTransaction(async (tx) => {
+      if (!(await this.lifecycle.assertProjectActiveInTx(tx, ctx, row.projectId)).ok) return null;
+      return this.events.rewindInTx(
+        tx,
+        row.projectId,
+        row.id,
+        { block: saved, hash: savedHash },
+        to,
+        invalid,
+      );
+    });
+    return done === null ? saved : anchor;
   }
 
   /** Chain time of the last saved checkpoint; earlier windows were evaluated before. */
