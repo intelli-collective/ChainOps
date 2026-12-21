@@ -3,6 +3,7 @@ import { MonitoringModule } from "./monitoring.module.js";
 import { WatchersController } from "./http/watchers.controller.js";
 import { WatchersRepository } from "./infra/watchers.repository.js";
 import { WatchersQueryService } from "./application/watchers-query.service.js";
+import { WatcherControlService } from "./application/watcher-control.service.js";
 import { EventsController } from "./http/events.controller.js";
 import { EventsQueryService } from "./application/events-query.service.js";
 import { EventsRepository } from "./infra/events.repository.js";
@@ -19,6 +20,7 @@ import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
   providers: [
     WatchersRepository,
     WatchersQueryService,
+    WatcherControlService,
     AlertRulesService,
     AlertRulesRepository,
     EventsRepository,

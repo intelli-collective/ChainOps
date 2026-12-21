@@ -54,6 +54,40 @@ export class WatchersRepository {
         ),
       );
   }
+  /** Row lock for user commands, so a pause and a resume of one watcher run one after another. */
+  async lockInTx(tx: Tx, projectId: ProjectId, id: WatcherId): Promise<WatcherRow | null> {
+    const locked = await tx
+      .select({ id: watchers.id })
+      .from(watchers)
+      .where(and(eq(watchers.projectId, projectId), eq(watchers.id, id)))
+      .for("update");
+    return locked.length ? this.findInTx(tx, projectId, id) : null;
+  }
+  /** ADR-023 r2: Paused → Starting; never for "Local network reset" (r3.4). */
+  async resumeInTx(tx: Tx, projectId: ProjectId, id: WatcherId) {
+    return (
+      (
+        await tx
+          .update(watchers)
+          .set({
+            state: "starting",
+            pauseReason: null,
+            lastErrorCode: null,
+            stateChangedAt: sql`now()`,
+            updatedAt: sql`now()`,
+          })
+          .where(
+            and(
+              eq(watchers.projectId, projectId),
+              eq(watchers.id, id),
+              eq(watchers.state, "paused"),
+              sql`${watchers.pauseReason} is distinct from 'local_network_reset'`,
+            ),
+          )
+          .returning({ id: watchers.id })
+      ).length === 1
+    );
+  }
   async findInTx(tx: Tx, projectId: ProjectId, id: WatcherId): Promise<WatcherRow | null> {
     return (
       (
