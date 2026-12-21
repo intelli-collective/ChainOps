@@ -267,6 +267,13 @@
       "when": 1797857250621,
       "tag": "0037_m3_alerts_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797872356010,
+      "tag": "0038_m5_add_email_verification_tokens",
+      "breakpoints": true
     }
   ]
 }

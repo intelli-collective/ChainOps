@@ -2,7 +2,7 @@
 // `password_hash` never leaves this module: inserts return the public columns only.
 import { Injectable } from "@nestjs/common";
 import type { UserId } from "@chainops/contracts";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import type { NodePgDatabase } from "drizzle-orm/node-postgres";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { users } from "./tables/users.table.js";
@@ -109,6 +109,29 @@ export class UsersRepository {
       .from(users)
       .where(eq(users.id, id));
     return row ? { ...row, id: row.id as UserId } : undefined;
+  }
+
+  /** The account row, locked until the transaction ends. */
+  async lockProfileInTx(tx: Tx, id: UserId): Promise<AccountProfile | undefined> {
+    const [row] = await tx
+      .select({
+        id: users.id,
+        fullName: users.fullName,
+        email: users.email,
+        emailVerifiedAt: users.emailVerifiedAt,
+      })
+      .from(users)
+      .where(eq(users.id, id))
+      .for("no key update");
+    return row ? { ...row, id: row.id as UserId } : undefined;
+  }
+
+  /** ADR-019 rule 9.3. An account that is already verified keeps its first time. */
+  async markEmailVerifiedInTx(tx: Tx, id: UserId, at: Date): Promise<void> {
+    await tx
+      .update(users)
+      .set({ emailVerifiedAt: at, updatedAt: at })
+      .where(and(eq(users.id, id), isNull(users.emailVerifiedAt)));
   }
 
   /**

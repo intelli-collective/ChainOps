@@ -12,6 +12,7 @@ import type { LoggerService } from "@nestjs/common";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
 import { NonRetryableJobError } from "../../../platform/errors/platform.error.js";
+import type { EmailVerificationTokensRepository } from "../infra/email-verification-tokens.repository.js";
 import type { IdempotencyKeysRepository } from "../infra/idempotency-keys.repository.js";
 import type { OrganizationsRepository } from "../infra/organizations.repository.js";
 import type { SessionsRepository } from "../infra/sessions.repository.js";
@@ -53,6 +54,7 @@ function setup(forbidden = false) {
     deleteExpired: vi.fn<(db: unknown, now: Date) => Promise<number>>(() => Promise.resolve(5)),
   };
   const organizations = { listLiveIds: vi.fn(() => Promise.resolve([ORG_A, ORG_B])) };
+  const verificationTokens = { deleteDead: vi.fn(() => Promise.resolve(2)) };
   const logger = { log: vi.fn() };
   const service = new CleanupService(
     permissions as unknown as m5.PermissionService,
@@ -60,6 +62,7 @@ function setup(forbidden = false) {
     sessions as unknown as SessionsRepository,
     idempotencyKeys as unknown as IdempotencyKeysRepository,
     organizations as unknown as OrganizationsRepository,
+    verificationTokens as unknown as EmailVerificationTokensRepository,
     logger as unknown as LoggerService,
   );
   return { service, db, permissions, sessions, idempotencyKeys, organizations, logger };

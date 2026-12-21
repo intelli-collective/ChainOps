@@ -4,6 +4,7 @@ import { EMAIL_SENDER } from "./application/email-sender.js";
 import { CleanupService } from "./application/cleanup.service.js";
 import { SendEmailService } from "./application/send-email.service.js";
 import { createEmailSender } from "./infra/email-sender.factory.js";
+import { EmailVerificationTokensRepository } from "./infra/email-verification-tokens.repository.js";
 import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { SessionsRepository } from "./infra/sessions.repository.js";
@@ -26,6 +27,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SessionsRepository,
     IdempotencyKeysRepository,
     OrganizationsRepository,
+    EmailVerificationTokensRepository,
     CleanupService,
     CleanupSessionsHandler,
     CleanupIdempotencyKeysHandler,
