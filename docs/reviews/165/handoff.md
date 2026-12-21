@@ -108,3 +108,18 @@ A new user confirms their e-mail address from a link: `/verify-email` says it is
 - Not fixed: R165-02 (lead), R165-03 (before a hosted provider is configured)
 - These fixes have not been re-reviewed.
 - `main` has moved since the base: `0034_m4_*` and `0035_m4_*` now take this migration's number. The branch needs a rebase and a regenerated migration.
+
+## Rebase onto main
+
+- New base SHA: b44176827e2f00b7d7f3949223d3af9960863060
+- New reviewed commit SHA: cdcb9b0d94bca843cc283e03e61e28d66b0a5ba9
+- Old base/head: caba7954331bcf4f36dee386d1a8be6b0019f478..89f09bce; `git range-diff caba7954..89f09bce b4417682..HEAD`
+- Migration regenerated as `0036_m5_add_email_verification_tokens` (DB-31); same SQL as before
+- Conflicts resolved: the migration journal and snapshot, and the web test list in `apps/web/package.json`
+
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm typecheck`; api and web lint | PASS | |
+| M5 unit tests (apps/api) | PASS | 339 tests |
+| e-mail verification, sign-up, invitation, cleanup, send-email and orgs integration specs | PASS | 68 tests |
+| web auth and organization specs | PASS | 63 tests |
