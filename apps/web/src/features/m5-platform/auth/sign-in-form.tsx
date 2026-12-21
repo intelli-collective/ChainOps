@@ -7,7 +7,13 @@ import { useRouter } from "next/navigation";
 import { TextInput } from "#ui/fields";
 import { Button } from "#ui/button";
 import { authDeps as deps } from "./auth-api";
-import { runSignIn, validateSignIn, type FieldErrors } from "./auth";
+import {
+  runSignIn,
+  safeReturnPath,
+  validateSignIn,
+  withReturnPath,
+  type FieldErrors,
+} from "./auth";
 import { AuthShell, FailureNotice, readFailure } from "./auth-shell";
 import { PasswordField } from "./password-field";
 import styles from "./auth.module.css";
@@ -16,8 +22,9 @@ const FIELDS = ["email", "password"] as const;
 type Field = (typeof FIELDS)[number];
 
 /** M5.2.F02. Layout from finalized Figma 6290:39716. */
-export function SignInForm() {
+export function SignInForm({ returnTo }: { readonly returnTo?: unknown }) {
   const router = useRouter();
+  const returnPath = safeReturnPath(returnTo);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [local, setLocal] = useState<FieldErrors<Field>>({});
@@ -38,7 +45,7 @@ export function SignInForm() {
     if (Object.keys(problems).length) return;
     setPending(true);
     setError(undefined);
-    const outcome = await runSignIn(deps, { email: email.trim(), password });
+    const outcome = await runSignIn(deps, { email: email.trim(), password }, returnPath);
     if (outcome.kind === "done") router.push(outcome.path);
     else {
       if (outcome.kind === "failed") setError(outcome.error);
@@ -93,7 +100,8 @@ export function SignInForm() {
           {pending ? "Signing in…" : "Sign in"}
         </Button>
         <p className={styles.switch}>
-          New to ChainOps? <Link href="/sign-up">Create an account</Link>
+          New to ChainOps?{" "}
+          <Link href={withReturnPath("/sign-up", returnPath)}>Create an account</Link>
         </p>
       </form>
     </AuthShell>

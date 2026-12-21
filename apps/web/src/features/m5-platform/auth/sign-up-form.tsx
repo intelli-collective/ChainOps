@@ -10,7 +10,9 @@ import { authDeps as deps } from "./auth-api";
 import {
   PASSWORD_HINT,
   runSignUp,
+  safeReturnPath,
   validateSignUp,
+  withReturnPath,
   type FieldErrors,
   type SignUpDraft,
 } from "./auth";
@@ -22,8 +24,9 @@ const FIELDS = ["fullName", "email", "password", "termsAccepted"] as const;
 type Field = (typeof FIELDS)[number];
 
 /** M5.2.F01. Layout from finalized Figma 6290:39780. */
-export function SignUpForm() {
+export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
   const router = useRouter();
+  const returnPath = safeReturnPath(returnTo);
   const [fullName, setFullName] = useState("");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -53,9 +56,9 @@ export function SignUpForm() {
     if (Object.keys(problems).length) return;
     setPending(true);
     setError(undefined);
-    const outcome = await runSignUp(deps, draft);
+    const outcome = await runSignUp(deps, draft, returnPath);
     if (outcome.kind === "done") router.push(outcome.path);
-    else if (outcome.kind === "sign-in-needed") router.push("/sign-in");
+    else if (outcome.kind === "sign-in-needed") router.push(withReturnPath("/sign-in", returnPath));
     else {
       setError(outcome.error);
       setPending(false);
@@ -135,7 +138,8 @@ export function SignUpForm() {
           {pending ? "Creating account…" : "Create account"}
         </Button>
         <p className={styles.switch}>
-          Already have an account? <Link href="/sign-in">Sign in</Link>
+          Already have an account?{" "}
+          <Link href={withReturnPath("/sign-in", returnPath)}>Sign in</Link>
         </p>
       </form>
     </AuthShell>

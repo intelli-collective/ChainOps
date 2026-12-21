@@ -12,6 +12,8 @@ export const authMessages: ErrorMessageTable = {
   M5_EMAIL_ALREADY_REGISTERED:
     "An account with this e-mail exists. Sign in or reset your password.",
   M5_EMAIL_NOT_VERIFIED: "Verify your e-mail address to continue.",
+  M5_SIGNUP_INVITE_REQUIRED: "You need an invitation to create an account here.",
+  M5_INVITATION_EMAIL_MISMATCH: "Sign in with the e-mail address this invitation was sent to.",
 };
 
 export type SignInDraft = { readonly email: string; readonly password: string };
@@ -78,9 +80,44 @@ export function afterSignInPath(
   return first === undefined ? "/orgs/new" : orgPath(first);
 }
 
+/** Only used to resolve a path; `.invalid` can never be a real host (RFC 2606). */
+const APP_ORIGIN = "http://app.invalid";
+
+/**
+ * The `returnTo` query value, or undefined unless it is a path inside this app. It comes from the
+ * address bar, so anything that would leave the site (`//host`, `/\host`, a URL) is dropped.
+ */
+export function safeReturnPath(value: unknown): string | undefined {
+  if (typeof value !== "string" || !value.startsWith("/")) return undefined;
+  // `//[` and the like are not URLs: `new URL` would throw and take the page down with it.
+  if (!URL.canParse(value, APP_ORIGIN)) return undefined;
+  const url = new URL(value, APP_ORIGIN);
+  // `/..//host` keeps the origin here but would leave the site when navigated to.
+  if (url.origin !== APP_ORIGIN || url.pathname.startsWith("//")) return undefined;
+  return `${url.pathname}${url.search}`;
+}
+
+/** The token of an invitation link the person is returning to (#187). */
+export function invitationTokenFrom(returnPath: string | undefined): string | undefined {
+  if (returnPath === undefined) return undefined;
+  const url = new URL(returnPath, APP_ORIGIN);
+  if (url.pathname !== "/invitations/accept") return undefined;
+  return url.searchParams.get("token") || undefined;
+}
+
+export function withReturnPath(page: "/sign-in" | "/sign-up", returnPath: string | undefined) {
+  return returnPath === undefined ? page : `${page}?returnTo=${encodeURIComponent(returnPath)}`;
+}
+
+export type SignUpRequest = SignUpDraft & {
+  readonly termsAccepted: true;
+  /** Lets an invited person register on an `invite`-mode instance (ADR-019 r8.1). */
+  readonly invitationToken?: string;
+};
+
 export type AuthDeps = {
   readonly signIn: (input: { email: string; password: string }) => Promise<void>;
-  readonly signUp: (input: SignUpDraft & { termsAccepted: true }) => Promise<void>;
+  readonly signUp: (input: SignUpRequest) => Promise<void>;
   readonly fetchOrgSlugs: () => Promise<readonly string[]>;
   readonly orgPath: (slug: string) => string;
 };
@@ -98,13 +135,17 @@ async function destination(deps: AuthDeps): Promise<string> {
   }
 }
 
-export async function runSignIn(deps: AuthDeps, input: SignInDraft): Promise<FlowOutcome> {
+export async function runSignIn(
+  deps: AuthDeps,
+  input: SignInDraft,
+  returnPath?: string,
+): Promise<FlowOutcome> {
   try {
     await deps.signIn(input);
   } catch (error) {
     return { kind: "failed", error };
   }
-  return { kind: "done", path: await destination(deps) };
+  return { kind: "done", path: returnPath ?? (await destination(deps)) };
 }
 
 /**
@@ -112,9 +153,18 @@ export async function runSignIn(deps: AuthDeps, input: SignInDraft): Promise<Flo
  * credentials. If that step fails the account already exists: send the user to sign-in rather
  * than leave them on a form whose retry returns M5_EMAIL_ALREADY_REGISTERED.
  */
-export async function runSignUp(deps: AuthDeps, draft: SignUpDraft): Promise<FlowOutcome> {
+export async function runSignUp(
+  deps: AuthDeps,
+  draft: SignUpDraft,
+  returnPath?: string,
+): Promise<FlowOutcome> {
+  const invitationToken = invitationTokenFrom(returnPath);
   try {
-    await deps.signUp({ ...draft, termsAccepted: true });
+    await deps.signUp({
+      ...draft,
+      termsAccepted: true,
+      ...(invitationToken === undefined ? {} : { invitationToken }),
+    });
   } catch (error) {
     return { kind: "failed", error };
   }
@@ -123,5 +173,5 @@ export async function runSignUp(deps: AuthDeps, draft: SignUpDraft): Promise<Flo
   } catch {
     return { kind: "sign-in-needed" };
   }
-  return { kind: "done", path: await destination(deps) };
+  return { kind: "done", path: returnPath ?? (await destination(deps)) };
 }

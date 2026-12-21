@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function AcceptInvitationPage() {
-  return <h1>Accept invitation</h1>;
+import { AcceptInvitationScreen } from "#m5/invitations";
+
+export default async function AcceptInvitationPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ readonly token?: string | string[] }>;
+}) {
+  const { token } = await searchParams;
+  return <AcceptInvitationScreen token={typeof token === "string" ? token : undefined} />;
 }

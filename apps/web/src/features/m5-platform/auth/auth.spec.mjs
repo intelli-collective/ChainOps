@@ -3,7 +3,10 @@ import assert from "node:assert/strict";
 import {
   UnreadableResponseError,
   afterSignInPath,
+  invitationTokenFrom,
   parseOrgSlugs,
+  safeReturnPath,
+  withReturnPath,
   runSignIn,
   runSignUp,
   passwordMeetsPolicy,
@@ -113,4 +116,57 @@ test("[AC-M5.2.F02] signed in but organizations fail to load: still signed in, g
       path: "/orgs/new",
     },
   );
+});
+
+test("[#187] a return path stays inside this app", () => {
+  assert.equal(safeReturnPath("/invitations/accept?token=abc"), "/invitations/accept?token=abc");
+  assert.equal(safeReturnPath("/orgs/acme"), "/orgs/acme");
+  for (const bad of [
+    undefined,
+    ["/orgs/acme"],
+    "",
+    "orgs/acme",
+    "https://evil.example/",
+    "//evil.example/x",
+    "/\\evil.example/x",
+    "/\t/evil.example",
+    "/..//evil.example",
+    "javascript:alert(1)",
+    // Not parseable as a URL at all: ignored, never a crash (R187-01).
+    "//[",
+    "/\\[",
+    "//%",
+    "//a:99999999",
+  ]) {
+    assert.equal(safeReturnPath(bad), undefined, `refuses ${JSON.stringify(bad)}`);
+  }
+});
+
+test("[#187] the invitation token is read only from an accept return path", () => {
+  assert.equal(invitationTokenFrom("/invitations/accept?token=abc"), "abc");
+  assert.equal(invitationTokenFrom("/invitations/accept"), undefined);
+  assert.equal(invitationTokenFrom("/orgs/acme?token=abc"), undefined);
+  assert.equal(invitationTokenFrom(undefined), undefined);
+});
+
+test("[#187] the return path survives a switch between sign-in and sign-up", () => {
+  assert.equal(withReturnPath("/sign-up", undefined), "/sign-up");
+  assert.equal(
+    withReturnPath("/sign-up", "/invitations/accept?token=abc"),
+    "/sign-up?returnTo=%2Finvitations%2Faccept%3Ftoken%3Dabc",
+  );
+});
+
+test("[#187] sign-in and sign-up go back to the invitation, and sign-up sends its token", async () => {
+  const back = "/invitations/accept?token=abc";
+  assert.deepEqual(await runSignIn(deps(), { email: "a@b.dev", password: "x" }, back), {
+    kind: "done",
+    path: back,
+  });
+  let sent;
+  const outcome = await runSignUp(deps({ signUp: async (input) => (sent = input) }), draft, back);
+  assert.deepEqual(outcome, { kind: "done", path: back });
+  assert.equal(sent.invitationToken, "abc");
+  await runSignUp(deps({ signUp: async (input) => (sent = input) }), draft);
+  assert.equal("invitationToken" in sent, false);
 });
