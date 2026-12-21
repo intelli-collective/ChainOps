@@ -692,6 +692,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/runs/{runId}/policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["RunPolicyController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/auth/sign-up": {
     parameters: {
       query?: never;
@@ -2595,6 +2611,55 @@ export interface operations {
               origin: "project" | "dependency" | "mixed" | "unknown";
             }[];
             nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  RunPolicyController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        runId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            evaluation: {
+              /** Format: uuid */
+              policyEvaluationId: string;
+              /** @enum {string} */
+              decision: "allowed" | "review_required" | "blocked";
+              reasons: string[];
+              policyVersion: number;
+              blockOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+              reviewOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+              requireHumanApproval: boolean;
+              /** Format: date-time */
+              evaluatedAt: string;
+              compilerVersions: string[];
+              tests: {
+                passed: number;
+                failed: number;
+              };
+              findingCounts: {
+                high: number;
+                medium: number;
+                low: number;
+                informational: number;
+                optimization: number;
+              } | null;
+              slitherVersion: string | null;
+            } | null;
           };
         };
       };
