@@ -5,6 +5,7 @@ import type {
   AlertState,
   ProjectId,
   RegistryEntryId,
+  UserId,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import {
@@ -93,5 +94,41 @@ export const alertWindows = monitor.table(
     check("alert_windows_bounds_check", sql`${table.windowEnd} > ${table.windowStart}`),
     check("alert_windows_count_check", sql`${table.observedCount} > 0`),
     check("alert_windows_version_check", sql`${table.ruleVersion} > 0`),
+  ],
+);
+
+/** Append-only alert transitions with the acting member and an optional note (LATER-M3-004). */
+export const alertStatusHistory = monitor.table(
+  "alert_status_history",
+  {
+    id: uuid()
+      .primaryKey()
+      .default(sql`uuidv7()`),
+    alertId: uuid()
+      .$type<AlertId>()
+      .notNull()
+      .references(() => alerts.id, { onDelete: "restrict" }),
+    projectId: uuid().$type<ProjectId>().notNull(),
+    fromState: text().$type<AlertState>().notNull(),
+    toState: text().$type<AlertState>().notNull(),
+    note: text(),
+    actorUserId: uuid().$type<UserId>().notNull(),
+    createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+  },
+  (table) => [
+    index("alert_status_history_alert_idx").on(
+      table.alertId,
+      table.createdAt.desc(),
+      table.id.desc(),
+    ),
+    check(
+      "alert_status_history_states_check",
+      sql`${table.fromState} in ('open','acknowledged','resolved') and ${table.toState} in ('open','acknowledged','resolved') and ${table.fromState} <> ${table.toState}`,
+    ),
+    // ASSUMPTION: notes are short handling remarks; 1000 characters (developer-approved plan B).
+    check(
+      "alert_status_history_note_check",
+      sql`${table.note} is null or char_length(${table.note}) between 1 and 1000`,
+    ),
   ],
 );
