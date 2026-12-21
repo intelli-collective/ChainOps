@@ -109,3 +109,10 @@ An invited person joins the organization with the role they were given, through 
 
 - Not fixed: R187-02 and R187-09 (lead decision); R187-06, R187-07 and R187-08 (Low, not requested in this round).
 - The fix is a `fixup!` commit: autosquash it before the PR is marked ready (ADR-030 rule 2).
+
+## After the squash (2026-12-21)
+The fix commit was autosquashed into the web commit, so sections 9-10, fix round 1 and review.md cite old commit IDs. `main` did not move and the files are unchanged.
+- Base: 6c63af8f70c01e5ea51477ef0bd40d9d2f8f2599
+- Code head now: 7f994a98fccd3957b77edbfaaf0fb5050e741120 (API commit a1fba57e unchanged)
+- Old to new: web commit 81bdde9f plus fix 221e629c -> 7f994a98
+- Old head 1c79d9db -> code and docs identical at 29132359
