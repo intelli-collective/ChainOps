@@ -103,6 +103,9 @@ test("[AC-M3.7.F01-01] alert details retain exact counts and escape chain/rule t
         },
       ],
       windowsLimited: true,
+      allowedCommands: [],
+      history: [],
+      historyLimited: false,
     }),
   );
   mount(AlertScreen, { alertId: row.id });
@@ -159,4 +162,91 @@ test("[AC-M3.7.F01-01] transient list errors support retry", async () => {
   failed = false;
   fireEvent.click(screen.getByRole("button", { name: "Retry" }));
   await screen.findByRole("link", { name: row.ruleName });
+});
+const detail = (overrides = {}) => ({
+  ...row,
+  windows: [],
+  windowsLimited: false,
+  allowedCommands: ["acknowledge", "resolve"],
+  history: [],
+  historyLimited: false,
+  ...overrides,
+});
+test("[AC-M3.7.F03-01] acknowledge sends the shown state and note, then offers only resolve", async () => {
+  respondWith((path, init, method) =>
+    method === "POST"
+      ? reply(200, detail({ state: "acknowledged", allowedCommands: ["resolve"] }))
+      : reply(200, detail()),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText("Incident requires attention");
+  assert.ok(screen.getByRole("button", { name: "Resolve now" }));
+  fireEvent.change(screen.getByLabelText(/Note/), { target: { value: "  Looking into it  " } });
+  fireEvent.click(screen.getByRole("button", { name: "Acknowledge alert" }));
+  await screen.findByText("Investigation in progress");
+  const post = calls.find((call) => call.method === "POST");
+  assert.equal(post.path, "/api/v1/projects/{projectId}/alerts/{alertId}/acknowledge");
+  assert.deepEqual(post.init.body, { expectedState: "open", note: "Looking into it" });
+  assert.deepEqual(post.init.params.path, { projectId: scope.projectId, alertId: row.id });
+  assert.equal(screen.queryByRole("button", { name: "Acknowledge alert" }), null);
+  assert.ok(screen.getByRole("button", { name: "Resolve alert" }));
+  assert.equal(screen.getByLabelText(/Note/).value, "");
+});
+test("[AC-M3.7.F03-02] a resolved alert offers reopen and an empty note is sent as null", async () => {
+  respondWith((path, init, method) =>
+    method === "POST"
+      ? reply(200, detail({ state: "open" }))
+      : reply(200, detail({ state: "resolved", allowedCommands: ["reopen"] })),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText("Incident closed");
+  assert.equal(screen.queryByRole("button", { name: /Acknowledge|Resolve/ }), null);
+  fireEvent.click(screen.getByRole("button", { name: "Reopen alert" }));
+  await screen.findByText("Incident requires attention");
+  const post = calls.find((call) => call.method === "POST");
+  assert.equal(post.path, "/api/v1/projects/{projectId}/alerts/{alertId}/reopen");
+  assert.deepEqual(post.init.body, { expectedState: "resolved", note: null });
+});
+test("[AC-M3.7.F03-02] without alert.handle or on an archived project no action or note is shown", async () => {
+  respondWith(() => reply(200, detail({ allowedCommands: [] })));
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText("Incident requires attention");
+  assert.equal(screen.queryByRole("button", { name: /alert|Resolve/ }), null);
+  assert.equal(screen.queryByLabelText(/Note/), null);
+});
+test("[AC-M3.7.F03-01] a stale alert shows the catalogue message and reloads", async () => {
+  let gets = 0;
+  respondWith((path, init, method) => {
+    if (method === "POST")
+      return reply(409, {
+        status: 409,
+        code: "M3_ALERT_STALE",
+        detail: "server text",
+        correlationId: "c-1",
+      });
+    gets += 1;
+    return reply(200, detail());
+  });
+  mount(AlertScreen, { alertId: row.id });
+  fireEvent.click(await screen.findByRole("button", { name: "Acknowledge alert" }));
+  await screen.findByText("This alert was just updated. Reload to see the latest.");
+  const before = gets;
+  fireEvent.click(screen.getByRole("button", { name: "Reload alert" }));
+  await waitFor(() => assert.ok(gets > before));
+});
+test("[AC-M3.7.F03-01] a disallowed step shows the catalogue message", async () => {
+  respondWith((path, init, method) =>
+    method === "POST"
+      ? reply(409, {
+          status: 409,
+          code: "M3_ALERT_TRANSITION_NOT_ALLOWED",
+          detail: "server text",
+          correlationId: "c-2",
+        })
+      : reply(200, detail()),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  fireEvent.click(await screen.findByRole("button", { name: "Resolve now" }));
+  await screen.findByText("This alert can't be changed that way.");
+  assert.equal(screen.queryByRole("button", { name: "Reload alert" }), null);
 });
