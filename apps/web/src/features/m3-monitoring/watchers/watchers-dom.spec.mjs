@@ -130,3 +130,87 @@ test("[AC-M3.1.F01-01] no watchers presents an honest empty state", async () => 
   await screen.findByRole("heading", { name: "No watchers yet" });
   assert.equal(within(screen.getByRole("table")).queryByText("Escrow"), null);
 });
+test("[#272] without manage access, no Disconnect or Resume control is shown", async () => {
+  respondWith(() => reply(200, watcher({ canManage: false })));
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  assert.equal(screen.queryByRole("button", { name: "Disconnect" }), null);
+});
+test("[#272] Disconnect pauses an active watcher and the row refreshes", async () => {
+  let paused = false;
+  respondWith((path, _init, method) => {
+    if (method === "POST") {
+      paused = true;
+      return reply(200, watcher({ state: "paused", pauseReason: "user", canManage: true }));
+    }
+    return reply(
+      200,
+      watcher({
+        canManage: true,
+        state: paused ? "paused" : "active",
+        pauseReason: paused ? "user" : null,
+      }),
+    );
+  });
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("button", { name: "Disconnect" });
+  fireEvent.click(screen.getByRole("button", { name: "Disconnect" }));
+  await screen.findByRole("button", { name: "Resume monitoring" });
+  assert.equal(
+    calls.find((call) => call.method === "POST").path,
+    "/api/v1/projects/{projectId}/watchers/{watcherId}/pause",
+  );
+  assert.ok(screen.getByText("User"));
+});
+test("[#272] Resume monitoring restarts a paused watcher", async () => {
+  let resumed = false;
+  respondWith((_path, _init, method) => {
+    if (method === "POST") {
+      resumed = true;
+      return reply(200, watcher({ state: "starting", pauseReason: null, canManage: true }));
+    }
+    return reply(
+      200,
+      watcher(
+        resumed
+          ? { state: "starting", pauseReason: null, canManage: true }
+          : { state: "paused", pauseReason: "user", canManage: true },
+      ),
+    );
+  });
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("button", { name: "Resume monitoring" });
+  fireEvent.click(screen.getByRole("button", { name: "Resume monitoring" }));
+  await screen.findByText("Starting");
+  assert.equal(
+    calls.find((call) => call.method === "POST").path,
+    "/api/v1/projects/{projectId}/watchers/{watcherId}/resume",
+  );
+});
+test("[#272] a watcher paused for Local network reset offers no Resume control", async () => {
+  respondWith(() =>
+    reply(200, watcher({ state: "paused", pauseReason: "local_network_reset", canManage: true })),
+  );
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByText("Local network reset");
+  assert.equal(screen.queryByRole("button", { name: "Resume monitoring" }), null);
+});
+test("[#272] a refused command shows its field message and leaves state unchanged", async () => {
+  respondWith((_path, _init, method) =>
+    method === "POST"
+      ? reply(409, {
+          type: "urn:chainops:problem:m3-watcher-resume-not-allowed",
+          title: "Ineligible",
+          status: 409,
+          code: "M3_WATCHER_RESUME_NOT_ALLOWED",
+          detail: "ignored server detail",
+          correlationId: "019ae000-0000-7000-8000-000000000c99",
+        })
+      : reply(200, watcher({ state: "paused", pauseReason: "superseded", canManage: true })),
+  );
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("button", { name: "Resume monitoring" });
+  fireEvent.click(screen.getByRole("button", { name: "Resume monitoring" }));
+  await screen.findByText("This contract no longer exists on the local chain.");
+  assert.ok(screen.getByText("Superseded"));
+});

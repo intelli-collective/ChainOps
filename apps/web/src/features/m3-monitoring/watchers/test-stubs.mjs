@@ -14,8 +14,12 @@ export function respondWith(next) {
 }
 export const api = {
   GET: async (path, init) => {
-    calls.push({ path, init });
-    return handler(path, init);
+    calls.push({ path, init, method: "GET" });
+    return handler(path, init, "GET");
+  },
+  POST: async (path, init) => {
+    calls.push({ path, init, method: "POST" });
+    return handler(path, init, "POST");
   },
 };
 export function reply(status, data) {
@@ -41,6 +45,7 @@ export function watcher(overrides = {}) {
     updatedAt: "2026-12-14T10:00:00.000Z",
     checkpointSavedAt: "2026-12-14T10:00:00.000Z",
     subscriptions: [{ signature: "Released(uint256)", enabled: true }],
+    canManage: false,
     ...overrides,
   };
 }

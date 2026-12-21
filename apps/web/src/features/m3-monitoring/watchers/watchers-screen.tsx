@@ -9,11 +9,12 @@ import {
   type RegistryEntryId,
   type WatcherId,
 } from "@chainops/contracts";
+import { api } from "#api/client";
 import { DataTable, type TableColumn } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
 import { StatusBadge } from "#ui/status-badge";
 import { Empty, Loading, ErrorPanel } from "#ui/screen-states";
-import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
+import { ErrorDisplay, toErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { CopyButton } from "#ui/copy-button";
@@ -24,6 +25,8 @@ import {
   networkName,
   pauseLabels,
   shortAddress,
+  watcherMessages,
+  type WatcherDetail,
   type WatcherView,
 } from "./watchers";
 import styles from "./watchers.module.css";
@@ -112,6 +115,61 @@ function Badge({ row }: { readonly row: WatcherView }) {
       <StatusBadge domain="watcherState" value={row.state} />
       {row.pauseReason && <small>{pauseLabels[row.pauseReason]}</small>}
     </span>
+  );
+}
+/** FR-M3-007 Disconnect (Pause) and Resume Monitoring; hidden for callers without `watcher.manage`. */
+function WatcherActions({
+  projectId,
+  row,
+  onChanged,
+}: {
+  readonly projectId: string;
+  readonly row: WatcherDetail;
+  readonly onChanged: () => void;
+}) {
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  if (!row.canManage) return null;
+  const resuming = row.state === "paused";
+  const path = { projectId: projectId as ProjectId, watcherId: row.id as WatcherId };
+  const send = async () => {
+    setPending(true);
+    setError(null);
+    const response = resuming
+      ? await api.POST("/api/v1/projects/{projectId}/watchers/{watcherId}/resume", {
+          params: { path },
+        })
+      : await api.POST("/api/v1/projects/{projectId}/watchers/{watcherId}/pause", {
+          params: { path },
+        });
+    setPending(false);
+    if (response.response.ok) {
+      onChanged();
+      return;
+    }
+    const problem = response.error as ProblemDetails | undefined;
+    setError(
+      problem
+        ? toErrorDisplay(problem, [watcherMessages]).message
+        : "Could not update this watcher. Try again.",
+    );
+  };
+  return (
+    <div className={styles.actions}>
+      {resuming ? (
+        row.pauseReason === "local_network_reset" ? null : (
+          <Button variant="secondary" disabled={pending} onClick={() => void send()}>
+            {pending ? "Resuming…" : "Resume monitoring"}
+          </Button>
+        )
+      ) : (
+        <Button variant="caution" disabled={pending} onClick={() => void send()}>
+          <Image src="/figma/m3-watchers/disconnect.svg" width={15} height={15} alt="" />
+          {pending ? "Disconnecting…" : "Disconnect"}
+        </Button>
+      )}
+      {error && <p className={styles.actionError}>{error}</p>}
+    </div>
   );
 }
 export function WatchersScreen({ orgSlug, projectId }: Scope) {
@@ -298,7 +356,14 @@ export function WatcherScreen({
             <section className={styles.contract} aria-label="Contract">
               <div className={styles.sectionHead}>
                 <h2>Contract</h2>
-                <Badge row={row} />
+                <div className={styles.actionsRow}>
+                  <Badge row={row} />
+                  <WatcherActions
+                    projectId={projectId}
+                    row={row}
+                    onChanged={() => void query.refetch()}
+                  />
+                </div>
               </div>
               <dl className={styles.facts}>
                 <div>
