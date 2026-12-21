@@ -6,13 +6,16 @@ import { WatchersQueryService } from "./application/watchers-query.service.js";
 import { EventsController } from "./http/events.controller.js";
 import { EventsQueryService } from "./application/events-query.service.js";
 import { EventsRepository } from "./infra/events.repository.js";
+import { AlertsController } from "./http/alerts.controller.js";
+import { AlertsQueryService } from "./application/alerts-query.service.js";
+import { AlertsRepository } from "./infra/alerts.repository.js";
 import { AlertRulesController } from "./http/alert-rules.controller.js";
 import { AlertRulesService } from "./application/alert-rules.service.js";
 import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
 
 @Module({
   imports: [MonitoringModule],
-  controllers: [WatchersController, AlertRulesController, EventsController],
+  controllers: [WatchersController, AlertRulesController, EventsController, AlertsController],
   providers: [
     WatchersRepository,
     WatchersQueryService,
@@ -20,6 +23,8 @@ import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
     AlertRulesRepository,
     EventsRepository,
     EventsQueryService,
+    AlertsRepository,
+    AlertsQueryService,
   ],
 })
 export class MonitoringHttpModule {

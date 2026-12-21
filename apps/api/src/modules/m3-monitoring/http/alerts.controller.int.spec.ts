@@ -1,0 +1,135 @@
+import type { INestApplication } from "@nestjs/common";
+import { NestFactory } from "@nestjs/core";
+import { sql } from "drizzle-orm";
+import { afterAll, beforeAll, expect, it, vi } from "vitest";
+import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
+import { AlertsHttpTestModule } from "../../../../test/support/m3/alerts-http.module.js";
+import { seedWatcherTarget } from "../../../../test/support/m3/watchers.js";
+import { approvalFixtureCookie } from "../../../../test/support/m5/approval-session.js";
+import { fx } from "../../../../test/support/fixtures/index.js";
+import { DatabaseService } from "../../../platform/db/database.service.js";
+import { AlertsRepository } from "../infra/alerts.repository.js";
+import { alertRules } from "../infra/tables/alert-rules.table.js";
+let app: INestApplication, database: Awaited<ReturnType<typeof startTestDatabase>>, origin: string;
+let memberCookie: string, outsiderCookie: string, alertId: string;
+const path = `/api/v1/projects/${fx.project.chainVault.id}/alerts`;
+beforeAll(async () => {
+  database = await startTestDatabase();
+  vi.stubEnv("DATABASE_URL", database.databaseUrl);
+  vi.stubEnv("CHAINOPS_EMAIL_VERIFICATION", "off");
+  app = await NestFactory.create(AlertsHttpTestModule, { logger: false, abortOnError: false });
+  await app.get(DatabaseService).withTransaction(async (tx) => {
+    const target = await seedWatcherTarget(tx);
+    memberCookie = await approvalFixtureCookie(app, tx, fx.user.pm.id);
+    outsiderCookie = await approvalFixtureCookie(app, tx, fx.user.member.id);
+    const [rule] = await tx
+      .insert(alertRules)
+      .values({
+        projectId: target.projectId,
+        registryEntryId: target.entry.id,
+        artifactId: target.artifactId,
+        name: "HTTP event volume",
+        severity: "warning",
+        contractName: "Escrow",
+        contractAddress: target.entry.address,
+        eventSignature: "Released(uint256)",
+        threshold: 1n,
+        windowMinutes: 60,
+        enabled: true,
+        defaultRecipients: true,
+        createdByUserId: fx.user.pm.id,
+      })
+      .returning();
+    const row = await new AlertsRepository().createInTx(
+      tx,
+      {
+        id: rule!.id,
+        projectId: target.projectId,
+        registryEntryId: target.entry.id,
+        version: 1,
+        name: "HTTP event volume",
+        contractName: "Escrow",
+        contractAddress: target.entry.address,
+        severity: "warning",
+        eventSignature: "Released(uint256)",
+        threshold: 1n,
+        windowMinutes: 60,
+        enabled: true,
+        recipientUserIds: [],
+      },
+      new Date("2026-12-20T10:00:00Z"),
+    );
+    alertId = row.id;
+  });
+  app.setGlobalPrefix("api/v1");
+  await app.listen(0, "127.0.0.1");
+  origin = await app.getUrl();
+}, 120000);
+afterAll(async () => {
+  try {
+    await app?.close();
+  } finally {
+    await database?.stop();
+    vi.unstubAllEnvs();
+  }
+});
+const request = (url = path, cookie = memberCookie, headers: Record<string, string> = {}) =>
+  fetch(origin + url, { headers: { cookie, ...headers } });
+it("[AC-M3.7.F01-01] both alert read routes reject unauthenticated and outsider requests", async () => {
+  for (const url of [path, `${path}/${alertId}`]) {
+    expect((await request(url, "")).status).toBe(401);
+    const response = await request(url, outsiderCookie);
+    expect(response.status).toBe(404);
+    expect(JSON.stringify(await response.json())).not.toContain("HTTP event volume");
+  }
+});
+it("[AC-M3.7.F01-01] both routes hide a foreign project and detail identity", async () => {
+  const foreign = path.replace(fx.project.chainVault.id, "019ae000-0000-7000-8000-000000000399");
+  expect((await request(foreign)).status).toBe(404);
+  expect((await request(`${foreign}/${alertId}`)).status).toBe(404);
+});
+it("[AC-M3.7.F01-01] alert reads use strict input validation", async () => {
+  for (const suffix of [
+    "?limit=101",
+    "?state=unknown",
+    "?cursor=invalid",
+    "?unexpected=true",
+    "/invalid",
+  ])
+    expect((await request(path + suffix)).status).toBe(400);
+});
+it("[AC-M3.7.F01-01] list and detail return exact values with conditional polling", async () => {
+  const list = await request();
+  expect(list.status).toBe(200);
+  expect(await list.json()).toMatchObject({
+    items: [{ id: alertId, occurrences: "1" }],
+    nextCursor: null,
+  });
+  const tag = list.headers.get("etag");
+  expect(tag).toBeTruthy();
+  expect((await request(path, memberCookie, { "if-none-match": tag! })).status).toBe(304);
+  const detail = await request(`${path}/${alertId}`);
+  expect(detail.status).toBe(200);
+  expect(await detail.json()).toMatchObject({ id: alertId, windows: [], windowsLimited: false });
+});
+it("[AC-M3.7.F01-01] archived project alert evidence remains readable on both routes", async () => {
+  await app
+    .get(DatabaseService)
+    .withTransaction((tx) =>
+      tx.execute(
+        sql`update platform.projects set archived_at=now() where id=${fx.project.chainVault.id}`,
+      ),
+    );
+  try {
+    expect((await request()).status).toBe(200);
+    expect((await request(`${path}/${alertId}`)).status).toBe(200);
+  } finally {
+    await app
+      .get(DatabaseService)
+      .withTransaction((tx) =>
+        tx.execute(
+          sql`update platform.projects set archived_at=null where id=${fx.project.chainVault.id}`,
+        ),
+      );
+  }
+});

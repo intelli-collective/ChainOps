@@ -564,6 +564,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/alerts": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["AlertsController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/alerts/{alertId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["AlertsController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -2004,6 +2036,111 @@ export interface operations {
             commitSha: string;
             previousId: string | null;
             nextId: string | null;
+          };
+        };
+      };
+    };
+  };
+  AlertsController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+        state?: "open" | "acknowledged" | "resolved";
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              id: string;
+              /** Format: uuid */
+              ruleId: string;
+              ruleVersion: number;
+              /** Format: uuid */
+              registryEntryId: string;
+              ruleName: string;
+              contractName: string;
+              contractAddress: string;
+              eventSignature: string;
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** @enum {string} */
+              state: "open" | "acknowledged" | "resolved";
+              occurrences: string;
+              /** Format: date-time */
+              firstTriggeredAt: string;
+              /** Format: date-time */
+              lastTriggeredAt: string;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            /** Format: uuid */
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  AlertsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            ruleVersion: number;
+            /** Format: uuid */
+            registryEntryId: string;
+            ruleName: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** @enum {string} */
+            state: "open" | "acknowledged" | "resolved";
+            occurrences: string;
+            /** Format: date-time */
+            firstTriggeredAt: string;
+            /** Format: date-time */
+            lastTriggeredAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            windows: {
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              observedCount: string;
+            }[];
+            windowsLimited: boolean;
           };
         };
       };

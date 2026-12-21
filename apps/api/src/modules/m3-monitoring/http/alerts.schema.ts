@@ -1,0 +1,33 @@
+import { ALERT_SEVERITY_VALUES, ALERT_STATE_VALUES } from "@chainops/contracts";
+import { z } from "zod";
+export const alertsQuery = z.strictObject({
+  limit: z.coerce.number().int().min(1).max(100).default(10),
+  cursor: z.uuidv7().optional(),
+  state: z.enum(ALERT_STATE_VALUES).optional(),
+});
+export const alertView = z.strictObject({
+  id: z.uuidv7(),
+  ruleId: z.uuidv7(),
+  ruleVersion: z.number().int().positive(),
+  registryEntryId: z.uuidv7(),
+  ruleName: z.string(),
+  contractName: z.string(),
+  contractAddress: z.string(),
+  eventSignature: z.string(),
+  severity: z.enum(ALERT_SEVERITY_VALUES),
+  state: z.enum(ALERT_STATE_VALUES),
+  occurrences: z.string(),
+  firstTriggeredAt: z.iso.datetime(),
+  lastTriggeredAt: z.iso.datetime(),
+  createdAt: z.iso.datetime(),
+});
+export const alertsPage = z.strictObject({
+  items: z.array(alertView),
+  nextCursor: z.uuidv7().nullable(),
+});
+export const alertDetail = alertView.extend({
+  windows: z.array(
+    z.strictObject({ start: z.iso.datetime(), end: z.iso.datetime(), observedCount: z.string() }),
+  ),
+  windowsLimited: z.boolean(),
+});
