@@ -524,7 +524,7 @@ export interface paths {
       cookie?: never;
     };
     get: operations["AlertRulesController_get"];
-    put?: never;
+    put: operations["AlertRulesController_update"];
     post?: never;
     delete?: never;
     options?: never;
@@ -1952,6 +1952,70 @@ export interface operations {
             recipientEmails: string[];
             defaultRecipients: boolean;
             canManage: boolean;
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_update: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        projectId: string;
+        ruleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          name: string;
+          /** @default  */
+          description?: string;
+          /** @enum {string} */
+          type: "event";
+          /** @enum {string} */
+          severity: "critical" | "warning" | "info";
+          /** Format: uuid */
+          registryEntryId: string;
+          eventSignature: string;
+          threshold: string;
+          windowMinutes: number;
+          enabled: boolean;
+          recipientEmails?: string[];
+          expectedVersion: number;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            /** @enum {string} */
+            type: "event";
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** Format: uuid */
+            registryEntryId: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            threshold: string;
+            windowMinutes: number;
+            enabled: boolean;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
           };
         };
       };

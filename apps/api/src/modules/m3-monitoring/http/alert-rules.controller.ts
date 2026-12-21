@@ -8,6 +8,7 @@ import {
   Param,
   ParseUUIDPipe,
   Post,
+  Put,
   Query,
   Req,
 } from "@nestjs/common";
@@ -33,6 +34,8 @@ import {
   type AlertRuleTargetsView,
   type CreateAlertRuleBody,
   type ListAlertRulesQuery,
+  updateAlertRuleBody,
+  type UpdateAlertRuleBody,
 } from "./alert-rules.schema.js";
 
 @Controller("projects/:projectId/alert-rules")
@@ -105,6 +108,32 @@ export class AlertRulesController {
         message: "Not found, or you don't have access.",
       });
     return ctx;
+  }
+  @Requires("alertRule.manage")
+  @Put(":ruleId")
+  @ApiHeader({
+    name: "Idempotency-Key",
+    required: true,
+    schema: { type: "string", format: "uuid" },
+  })
+  @ApiResponse({ status: 200, standardSchema: alertRuleResponse })
+  async update(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Param("ruleId", new ParseUUIDPipe({ version: "7" })) ruleId: AlertRuleId,
+    @Body({ schema: updateAlertRuleBody }) body: UpdateAlertRuleBody,
+    @Headers("idempotency-key") key: string | undefined,
+    @Req() request: unknown,
+  ): Promise<AlertRuleView> {
+    const ctx = await this.context(request, projectId);
+    if (!z.uuid().safeParse(key).success)
+      throw new ValidationFailedError([
+        {
+          path: "headers.Idempotency-Key",
+          code: "PLATFORM_VALIDATION_FAILED",
+          message: "One UUID is required for this edit attempt.",
+        },
+      ]);
+    return this.rules.update(ctx, projectId, ruleId, body);
   }
   @Requires("alertRule.manage")
   @Post(":ruleId/status")

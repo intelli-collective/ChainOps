@@ -217,3 +217,99 @@ it("[AC-M3.6.F01-01] disabling remains possible when evidence providers are unav
     expect(lookup).not.toHaveBeenCalled();
     lookup.mockRestore();
   }));
+
+const editOf = (
+  row: { id: string; version: number },
+  id: RegistryEntryId,
+  extra: Record<string, unknown> = {},
+) => ({ ...body(id), expectedVersion: row.version, ...extra });
+
+it("[AC-M3.6.F01-04] an edit creates a new rule version with one audit of the changed fields", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, body(id));
+    const edited = await service.update(
+      ctx,
+      projectId,
+      row.id as AlertRuleId,
+      editOf(row, id, {
+        name: "Released volume v2",
+        threshold: "900",
+        recipientEmails: [fx.user.approverDeveloper.email],
+      }),
+    );
+    expect(edited).toMatchObject({ name: "Released volume v2", threshold: "900", version: 2 });
+    const recipients = await tx.execute(
+      sql`select user_id from monitor.alert_rule_recipients where rule_id=${row.id}`,
+    );
+    expect(recipients.rows).toEqual([{ user_id: fx.user.approverDeveloper.id }]);
+    const audits = await tx.execute<{ details: Record<string, unknown> }>(
+      sql`select details from platform.audit_events where action='m3.alert_rule.changed' order by occurred_at, id`,
+    );
+    expect(audits.rows.at(-1)!.details).toEqual({
+      ruleId: row.id,
+      change: "edited",
+      ruleVersion: 2,
+      changedFields: ["name", "threshold", "recipientEmails"],
+    });
+  }));
+
+it("[AC-M3.6.F01-04] an edit that changes nothing keeps the version and writes no audit", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, body(id));
+    expect(
+      (await service.update(ctx, projectId, row.id as AlertRuleId, editOf(row, id))).version,
+    ).toBe(1);
+    const audits = await tx.execute(
+      sql`select id from platform.audit_events where action='m3.alert_rule.changed'`,
+    );
+    expect(audits.rows).toHaveLength(1);
+  }));
+
+it("[AC-M3.6.F01-01] a stale version, a non-member or a missing event cannot edit the rule", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, body(id));
+    const ruleId = row.id as AlertRuleId;
+    await service.update(ctx, projectId, ruleId, editOf(row, id, { name: "Second" }));
+    await expect(
+      service.update(ctx, projectId, ruleId, editOf(row, id, { name: "Lost update" })),
+    ).rejects.toMatchObject({ code: "M3_RULE_INVALID" });
+    const current = { id: row.id, version: 2 };
+    await expect(
+      service.update(
+        ctx,
+        projectId,
+        ruleId,
+        editOf(current, id, { recipientEmails: [fx.user.owner.email] }),
+      ),
+    ).rejects.toMatchObject({ code: "M3_RULE_RECIPIENT_NOT_MEMBER" });
+    await expect(
+      service.update(ctx, projectId, ruleId, editOf(current, id, { eventSignature: "Unknown()" })),
+    ).rejects.toMatchObject({ code: "M3_RULE_INVALID" });
+    expect((await service.get(ctx, projectId, ruleId)).name).toBe("Second");
+  }));
+
+it("[AC-M3.6.F01-01] archived projects and other projects cannot edit a rule", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, body(id));
+    await expect(
+      service.update(
+        ctx,
+        projectId,
+        "019ae000-0000-7000-8000-000000000397" as AlertRuleId,
+        editOf(row, id),
+      ),
+    ).rejects.toMatchObject({ code: "PLATFORM_NOT_FOUND" });
+    await tx.execute(sql`update platform.projects set archived_at=now() where id=${projectId}`);
+    await expect(
+      service.update(ctx, projectId, row.id as AlertRuleId, editOf(row, id, { name: "Archived" })),
+    ).rejects.toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
+    expect((await service.get(ctx, projectId, row.id as AlertRuleId)).name).toBe("Released volume");
+  }));

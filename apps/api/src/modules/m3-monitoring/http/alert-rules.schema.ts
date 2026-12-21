@@ -29,6 +29,11 @@ export const createAlertRuleBody = z.strictObject({
     .default([]),
 });
 export type CreateAlertRuleBody = z.output<typeof createAlertRuleBody>;
+/** Full replacement of the editable fields; expectedVersion guards against lost updates. */
+export const updateAlertRuleBody = createAlertRuleBody.extend({
+  expectedVersion: z.number().int().positive().max(2147483647),
+});
+export type UpdateAlertRuleBody = z.output<typeof updateAlertRuleBody>;
 export const alertRuleStatusBody = z.strictObject({ enabled: z.boolean() });
 export type AlertRuleStatusBody = z.output<typeof alertRuleStatusBody>;
 
