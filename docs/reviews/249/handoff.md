@@ -89,7 +89,7 @@ Diff `9ceab4d...fd97f8b` (stacked on #206 + #230, see §9).
   In the #230 indexer commit, OpenAPI/client are regenerated so both #206 and #230 routes exist.
 - Implementation branch: 249-raise-alerts-and-notify.
 - Reviewed implementation commit SHA: fd97f8bb4fbe19522655a6184ce954f2670d4b5e.
-- PR: see the PR link on issue #249.
+- PR: https://github.com/intelli-collective/ChainOps/pull/507
 
 ## 10. Instructions for Claude's review
 - Review range: `9ceab4d...fd97f8b`.
