@@ -288,6 +288,20 @@
       "when": 1797925238382,
       "tag": "0040_m5_add_password_reset_tokens",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797948404806,
+      "tag": "0041_m3_add_alert_status_history",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797948409977,
+      "tag": "0042_m3_alert_status_history_integrity",
+      "breakpoints": true
     }
   ]
 }
