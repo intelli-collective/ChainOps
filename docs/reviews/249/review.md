@@ -67,3 +67,20 @@ None
 - **Merge order #477 → #505 → #249** (R249-01). Owner: achinthailusha, with Trishan0 approvals.
 - **Lead paths:** migrations 0034/0035, `openapi.json`, `api-client`. Owner: Trishan0.
 - **Non-author acceptance:** integration-and-acceptance.md steps 1-10 on Local Hardhat. Owner: the TM8 tester.
+
+## Review round 2 - 2026-12-21
+- Previous reviewed SHA: 9c64c1f; new reviewed SHA: 02cc5a4. Delta checked with
+  `git range-diff 29d1d86..9c64c1f origin/main..02cc5a4`:
+  - Commits 2-6 and 8-10 are identical.
+  - Commit 1 changed only the migration numbers (0034/0035 → 0036/0037, same SQL).
+  - Commit 7 differs only in `apps/web/package.json` context lines that came from main (M4 findings specs). The `test:m3` script itself is unchanged.
+- Verified: the base is origin/main b441768. The branch no longer contains #206/#230 commits.
+  drizzle-kit reports no drift. PR #507 CI: 14/14 checks pass.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R249-01 | Open - merge order | Fixed and verified | #477 and #505 merged; branch rebased onto main; CI 14/14 |
+| R249-02 | Accepted | Accepted (unchanged) | Unchanged code |
+| R249-03 | Accepted | Accepted (unchanged) | Unchanged code |
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - Merge order is resolved. Only the accepted Low items remain.
