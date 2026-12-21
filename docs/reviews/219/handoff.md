@@ -1,0 +1,120 @@
+# Review Handoff - #219 feat(m4): release policy stage
+
+## 1. Phase
+- Ticket: #219 / F-05 - release policy stage
+- Module: M4 Security & Governance
+- Developer: Kaveesha
+- Development tool: Claude Code (Claude Sonnet 5.5 at handoff)
+- Date: 2026-12-22
+
+## 2. Objective
+Evaluate a run's scan findings against its policy version as the Policy stage, record Allowed,
+Review required or Blocked, and show the decision with the rule behind it.
+
+## 3. Implemented
+- Precedence rules: Blocked > Review required > Allowed, with one reason per matching severity.
+- Policy stage service: system actor, evidence checks, one stage evaluation per run, replayed.
+- Replaces the stand-in that failed every Policy stage.
+- `GET projects/:projectId/runs/:runId/policy` (`project.view`); OpenAPI and client regenerated.
+- Policy Decision page and a Policy tab on the run.
+
+## 4. Changed files
+```
+M	apps/api/openapi.json
+A	apps/api/src/modules/m4-governance/application/policy-stage.service.ts
+A	apps/api/src/modules/m4-governance/application/run-policy-query.service.ts
+M	apps/api/src/modules/m4-governance/application/run-scan-query.service.ts
+A	apps/api/src/modules/m4-governance/application/run-visibility.ts
+M	apps/api/src/modules/m4-governance/application/slither-stage.service.ts
+A	apps/api/src/modules/m4-governance/domain/policy-evaluation.spec.ts
+A	apps/api/src/modules/m4-governance/domain/policy-evaluation.ts
+M	apps/api/src/modules/m4-governance/governance.http.module.ts
+M	apps/api/src/modules/m4-governance/governance.jobs.module.ts
+A	apps/api/src/modules/m4-governance/http/run-policy.controller.ts
+A	apps/api/src/modules/m4-governance/http/run-policy.schema.ts
+A	apps/api/src/modules/m4-governance/infra/policy-evaluation.repository.ts
+A	apps/api/src/modules/m4-governance/public/run-policy-read.int.spec.ts
+M	apps/api/src/modules/m4-governance/public/stage-service.int.spec.ts
+M	apps/api/src/worker-wiring.int.spec.ts
+M	apps/web/package.json
+A	apps/web/src/app/orgs/[orgSlug]/projects/[projectId]/build/runs/[runNumber]/policy/page.tsx
+M	apps/web/src/features/m1-pipeline/artifacts/run-tabs.tsx
+A	apps/web/src/features/m4-governance/policy/policy-dom.spec.mjs
+A	apps/web/src/features/m4-governance/policy/policy.module.css
+A	apps/web/src/features/m4-governance/policy/policy.ts
+A	apps/web/src/features/m4-governance/policy/run-policy-screen.tsx
+A	docs/reviews/219/plan.md
+M	packages/api-client/src/schema.ts
+```
+
+## 5. Approved references
+- docs/predev/01-Decisions/ADR/ADR-022-governance-run-approval.md - r3, r5
+- docs/predev/01-Decisions/ADR/ADR-026-pipeline-rules.md - r2, r13
+- docs/predev/04-Contracts/Contract-Catalogue.md - C-009
+- docs/predev/07-Development-Plan/Deferred-Decisions/M4.md - #162 entries
+- docs/requirements/02-Modules/M4-Security-and-Governance/Acceptance-Criteria.md - AC-M4.3.F02
+- Not approved / open: see section 8
+
+## 6. Acceptance criteria
+| AC | Status | Evidence |
+|---|---|---|
+| Table tests for precedence (#219) | Met | `domain/policy-evaluation.spec.ts` |
+| Contract suite for StageService passes (#219) | Met | `public/stage-service.int.spec.ts` |
+| A blocking finding ends Policy blocked (ticket test) | Not verified | No real pipeline run |
+| A clean run passes and records the policy version (ticket test) | Not verified | Integration only; see section 8 |
+| AC-M4.3.F02-01 Allowed/Review distinct from Approved | Met | spec above; `policy/policy-dom.spec.mjs` |
+| AC-M4.3.F02-02 Review required reaches Approvals with reason | Not verified | Not exercised end to end |
+| AC-M4.3.F02-03 Blocked absent from Approvals, cannot deploy | Partially met | Web test: no approvals link. List and deploy not exercised |
+| AC-M4.3.F02-04 Result keeps version, evidence, time | Met | `stage-service.int.spec.ts`, `run-policy-read.int.spec.ts` |
+| AC-M4.3.F02-05 Acknowledgement leaves decision unchanged | Not verified | Rules take only finding counts; no test |
+
+## 7. Verification
+| Command | Scope | Result | Notes |
+|---|---|---|---|
+| `pnpm lint` | repo | PASS | 8/8 tasks |
+| `pnpm typecheck` | repo | PASS | 7/7 tasks |
+| `pnpm test` | repo | PASS | api 1015; web 122, 270, 42; contracts 634; config 24; api-client 2 |
+| `npx vitest run --project integration execute-run modules/m4-governance app.module openapi worker-wiring` | apps/api | PASS | 15 files, 199 tests |
+| `npx vitest run --project integration` | apps/api, full | FAIL | Before the last rebase (base ad65b9e2): 992 passed, 8 failed, 30 skipped |
+
+The eight full-suite failures are in files this branch does not edit:
+- m2 registry and demo seed (1 each): timeouts; passed on rerun without the full suite.
+- m1 `run-docker.client.int` (2): also fail on plain `main` here.
+- platform `database.int` (3: SIGTERM, two DB-37): 5 s timeouts, also on plain `main`.
+- platform `database.int` #87 migration (1): 5 s timeout on the branch twice, passed on `main`.
+  This branch has no migration; not investigated further.
+- m1 `webhook.controller.int` (1 hook timeout): on `main` another test in the file timed out.
+
+- Coverage: UNAVAILABLE - coverage was not collected
+- Not run, and why: E2E and a real pipeline run (not attempted); browser view of the page (not done)
+- Test limitations: Testcontainers PostgreSQL; scan data seeded by test fixtures
+
+## 8. Known limitations and unfinished items
+- ASSUMPTION: every finding counts, dependency findings included; acknowledgement never changes
+  the result (BR-005).
+- ASSUMPTION: reasons are plain English sentences; no stored format is defined.
+- ASSUMPTION: an empty artifact list is not treated as missing evidence.
+- The read returns the newest evaluation, not `run_governance.current_policy_evaluation_id` (#253).
+- Figma's "2 Security Reviewers" and "Compiler errors" row are not built (ADR-022: one approval);
+  Figma's button is a run tab. Accepted by the developer for this PR.
+- Open questions for owners: the ChainVault fixture has no Allowed case (default: one High;
+  `variants/fixed`: two Medium), so ticket test 2 and #184's approval-off path need another repo.
+
+## 9. Git
+- Base branch: main
+- Base commit SHA: 2488d3cb054e1faceb3f7e617da18dd5a03d6845
+- Implementation branch: 219-release-policy-stage
+- Reviewed implementation commit SHA: 8d1b3bf439f5c800784d41291f1b37d15ec1e0e4
+- Pushed to origin: yes
+- Working tree at handoff: clean
+- PR: https://github.com/intelli-collective/ChainOps/pull/516 (draft)
+
+## 10. Instructions for Claude's review
+- Review range: `2488d3cb...8d1b3bf4`
+- Focus first on: `application/policy-stage.service.ts` (evidence checks, replay, concurrency) and
+  the run visibility check shared through `application/run-visibility.ts`
+- Security surfaces touched: B, C, K
+- Documentation consistency check needed: no
+- Commands to re-run: `pnpm test`; the integration slice in section 7
+- Out of scope, don't review: `packages/api-client/src/schema.ts` and `apps/api/openapi.json`
+  (generated)
