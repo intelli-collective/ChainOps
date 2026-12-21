@@ -84,3 +84,27 @@ Not counted as requirements:
 - Visual match to the Figma frames: Kaveesha or the non-author run of `integration-and-acceptance.md` step 10.
 - R275-02 has not been reproduced. A two-transaction test would confirm it.
 - The full repository integration suite and e2e were not run (handoff §7).
+
+## Review round 2 - 2026-12-21
+- Previous reviewed SHA: fdea836. New reviewed SHA: d502faf5.
+- Delta reviewed with `git range-diff d65498c..fdea836 d65498c..d502faf5`: commits 1, 3 and 5
+  changed. `git diff fdea836 d502faf5` touches 5 API files only. After d502faf5 there are only
+  `docs/reviews/275/*` changes.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R275-01 | Open | Fixed and verified | 0039 now has `REVOKE UPDATE, DELETE, TRUNCATE … FROM chainops_app`. The test `the status history is append-only for the app role` gets 42501 for each statement and fails on the old migration. |
+| R275-02 | Open (POSSIBLE) | Fixed and verified | `alert-handling.service.ts` locks the rule (`findLockedInTx`) before `lockInTx` on reopen, the same order as the evaluator. The real-HTTP test `two reopens of the same rule at once…` returns 200 + 409 `M3_ALERT_TRANSITION_NOT_ALLOWED` and failed on the old code, so the race was real. |
+| R275-03 | Open | Fixed and verified | `alerts-query.service.ts` drops `reopen` when `otherUnresolvedInTx` finds an alert. The same HTTP test sees `allowedCommands: []` on the refused alert. |
+
+- New findings: none. The extra unlocked `getInTx` before the rule lock only supplies the rule ID;
+  the alert is still locked and its state compared afterwards, so a change in between still gives
+  STALE.
+- Re-run on d502faf5:
+  - handling + HTTP integration 20 PASS;
+  - M3 integration 102 passed, 2 Hardhat skipped;
+  - M3 unit 84 PASS;
+  - lint 8/8, typecheck 7/7.
+- Unverified (unchanged): the Figma visual check, which is the non-author step.
+- Decision: **PASS WITH WARNINGS**. No open findings. The only warning is the visual Figma check,
+  owned by the non-author tester / Kaveesha.
