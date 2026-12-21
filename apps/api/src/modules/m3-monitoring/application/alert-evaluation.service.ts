@@ -62,6 +62,55 @@ export class AlertEvaluationService {
     return raised;
   }
 
+  /**
+   * ADR-023 r5.3, called in the reorg transaction right after events were invalidated.
+   * Counts each affected window again from valid events only. A window that no longer
+   * meets its rule is taken back: its alert loses one occurrence, keeps its state, and no
+   * notification is sent or withdrawn. Returns the number of windows taken back.
+   */
+  async reconcileTargetInTx(
+    tx: Tx,
+    ctx: CallContext,
+    target: { projectId: ProjectId; registryEntryId: RegistryEntryId },
+    invalidatedEventIds: readonly string[],
+  ): Promise<number> {
+    if (ctx.projectId !== target.projectId) return 0;
+    let taken = 0;
+    for (const affected of await this.alerts.windowsWithEventsInTx(
+      tx,
+      target.projectId,
+      target.registryEntryId,
+      invalidatedEventIds,
+    )) {
+      const { window } = affected;
+      const volume = await this.alerts.volumeInTx(
+        tx,
+        affected,
+        window.windowStart,
+        window.windowEnd,
+      );
+      const rule = await this.rules.findLockedInTx(tx, ctx, window.ruleId);
+      // ASSUMPTION: an edited rule keeps no copy of its older threshold (LATER-M3-014), so a
+      // window of an older version counts while any valid event remains in it.
+      const counts =
+        rule?.version === window.ruleVersion
+          ? exceedsEventVolume(volume.count, rule.threshold)
+          : volume.count > 0n;
+      if (counts) {
+        if (volume.count !== window.observedCount && volume.last)
+          await this.alerts.refreshWindowInTx(
+            tx,
+            { id: window.ruleId, version: window.ruleVersion, projectId: affected.projectId },
+            window.windowStart,
+            volume.count,
+            window.alertId,
+            volume.last,
+          );
+      } else if (await this.alerts.invalidateWindowInTx(tx, window, volume.count)) taken++;
+    }
+    return taken;
+  }
+
   /** Called by the watcher inside its event/checkpoint transaction, after permission recheck.
    * Rule source locks the fresh #206 rule so disable cannot race a new alert. No network I/O.
    * `confirmedThrough` is chain block time, not host time; windows close only after confirmation.
@@ -88,6 +137,12 @@ export class AlertEvaluationService {
     if (!exceedsEventVolume(volume.count, rule.threshold) || !volume.last)
       return { effect: "skip" as const };
     const previous = await this.alerts.windowInTx(tx, rule, start);
+    if (previous?.invalidatedAt) {
+      // A reorg took this window back; re-indexed evidence counts it again. Never a second
+      // notification for the same window (ADR-023 r5.3).
+      await this.alerts.revalidateWindowInTx(tx, previous, volume.count, volume.last);
+      return { effect: "skip" as const, alertId: previous.alertId };
+    }
     if (previous) {
       if (volume.count !== previous.observedCount)
         await this.alerts.refreshWindowInTx(
