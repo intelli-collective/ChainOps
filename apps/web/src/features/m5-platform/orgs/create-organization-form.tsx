@@ -5,6 +5,8 @@ import { useRouter } from "next/navigation";
 import { links } from "@chainops/contracts";
 import { ApiResponseError } from "#api/response-error";
 import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
+import Link from "next/link";
+import { authMessages } from "../auth/auth";
 import { Select, TextInput } from "#ui/fields";
 import { Button } from "#ui/button";
 import { mapProblemFields } from "../../../components/forms/problem-fields";
@@ -119,6 +121,7 @@ export function CreateOrganizationForm() {
               {problem ? (
                 <ErrorDisplay
                   problem={problem}
+                  tables={[authMessages]}
                   retryAfter={retryAfterSeconds(
                     error instanceof ApiResponseError
                       ? error.response.headers.get("Retry-After")
@@ -129,6 +132,11 @@ export function CreateOrganizationForm() {
                 <p className={styles.summary}>Something went wrong. Try again.</p>
               )}
             </div>
+          )}
+          {problem?.code === "M5_EMAIL_NOT_VERIFIED" && (
+            <p>
+              <Link href="/verify-email">Verify your email address</Link>
+            </p>
           )}
           <div className={styles.actions}>
             <Button variant="secondary" onClick={() => router.back()} disabled={create.isPending}>
