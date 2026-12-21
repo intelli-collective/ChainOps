@@ -1,0 +1,140 @@
+import "../../../components/dom-env.mjs";
+import { registerHooks } from "node:module";
+import { URL } from "node:url";
+import { afterEach, test } from "node:test";
+import assert from "node:assert/strict";
+import { createElement } from "react";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { cleanup, render, screen, fireEvent, waitFor } from "@testing-library/react";
+const stubs = new URL("../watchers/test-stubs.mjs", import.meta.url).href;
+registerHooks({
+  resolve(specifier, context, next) {
+    if (["next/link", "#api/client"].includes(specifier)) return { url: stubs, shortCircuit: true };
+    if (specifier.startsWith(".") && !/\.\w+$/.test(specifier))
+      for (const ext of [".ts", ".tsx"]) {
+        try {
+          return next(specifier + ext, context);
+        } catch {
+          /* next extension */
+        }
+      }
+    return next(specifier, context);
+  },
+});
+const { AlertsScreen, AlertScreen } = await import("./alerts-screen.tsx");
+const { respondWith, reply, calls } = await import("../watchers/test-stubs.mjs");
+Object.defineProperty(globalThis.document, "visibilityState", {
+  value: "visible",
+  configurable: true,
+});
+const scope = { orgSlug: "chainops-team", projectId: "019ae000-0000-7000-8000-000000000301" };
+const row = {
+  id: "019ae000-0000-7000-8000-000000040001",
+  ruleId: "019ae000-0000-7000-8000-000000030001",
+  ruleVersion: 1,
+  registryEntryId: "019ae000-0000-7000-8000-000000000a01",
+  ruleName: "Released volume",
+  contractName: "Escrow",
+  contractAddress: "0x" + "12".repeat(20),
+  eventSignature: "Released(uint256)",
+  severity: "warning",
+  state: "open",
+  occurrences: "9007199254740993",
+  firstTriggeredAt: "2026-12-20T10:00:00Z",
+  lastTriggeredAt: "2026-12-20T11:00:00Z",
+  createdAt: "2026-12-20T11:00:01Z",
+};
+const clients = [];
+function mount(Component, props = {}) {
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
+  clients.push(client);
+  return render(
+    createElement(
+      QueryClientProvider,
+      { client },
+      createElement(Component, { ...scope, ...props }),
+    ),
+  );
+}
+afterEach(() => {
+  cleanup();
+  clients.splice(0).forEach((c) => c.clear());
+});
+test("[AC-M3.7.F01-01] rows link to actual alert identity and status filters reset the cursor", async () => {
+  respondWith(() => reply(200, { items: [row], nextCursor: "next" }));
+  mount(AlertsScreen);
+  const link = await screen.findByRole("link", { name: row.ruleName });
+  assert.equal(
+    link.getAttribute("href"),
+    `/orgs/chainops-team/projects/${scope.projectId}/alerts/${row.id}`,
+  );
+  fireEvent.click(screen.getByRole("button", { name: "Next page" }));
+  await screen.findByText("Page 2");
+  fireEvent.click(screen.getByRole("button", { name: "Acknowledged", exact: true }));
+  await waitFor(() => assert.equal(calls.at(-1).init.params.query.state, "acknowledged"));
+  assert.equal(calls.at(-1).init.params.query.cursor, undefined);
+  await screen.findByText("Page 1");
+});
+test("[AC-M3.7.F01-01] page search and severity filter are functional", async () => {
+  respondWith(() => reply(200, { items: [row], nextCursor: null }));
+  mount(AlertsScreen);
+  await screen.findByRole("link", { name: row.ruleName });
+  fireEvent.change(screen.getByLabelText("Search this page"), { target: { value: "missing" } });
+  assert.equal(screen.queryByRole("link", { name: row.ruleName }), null);
+  fireEvent.change(screen.getByLabelText("Search this page"), { target: { value: "" } });
+  fireEvent.change(screen.getByLabelText("Severity on this page"), {
+    target: { value: "critical" },
+  });
+  assert.equal(screen.queryByRole("link", { name: row.ruleName }), null);
+});
+test("[AC-M3.7.F01-01] alert details retain exact counts and escape chain/rule text", async () => {
+  respondWith(() =>
+    reply(200, {
+      ...row,
+      ruleName: "<script>alert(1)</script>",
+      windows: [
+        {
+          start: row.firstTriggeredAt,
+          end: row.lastTriggeredAt,
+          observedCount: "1267650600228229401496703205376",
+        },
+      ],
+      windowsLimited: true,
+    }),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText(row.occurrences);
+  assert.ok(screen.getByRole("heading", { name: "<script>alert(1)</script>" }));
+  assert.equal(globalThis.document.querySelector("script"), null);
+  assert.ok(screen.getByText("1267650600228229401496703205376 events"));
+  assert.ok(screen.getByText("Showing the latest 50 matching windows."));
+  assert.ok(screen.getByRole("button", { name: "Copy contract address" }));
+});
+test("[AC-M3.7.F01-01] an inaccessible alert shows denial without fixture fallback", async () => {
+  respondWith(() =>
+    reply(404, {
+      status: 404,
+      code: "PLATFORM_NOT_FOUND",
+      title: "Not found",
+      detail: "Not found, or you don't have access.",
+    }),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  await screen.findByText(/Not found, or you don't have access/);
+  assert.equal(screen.queryByText(row.ruleName), null);
+});
+test("[AC-M3.7.F01-01] transient list errors support retry", async () => {
+  let failed = true;
+  respondWith(() =>
+    failed
+      ? reply(503, { status: 503, code: "PLATFORM_UNAVAILABLE", title: "Unavailable" })
+      : reply(200, { items: [row], nextCursor: null }),
+  );
+  mount(AlertsScreen);
+  await screen.findByRole("button", { name: "Retry" });
+  failed = false;
+  fireEvent.click(screen.getByRole("button", { name: "Retry" }));
+  await screen.findByRole("link", { name: row.ruleName });
+});
