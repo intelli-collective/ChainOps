@@ -33,7 +33,7 @@ Diff `9c64c1f...c24ab54` (stacked on #249, see §9).
 - A apps/api/src/modules/m3-monitoring/domain/reorg.ts, reorg.spec.ts
 - M apps/api/src/modules/m3-monitoring/application/event-indexer.service.ts, event-indexer.int.spec.ts
 - M apps/api/src/modules/m3-monitoring/infra/events.repository.ts
-- A apps/api/db/migrations/0036_m3_alert_window_invalidation.sql, meta/0036_snapshot.json
+- A apps/api/db/migrations/0039_m3_alert_window_invalidation.sql, meta/0039_snapshot.json
 - M apps/api/db/migrations/meta/_journal.json
 - M apps/api/src/modules/m3-monitoring/infra/tables/alerts.table.ts
 - M apps/api/src/modules/m3-monitoring/infra/alerts.repository.ts
@@ -131,3 +131,14 @@ Diff `9c64c1f...c24ab54` (stacked on #249, see §9).
 - Re-run on the new head:
   - lint 8/8, typecheck 7/7;
   - indexer + alert evaluation integration 24 passed, 3 Hardhat skipped (no RPC in this run).
+
+## Fix round 3 - rebase after #165 merged (2026-12-22)
+- No review finding fixed; the branch was rebased onto main 2488d3cb only.
+- Main took migration 0038 (`0038_m5_add_email_verification_tokens`). Following DB-31, this
+  branch's migration was deleted and regenerated as
+  `0039_m3_alert_window_invalidation.sql` (same SQL).
+- New reviewed implementation commit SHA: 402740430fcfacc7dc78ab35d139289a181a7b23.
+- Re-run on the new head:
+  - typecheck and lint pass; no schema or OpenAPI drift;
+  - M3 unit 172 PASS, 3 skipped;
+  - M3 integration 97 PASS, 3 Hardhat skipped (no RPC in this run).
