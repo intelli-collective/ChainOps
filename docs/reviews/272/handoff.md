@@ -105,9 +105,9 @@ M  packages/api-client/src/schema.ts
 - Base commit SHA: c38c6e8c693073ce9eeae723dee00487712db0f2
 - Implementation branch: 272-pause-resume-test-watcher
 - Reviewed implementation commit SHA: c78f6c68eed96a7ebf0a3e58ea9d0c8a0bf5c5d3
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/515
 
 ## 10. Instructions for Claude's review
 - Review range: `c38c6e8c693073ce9eeae723dee00487712db0f2...c78f6c68eed96a7ebf0a3e58ea9d0c8a0bf5c5d3`
