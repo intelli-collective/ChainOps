@@ -7,13 +7,13 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import {
   ForbiddenError,
   NonRetryableJobError,
-  PlatformError,
   ResultFailureError,
   UnavailableError,
 } from "../../../platform/errors/platform.error.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
 import { normalizeDetectors, type ScanObservation } from "../domain/finding-normalization.js";
 import { finishSucceededScanInTx } from "../infra/scan-observations.repository.js";
+import { PolicyStageService } from "./policy-stage.service.js";
 import { readSlitherOutput } from "./slither-output.js";
 
 type Scan = typeof securityScans.$inferSelect;
@@ -72,15 +72,6 @@ function rethrowInfrastructure(error: unknown): void {
   if (error instanceof UnavailableError) throw new UnavailableError(error.dependency);
 }
 
-class PolicyStageUnavailableError extends PlatformError {
-  constructor() {
-    super(
-      "PLATFORM_UNAVAILABLE",
-      "TEMP-STAND-IN: M4 StageService.evaluatePolicy is not implemented yet",
-    );
-  }
-}
-
 @Injectable()
 export class SlitherStageService implements m4.StageService {
   private readonly timeoutMs: number;
@@ -90,6 +81,7 @@ export class SlitherStageService implements m4.StageService {
     @Inject(m1.RUN_READ_SERVICE) private readonly runs: m1.RunReadService,
     private readonly database: DatabaseService,
     config: ConfigService,
+    private readonly policy: PolicyStageService,
   ) {
     this.timeoutMs = config.getOrThrow<number>("CHAINOPS_STAGE_TIMEOUT_SLITHER_MINUTES") * 60_000;
   }
@@ -202,8 +194,8 @@ export class SlitherStageService implements m4.StageService {
     return finished ? terminalResult(finished, binding) : this.replayScan(binding);
   }
 
-  evaluatePolicy(): Promise<never> {
-    return Promise.reject(new PolicyStageUnavailableError());
+  evaluatePolicy(ctx: CallContext, input: m4.PolicyStageInput) {
+    return this.policy.evaluate(ctx, input);
   }
 
   private async execute(sandbox: m1.RunSandbox): Promise<Execution> {

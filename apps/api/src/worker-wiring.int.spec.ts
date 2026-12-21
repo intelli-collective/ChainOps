@@ -36,9 +36,6 @@ describe("Worker wallet wiring (T-M1-026)", () => {
       const stages = app.get<m4.StageService>(m4.STAGE_SERVICE);
       expect(stages).toBeInstanceOf(SlitherStageService);
       expect((runner as unknown as { stages: unknown }).stages).toBe(stages);
-      await expect((stages as SlitherStageService).evaluatePolicy()).rejects.toMatchObject({
-        code: "PLATFORM_UNAVAILABLE",
-      });
       // C-013: the pre-sign re-check runs in the worker and must reach the real gate (#457).
       expect(app.get<m4.DeploymentGate>(m4.DEPLOYMENT_GATE, { strict: false })).toBeInstanceOf(
         DeploymentGateService,

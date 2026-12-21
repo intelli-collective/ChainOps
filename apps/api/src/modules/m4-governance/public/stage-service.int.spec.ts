@@ -1,9 +1,9 @@
-// C-009 Slither contract for real and stand-in providers. Policy coverage remains stand-in only.
+// C-009 Slither and Policy contract for real and stand-in providers.
 import { readFileSync } from "node:fs";
 import { m1, m4, type CallContext, type ScanFailureReason } from "@chainops/contracts";
 import type { INestApplicationContext } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { and, eq, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { randomBytes } from "node:crypto";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import { defineContractSuite } from "../../../../test/support/contract-suite.js";
@@ -30,7 +30,10 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { NonRetryableJobError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { WorkerModule } from "../../../worker.module.js";
 import { SLITHER_OUTPUT_MAX_BYTES } from "../application/slither-output.js";
+import type { PolicyRules } from "../domain/policy-rules.schema.js";
 import { findingObservations } from "../infra/tables/finding-observations.table.js";
+import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
+import { policyVersions } from "../infra/tables/policy-versions.table.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
 
 type StageService = m4.StageService;
@@ -66,13 +69,13 @@ stageContract("stand-in", () => ({
   sandbox: new RunSandboxStandIn({ runId: evidence.runId }),
 }));
 
-const policyContract = defineContractSuite<StageService>("C-009 Policy", (stages) => {
+const policyContract = defineContractSuite<{
+  service: StageService;
+  input: m4.PolicyStageInput;
+}>("C-009 Policy", (subject) => {
   it("[C-009] evaluatePolicy binds a policy version and returns a decision", async () => {
-    const service = stages();
-    const result = await service.evaluatePolicy(ctx, {
-      evidence,
-      scanId: cleanSlitherResult.scanId,
-    });
+    const { service, input } = subject();
+    const result = await service.evaluatePolicy(ctx, input);
     expect(result.ok).toBe(true);
     if (!result.ok) return;
     expect(result.value.decision).toMatch(/^(allowed|review_required|blocked)$/);
@@ -80,14 +83,16 @@ const policyContract = defineContractSuite<StageService>("C-009 Policy", (stages
   });
 
   it("[C-009] evaluatePolicy is idempotent per run", async () => {
-    const service = stages();
-    const input = { evidence, scanId: cleanSlitherResult.scanId };
+    const { service, input } = subject();
     const first = await service.evaluatePolicy(ctx, input);
     expect(await service.evaluatePolicy(ctx, input)).toEqual(first);
   });
 });
 
-policyContract("stand-in", () => new StageServiceStandIn());
+policyContract("stand-in", () => ({
+  service: new StageServiceStandIn(),
+  input: { evidence, scanId: cleanSlitherResult.scanId },
+}));
 
 it("[C-009] stand-in returns the configured answers", async () => {
   const blocked = { ...allowedPolicyResult, decision: "blocked" as const };
@@ -151,6 +156,116 @@ async function newEvidence(ready = true) {
   return found.value;
 }
 
+/** A run whose scan succeeded with these [detector, impact] results. */
+async function scanned(results: ReadonlyArray<readonly [string, string]>) {
+  const evidence = await newEvidence();
+  const detectors = results.map(([check, impact]) => ({ ...realChainVault[0], check, impact }));
+  const { sandbox } = sandboxFor(
+    evidence,
+    results.length === 0 ? output(summary("3 contracts with 102")) : output({ detectors }),
+    { ...cleanSlitherRun, exitCode: results.length === 0 ? 0 : 255 },
+  );
+  const scan = await service.runSlither(ctx, sandbox, evidence);
+  if (scan.status !== "succeeded") throw new Error("Expected a succeeded scan");
+  return { evidence, scanId: scan.scanId };
+}
+
+/** Appends a newer policy version, as a policy save does. */
+async function savePolicy(
+  blockOnSeverities: PolicyRules["blockOnSeverities"],
+  reviewOnSeverities: PolicyRules["reviewOnSeverities"],
+) {
+  const [latest] = await fixtureDatabase.db
+    .select({ version: policyVersions.version })
+    .from(policyVersions)
+    .where(eq(policyVersions.projectId, fx.project.chainVault.id))
+    .orderBy(desc(policyVersions.version))
+    .limit(1);
+  const version = (latest?.version ?? 0) + 1;
+  const [saved] = await fixtureDatabase.db
+    .insert(policyVersions)
+    .values({
+      projectId: fx.project.chainVault.id,
+      version,
+      rules: { schemaVersion: 1, blockOnSeverities, reviewOnSeverities, extraRules: [] },
+      reevaluatePendingRequested: false,
+      createdByUserId: fx.user.developer.id,
+    })
+    .returning({ id: policyVersions.id });
+  return { policyVersionId: saved?.id, policyVersion: version };
+}
+
+const evaluationRows = ({ runId }: m1.RunEvidence) =>
+  fixtureDatabase.db.select().from(policyEvaluations).where(eq(policyEvaluations.runId, runId));
+
+it.each([
+  ["blocked", [["reentrancy-eth", "High"]]],
+  ["review_required", [["incorrect-equality", "Medium"]]],
+  ["allowed", [["naming-convention", "Informational"]]],
+  ["allowed", []],
+] as const)(
+  "[AC-M4.3.F02-04] records a %s decision with its version, scan and reasons",
+  async (decision, results) => {
+    const bound = await savePolicy(["high"], ["medium"]);
+    const { evidence, scanId } = await scanned(results);
+    const result = await service.evaluatePolicy(ctx, { evidence, scanId });
+    expect(result).toMatchObject({ ok: true, value: { decision, ...bound } });
+    const rows = await evaluationRows(evidence);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({
+      scanId,
+      decision,
+      trigger: "stage",
+      policyVersionId: bound.policyVersionId,
+      reasons: result.ok ? result.value.reasons : [],
+    });
+    expect(rows[0]?.reasons).toHaveLength(decision === "allowed" ? 0 : 1);
+  },
+);
+
+it("[C-009] keeps the first evaluation when the policy changes before a replay", async () => {
+  await savePolicy(["high"], []);
+  const input = await scanned([["reentrancy-eth", "High"]]);
+  const first = await service.evaluatePolicy(ctx, input);
+  await savePolicy([], []);
+  expect(await service.evaluatePolicy(ctx, input)).toEqual(first);
+  expect(await evaluationRows(input.evidence)).toHaveLength(1);
+});
+
+it("[C-009] two concurrent deliveries store one evaluation", async () => {
+  await savePolicy(["high"], ["medium"]);
+  const input = await scanned([["reentrancy-eth", "High"]]);
+  const [first, second] = await Promise.all([
+    service.evaluatePolicy(ctx, input),
+    service.evaluatePolicy(ctx, input),
+  ]);
+  expect(second).toEqual(first);
+  expect(await evaluationRows(input.evidence)).toHaveLength(1);
+});
+
+it("[AC-M4.3.F02-04] missing scan evidence is refused and records nothing", async () => {
+  const evidence = await newEvidence();
+  const other = await scanned([]);
+  for (const scanId of [cleanSlitherResult.scanId, other.scanId]) {
+    expect(await service.evaluatePolicy(ctx, { evidence, scanId })).toMatchObject({
+      ok: false,
+      error: { code: "M4_POLICY_EVIDENCE_MISSING" },
+    });
+  }
+  expect(await evaluationRows(evidence)).toHaveLength(0);
+});
+
+it("[C-009] only the run executor, in the run's project, may evaluate", async () => {
+  const input = await scanned([]);
+  await expect(service.evaluatePolicy(userCtx(fx.user.developer.id), input)).rejects.toMatchObject({
+    code: "M5_FORBIDDEN",
+  });
+  await expect(
+    service.evaluatePolicy({ ...ctx, projectId: fx.org.chainOpsTeam.id as never }, input),
+  ).rejects.toMatchObject({ failure: { code: "PLATFORM_NOT_FOUND" } });
+  expect(await evaluationRows(input.evidence)).toHaveLength(0);
+});
+
 async function getScan({ runId, projectId }: m1.RunEvidence) {
   const [row] = await fixtureDatabase.db
     .select()
@@ -204,6 +319,11 @@ function sandboxFor(
     versions: vi.spyOn(sandbox, "toolVersions"),
   };
 }
+
+policyContract("real", async () => {
+  const { evidence, scanId } = await scanned([["reentrancy-eth", "High"]]);
+  return { service, input: { evidence, scanId } };
+});
 
 stageContract("real", async () => {
   const evidence = await newEvidence();
