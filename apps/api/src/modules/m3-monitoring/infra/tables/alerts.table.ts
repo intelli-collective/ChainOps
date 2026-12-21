@@ -60,7 +60,8 @@ export const alerts = monitor.table(
     ),
     check("alerts_state_check", sql`${table.state} in ('open','acknowledged','resolved')`),
     check("alerts_severity_check", sql`${table.severity} in ('critical','warning','info')`),
-    check("alerts_occurrences_check", sql`${table.occurrences} > 0`),
+    // ADR-023 r5.3: a reorg may take back every counted window; the alert is never auto-resolved.
+    check("alerts_occurrences_check", sql`${table.occurrences} >= 0`),
     check("alerts_rule_version_check", sql`${table.ruleVersion} > 0`),
     check("alerts_address_check", sql`${table.contractAddress} ~ '^0x[0-9a-f]{40}$'`),
     check("alerts_trigger_times_check", sql`${table.lastTriggeredAt} >= ${table.firstTriggeredAt}`),
@@ -83,6 +84,8 @@ export const alertWindows = monitor.table(
       .notNull()
       .references(() => alerts.id, { onDelete: "restrict" }),
     observedCount: bigint({ mode: "bigint" }).notNull(),
+    /** Set when a reorg removed the evidence that counted this window (ADR-023 r5.3). */
+    invalidatedAt: timestamp({ withTimezone: true }),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [
