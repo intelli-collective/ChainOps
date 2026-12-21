@@ -1,4 +1,5 @@
 import type { WatcherState, WatcherPauseReason } from "@chainops/contracts";
+import type { ErrorMessageTable } from "#api/error-display";
 
 export type WatcherView = {
   readonly id: string;
@@ -24,6 +25,13 @@ export type WatchersPage = {
 };
 export type WatcherDetail = WatcherView & {
   readonly subscriptions: readonly { readonly signature: string; readonly enabled: boolean }[];
+  /** The caller may Pause (Disconnect) or Resume this watcher (`watcher.manage`). */
+  readonly canManage: boolean;
+};
+/** FR-M3-007: Disconnect (Pause) and Resume Monitoring. */
+export const watcherMessages: ErrorMessageTable = {
+  M3_WATCHER_RESUME_NOT_ALLOWED: "This contract no longer exists on the local chain.",
+  M5_PROJECT_ARCHIVED: "This project is archived and read-only. Restore it to make changes.",
 };
 export const shortAddress = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
 export const networkName = (chainId: string) =>
