@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import type { AlertRuleId, ProjectId, UserId } from "@chainops/contracts";
+import type { AlertRuleId, ProjectId, RegistryEntryId, UserId } from "@chainops/contracts";
 import { and, desc, eq, lt } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { alertRuleRecipients, alertRules } from "./tables/alert-rules.table.js";
@@ -46,6 +46,24 @@ export class AlertRulesRepository {
       .where(and(eq(alertRules.projectId, projectId), eq(alertRules.id, ruleId)));
     const rows = lock ? await query.for("update") : await query;
     return rows[0];
+  }
+  async enabledForTargetInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    registryEntryId: RegistryEntryId,
+  ): Promise<AlertRuleId[]> {
+    const rows = await tx
+      .select({ id: alertRules.id })
+      .from(alertRules)
+      .where(
+        and(
+          eq(alertRules.projectId, projectId),
+          eq(alertRules.registryEntryId, registryEntryId),
+          eq(alertRules.enabled, true),
+        ),
+      )
+      .orderBy(alertRules.id);
+    return rows.map((row) => row.id);
   }
   async recipientIdsInTx(tx: Tx, ruleId: AlertRuleId): Promise<UserId[]> {
     const rows = await tx
