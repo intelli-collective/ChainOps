@@ -29,6 +29,7 @@ import { SignUpController } from "./http/sign-up.controller.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
 import { EmailVerificationTokensRepository } from "./infra/email-verification-tokens.repository.js";
 import { InvitationsRepository } from "./infra/invitations.repository.js";
+import { MembershipRepository } from "./infra/membership.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
@@ -97,7 +98,7 @@ export class PlatformAccessHttpModule {
       module: PlatformAccessHttpModule,
       imports,
       controllers: [ProjectsController],
-      providers: [CreateProjectService],
+      providers: [CreateProjectService, MembershipRepository],
     };
   }
 }

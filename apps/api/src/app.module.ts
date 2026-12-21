@@ -8,6 +8,8 @@ import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.mo
 import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
 import { PipelineModule } from "./modules/m1-pipeline/pipeline.module.js";
 import { PlatformAccessHttpModule } from "./modules/m5-platform/platform-access.http.module.js";
+import { PlatformMembershipHttpModule } from "./modules/m5-platform/platform-membership.http.module.js";
+import { MonitoringMemberHooksModule } from "./modules/m3-monitoring/monitoring-member-hooks.module.js";
 import { HealthHttpModule } from "./platform/health/health.http.module.js";
 import { PlatformModule } from "./platform/platform.module.js";
 
@@ -21,6 +23,7 @@ import { PlatformModule } from "./platform/platform.module.js";
     MonitoringHttpModule.withDependencies([DeploymentModule]),
     GovernanceHttpModule,
     PlatformAccessHttpModule.withDependencies([PipelineModule, GovernanceModule]),
+    PlatformMembershipHttpModule.withDependencies([MonitoringMemberHooksModule]),
   ],
 })
 export class AppModule {}

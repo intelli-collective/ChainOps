@@ -5,7 +5,7 @@
 // Fail-closed (R1): every call throws, so no change can commit without its audit event or
 // notification (C-004, C-005). The permission (#131), audit (#132), notification (#133),
 // members directory and call context (#134), and project lifecycle (#143) bindings now use real
-// services. MEMBERSHIP_COMMANDS is bound in PlatformAccessModule: `setSelfApproval` is real (#414),
+// services. MEMBERSHIP_COMMANDS is bound in PlatformMembershipHttpModule: `setSelfApproval` is real (#414),
 // the other five methods still fail closed through `notReady`.
 import type { Provider } from "@nestjs/common";
 import { m5 } from "@chainops/contracts";
