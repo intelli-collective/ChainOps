@@ -67,6 +67,8 @@ describe("POST /api/v1/auth/sign-up", () => {
     process.env.CHAINOPS_PUBLIC_URL = PUBLIC_URL;
     // The local profile default is `open` (Configuration-List); set it explicitly anyway.
     process.env.CHAINOPS_SIGNUP_MODE = "open";
+    // No e-mail job here: this database is shared. email-verification.int.spec.ts covers it.
+    process.env.CHAINOPS_EMAIL_VERIFICATION = "off";
     for (const method of LOG_METHODS) {
       vi.spyOn(Logger.prototype, method).mockImplementation((...args: unknown[]) => {
         logged.push(args.map((arg) => inspect(arg, { depth: 10 })).join(" "));
@@ -91,6 +93,7 @@ describe("POST /api/v1/auth/sign-up", () => {
   afterAll(async () => {
     vi.restoreAllMocks();
     delete process.env.CHAINOPS_SIGNUP_MODE;
+    delete process.env.CHAINOPS_EMAIL_VERIFICATION;
     await testDatabase()
       .delete(users)
       .where(like(users.email, `%@${emailDomain}`));

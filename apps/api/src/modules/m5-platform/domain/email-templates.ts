@@ -71,7 +71,9 @@ function copyFor(kind: EmailKind, recipient: EmailRecipient): Copy {
         subject: "Verify your ChainOps e-mail address",
         intro: "Confirm that this e-mail address belongs to your ChainOps account.",
         action: "Verify e-mail address",
-        outro: "The link works once and expires in 24 hours.",
+        outro:
+          "The link works once and expires in 24 hours. If you did not create this account, " +
+          "ignore this e-mail and do not open the link.",
       };
     case "invitation":
       return {

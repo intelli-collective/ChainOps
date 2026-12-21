@@ -4,6 +4,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { AcceptInvitationService } from "./application/accept-invitation.service.js";
 import { AuditLogService } from "./application/audit-log.service.js";
 import { CreateProjectService } from "./application/create-project.service.js";
+import { EmailVerificationService } from "./application/email-verification.service.js";
 import { InvitationsService } from "./application/invitations.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
@@ -15,6 +16,7 @@ import { AuditController } from "./http/audit.controller.js";
 import { AcceptInvitationController } from "./http/accept-invitation.controller.js";
 import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
+import { EmailVerificationController } from "./http/email-verification.controller.js";
 import { GovernanceController } from "./http/governance.controller.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
 import { InvitationsController } from "./http/invitations.controller.js";
@@ -25,6 +27,7 @@ import { SessionGuard } from "./http/session.guard.js";
 import { SignInController } from "./http/sign-in.controller.js";
 import { SignUpController } from "./http/sign-up.controller.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
+import { EmailVerificationTokensRepository } from "./infra/email-verification-tokens.repository.js";
 import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
@@ -50,6 +53,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
   controllers: [
     SignUpController,
     SignInController,
+    EmailVerificationController,
     OrgsController,
     InvitationsController,
     AcceptInvitationController,
@@ -66,6 +70,8 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     UsersRepository,
     SignUpService,
     SignInService,
+    EmailVerificationTokensRepository,
+    EmailVerificationService,
     OrganizationsRepository,
     ProjectsRepository,
     OrgsService,

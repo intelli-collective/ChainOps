@@ -25,6 +25,12 @@ export const SIGN_UP_LIMIT = { [AUTH_THROTTLER]: { limit: 10, ttl: MINUTE_MS } }
 export const INVITATION_LIMIT = { [AUTH_THROTTLER]: { limit: 10, ttl: MINUTE_MS } } as const;
 
 /**
+ * ADR-019 rule 5.5 applies the same pattern to verification resend. ASSUMPTION: the sign-in value;
+ * the verify route uses it too, because it also answers to a token.
+ */
+export const VERIFICATION_LIMIT = { [AUTH_THROTTLER]: { limit: 10, ttl: MINUTE_MS } } as const;
+
+/**
  * The library's guard, used per route (not as APP_GUARD): the global 300/min default
  * (ADR-007 rule 13) is platform wiring and comes with its own ticket.
  * A named throttler would answer `Retry-After-auth`; API-20 / ADR-007 rule 13 require the plain

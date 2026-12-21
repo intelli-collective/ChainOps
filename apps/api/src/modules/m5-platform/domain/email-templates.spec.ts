@@ -59,4 +59,15 @@ describe("email templates", () => {
   it("escapeHtml escapes the five HTML characters", () => {
     expect(escapeHtml(`&<>"'`)).toBe("&amp;&lt;&gt;&quot;&#39;");
   });
+
+  it("[#165] the verification e-mail tells a stranger not to open the link", () => {
+    const message = renderEmail(
+      "email_verification",
+      { email: "ada@example.test" },
+      emailLink(PUBLIC_URL, "email_verification", TOKEN),
+    );
+    for (const body of [message.text, message.html]) {
+      expect(body).toContain("If you did not create this account, ignore this e-mail");
+    }
+  });
 });

@@ -1,6 +1,7 @@
 // Create an organization, list my organizations, list an organization's projects and the actions
 // a user may take in a project (M5.3.F01/F02, FR-M5-033…037, BR-024, IMP-M5-006, #144).
 import { Inject, Injectable } from "@nestjs/common";
+import { ConfigService } from "@nestjs/config";
 import {
   m5,
   type OrganizationId,
@@ -19,6 +20,7 @@ import {
   OrganizationsRepository,
 } from "../infra/organizations.repository.js";
 import { ProjectsRepository, type VisibleProjectRow } from "../infra/projects.repository.js";
+import { UsersRepository } from "../infra/users.repository.js";
 
 export interface CreateOrganizationInput {
   readonly name: string;
@@ -59,7 +61,19 @@ export class OrgsService {
     // The facade, as every other module sees it (C-001): `can()` stays the one decision point.
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     private readonly contexts: CallContextFactory,
+    private readonly users: UsersRepository,
+    private readonly config: ConfigService,
   ) {}
+
+  /**
+   * ADR-019 rule 9.3: an unverified account may not create an organization where the instance
+   * requires verification. The permission service cannot say this: there is no action for it.
+   */
+  private async mayCreate(userId: UserId): Promise<boolean> {
+    if (this.config.get<string>("CHAINOPS_EMAIL_VERIFICATION") !== "required") return true;
+    const account = await this.users.findProfile(this.database.db, userId);
+    return account !== undefined && account.emailVerifiedAt !== null;
+  }
 
   /**
    * One transaction: the organization and its only Owner (FR-M5-034, BR-024).
@@ -72,6 +86,9 @@ export class OrgsService {
     userId: UserId,
     input: CreateOrganizationInput,
   ): Promise<Result<MyOrganizationRow>> {
+    if (!(await this.mayCreate(userId))) {
+      return fail("denied", "M5_EMAIL_NOT_VERIFIED", "Verify your e-mail address to continue.");
+    }
     const slug = normalizeOrgSlug(input.slug);
     const problem = checkOrgSlug(slug);
     if (problem) {
