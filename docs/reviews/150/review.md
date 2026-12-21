@@ -79,3 +79,41 @@ Not counted as requirements: ADR-027 r4.6 (PROPOSED: invitations sent by a remov
 - Local full API suite: not run by this review.
 
 Decisions needed: M3 owner (R150-06); lead (defer test step 3, R150-04).
+
+## Review round 2
+
+- New reviewed commit: 36705c47d632e2027b616656e12ab29ad0863a24 (base 2488d3cb054e1faceb3f7e617da18dd5a03d6845; previous 1b14cf89875e70913c9c6d86f5705f3dd25a57e4)
+- Revision check: SHA and merge base match the handoff's "Fix round 1"; only the handoff and review docs follow the reviewed SHA; 3 commits with `Refs #150`, no AI co-author trailer. `range-diff`: the M3 commit is unchanged, the M5 and web commits changed.
+- Reviewer: Claude (claude-sonnet-5-5), 2026-12-22. **Not independent:** run in the same session that wrote the fixes. A human reviewer should read the lock and re-check code (R150-02, -03).
+
+### Decision: PASS WITH WARNINGS
+No open Critical or High finding. Warnings: R150-04 (lead), R150-06 (M3 owner), R150-09 (M5).
+
+### Findings
+| ID | Outcome | Evidence |
+|---|---|---|
+| R150-01 | Fixed and verified | CI `lint` passes on PR 514 |
+| R150-02 | Fixed and verified | Creator row locked `FOR SHARE`, then `project.create` asserted again before the insert; `[AC-M5.5.F03-24]` and `projects.int` re-run PASS. No two-connection test |
+| R150-03 | Fixed and verified | `holdActorInTx` takes organization rows in user-ID order, then `can()` runs again; project roles are held by the project row lock; `leaveOrganization` re-checks the actor's own locked row. `-21`, `-22`, `-25` re-run PASS; no lock cycle found (by reading) |
+| R150-04 | Partially fixed (owner: lead) | By code, the demo PM can name the demo developer on the demo rule through the #290 screens; not run by hand. The approver list still has no screen until #151: the lead should move that check there |
+| R150-05 | Fixed and verified | `solePm` in the list; Remove and Leave disabled with the reason; `-12` and the People specs PASS |
+| R150-06 | Not fixed (owner: M3) | Code unchanged; needs the M3 owner's decision |
+| R150-07 | Fixed and verified | "Shared projects" for a Member; DOM spec PASS |
+| R150-08 | Fixed and verified | Problem responses use `ErrorDisplay`; DOM spec PASS |
+
+### New findings
+| ID | Severity | File | Issue | Recommended fix | CONFIRMED/POSSIBLE | Owner |
+|---|---|---|---|---|---|---|
+| R150-09 | Low | application/membership.service.ts, application/create-project.service.ts | The second `can()` / `assertCan()` takes a second pool connection while the transaction holds one. With as many concurrent commands as the pool size, they wait and fail after the 10 s connection timeout. M4's decision service uses the same pattern. | Accept, or later give the permission service a transaction-aware check (contract change, lead) | POSSIBLE (not load-tested) | Fazreen |
+
+### Verification
+| Command | Result |
+|---|---|
+| `vitest run membership-commands members.int member-hooks create-project projects.int` | PASS, 6 files, 78 tests |
+| People web specs (`members`, `people`; `members-dom`, `people-screens`) | PASS, 15 and 15 tests |
+| `gh pr checks 514` | all 14 checks PASS |
+
+### Unverified
+- Non-author run of the test steps (DoD A19).
+- Browser and Figma check after the fixes, including the alert-recipient steps.
+- R150-02 and -09 under real concurrency.
