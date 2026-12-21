@@ -1,3 +1,4 @@
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import { ConfigError, loadConfig } from "./load-config.js";
 
@@ -22,6 +23,16 @@ function problems(run: () => unknown): string {
 }
 
 describe("loadConfig", () => {
+  it("[CFG-04] accepts native absolute storage paths and refuses relative paths", () => {
+    const storage = resolve(".local", "storage");
+    expect(loadConfig("api", { ...base, CHAINOPS_STORAGE_DIR: storage }).CHAINOPS_STORAGE_DIR).toBe(
+      storage,
+    );
+    expect(problems(() => loadConfig("api", { ...base, CHAINOPS_STORAGE_DIR: "./storage" }))).toBe(
+      "Invalid config: CHAINOPS_STORAGE_DIR (must be an absolute path)",
+    );
+  });
+
   it("[AC-T-P-009-01] names every missing required variable in one message", () => {
     expect(problems(() => loadConfig("api", {}))).toBe(
       "Invalid config: CHAINOPS_DATA_KEY (required), CHAINOPS_INSTALL_ID (required), DATABASE_URL (required)",
