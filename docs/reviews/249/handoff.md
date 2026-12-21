@@ -97,3 +97,20 @@ Diff `9ceab4d...fd97f8b` (stacked on #206 + #230, see §9).
   late refresh, notification rollback, tenant reads.
 - Security surfaces: scoped HTTP reads, system evaluation, notification publication. No shared contract change.
 - Out of scope: #275 actions, #251 reorg producer, #206/#230 internals (reviewed in their PRs).
+
+## Fix round 1 - rebase after #505 merged (2026-12-21)
+- No review finding fixed; the branch was rebased only.
+- #505 (#230) merged to main, and M4 took migrations 0034/0035. The 10 #249 commits were moved
+  onto main b44176827e2f00b7d7f3949223d3af9960863060 with `git rebase --onto origin/main 29d1d86`.
+- The alert migrations were regenerated as `0036_m3_add_alerts.sql` and the custom
+  `0037_m3_alerts_integrity.sql`. The SQL is identical to the earlier 0034/0035.
+- Old base/head: 29d1d86...9c64c1f. New base/head: b441768...02cc5a4.
+  `git range-diff` shows commit 1 (migration number) and commit 7 (only the `apps/web/package.json`
+  context from main) changed; the rest are identical.
+- New reviewed implementation commit SHA: 02cc5a4bd14ee0f43d771c2c02ca1960be5010f6.
+- Re-run on the new head:
+  - lint 8/8, typecheck 7/7, no schema or OpenAPI drift;
+  - M3 unit 70 PASS;
+  - M3 integration with Local Hardhat PASS;
+  - web test:m3 26 PASS.
+  - PR #507 CI: 14/14 checks pass.
