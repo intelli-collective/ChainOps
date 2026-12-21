@@ -75,3 +75,31 @@ Not counted as requirements: the reorg helper script (OPEN, R251-04).
 | R251-05 | Open | Not fixed - accepted cost | Unchanged code |
 - New findings: none
 - Decision: **PASS WITH WARNINGS** - The rebase did not change behaviour. The warnings above stay with their owners.
+
+## Review round 3 - 2026-12-22
+- Previous reviewed SHA: 58357c31; new reviewed SHA: 40274043 (handoff "Fix round 3", rebase onto
+  main 2488d3cb after #165 merged). Delta checked with
+  `git range-diff 02cc5a4b..58357c31 d03b9715..40274043`: commits 1, 2, 4-6 are identical.
+  Commit 3 (migration) changed only the migration number (0038 -> 0039, since main's #165 took
+  0038) and a snapshot that now includes `platform.email_verification_tokens`. The SQL itself is
+  unchanged.
+- Re-ran, this time against a live Local Hardhat node (`pnpm dev:infra`, `CHAINOPS_LOCAL_RPC_URL=http://localhost:8545`),
+  since both prior rounds' Hardhat tests had run under the handoff author's own session:
+  - `event-indexer.int.spec.ts` alone: 18/18 PASS, including all three Hardhat-only reorg tests.
+  - Full `src/modules/m3-monitoring` integration suite with the RPC URL set: 100/100 PASS (0 skipped;
+    the 3 that skip without an RPC URL ran and passed).
+  - M3 unit: 75/75 PASS. Web `test:m3`: 32/32 PASS. Root `turbo run lint typecheck`: 12/12 PASS.
+  - `gh pr checks 512`: all 14 CI checks pass, including `test-integration` and `e2e`.
+  - This resolves the §9 "CI run of the PR" unverified item: now verified.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R251-01 | Open | Not fixed - awaiting lead | Unchanged code |
+| R251-02 | Open | Not fixed - awaiting lead | Unchanged code |
+| R251-03 | Open | Not fixed - M3 accepts as evidence count | Unchanged code |
+| R251-04 | Open | Not fixed - OPEN for lead | Unchanged |
+| R251-05 | Open | Not fixed - accepted cost | Unchanged code |
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - The rebase did not change behaviour; the reorg scenario was
+  independently re-verified end-to-end on a live Local Hardhat node. The warnings above stay open
+  with their owners; the Figma visual check (non-author) is still outstanding.
