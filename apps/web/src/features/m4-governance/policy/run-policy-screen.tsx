@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { links, type ProjectId } from "@chainops/contracts";
 import { useQuery } from "@tanstack/react-query";
+import { RunTabs } from "#m1/artifacts";
 import { api } from "#api/client";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
@@ -145,6 +146,7 @@ export function RunPolicyView(props: ViewProps) {
         How the release policy was applied to run #{runNumber}. Analyzer findings are stored
         separately from this decision.
       </p>
+      <RunTabs orgSlug={orgSlug} projectId={projectId} runNumber={runNumber} current="policy" />
       {body}
     </section>
   );
