@@ -24,6 +24,7 @@ registerHooks({
 });
 const { AlertRulesScreen } = await import("./rules-screen.tsx");
 const { CreateAlertRuleScreen } = await import("./create-rule-screen.tsx");
+const { AlertRuleScreen } = await import("./rule-detail-screen.tsx");
 const { calls, pushed, handlers } = await import("./test-stubs.mjs");
 const { ruleErrors } = await import("./rules.ts");
 const props = { orgSlug: "chainops-team", projectId: "019ae000-0000-7000-8000-000000000301" };
@@ -179,4 +180,42 @@ test("[AC-M3.6.F01-01] malformed server errors stay a safe summary", () => {
   assert.equal(result.kind, "validation");
   assert.ok(result.summary.length);
   assert.equal(result.fields.size, 0);
+});
+
+const detail = {
+  ...row,
+  recipientEmails: ["developer@example.test"],
+  defaultRecipients: false,
+  canManage: true,
+};
+const base = `/orgs/${props.orgSlug}/projects/${props.projectId}/alerts/rules`;
+test("[AC-M3.6.F01-01] rule detail shows the condition and offers edit and similar", async () => {
+  handlers.GET = async () => ({ data: detail, response: { status: 200 } });
+  render(createElement(AlertRuleScreen, { ...props, ruleId: row.id }));
+  await screen.findByRole("heading", { name: row.name });
+  assert.ok(screen.getByText(/more than 500 events in 60 minutes/));
+  assert.ok(screen.getByText("developer@example.test"));
+  assert.equal(
+    screen.getByRole("link", { name: "Edit" }).getAttribute("href"),
+    `${base}/${row.id}/edit`,
+  );
+  assert.equal(
+    screen.getByRole("link", { name: "Create similar" }).getAttribute("href"),
+    `${base}/new?from=${row.id}`,
+  );
+});
+test("[AC-M3.6.F01-01] rule detail hides actions without manage access and reports a missing rule", async () => {
+  handlers.GET = async () => ({ data: { ...detail, canManage: false }, response: { status: 200 } });
+  render(createElement(AlertRuleScreen, { ...props, ruleId: row.id }));
+  await screen.findByRole("heading", { name: row.name });
+  assert.equal(screen.queryByRole("link", { name: "Edit" }), null);
+  cleanup();
+  handlers.GET = async () => ({ error: {}, response: { status: 404 } });
+  render(createElement(AlertRuleScreen, { ...props, ruleId: row.id }));
+  await screen.findByText(/does not exist/);
+});
+test("[AC-M3.6.F01-01] rules list links each rule name to its detail page", async () => {
+  render(createElement(AlertRulesScreen, props));
+  const link = await screen.findByRole("link", { name: row.name });
+  assert.equal(link.getAttribute("href"), `${base}/${row.id}`);
 });

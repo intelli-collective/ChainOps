@@ -1,10 +1,20 @@
 import type { paths } from "@chainops/api-client";
+import { links, type ProjectId } from "@chainops/contracts";
 import { mapProblemFields } from "../../../components/forms/problem-fields";
 
 export type Rule =
   paths["/api/v1/projects/{projectId}/alert-rules"]["get"]["responses"][200]["content"]["application/json"]["items"][number];
 export type Target =
   paths["/api/v1/projects/{projectId}/alert-rules/targets"]["get"]["responses"][200]["content"]["application/json"]["items"][number];
+export type RuleDetail =
+  paths["/api/v1/projects/{projectId}/alert-rules/{ruleId}"]["get"]["responses"][200]["content"]["application/json"];
+/** Feature-local hrefs under the shared rules link; no shared link contract change. */
+export const ruleHref = (orgSlug: string, projectId: ProjectId, ruleId: string) =>
+  `${links.alertRules(orgSlug, projectId)}/${encodeURIComponent(ruleId)}`;
+export const editRuleHref = (orgSlug: string, projectId: ProjectId, ruleId: string) =>
+  `${ruleHref(orgSlug, projectId, ruleId)}/edit`;
+export const similarRuleHref = (orgSlug: string, projectId: ProjectId, ruleId: string) =>
+  `${links.createAlertRule(orgSlug, projectId)}?from=${encodeURIComponent(ruleId)}`;
 export const ruleFields = [
   "name",
   "description",
@@ -16,6 +26,7 @@ export const ruleFields = [
   "windowMinutes",
   "enabled",
   "recipientEmails",
+  "expectedVersion",
 ] as const;
 export type RuleField = (typeof ruleFields)[number];
 export function ruleErrors(problem: unknown) {

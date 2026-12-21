@@ -7,7 +7,7 @@ import { Button } from "../../../lib/ui/button";
 import { DataTable } from "../../../components/data-table";
 import { Pagination } from "../../../components/pagination";
 import { TextInput, Select } from "../../../components/forms/fields";
-import { filterRules, ruleErrors, type Rule } from "./rules";
+import { filterRules, ruleErrors, type Rule, ruleHref } from "./rules";
 import styles from "./rules.module.css";
 import { RuleSwitch } from "./rule-switch";
 
@@ -169,7 +169,15 @@ export function AlertRulesScreen({ orgSlug, projectId }: RuleScreenProps) {
                 header: "Type",
                 cell: () => <span className={styles.linkText}>Event</span>,
               },
-              { id: "name", header: "Name", cell: (row) => row.name },
+              {
+                id: "name",
+                header: "Name",
+                cell: (row) => (
+                  <Link className={styles.linkText} href={ruleHref(orgSlug, projectId, row.id)}>
+                    {row.name}
+                  </Link>
+                ),
+              },
               {
                 id: "condition",
                 header: "Condition",
