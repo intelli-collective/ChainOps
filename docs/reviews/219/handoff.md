@@ -76,6 +76,7 @@ M	packages/api-client/src/schema.ts
 | `pnpm test` | repo | PASS | api 1015; web 122, 270, 42; contracts 634; config 24; api-client 2 |
 | `npx vitest run --project integration execute-run modules/m4-governance app.module openapi worker-wiring` | apps/api | PASS | 15 files, 199 tests |
 | `npx vitest run --project integration` | apps/api, full | FAIL | Before the last rebase (base ad65b9e2): 992 passed, 8 failed, 30 skipped |
+| CI `test-integration` (`pnpm test:int`) | full, PR #516 at 80e4aec3 | PASS | 109 files, 1064 tests passed; 6 files, 15 tests skipped |
 
 The eight full-suite failures are in files this branch does not edit:
 - m2 registry and demo seed (1 each): timeouts; passed on rerun without the full suite.
