@@ -4,6 +4,7 @@ import { sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import {
   createPublicClient,
+  createTestClient,
   createWalletClient,
   http,
   keccak256,
@@ -593,3 +594,74 @@ it("[AC-M3.2.F03-01] the same window counts again when the replaced event is re-
     ]);
     expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
   }));
+
+it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
+  "[AC-M3.2.F03-01] a simulated Local Hardhat reorg invalidates the old event and indexes the new one once",
+  async () =>
+    withRollbackTx(async (tx) => {
+      const rpcUrl = process.env.CHAINOPS_LOCAL_RPC_URL!;
+      const chain = createPublicClient({ chain: hardhat, transport: http(rpcUrl) });
+      const node = createTestClient({ chain: hardhat, mode: "hardhat", transport: http(rpcUrl) });
+      const wallet = createWalletClient({
+        chain: hardhat,
+        transport: http(rpcUrl),
+        account: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      });
+      // Same test-only emitter as above: every call logs Released(uint256) with amount=42.
+      const runtimeCode = `602a6000527f${keccak256(toBytes("Released(uint256)")).slice(2)}60206000a100`;
+      const deployment = await wallet.sendTransaction({
+        data: `0x602c600c600039602c6000f3${runtimeCode}` as Hex,
+      });
+      const receipt = await chain.waitForTransactionReceipt({ hash: deployment });
+      const emitter = receipt.contractAddress!;
+      const t = await setup(tx);
+      await tx.execute(sql`update monitor.watchers set contract_address=${emitter.toLowerCase()}, chain_id=31337,
+    environment_id=${demoEnvironments.local.id}, start_block=${receipt.blockNumber}, confirmations=1 where id=${t.row.id}`);
+      const rpc = await new RpcClientFactoryStandIn({ hardhatUrl: rpcUrl }).clientFor(
+        ctx,
+        m1Ids.localEnvironment,
+        "monitor",
+      );
+      if (!rpc.ok) throw new Error("Local RPC unavailable");
+      const indexer = t.makeIndexer();
+      const target = { ...t.target, watcher: await t.fresh() };
+      const poll = async () =>
+        indexer.index(ctx, target, await t.fresh(), rpc.value, await chain.getBlockNumber());
+      const rows = async () =>
+        (
+          await tx.execute<{ block_hash: string; is_invalidated: boolean }>(
+            sql`select block_hash, is_invalidated from monitor.contract_events where watcher_id=${t.row.id} order by is_invalidated desc`,
+          )
+        ).rows;
+      const snapshot = await node.snapshot();
+      try {
+        const first = await chain.waitForTransactionReceipt({
+          hash: await wallet.sendTransaction({ to: emitter, data: "0x" }),
+        });
+        await node.mine({ blocks: 2 });
+        await poll();
+        expect(await rows()).toEqual([{ block_hash: first.blockHash, is_invalidated: false }]);
+        // Reorganize: drop the emitting block, mine an empty block, then emit again higher.
+        await node.revert({ id: snapshot });
+        await node.mine({ blocks: 1 });
+        const second = await chain.waitForTransactionReceipt({
+          hash: await wallet.sendTransaction({ to: emitter, data: "0x" }),
+        });
+        await node.mine({ blocks: 2 });
+        expect(second.blockHash).not.toBe(first.blockHash);
+        await poll(); // detects the changed checkpoint and rewinds
+        await poll(); // re-indexes the new chain
+        await poll(); // nothing new
+        expect(await rows()).toEqual([
+          { block_hash: first.blockHash, is_invalidated: true },
+          { block_hash: second.blockHash, is_invalidated: false },
+        ]);
+        expect((await t.fresh()).lastIndexedBlockHash).toBe(
+          (await chain.getBlock({ blockNumber: (await t.fresh()).lastIndexedBlock! })).hash,
+        );
+      } finally {
+        await node.revert({ id: snapshot });
+      }
+    }),
+  45000,
+);
