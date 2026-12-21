@@ -9,11 +9,15 @@ import { approvalFixtureCookie } from "../../../../test/support/m5/approval-sess
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
+import type { EvaluationRule } from "../application/alert-rule-source.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
 import { alertRules } from "../infra/tables/alert-rules.table.js";
+import type { alertDetail } from "./alerts.schema.js";
+import type { z } from "zod";
 let app: INestApplication, database: Awaited<ReturnType<typeof startTestDatabase>>, origin: string;
 let memberCookie: string, outsiderCookie: string, ownerCookie: string, devCookie: string;
 let alertId: string;
+let evaluationRule: EvaluationRule;
 const path = `/api/v1/projects/${fx.project.chainVault.id}/alerts`;
 beforeAll(async () => {
   database = await startTestDatabase();
@@ -44,23 +48,24 @@ beforeAll(async () => {
         createdByUserId: fx.user.pm.id,
       })
       .returning();
+    evaluationRule = {
+      id: rule!.id,
+      projectId: target.projectId,
+      registryEntryId: target.entry.id,
+      version: 1,
+      name: "HTTP event volume",
+      contractName: "Escrow",
+      contractAddress: target.entry.address,
+      severity: "warning",
+      eventSignature: "Released(uint256)",
+      threshold: 1n,
+      windowMinutes: 60,
+      enabled: true,
+      recipientUserIds: [],
+    };
     const row = await new AlertsRepository().createInTx(
       tx,
-      {
-        id: rule!.id,
-        projectId: target.projectId,
-        registryEntryId: target.entry.id,
-        version: 1,
-        name: "HTTP event volume",
-        contractName: "Escrow",
-        contractAddress: target.entry.address,
-        severity: "warning",
-        eventSignature: "Released(uint256)",
-        threshold: 1n,
-        windowMinutes: 60,
-        enabled: true,
-        recipientUserIds: [],
-      },
+      evaluationRule,
       new Date("2026-12-20T10:00:00Z"),
     );
     alertId = row.id;
@@ -140,8 +145,8 @@ it("[AC-M3.7.F01-01] archived project alert evidence remains readable on both ro
   }
 });
 
-const post = (command: string, body: unknown, cookie = memberCookie) =>
-  fetch(`${origin}${path}/${alertId}/${command}`, {
+const post = (command: string, body: unknown, cookie = memberCookie, id = alertId) =>
+  fetch(`${origin}${path}/${id}/${command}`, {
     method: "POST",
     headers: { cookie, "content-type": "application/json", "sec-fetch-site": "same-origin" },
     body: JSON.stringify(body),
@@ -176,7 +181,19 @@ it("[AC-M3.7.F03-03] acknowledge, resolve with a note, then reopen over HTTP", a
   expect(await resolved.json()).toMatchObject({ state: "resolved" });
   const reopened = await post("reopen", { expectedState: "resolved" });
   expect(reopened.status).toBe(200);
-  expect(await reopened.json()).toMatchObject({ state: "open" });
+  const detail = (await reopened.json()) as z.infer<typeof alertDetail>;
+  expect(detail).toMatchObject({
+    state: "open",
+    allowedCommands: ["acknowledge", "resolve"],
+    historyLimited: false,
+  });
+  // Newest first; who did each step is shown by name, never by email.
+  expect(detail.history.map((h) => [h.fromState, h.toState, h.actorDisplayName, h.note])).toEqual([
+    ["resolved", "open", fx.user.pm.displayName, null],
+    ["acknowledged", "resolved", fx.user.pm.displayName, "Fixed."],
+    ["open", "acknowledged", fx.user.developer.displayName, null],
+  ]);
+  expect(JSON.stringify(detail)).not.toContain(fx.user.pm.email);
 });
 it("[AC-M3.7.F03-02] an archived project refuses alert commands", async () => {
   const db = app.get(DatabaseService);
@@ -189,6 +206,9 @@ it("[AC-M3.7.F03-02] an archived project refuses alert commands", async () => {
     const refused = await post("acknowledge", { expectedState: "open" });
     expect(refused.status).toBe(409);
     expect(await refused.json()).toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
+    expect(await (await request(`${path}/${alertId}`)).json()).toMatchObject({
+      allowedCommands: [],
+    });
   } finally {
     await db.withTransaction((tx) =>
       tx.execute(
@@ -196,4 +216,30 @@ it("[AC-M3.7.F03-02] an archived project refuses alert commands", async () => {
       ),
     );
   }
+});
+it("[AC-M3.7.F03-02] two reopens of the same rule at once: one wins, the other is refused", async () => {
+  // The first alert is Open after the tests above; resolve it and a newer alert of the same rule.
+  await post("resolve", { expectedState: "open" });
+  const newer = await app
+    .get(DatabaseService)
+    .withTransaction((tx) =>
+      new AlertsRepository().createInTx(tx, evaluationRule, new Date("2026-12-20T12:00:00Z")),
+    );
+  expect((await post("resolve", { expectedState: "open" }, memberCookie, newer.id)).status).toBe(
+    200,
+  );
+  const results = await Promise.all([
+    post("reopen", { expectedState: "resolved" }, memberCookie, alertId),
+    post("reopen", { expectedState: "resolved" }, devCookie, newer.id),
+  ]);
+  // Both lock the rule first, so the second waits and then sees the first one's open alert.
+  expect(results.map((r) => r.status).sort()).toEqual([200, 409]);
+  const loser = results.find((r) => r.status === 409)!;
+  expect(await loser.json()).toMatchObject({ code: "M3_ALERT_TRANSITION_NOT_ALLOWED" });
+  // The refused alert no longer offers Reopen while the other one is unresolved.
+  const loserId = results[0].status === 409 ? alertId : newer.id;
+  expect(await (await request(`${path}/${loserId}`)).json()).toMatchObject({
+    state: "resolved",
+    allowedCommands: [],
+  });
 });
