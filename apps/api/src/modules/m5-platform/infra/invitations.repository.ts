@@ -28,6 +28,16 @@ export interface NewInvitation {
   readonly expiresAt: Date;
 }
 
+/** The invitation a presented token belongs to, with what the accept screen may show. */
+export interface InvitationByTokenRow {
+  readonly invitation: InvitationRow;
+  readonly token: { readonly voidedAt: Date | null };
+  readonly organizationSlug: string;
+  readonly organizationName: string;
+  readonly organizationDeletedAt: Date | null;
+  readonly invitedByName: string | null;
+}
+
 /** ASSUMPTION: no paging until an organization has more pending invitations than this. */
 export const MAX_LISTED_INVITATIONS = 200;
 
@@ -163,6 +173,75 @@ export class InvitationsRepository {
           kind === undefined ? undefined : eq(invitationTokens.kind, kind),
         ),
       );
+  }
+
+  /**
+   * The invitation behind a token hash (accept, preview and invite-mode sign-up, #187). Not
+   * scoped by organization: the caller has none yet, and the token is what proves the right to
+   * read this one row. Organization invitations only.
+   */
+  async findByTokenHashInTx(tx: Tx, tokenHash: string): Promise<InvitationByTokenRow | undefined> {
+    const [row] = await tx
+      .select({
+        invitation: invitations,
+        voidedAt: invitationTokens.voidedAt,
+        organizationSlug: organizations.slug,
+        organizationName: organizations.name,
+        organizationDeletedAt: organizations.deletedAt,
+        invitedByName: users.fullName,
+      })
+      .from(invitationTokens)
+      .innerJoin(invitations, eq(invitations.id, invitationTokens.invitationId))
+      .innerJoin(organizations, eq(organizations.id, invitations.organizationId))
+      .leftJoin(users, eq(users.id, invitations.invitedByUserId))
+      .where(and(eq(invitationTokens.tokenHash, tokenHash), isNull(invitations.projectId)));
+    if (!row) return undefined;
+    const { voidedAt, ...rest } = row;
+    return { ...rest, token: { voidedAt } };
+  }
+
+  /**
+   * Adds the membership the invitation grants. False when the person is already a member: their
+   * existing role is kept.
+   */
+  async addOrgMemberInTx(
+    tx: Tx,
+    scope: OrgScope,
+    member: { userId: UserId; role: "admin" | "member"; addedByUserId: UserId },
+  ): Promise<boolean> {
+    const added = await tx
+      .insert(organizationMembers)
+      .values({ organizationId: scope.organizationId, ...member })
+      .onConflictDoNothing()
+      .returning({ userId: organizationMembers.userId });
+    return added.length > 0;
+  }
+
+  async findOrgRoleInTx(tx: Tx, scope: OrgScope, userId: UserId): Promise<string | undefined> {
+    const [row] = await tx
+      .select({ role: organizationMembers.role })
+      .from(organizationMembers)
+      .where(
+        and(
+          eq(organizationMembers.organizationId, scope.organizationId),
+          eq(organizationMembers.userId, userId),
+        ),
+      );
+    return row?.role;
+  }
+
+  async markAcceptedInTx(
+    tx: Tx,
+    scope: OrgScope,
+    id: InvitationId,
+    byUserId: UserId,
+    now: Date,
+  ): Promise<void> {
+    await tx
+      .update(invitations)
+      .set({ status: "accepted", acceptedAt: now, acceptedByUserId: byUserId, updatedAt: now })
+      .where(and(orgScoped(scope), eq(invitations.id, id), eq(invitations.status, "pending")));
+    await this.voidTokensInTx(tx, id, now);
   }
 
   /**

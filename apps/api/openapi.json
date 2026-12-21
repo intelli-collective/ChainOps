@@ -2391,6 +2391,10 @@
                   "termsAccepted": {
                     "type": "boolean",
                     "enum": [true]
+                  },
+                  "invitationToken": {
+                    "type": "string",
+                    "maxLength": 512
                   }
                 },
                 "required": ["fullName", "email", "password", "termsAccepted"],
@@ -2768,6 +2772,68 @@
           }
         },
         "tags": ["Invitations"]
+      }
+    },
+    "/api/v1/invitations/preview": {
+      "post": {
+        "operationId": "AcceptInvitationController_preview",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["AcceptInvitation"]
+      }
+    },
+    "/api/v1/invitations/accept": {
+      "post": {
+        "operationId": "AcceptInvitationController_accept",
+        "parameters": [],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "token": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 512
+                  }
+                },
+                "required": ["token"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["AcceptInvitation"]
       }
     },
     "/api/v1/notifications": {

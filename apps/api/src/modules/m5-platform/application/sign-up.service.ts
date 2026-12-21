@@ -4,8 +4,11 @@ import { ConfigService } from "@nestjs/config";
 import type { Result } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { invitationRefusal } from "../domain/invitation.rules.js";
 import { meetsPasswordPolicy, normalizeEmail } from "../domain/sign-up.rules.js";
+import { InvitationsRepository } from "../infra/invitations.repository.js";
 import { type CreatedUser, UsersRepository } from "../infra/users.repository.js";
+import { hashInvitationToken } from "./invitation-token.js";
 import { hashPassword } from "./password-hashing.js";
 
 export type SignUpMode = "open" | "invite" | "closed";
@@ -17,6 +20,8 @@ export interface SignUpInput {
   readonly password: string;
   /** FR-M5-023: the request schema accepts only `true`. */
   readonly termsAccepted: true;
+  /** The token of the invitation link; only read in `invite` mode. Never log it. */
+  readonly invitationToken?: string | undefined;
 }
 
 /** Display texts from Error-Codes.md (M5 rows). */
@@ -24,6 +29,7 @@ const MESSAGES = {
   closed: "Sign-up is closed on this instance.",
   inviteRequired: "You need an invitation to create an account here.",
   passwordPolicy: "Use 8–128 characters with at least one number and one symbol.",
+  emailMismatch: "Sign in with the e-mail address this invitation was sent to.",
   emailTaken: "An account with this e-mail exists. Sign in or reset your password.",
 } as const;
 
@@ -34,6 +40,7 @@ export class SignUpService {
   constructor(
     private readonly database: DatabaseService,
     private readonly users: UsersRepository,
+    private readonly invitations: InvitationsRepository,
     config: ConfigService,
   ) {
     this.mode = config.getOrThrow<SignUpMode>("CHAINOPS_SIGNUP_MODE");
@@ -47,11 +54,9 @@ export class SignUpService {
    */
   async signUp(input: SignUpInput): Promise<Result<CreatedUser>> {
     if (this.mode === "closed") return fail("denied", "M5_SIGNUP_CLOSED", MESSAGES.closed);
-    // ASSUMPTION: invitation-based sign-up arrives with the invitation tickets (ADR-019 r8.1,
-    // ADR-027). Until then `invite` mode refuses every sign-up, which never opens a hosted
-    // instance by mistake.
     if (this.mode === "invite") {
-      return fail("denied", "M5_SIGNUP_INVITE_REQUIRED", MESSAGES.inviteRequired);
+      const refused = await this.refuseWithoutInvitation(input);
+      if (refused) return refused;
     }
     // Checked before hashing: the 128-character cap bounds the hashing cost (ADR-019 r4.2).
     if (!meetsPasswordPolicy(input.password)) {
@@ -68,5 +73,32 @@ export class SignUpService {
       return fail("conflict", "M5_EMAIL_ALREADY_REGISTERED", MESSAGES.emailTaken);
     }
     return ok(created);
+  }
+
+  /**
+   * ADR-019 rule 8.1: in `invite` mode only a person holding a usable invitation gets an
+   * account. ASSUMPTION: the account e-mail must be the invited one, so one link cannot open
+   * accounts for other addresses. The invitation stays pending until it is accepted.
+   */
+  private async refuseWithoutInvitation(
+    input: SignUpInput,
+  ): Promise<Result<CreatedUser> | undefined> {
+    const token = input.invitationToken;
+    const found = token
+      ? await this.database.withTransaction((tx) =>
+          this.invitations.findByTokenHashInTx(tx, hashInvitationToken(token)),
+        )
+      : undefined;
+    if (
+      !found ||
+      found.organizationDeletedAt !== null ||
+      invitationRefusal(found.invitation, found.token, new Date()) !== undefined
+    ) {
+      return fail("denied", "M5_SIGNUP_INVITE_REQUIRED", MESSAGES.inviteRequired);
+    }
+    if (found.invitation.email !== normalizeEmail(input.email)) {
+      return fail("denied", "M5_INVITATION_EMAIL_MISMATCH", MESSAGES.emailMismatch);
+    }
+    return undefined;
   }
 }
