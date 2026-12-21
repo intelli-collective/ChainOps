@@ -93,7 +93,7 @@ Diff `9c64c1f...c24ab54` (stacked on #249, see §9).
   9c64c1f7d1ee1bb4de67cb504915e90b7be52190.
 - Implementation branch: 251-mark-reorged-events.
 - Reviewed implementation commit SHA: c24ab54cc31298a173888a527aec4e426b440323.
-- PR: see the PR link on issue #251.
+- PR: https://github.com/intelli-collective/ChainOps/pull/512
 
 ## 10. Instructions for Claude's review
 - Review range: `9c64c1f...c24ab54`.
