@@ -7,6 +7,7 @@ import {
   type InitWatcherPayload,
   type IsoUtcString,
   type RecoverWatchersPayload,
+  type StartWatcherPayload,
   type StopWatcherPayload,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
@@ -48,6 +49,7 @@ export class WatchersHandler implements OnModuleInit {
     // Only the designated host consumes watcher jobs, so a new handoff starts its loop promptly.
     this.queue.register("m3.init-watcher", (job) => this.initialize(job.data));
     this.queue.register("m3.stop-watcher", (job) => this.pause(job.data));
+    this.queue.register("m3.start-watcher", (job) => this.start(job.data));
     this.queue.providePeriodicPayloads("m3.recover-watchers", async (scheduledAt) => {
       const targets = await this.database.withTransaction((tx) =>
         this.watchers.recoverableInTx(tx),
@@ -92,6 +94,18 @@ export class WatchersHandler implements OnModuleInit {
         await this.database.withTransaction((tx) => this.watchers.pauseInTx(tx, payload));
         await this.runtime.reconcile(ctx.organizationId);
       },
+    );
+  }
+  /**
+   * Resume (ADR-023 r2): the API already moved Paused → Starting with this job in one transaction.
+   * The loop restarts from the saved checkpoint, so events missed while Paused are indexed once.
+   * A repeated delivery only reconciles again; a watcher paused since then stays Paused.
+   */
+  async start(payload: StartWatcherPayload) {
+    // forJob refuses (non-retryable) when the actor lost `watcher.manage` or the project is archived.
+    const ctx = await this.permissions.forJob(payload, "watcher.manage");
+    await this.forTarget(`${payload.orgId}:${payload.projectId}:${payload.watcherId}`, () =>
+      this.runtime.reconcile(ctx.organizationId),
     );
   }
 }

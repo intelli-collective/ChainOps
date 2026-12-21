@@ -3,6 +3,7 @@ import type {
   InitWatcherPayload,
   JobId,
   RecoverWatchersPayload,
+  StartWatcherPayload,
   StopWatcherPayload,
   m1,
   m5,
@@ -41,7 +42,8 @@ it("[AC-M3.1.F01-01] the designated host registers init and periodic recovery, n
   expect(test.queue.register).toHaveBeenCalledWith("m3.init-watcher", expect.any(Function));
   expect(test.queue.every).toHaveBeenCalledWith("m3.recover-watchers", 300, expect.any(Function));
   expect(test.queue.register).toHaveBeenCalledWith("m3.stop-watcher", expect.any(Function));
-  expect(test.queue.register).toHaveBeenCalledTimes(2);
+  expect(test.queue.register).toHaveBeenCalledWith("m3.start-watcher", expect.any(Function));
+  expect(test.queue.register).toHaveBeenCalledTimes(3);
 });
 
 it("[AC-M3.1.F01-01] denied stop never reconciles or writes", async () => {
@@ -123,4 +125,30 @@ it("[AC-M3.1.F01-01] startup recovery reconciles the authorized tenant through t
   });
   expect(test.forJob).toHaveBeenCalledWith(payload, "system.watcher.lifecycle");
   expect(test.reconcile).toHaveBeenCalledExactlyOnceWith(payload.orgId);
+});
+
+const startPayload = {
+  v: 1,
+  actor: { kind: "user", userId: fx.user.pm.id },
+  orgId: fx.org.chainOpsTeam.id,
+  projectId: fx.project.chainVault.id,
+  watcherId: "019ae000-0000-7000-8000-000000000c21",
+  cause: "user_resume",
+} as StartWatcherPayload;
+
+it("[#272] a refused resume job (no watcher.manage or archived) never starts a loop", async () => {
+  const test = setup();
+  await expect(test.handler.start(startPayload)).rejects.toThrow("Denied");
+  expect(test.forJob).toHaveBeenCalledWith(startPayload, "watcher.manage");
+  expect(test.reconcile).not.toHaveBeenCalled();
+});
+
+it("[#272] a resume job delivered twice only reconciles the tenant again", async () => {
+  const test = setup();
+  test.forJob.mockResolvedValue({ organizationId: fx.org.chainOpsTeam.id } as CallContext);
+  await test.handler.start(startPayload);
+  await test.handler.start(startPayload);
+  expect(test.reconcile).toHaveBeenCalledTimes(2);
+  expect(test.reconcile).toHaveBeenCalledWith(fx.org.chainOpsTeam.id);
+  expect(test.pauseInTx).not.toHaveBeenCalled();
 });
