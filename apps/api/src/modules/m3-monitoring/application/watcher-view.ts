@@ -27,4 +27,6 @@ export interface SubscriptionView {
 }
 export interface WatcherDetail extends WatcherView {
   readonly subscriptions: readonly SubscriptionView[];
+  /** The caller may pause or resume this watcher (`watcher.manage`). */
+  readonly canManage: boolean;
 }

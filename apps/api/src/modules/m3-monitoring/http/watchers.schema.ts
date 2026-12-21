@@ -27,4 +27,5 @@ export const watchersPageResponse = z.strictObject({
 });
 export const watcherDetailResponse = watcherResponse.extend({
   subscriptions: z.array(z.strictObject({ signature: z.string(), enabled: z.boolean() })),
+  canManage: z.boolean(),
 });

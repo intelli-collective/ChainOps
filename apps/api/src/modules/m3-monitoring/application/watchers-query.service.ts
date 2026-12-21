@@ -76,16 +76,23 @@ export class WatchersQueryService implements m3.WatcherReadService {
   }
   async get(ctx: CallContext, projectId: ProjectId, watcherId: WatcherId): Promise<WatcherDetail> {
     await this.assertView(ctx, projectId);
-    return this.database.withTransaction(async (tx) => {
+    const found = await this.database.withTransaction(async (tx) => {
       const row = await this.watchers.findInTx(tx, projectId, watcherId);
       if (!row) throw notFound();
-      const subscriptions = await this.watchers.subscriptionsInTx(tx, row.id);
-      return {
-        ...watcherView(row),
-        eventCount: subscriptions.filter((item) => item.enabled).length,
-        subscriptions,
-      };
+      return { row, subscriptions: await this.watchers.subscriptionsInTx(tx, row.id) };
     });
+    const manage = await this.permissions.can(ctx, "watcher.manage", {
+      type: "project",
+      id: projectId,
+      organizationId: ctx.organizationId,
+      projectId,
+    });
+    return {
+      ...watcherView(found.row),
+      eventCount: found.subscriptions.filter((item) => item.enabled).length,
+      subscriptions: found.subscriptions,
+      canManage: manage.allowed,
+    };
   }
   async getStatusForRegistryEntries(
     ctx: CallContext,
