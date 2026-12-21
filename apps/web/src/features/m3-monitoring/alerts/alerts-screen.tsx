@@ -272,6 +272,12 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
         </article>
         <article className={styles.panel}>
           <h2>Matched UTC windows</h2>
+          {row.windows.some((window) => window.invalidatedAt) && (
+            <p role="status" className={styles.invalidated}>
+              Some evidence was invalidated by a chain reorganization. Those windows no longer
+              count; the alert state and sent notifications are unchanged.
+            </p>
+          )}
           {row.windows.length === 0 ? (
             <p>No window evidence available.</p>
           ) : (
@@ -280,7 +286,10 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
                 <li key={window.start}>
                   <img src="/figma/m3-alerts/timeline.svg" width={12} height={12} alt="" />
                   <div>
-                    <strong>{window.observedCount} events</strong>
+                    <strong className={window.invalidatedAt ? styles.invalidated : undefined}>
+                      {window.observedCount} events
+                      {window.invalidatedAt && " · Invalidated"}
+                    </strong>
                     <p>
                       {utc(window.start)} → {utc(window.end)}
                     </p>

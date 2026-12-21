@@ -170,3 +170,9 @@ small.muted {
     font-size: 28px;
   }
 }
+.invalidated {
+  color: var(--co-action-caution-fg);
+}
+strong.invalidated {
+  text-decoration: line-through;
+}

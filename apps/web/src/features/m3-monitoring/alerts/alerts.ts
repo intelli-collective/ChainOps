@@ -17,7 +17,7 @@ export type AlertRow = {
 };
 export type AlertsPage = { items: AlertRow[]; nextCursor: string | null };
 export type AlertDetail = AlertRow & {
-  windows: { start: string; end: string; observedCount: string }[];
+  windows: { start: string; end: string; observedCount: string; invalidatedAt: string | null }[];
   windowsLimited: boolean;
 };
 export const stateLabels: Record<AlertState, string> = {

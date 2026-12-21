@@ -2376,6 +2376,8 @@ export interface operations {
               /** Format: date-time */
               end: string;
               observedCount: string;
+              /** Format: date-time */
+              invalidatedAt: string | null;
             }[];
             windowsLimited: boolean;
           };
