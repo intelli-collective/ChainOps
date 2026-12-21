@@ -118,3 +118,25 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
 - Security surfaces: a new permission-guarded write route (`alert.handle`). No shared contract,
   shared table or enum change.
 - Out of scope: #249 / #251 internals.
+
+## Fix round 1 - review findings (2026-12-21)
+- R275-01: `0039_m3_alert_status_history_integrity.sql` now revokes UPDATE, DELETE and TRUNCATE
+  from `chainops_app` (default privileges from 0001 had granted them). Test:
+  `the status history is append-only for the app role` (42501 for each statement).
+- R275-02: reopen locks the rule before the alert, the same order as the evaluator.
+  `alert-handling.service.ts` reads the alert's rule, locks it, then locks the alert. Test:
+  `two reopens of the same rule at once: one wins, the other is refused` (real HTTP, two
+  connections).
+- R275-03: the alert detail leaves out `reopen` while a newer alert of the same rule and contract is
+  unresolved. This is covered by the same HTTP test (`allowedCommands: []` on the refused alert).
+- Before the fix, both new tests failed on the old code (checked by restoring the old files): 2
+  failed, 18 passed. R275-02 is therefore reproduced, not only traced.
+- The fixes went in as `--fixup` commits and were autosquashed onto the stack base d65498c (the
+  branch was not pushed yet). `git range-diff d65498c..fdea836 d65498c..d502faf5` shows only
+  commits 1, 3 and 5 changed.
+- New reviewed implementation commit SHA: d502faf5d53184f8e7849bc0317fb26f829e84f6.
+- Re-run on the new head:
+  - M3 unit 84 PASS;
+  - M3 integration 102 passed, 2 Hardhat skipped (no RPC);
+  - web test:m3 33 PASS (no web change);
+  - lint 8/8, typecheck 7/7.
