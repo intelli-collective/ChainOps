@@ -1,9 +1,9 @@
 import { Injectable } from "@nestjs/common";
-import type { AlertId, AlertState, ProjectId, RegistryEntryId } from "@chainops/contracts";
-import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
+import type { AlertId, AlertState, ProjectId, RegistryEntryId, UserId } from "@chainops/contracts";
+import { and, desc, eq, gte, inArray, isNull, lt, ne, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import type { EvaluationRule } from "../application/alert-rule-source.js";
-import { alerts, alertWindows } from "./tables/alerts.table.js";
+import { alerts, alertStatusHistory, alertWindows } from "./tables/alerts.table.js";
 import { contractEvents } from "./tables/contract-events.table.js";
 import { watchers } from "./tables/watchers.table.js";
 
@@ -11,6 +11,7 @@ export type AlertRow = typeof alerts.$inferSelect;
 export type AlertWindowRow = typeof alertWindows.$inferSelect;
 /** The event filter of a rule; enough to count a window again after a reorg. */
 export type VolumeFilter = Pick<EvaluationRule, "projectId" | "registryEntryId" | "eventSignature">;
+export type AlertHistoryRow = typeof alertStatusHistory.$inferSelect;
 @Injectable()
 export class AlertsRepository {
   async volumeInTx(tx: Tx, rule: VolumeFilter, start: Date, end: Date) {
@@ -297,6 +298,79 @@ export class AlertsRepository {
       .from(alertWindows)
       .where(eq(alertWindows.alertId, alertId))
       .orderBy(desc(alertWindows.windowStart))
+      .limit(limit);
+  }
+  /** Locks one alert of the project for a member command. */
+  async lockInTx(tx: Tx, projectId: ProjectId, id: AlertId): Promise<AlertRow | null> {
+    return (
+      (
+        await tx
+          .select()
+          .from(alerts)
+          .where(and(eq(alerts.projectId, projectId), eq(alerts.id, id)))
+          .for("update")
+          .limit(1)
+      )[0] ?? null
+    );
+  }
+  /** Another Open/Acknowledged alert for the same rule version and contract, if any. */
+  async otherUnresolvedInTx(tx: Tx, row: AlertRow): Promise<boolean> {
+    const found = await tx
+      .select({ id: alerts.id })
+      .from(alerts)
+      .where(
+        and(
+          eq(alerts.ruleId, row.ruleId),
+          eq(alerts.ruleVersion, row.ruleVersion),
+          eq(alerts.registryEntryId, row.registryEntryId),
+          ne(alerts.id, row.id),
+          inArray(alerts.state, ["open", "acknowledged"]),
+        ),
+      )
+      .limit(1);
+    return found.length > 0;
+  }
+  /** Compare-and-set (ADR-023 r7.1): null when the state is no longer `from`. */
+  async transitionInTx(
+    tx: Tx,
+    id: AlertId,
+    from: AlertState,
+    to: AlertState,
+  ): Promise<AlertRow | null> {
+    const [row] = await tx
+      .update(alerts)
+      .set({ state: to })
+      .where(and(eq(alerts.id, id), eq(alerts.state, from)))
+      .returning();
+    return row ?? null;
+  }
+  async recordHistoryInTx(
+    tx: Tx,
+    row: AlertRow,
+    from: AlertState,
+    to: AlertState,
+    actorUserId: UserId,
+    note: string | null,
+  ): Promise<AlertHistoryRow> {
+    const [history] = await tx
+      .insert(alertStatusHistory)
+      .values({
+        alertId: row.id,
+        projectId: row.projectId,
+        fromState: from,
+        toState: to,
+        actorUserId,
+        note,
+      })
+      .returning();
+    return history!;
+  }
+  async historyInTx(tx: Tx, alertId: AlertId, limit = 50): Promise<AlertHistoryRow[]> {
+    return tx
+      .select()
+      .from(alertStatusHistory)
+      .where(eq(alertStatusHistory.alertId, alertId))
+      .orderBy(desc(alertStatusHistory.createdAt), desc(alertStatusHistory.id))
       .limit(limit);
   }
 }
