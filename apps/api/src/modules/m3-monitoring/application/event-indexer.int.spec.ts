@@ -407,3 +407,67 @@ it("[AC-M3.7.F01-03] a disabled rule raises nothing while events are still index
     expect(await tx.select().from(alerts)).toHaveLength(0);
     expect(t.notifications.published).toHaveLength(0);
   }));
+
+it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
+  "[AC-M3.7.F01-01] a Local Hardhat event raises one alert and one notification through the watcher",
+  async () =>
+    withRollbackTx(async (tx) => {
+      const rpcUrl = process.env.CHAINOPS_LOCAL_RPC_URL!;
+      const chain = createPublicClient({ chain: hardhat, transport: http(rpcUrl) });
+      const wallet = createWalletClient({
+        chain: hardhat,
+        transport: http(rpcUrl),
+        account: "0xf39Fd6e51aad88F6F4ce6aB8827279cffFb92266",
+      });
+      // Same test-only emitter as above: every call logs Released(uint256) with amount=42.
+      const runtimeCode = `602a6000527f${keccak256(toBytes("Released(uint256)")).slice(2)}60206000a100`;
+      const receipt = await chain.waitForTransactionReceipt({
+        hash: await wallet.sendTransaction({
+          data: `0x602c600c600039602c6000f3${runtimeCode}` as Hex,
+        }),
+      });
+      if (!receipt.contractAddress) throw new Error("Test emitter was not deployed");
+      const t = await setup(tx);
+      await tx.execute(sql`update monitor.watchers set contract_address=${receipt.contractAddress.toLowerCase()}, chain_id=31337,
+    environment_id=${demoEnvironments.local.id}, start_block=${receipt.blockNumber}, confirmations=1 where id=${t.row.id}`);
+      await t.addRule();
+      const hardhatFactory = new RpcClientFactoryStandIn({ hardhatUrl: rpcUrl });
+      const factory: m1.RpcClientFactory = {
+        clientFor: (context, _environmentId, purpose) =>
+          hardhatFactory.clientFor(context, m1Ids.localEnvironment, purpose),
+      };
+      const host = new WatcherRuntimeService(
+        t.database,
+        t.watchers,
+        new ConfigService({ CHAINOPS_WATCHERS_ENABLED: true }),
+        factory,
+        realPermissions(tx),
+        realLifecycle(tx),
+        t.makeIndexer(),
+      );
+      host.start({ ...t.target, watcher: { ...(await t.fresh()), pollIntervalMs: 100 } });
+      try {
+        await wallet.sendTransaction({ to: receipt.contractAddress, data: "0x" });
+        await vi.waitFor(
+          async () => expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1),
+          { timeout: 15000, interval: 100 },
+        );
+        expect(await tx.select().from(alerts)).toHaveLength(0);
+        // Move chain time past the 1-minute window; only confirmed chain time closes it.
+        await chain.request({ method: "evm_increaseTime" as never, params: [120] as never });
+        await chain.request({ method: "evm_mine" as never });
+        await chain.request({ method: "evm_mine" as never });
+        await vi.waitFor(async () => expect(await tx.select().from(alerts)).toHaveLength(1), {
+          timeout: 15000,
+          interval: 100,
+        });
+        await chain.request({ method: "evm_mine" as never });
+        await new Promise((resolve) => setTimeout(resolve, 500));
+        expect(await tx.select().from(alerts)).toHaveLength(1);
+        expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+      } finally {
+        await host.onApplicationShutdown();
+      }
+    }),
+  45000,
+);
