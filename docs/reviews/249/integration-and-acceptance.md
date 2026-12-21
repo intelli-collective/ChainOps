@@ -2,7 +2,7 @@
 
 ## Developer integration: done (21 Dec 2026)
 
-- Migrations regenerated as 0034/0035 after #206's 0032/0033; rule FKs added.
+- Migrations regenerated as 0036/0037 after #206's 0032/0033 and M4's 0034/0035; rule FKs added.
 - `AlertRuleSource` implemented over the real #206 rule repository with a row lock.
 - Evaluator registered in the watcher module; evaluation runs with confirmed chain time as the
   watermark, inside the event/checkpoint transaction or its own transaction on empty polls.
