@@ -73,9 +73,11 @@ test("[#167] an Owner sees the invite form with e-mail, scope, role and Send inv
 
 test("[#167] the role list offers Member and Admin, never Owner (ownership moves by transfer)", () => {
   const html = screen({ orgs: [organization("admin")], invitations: [] });
-  assert.match(html, /<option value="member"[^>]*>Member<\/option>/);
-  assert.match(html, /<option value="admin"[^>]*>Admin<\/option>/);
-  assert.doesNotMatch(html, /value="owner"/);
+  // The invite form's own list; the members filter below it may name Owner.
+  const [inviteRole] = html.match(/<select[^>]*name="role"[\s\S]*?<\/select>/);
+  assert.match(inviteRole, /<option value="member"[^>]*>Member<\/option>/);
+  assert.match(inviteRole, /<option value="admin"[^>]*>Admin<\/option>/);
+  assert.doesNotMatch(inviteRole, /value="owner"/);
 });
 
 test("[#167] pending invitations list the e-mail, role, inviter, expiry, Resend and Revoke", () => {
@@ -103,9 +105,10 @@ test("[#167] an empty list says so and the form is still there", () => {
   assert.match(html, /Send invite/);
 });
 
-test("[#167] a Member gets no invite form, no list and no action (hidden, API refuses too)", () => {
+test("[#167] a Member gets no invite form, no invitations and no invitation action", () => {
   const html = screen({ orgs: [organization("member")] });
-  assert.match(html, /Only Owners and Admins can invite people/);
+  assert.match(html, /Organization members/);
+  assert.doesNotMatch(html, /Pending invitations/);
   assert.doesNotMatch(html, /Send invite/);
   assert.doesNotMatch(html, /Invite people · role required/);
   assert.doesNotMatch(html, /Resend/);

@@ -1,4 +1,4 @@
-/* Layout from Figma 6290:39997 (org People). Invite card and pending-invitation table only. */
+/* Layout from Figma 6290:39997 (org People) and the dialogs 6801:23040, 6801:23078. */
 .screen {
   display: grid;
   gap: 18px;
@@ -142,4 +142,69 @@
   min-block-size: 1.4em;
   color: var(--co-status-success-fg);
   font-size: var(--co-type-small-size);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.cards li {
+  display: grid;
+  align-content: start;
+  gap: 12px;
+  padding: 24px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-section);
+}
+.cards h2,
+.cards p {
+  margin: 0;
+  font-size: var(--co-type-small-size);
+  line-height: 1.4;
+}
+.cards h2 {
+  color: var(--co-text-primary);
+  font-weight: var(--co-type-label-weight);
+}
+.cards p {
+  color: var(--co-text-secondary);
+}
+.cards span {
+  color: var(--co-text-link);
+  font-size: var(--co-type-small-size);
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 16px;
+}
+.filters > :first-child {
+  flex: 1 1 300px;
+}
+.filters > :last-child {
+  min-inline-size: 180px;
+}
+.active {
+  color: var(--co-status-success-fg);
+}
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.facts li {
+  padding: 16px 20px;
+}
+.facts li + li {
+  border-top: 1px solid var(--co-border-control);
 }

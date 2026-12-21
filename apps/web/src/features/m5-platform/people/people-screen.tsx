@@ -4,8 +4,6 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { links } from "@chainops/contracts";
-import { ApiResponseError } from "#api/response-error";
-import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
 import { useMyOrganizations } from "#m5/orgs";
 import { Button } from "#ui/button";
 import { CopyButton } from "#ui/copy-button";
@@ -30,35 +28,12 @@ import {
   useResendInvitation,
   useRevokeInvitation,
 } from "./use-invitations";
+import { ActionError, problemOf } from "./action-error";
+import { MembersSection } from "./members-section";
 import styles from "./people.module.css";
 
 const FIELDS = ["email", "role"] as const;
 type Field = (typeof FIELDS)[number];
-
-function problemOf(error: unknown): ProblemDetails | undefined {
-  return error instanceof ApiResponseError
-    ? (error.problem as ProblemDetails | undefined)
-    : undefined;
-}
-
-/** A failed action that is not about a form field: show it by code (API-23), or a plain line. */
-function ActionError({ error }: { readonly error: unknown }) {
-  const problem = problemOf(error);
-  return (
-    <div role="alert">
-      {problem ? (
-        <ErrorDisplay
-          problem={problem}
-          retryAfter={retryAfterSeconds(
-            error instanceof ApiResponseError ? error.response.headers.get("Retry-After") : null,
-          )}
-        />
-      ) : (
-        <p className={styles.summary}>Something went wrong. Try again.</p>
-      )}
-    </div>
-  );
-}
 
 /**
  * The copyable link (ADR-027 r2.3). It is returned once, so it lives only in this component's
@@ -280,7 +255,10 @@ function PendingInvitations({
   );
 }
 
-/** M5.5.F02: invite people to the organization, resend and revoke (Figma 6290:39997). */
+/**
+ * M5.5.F02/F03: the organization's members, plus inviting, resending and revoking for Owners and
+ * Admins (Figma 6290:39997).
+ */
 export function PeopleScreen({ orgSlug }: { readonly orgSlug: string }) {
   const organizations = useMyOrganizations();
   const role = organizations.data?.find((organization) => organization.slug === orgSlug)?.role;
@@ -296,7 +274,9 @@ export function PeopleScreen({ orgSlug }: { readonly orgSlug: string }) {
         <span>People</span>
       </nav>
       <h1>People</h1>
-      <p className={styles.intro}>Invite people to your organization and manage who is waiting.</p>
+      <p className={styles.intro}>
+        Manage organization members, their organization role and the projects they belong to.
+      </p>
     </>
   );
 
@@ -320,43 +300,45 @@ export function PeopleScreen({ orgSlug }: { readonly orgSlug: string }) {
       <Denied title="Organization not found" message="It does not exist, or you are not in it." />
     );
   }
-  if (!allowed) {
-    return (
-      <div className={styles.screen}>
-        {heading}
-        <Denied
-          title="Only Owners and Admins can invite people"
-          message="Ask an Owner or Admin of this organization to send the invitation."
-        />
-      </div>
-    );
-  }
+  const name = organizations.data.find((organization) => organization.slug === orgSlug)!.name;
 
   return (
     <div className={styles.screen}>
       {heading}
-      <InviteForm orgSlug={orgSlug} onIssued={setIssued} />
-      {issued && <LinkPanel issued={issued} onDismiss={() => setIssued(undefined)} />}
-      {invitations.isPending ? (
-        <Loading message="Loading invitations…" />
-      ) : invitations.error || !invitations.data ? (
-        <ErrorPanel
-          title="Invitations could not be loaded"
-          message="Try again shortly."
-          action={
-            <Button variant="secondary" onClick={() => void invitations.refetch()}>
-              Try again
-            </Button>
-          }
-        />
-      ) : (
-        <PendingInvitations
-          orgSlug={orgSlug}
-          invitations={invitations.data}
-          onIssued={setIssued}
-          onRevoked={(id) => setIssued((current) => linkAfterRevoke(current, id))}
-        />
-      )}
+      <MembersSection
+        orgSlug={orgSlug}
+        orgName={name}
+        viewer={role}
+        pendingCount={allowed ? invitations.data?.length : undefined}
+      >
+        {allowed && (
+          <>
+            <InviteForm orgSlug={orgSlug} onIssued={setIssued} />
+            {issued && <LinkPanel issued={issued} onDismiss={() => setIssued(undefined)} />}
+          </>
+        )}
+      </MembersSection>
+      {allowed &&
+        (invitations.isPending ? (
+          <Loading message="Loading invitations…" />
+        ) : invitations.error || !invitations.data ? (
+          <ErrorPanel
+            title="Invitations could not be loaded"
+            message="Try again shortly."
+            action={
+              <Button variant="secondary" onClick={() => void invitations.refetch()}>
+                Try again
+              </Button>
+            }
+          />
+        ) : (
+          <PendingInvitations
+            orgSlug={orgSlug}
+            invitations={invitations.data}
+            onIssued={setIssued}
+            onRevoked={(id) => setIssued((current) => linkAfterRevoke(current, id))}
+          />
+        ))}
     </div>
   );
 }
