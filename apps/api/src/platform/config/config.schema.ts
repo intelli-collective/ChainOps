@@ -2,6 +2,7 @@
 // docs/predev/02-Platform/Configuration-List.md; each process lists only the variables that
 // Compose passes to it (CFG-04). Defaults marked "by profile" depend on
 // CHAINOPS_INSTALL_PROFILE, and an explicitly set variable always wins (CFG-05).
+import { isAbsolute } from "node:path";
 import { z } from "zod";
 
 export type InstallProfile = "local" | "hosted";
@@ -58,7 +59,10 @@ const appProcess = (profile: InstallProfile) => ({
   CHAINOPS_EMAIL_TRANSPORT: z
     .enum(["console", "smtp"])
     .default(byProfile(profile, "console", "smtp")),
-  CHAINOPS_STORAGE_DIR: z.string().startsWith("/").default("/var/lib/chainops/storage"),
+  CHAINOPS_STORAGE_DIR: z
+    .string()
+    .refine(isAbsolute, "must be an absolute path")
+    .default("/var/lib/chainops/storage"),
 });
 
 const apiShape = (profile: InstallProfile) => ({
