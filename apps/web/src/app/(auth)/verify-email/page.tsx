@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function VerifyEmailPage() {
-  return <h1>Verify email</h1>;
+import { VerifyEmailScreen } from "#m5/auth";
+
+export default async function VerifyEmailPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ readonly token?: string | string[] }>;
+}) {
+  const { token } = await searchParams;
+  return <VerifyEmailScreen token={typeof token === "string" ? token : undefined} />;
 }
