@@ -18,6 +18,7 @@ import { alertRuleEvents } from "../domain/alert-rules.js";
 import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
 import type { alertRules } from "../infra/tables/alert-rules.table.js";
 import type {
+  AlertRuleDetailView,
   AlertRuleView,
   AlertRulesView,
   AlertRuleTargetsView,
@@ -113,6 +114,41 @@ export class AlertRulesService {
         rows.length > query.limit && last
           ? Buffer.from(JSON.stringify({ projectId, id: last.id })).toString("base64url")
           : null,
+      canManage: manage.allowed,
+    };
+  }
+  async get(
+    ctx: CallContext,
+    projectId: ProjectId,
+    ruleId: AlertRuleId,
+  ): Promise<AlertRuleDetailView> {
+    const scope = {
+      type: "project" as const,
+      id: projectId,
+      organizationId: ctx.organizationId,
+      projectId,
+    };
+    await this.permissions.assertCan(ctx, "project.view", scope);
+    const found = await this.database.withTransaction(async (tx) => {
+      const row = await this.rules.findInTx(tx, projectId, ruleId);
+      return row ? { row, named: await this.rules.recipientIdsInTx(tx, ruleId) } : null;
+    });
+    if (!found)
+      throw toProblem({
+        category: "notFound",
+        code: "PLATFORM_NOT_FOUND",
+        message: "Not found, or you don't have access.",
+      });
+    // Removed users still resolve, so the form shows who was named (M5 history rule).
+    const summaries = await this.members.getUserSummaries(ctx, found.named);
+    const manage = await this.permissions.can(ctx, "alertRule.manage", scope);
+    return {
+      ...view(found.row),
+      recipientEmails: found.named
+        .map((userId) => summaries.get(userId)?.email)
+        .filter((email): email is string => Boolean(email))
+        .sort(),
+      defaultRecipients: found.row.defaultRecipients,
       canManage: manage.allowed,
     };
   }

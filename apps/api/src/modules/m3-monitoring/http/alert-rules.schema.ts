@@ -54,6 +54,12 @@ export const alertRuleResponse = z.strictObject({
   version: z.number().int(),
   createdAt: z.iso.datetime(),
 });
+export const alertRuleDetailResponse = alertRuleResponse.extend({
+  /** Named recipients; empty when the rule uses the project's default recipients. */
+  recipientEmails: z.array(z.string()),
+  defaultRecipients: z.boolean(),
+  canManage: z.boolean(),
+});
 export const alertRulesResponse = z.strictObject({
   items: z.array(alertRuleResponse),
   nextCursor: z.string().nullable(),
@@ -71,4 +77,5 @@ export const alertRuleTargetsResponse = z.strictObject({
 });
 export type AlertRuleView = z.output<typeof alertRuleResponse>;
 export type AlertRulesView = z.output<typeof alertRulesResponse>;
+export type AlertRuleDetailView = z.output<typeof alertRuleDetailResponse>;
 export type AlertRuleTargetsView = z.output<typeof alertRuleTargetsResponse>;

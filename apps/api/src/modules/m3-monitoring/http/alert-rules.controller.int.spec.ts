@@ -211,3 +211,27 @@ it("[AC-M3.6.F01-01] archived projects stay readable and reject create/status wr
     ).status,
   ).toBe(409);
 });
+it("[AC-M3.6.F01-01] rule detail shows named recipients and is hidden from outsiders", async () => {
+  const created = (await (await request(path, { body: fields() })).json()) as { id: string };
+  const detailPath = `${path}/${created.id}`;
+  expect((await request(detailPath, { token: "" })).status).toBe(401);
+  expect((await request(detailPath, { token: httpRuleTokens.outsider })).status).toBe(404);
+  expect(
+    (
+      await request(
+        detailPath.replace(fx.project.chainVault.id, "019ae000-0000-7000-8000-000000000399"),
+      )
+    ).status,
+  ).toBe(404);
+  expect((await request(`${path}/019ae000-0000-7000-8000-000000000398`)).status).toBe(404);
+  const response = await request(detailPath);
+  expect(response.status).toBe(200);
+  expect(await response.json()).toMatchObject({
+    id: created.id,
+    name: "Released volume HTTP",
+    version: 1,
+    recipientEmails: [fx.user.developer.email],
+    defaultRecipients: false,
+    canManage: true,
+  });
+});
