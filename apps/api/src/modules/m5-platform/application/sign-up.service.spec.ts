@@ -2,6 +2,7 @@ import type { ConfigService } from "@nestjs/config";
 import type { UserId } from "@chainops/contracts";
 import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
+import type { InvitationsRepository } from "../infra/invitations.repository.js";
 import type { NewUser, UsersRepository } from "../infra/users.repository.js";
 import { type SignUpMode, SignUpService } from "./sign-up.service.js";
 
@@ -9,7 +10,21 @@ import { type SignUpMode, SignUpService } from "./sign-up.service.js";
 const PASSWORD = "<TEST_PASSWORD>1";
 const USER_ID = "019ae000-0000-7000-8000-000000000501" as UserId;
 
-function setup(mode: SignUpMode, outcome: "created" | "email_taken" = "created") {
+const OPEN_INVITATION = {
+  invitation: {
+    email: "ada@example.test",
+    status: "pending",
+    expiresAt: new Date(Date.now() + 86_400_000),
+  },
+  token: { voidedAt: null },
+  organizationDeletedAt: null,
+};
+
+function setup(
+  mode: SignUpMode,
+  outcome: "created" | "email_taken" = "created",
+  invitation?: unknown,
+) {
   const inserted: NewUser[] = [];
   const users = {
     insert: vi.fn((_db: unknown, user: NewUser) => {
@@ -21,9 +36,15 @@ function setup(mode: SignUpMode, outcome: "created" | "email_taken" = "created")
       );
     }),
   } as unknown as UsersRepository;
-  const database = { db: {} } as unknown as DatabaseService;
+  const database = {
+    db: {},
+    withTransaction: (work: (tx: unknown) => unknown) => Promise.resolve(work({})),
+  } as unknown as DatabaseService;
+  const invitations = {
+    findByTokenHashInTx: vi.fn(() => Promise.resolve(invitation)),
+  } as unknown as InvitationsRepository;
   const config = { getOrThrow: () => mode } as unknown as ConfigService;
-  return { service: new SignUpService(database, users, config), inserted };
+  return { service: new SignUpService(database, users, invitations, config), inserted };
 }
 
 const input = {
@@ -86,6 +107,42 @@ describe("SignUpService", () => {
       ok: false,
       error: { category: "denied", code: "M5_SIGNUP_INVITE_REQUIRED" },
     });
+    expect(inserted).toHaveLength(0);
+  });
+
+  it("[#187] invite mode: a usable invitation for the same e-mail creates the account", async () => {
+    const { service, inserted } = setup("invite", "created", OPEN_INVITATION);
+    expect(await service.signUp({ ...input, invitationToken: "link-token" })).toMatchObject({
+      ok: true,
+    });
+    expect(inserted).toHaveLength(1);
+  });
+
+  it("[#187] invite mode: an unusable invitation or a deleted organization is refused", async () => {
+    const unusable = [
+      undefined,
+      { ...OPEN_INVITATION, token: { voidedAt: new Date() } },
+      { ...OPEN_INVITATION, organizationDeletedAt: new Date() },
+      {
+        ...OPEN_INVITATION,
+        invitation: { ...OPEN_INVITATION.invitation, expiresAt: new Date(0) },
+      },
+    ];
+    for (const found of unusable) {
+      const { service, inserted } = setup("invite", "created", found);
+      expect(await service.signUp({ ...input, invitationToken: "link-token" })).toMatchObject({
+        ok: false,
+        error: { code: "M5_SIGNUP_INVITE_REQUIRED" },
+      });
+      expect(inserted).toHaveLength(0);
+    }
+  });
+
+  it("[#187] invite mode: another e-mail than the invited one is refused", async () => {
+    const { service, inserted } = setup("invite", "created", OPEN_INVITATION);
+    expect(
+      await service.signUp({ ...input, email: "eve@example.test", invitationToken: "link-token" }),
+    ).toMatchObject({ ok: false, error: { code: "M5_INVITATION_EMAIL_MISMATCH" } });
     expect(inserted).toHaveLength(0);
   });
 });

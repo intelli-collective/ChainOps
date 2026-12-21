@@ -3,6 +3,7 @@ import {
   displayStatus,
   INVITATION_LIFETIME_DAYS,
   invitationExpiry,
+  invitationRefusal,
   isPlausibleEmail,
 } from "./invitation.rules.js";
 
@@ -47,5 +48,29 @@ describe("isPlausibleEmail", () => {
 
   it("refuses an address over 254 characters", () => {
     expect(isPlausibleEmail(`${"a".repeat(250)}@b.co`)).toBe(false);
+  });
+});
+
+describe("invitationRefusal (ADR-019 rule 9.4, ADR-027 rule 2)", () => {
+  const live = new Date("2026-12-20T10:00:00.000Z");
+  const pending = { status: "pending", expiresAt: live };
+  const token = { voidedAt: null };
+
+  it("[#187] a pending invitation with a live token can be used", () => {
+    expect(invitationRefusal(pending, token, now)).toBeUndefined();
+  });
+
+  it("[#187] names why a link cannot be used", () => {
+    expect(invitationRefusal({ ...pending, status: "accepted" }, { voidedAt: now }, now)).toBe(
+      "M5_INVITATION_ALREADY_ACCEPTED",
+    );
+    expect(invitationRefusal({ ...pending, status: "revoked" }, { voidedAt: now }, now)).toBe(
+      "M5_INVITATION_REVOKED",
+    );
+    // A resend voids the old link while the invitation stays pending.
+    expect(invitationRefusal(pending, { voidedAt: now }, now)).toBe("M5_INVITATION_REVOKED");
+    expect(invitationRefusal({ ...pending, expiresAt: now }, token, now)).toBe(
+      "M5_INVITATION_EXPIRED",
+    );
   });
 });

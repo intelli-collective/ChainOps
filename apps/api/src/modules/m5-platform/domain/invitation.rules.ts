@@ -29,6 +29,24 @@ export function displayStatus(
   return invitation.status as InvitationDisplayStatus;
 }
 
+export type InvitationRefusal =
+  "M5_INVITATION_ALREADY_ACCEPTED" | "M5_INVITATION_REVOKED" | "M5_INVITATION_EXPIRED";
+
+/**
+ * Why a presented link cannot be used, or undefined when it can. A voided token of a pending
+ * invitation is an old link after a resend (or a replaced e-mail token), shown as revoked
+ * (Error-Codes.md `M5_INVITATION_REVOKED`).
+ */
+export function invitationRefusal(
+  invitation: { readonly status: string; readonly expiresAt: Date },
+  token: { readonly voidedAt: Date | null },
+  now: Date,
+): InvitationRefusal | undefined {
+  if (invitation.status === "accepted") return "M5_INVITATION_ALREADY_ACCEPTED";
+  if (invitation.status === "revoked" || token.voidedAt !== null) return "M5_INVITATION_REVOKED";
+  return displayStatus(invitation, now) === "expired" ? "M5_INVITATION_EXPIRED" : undefined;
+}
+
 /**
  * ASSUMPTION: a deliberately loose shape check (one `@`, no spaces, a dot in the domain, at most
  * 254 characters). Whether the address exists is only known when someone accepts. If the owners

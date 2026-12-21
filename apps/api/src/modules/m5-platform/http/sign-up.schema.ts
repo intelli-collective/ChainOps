@@ -15,6 +15,8 @@ export const signUpBody = z.strictObject({
   email: z.string().trim().max(254).pipe(z.email()),
   password: z.string().max(1024),
   termsAccepted: z.literal(true),
+  /** From the invitation link; needed in `invite` mode (ADR-019 rule 8.1). */
+  invitationToken: z.string().max(512).optional(),
 });
 
 export type SignUpBody = z.infer<typeof signUpBody>;

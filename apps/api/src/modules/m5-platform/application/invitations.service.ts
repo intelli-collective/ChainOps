@@ -2,7 +2,7 @@
 // rule 9.4, #167). Organization scope only; project invitations come with their own ticket.
 // Every change, its audit event and the e-mail job commit in one transaction (R11). The raw link
 // token is returned once to the inviter and never stored, logged or audited (ADR-021).
-import { createHash, randomBytes, randomUUID } from "node:crypto";
+import { randomBytes, randomUUID } from "node:crypto";
 import { Inject, Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
@@ -18,6 +18,7 @@ import {
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { emailLink } from "../domain/email-templates.js";
+import { hashInvitationToken } from "./invitation-token.js";
 import {
   displayStatus,
   type InvitationDisplayStatus,
@@ -57,10 +58,6 @@ const MESSAGES = {
   revoked: "This invitation was revoked. Send a new one.",
   accepted: "This invitation was already accepted.",
 } as const;
-
-function sha256(token: string): string {
-  return createHash("sha256").update(token, "utf8").digest("hex");
-}
 
 const toItem = (row: InvitationRow, invitedByName: string | null, now: Date): InvitationItem => ({
   id: row.id as InvitationId,
@@ -156,7 +153,13 @@ export class InvitationsService {
         expiresAt: invitationExpiry(now),
       });
       const id = row.id as InvitationId;
-      await this.invitations.insertTokenInTx(tx, id, "link", sha256(token), row.expiresAt);
+      await this.invitations.insertTokenInTx(
+        tx,
+        id,
+        "link",
+        hashInvitationToken(token),
+        row.expiresAt,
+      );
       await this.audit.recordInTx(tx, ctx, {
         action: "m5.invitation.sent",
         resource: { type: "invitation", id },
@@ -194,7 +197,7 @@ export class InvitationsService {
       const expiresAt = invitationExpiry(now);
       await this.invitations.setExpiryInTx(tx, ctx, id, expiresAt, now);
       await this.invitations.voidTokensInTx(tx, id, now);
-      await this.invitations.insertTokenInTx(tx, id, "link", sha256(token), expiresAt);
+      await this.invitations.insertTokenInTx(tx, id, "link", hashInvitationToken(token), expiresAt);
       await this.audit.recordInTx(tx, ctx, {
         action: "m5.invitation.resent",
         resource: { type: "invitation", id },

@@ -1,6 +1,7 @@
 import { type DynamicModule, Module, type ModuleMetadata } from "@nestjs/common";
 import { APP_GUARD, APP_INTERCEPTOR } from "@nestjs/core";
 import { ThrottlerModule } from "@nestjs/throttler";
+import { AcceptInvitationService } from "./application/accept-invitation.service.js";
 import { AuditLogService } from "./application/audit-log.service.js";
 import { CreateProjectService } from "./application/create-project.service.js";
 import { InvitationsService } from "./application/invitations.service.js";
@@ -11,6 +12,7 @@ import { SessionService } from "./application/session.service.js";
 import { SignInService } from "./application/sign-in.service.js";
 import { SignUpService } from "./application/sign-up.service.js";
 import { AuditController } from "./http/audit.controller.js";
+import { AcceptInvitationController } from "./http/accept-invitation.controller.js";
 import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
 import { GovernanceController } from "./http/governance.controller.js";
@@ -50,6 +52,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SignInController,
     OrgsController,
     InvitationsController,
+    AcceptInvitationController,
     NotificationsController,
     AuditController,
     GovernanceController,
@@ -68,6 +71,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     OrgsService,
     InvitationsRepository,
     InvitationsService,
+    AcceptInvitationService,
     SelfApprovalService,
     NotificationsRepository,
     NotificationInboxService,
