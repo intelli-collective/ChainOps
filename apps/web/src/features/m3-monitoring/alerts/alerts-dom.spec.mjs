@@ -99,6 +99,7 @@ test("[AC-M3.7.F01-01] alert details retain exact counts and escape chain/rule t
           start: row.firstTriggeredAt,
           end: row.lastTriggeredAt,
           observedCount: "1267650600228229401496703205376",
+          invalidatedAt: null,
         },
       ],
       windowsLimited: true,
@@ -111,6 +112,27 @@ test("[AC-M3.7.F01-01] alert details retain exact counts and escape chain/rule t
   assert.ok(screen.getByText("1267650600228229401496703205376 events"));
   assert.ok(screen.getByText("Showing the latest 50 matching windows."));
   assert.ok(screen.getByRole("button", { name: "Copy contract address" }));
+});
+test("[AC-M3.2.F03-01] a window taken back by a reorg is marked invalid; the alert stays open", async () => {
+  respondWith(() =>
+    reply(200, {
+      ...row,
+      occurrences: "0",
+      windows: [
+        {
+          start: row.firstTriggeredAt,
+          end: row.lastTriggeredAt,
+          observedCount: "1",
+          invalidatedAt: row.lastTriggeredAt,
+        },
+      ],
+      windowsLimited: false,
+    }),
+  );
+  mount(AlertScreen, { alertId: row.id });
+  assert.ok(await screen.findByText("1 events · Invalidated"));
+  assert.ok(screen.getByText(/invalidated by a chain reorganization/));
+  assert.equal(screen.queryByText("1 events"), null);
 });
 test("[AC-M3.7.F01-01] an inaccessible alert shows denial without fixture fallback", async () => {
   respondWith(() =>

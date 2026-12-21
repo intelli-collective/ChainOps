@@ -84,6 +84,7 @@ export class AlertsQueryService {
           start: w.windowStart.toISOString(),
           end: w.windowEnd.toISOString(),
           observedCount: w.observedCount.toString(),
+          invalidatedAt: w.invalidatedAt?.toISOString() ?? null,
         })),
         windowsLimited: windows.length > 50,
       };

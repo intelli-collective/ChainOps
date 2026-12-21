@@ -27,7 +27,13 @@ export const alertsPage = z.strictObject({
 });
 export const alertDetail = alertView.extend({
   windows: z.array(
-    z.strictObject({ start: z.iso.datetime(), end: z.iso.datetime(), observedCount: z.string() }),
+    z.strictObject({
+      start: z.iso.datetime(),
+      end: z.iso.datetime(),
+      observedCount: z.string(),
+      /** Set when a chain reorganization took this window's evidence back (ADR-023 r5.3). */
+      invalidatedAt: z.iso.datetime().nullable(),
+    }),
   ),
   windowsLimited: z.boolean(),
 });
