@@ -103,7 +103,7 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
   d65498c4d500e37e7fd30df24e3f1dd32d469140.
 - Implementation branch: 275-handle-alerts.
 - Reviewed implementation commit SHA: fdea836de433ee6f8bd0dbbb3d775e78398a6f30.
-- PR: UNAVAILABLE - not opened yet.
+- PR: https://github.com/intelli-collective/ChainOps/pull/513
 
 ## 10. Instructions for Claude's review
 - Review range: `d65498c...fdea836`.
@@ -140,3 +140,15 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
   - M3 integration 102 passed, 2 Hardhat skipped (no RPC);
   - web test:m3 33 PASS (no web change);
   - lint 8/8, typecheck 7/7.
+
+## Fix round 2 - rebase after #507 merged (2026-12-21)
+- No review finding fixed; the branch was rebased only.
+- #507 (#249) merged to main with new SHAs. This branch moved with
+  `git rebase --onto origin/main d65498c` to main d03b9715. There were no conflicts.
+- The only tree change is main's own `apps/api/src/platform/config/*` fix (#509).
+- Main's newest migration is 0037, so 0038/0039 keep their numbers and SQL. `drizzle-kit generate`
+  shows no change.
+- New reviewed implementation commit SHA: 70f582d29acbe54977e04bc5361b4bcf17b68950.
+- Re-run on the new head:
+  - lint 8/8, typecheck 7/7;
+  - handling + HTTP integration 20 PASS.
