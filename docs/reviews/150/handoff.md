@@ -101,3 +101,35 @@ Generated: M packages/api-client/src/schema.ts
 - Documentation consistency check needed: yes - audit actions, error codes and permission rows against the Rule-0 files
 - Commands to re-run: `vitest run membership-commands members.int member-hooks`
 - Out of scope, don't review: `apps/api/openapi.json`, `packages/api-client/src/schema.ts` (generated)
+
+## Fix round 1
+
+- New reviewed commit SHA: 36705c47d632e2027b616656e12ab29ad0863a24
+- Previous reviewed SHA: 1b14cf89875e70913c9c6d86f5705f3dd25a57e4
+- Rebased: yes. New base 2488d3cb054e1faceb3f7e617da18dd5a03d6845; old pair d03b97155cec5e5f6fe9a91cc87e772c7f29d65a / 1b14cf89875e70913c9c6d86f5705f3dd25a57e4
+- `git range-diff d03b97155cec5e5f6fe9a91cc87e772c7f29d65a..1b14cf89875e70913c9c6d86f5705f3dd25a57e4 2488d3cb054e1faceb3f7e617da18dd5a03d6845..36705c47d632e2027b616656e12ab29ad0863a24`
+- One rebase conflict: `apps/web/package.json` test script (kept #165's specs and this ticket's two)
+
+| ID | What changed | Files | Test evidence |
+|---|---|---|---|
+| R150-01 | Merged the two type imports; formatted | public/membership-commands.int.spec.ts | `prettier --check` on every changed file (generated excluded): PASS |
+| R150-02 | The create transaction holds the creator's organization membership `FOR SHARE` and checks `project.create` again | application/create-project.service.ts, platform-access.http.module.ts | `[AC-M5.5.F03-24]` (unit; no two-connection test) |
+| R150-03 | Role change and both removals hold the actor's membership and call `can()` again inside the transaction; actor and target rows locked in user-ID order | application/membership.service.ts, infra/membership.repository.ts | `[AC-M5.5.F03-21]`, `-22`, `-25` (two Admins remove each other: one 204, one 404) |
+| R150-05 | The list returns `solePm` per project; Remove and Leave are disabled with the reason | application/org-members.service.ts, http/members.controller.ts, web people/{members.ts,member-dialogs.tsx,members-section.tsx} | `[AC-M5.5.F03-12]`; people specs |
+| R150-07 | A Member sees the column as "Shared projects" (differs from Figma's "Projects") | web people/members-section.tsx | members-dom.spec.mjs |
+| R150-08 | A refused list request is shown by its code (`ErrorDisplay`), not as a load failure. A known code shows no correlation ID, as elsewhere in the app | web people/members-section.tsx | members-dom.spec.mjs |
+| Missing tests | Non-member role change (404); another organization's user ID (no effect) | members.int.spec.ts, membership-commands.int.spec.ts | `[AC-M5.5.F03-26]`, `-23` |
+
+Not fixed:
+- R150-04, partly: no seed change. The #290 screens (now on `main`) let a tester name the demo developer on "Released event volume" and read the recipients back, so the alert-recipient half of test step 3 can be run by hand (not run by the developer). The approver-list half has no screen until #151: the lead decides whether to move it there.
+- R150-06: unchanged; the M3 owner decides.
+- `leaveOrganization` makes no second `can()`: the actor is the target, whose locked row is already re-checked.
+
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm typecheck` | PASS | 7/7 |
+| `vitest run m5-platform m3-monitoring create-project demo-seed-alert-rules` | PASS | 80 files; 921 passed, 2 skipped |
+| web test script, first `node --test` part | FAIL | 126 pass, 1 fail: `[#91]` token drift, known Windows failure |
+| web test script, DOM part and `test:m3` part | PASS | 277 and 38 passed |
+| `pnpm lint` | FAIL locally | only `apps/web/next-env.d.ts`, which is not in this diff. Section 7's lint row was incomplete: CI also failed on R150-01 |
+| whole API suite, browser check | NOT RUN | after the fixes; CI covers the suite |
