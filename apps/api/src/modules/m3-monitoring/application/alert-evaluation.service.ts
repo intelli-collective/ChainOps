@@ -6,6 +6,8 @@ import {
   type AlertRuleId,
   type CallContext,
   type NotificationEventId,
+  type ProjectId,
+  type RegistryEntryId,
 } from "@chainops/contracts";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
@@ -24,6 +26,41 @@ export class AlertEvaluationService {
     @Inject(m5.NOTIFICATION_SERVICE) private readonly notifications: m5.NotificationService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
   ) {}
+
+  /** Called by the indexer in its event/checkpoint transaction after a checkpoint commit.
+   * Evaluates every enabled rule of the watched contract for windows that hold events
+   * confirmed since the previous saved checkpoint. Closed-window checks stay in
+   * evaluateWindowInTx, so re-evaluating an earlier window is inert.
+   */
+  async evaluateTargetInTx(
+    tx: Tx,
+    ctx: CallContext,
+    target: { projectId: ProjectId; registryEntryId: RegistryEntryId },
+    since: Date,
+    confirmedThrough: Date,
+  ): Promise<number> {
+    if (ctx.projectId !== target.projectId) return 0;
+    let raised = 0;
+    for (const ruleId of await this.rules.enabledForTargetInTx(
+      tx,
+      target.projectId,
+      target.registryEntryId,
+    )) {
+      const rule = await this.rules.findLockedInTx(tx, ctx, ruleId);
+      if (!rule?.enabled) continue;
+      const lookback = new Date(since.getTime() - rule.windowMinutes * 60_000);
+      for (const window of await this.alerts.windowStartsInTx(
+        tx,
+        rule,
+        lookback,
+        confirmedThrough,
+      )) {
+        const result = await this.evaluateWindowInTx(tx, ctx, rule.id, window, confirmedThrough);
+        if (result.effect !== "skip") raised++;
+      }
+    }
+    return raised;
+  }
 
   /** Called by the watcher inside its event/checkpoint transaction, after permission recheck.
    * Rule source locks the fresh #206 rule so disable cannot race a new alert. No network I/O.
