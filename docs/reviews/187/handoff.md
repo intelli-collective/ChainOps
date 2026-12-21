@@ -88,3 +88,24 @@ An invited person joins the organization with the role they were given, through 
 - Documentation consistency check needed: yes - ADR-019 r9.3 against Permission-Catalogue row 35
 - Commands to re-run: `pnpm --filter @chainops/api exec vitest run src/modules/m5-platform`; `node --test apps/web/src/features/m5-platform/auth/auth.spec.mjs`
 - Out of scope, don't review: generated `openapi.json` and `packages/api-client/src/schema.ts`
+
+## Fix round 1
+- New reviewed commit SHA: 221e629c469ba8cbc1b376411b2045bde870daeb
+- Previous reviewed SHA: 81bdde9f0dbddf50430f1a2536ff51318ff65dc2
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R187-01 | A `returnTo` that cannot be parsed is ignored | auth/auth.ts | `auth.spec.mjs` return path case; browser: sign-in and sign-up load |
+| R187-03 | A failed organization lookup is shown on the used-link screen | invitations/accept.ts, accept-screen.tsx, accept-view.tsx | `accept.spec.mjs`, `accept-screens.spec.mjs` |
+| R187-04 | A token over 512 characters is shown as an invalid link | invitations/accept.ts | `accept.spec.mjs`; browser |
+| R187-05 | Switching account loads sign-in as a new page | invitations/accept.ts, accept-screen.tsx | `accept.spec.mjs`; browser |
+
+| Command re-run | Result |
+|---|---|
+| `node --test` auth and accept specs | PASS (24) |
+| render tests: accept and auth screens | PASS (13) |
+| `pnpm typecheck`, web lint, web build | PASS |
+| browser run (Edge, throwaway database) | PASS (16 checks) |
+
+- Not fixed: R187-02 and R187-09 (lead decision); R187-06, R187-07 and R187-08 (Low, not requested in this round).
+- The fix is a `fixup!` commit: autosquash it before the PR is marked ready (ADR-030 rule 2).
