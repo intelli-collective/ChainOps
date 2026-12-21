@@ -13,6 +13,9 @@ import { AlertsRepository } from "./infra/alerts.repository.js";
 import { AlertRulesController } from "./http/alert-rules.controller.js";
 import { AlertRulesService } from "./application/alert-rules.service.js";
 import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
+import { AlertHandlingService } from "./application/alert-handling.service.js";
+import { ALERT_RULE_SOURCE } from "./application/alert-rule-source.js";
+import { AlertRuleSourceAdapter } from "./infra/alert-rule-source.adapter.js";
 
 @Module({
   imports: [MonitoringModule],
@@ -27,6 +30,8 @@ import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
     EventsQueryService,
     AlertsRepository,
     AlertsQueryService,
+    AlertHandlingService,
+    { provide: ALERT_RULE_SOURCE, useClass: AlertRuleSourceAdapter },
   ],
 })
 export class MonitoringHttpModule {

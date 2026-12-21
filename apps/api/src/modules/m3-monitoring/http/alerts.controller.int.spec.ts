@@ -8,10 +8,12 @@ import { seedWatcherTarget } from "../../../../test/support/m3/watchers.js";
 import { approvalFixtureCookie } from "../../../../test/support/m5/approval-session.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
 import { alertRules } from "../infra/tables/alert-rules.table.js";
 let app: INestApplication, database: Awaited<ReturnType<typeof startTestDatabase>>, origin: string;
-let memberCookie: string, outsiderCookie: string, alertId: string;
+let memberCookie: string, outsiderCookie: string, ownerCookie: string, devCookie: string;
+let alertId: string;
 const path = `/api/v1/projects/${fx.project.chainVault.id}/alerts`;
 beforeAll(async () => {
   database = await startTestDatabase();
@@ -22,6 +24,8 @@ beforeAll(async () => {
     const target = await seedWatcherTarget(tx);
     memberCookie = await approvalFixtureCookie(app, tx, fx.user.pm.id);
     outsiderCookie = await approvalFixtureCookie(app, tx, fx.user.member.id);
+    ownerCookie = await approvalFixtureCookie(app, tx, fx.user.owner.id);
+    devCookie = await approvalFixtureCookie(app, tx, fx.user.developer.id);
     const [rule] = await tx
       .insert(alertRules)
       .values({
@@ -61,6 +65,8 @@ beforeAll(async () => {
     );
     alertId = row.id;
   });
+  // As in main.ts: reopen publishes its notification job in the command transaction.
+  await app.get(QueueService).start();
   app.setGlobalPrefix("api/v1");
   await app.listen(0, "127.0.0.1");
   origin = await app.getUrl();
@@ -131,5 +137,63 @@ it("[AC-M3.7.F01-01] archived project alert evidence remains readable on both ro
           sql`update platform.projects set archived_at=null where id=${fx.project.chainVault.id}`,
         ),
       );
+  }
+});
+
+const post = (command: string, body: unknown, cookie = memberCookie) =>
+  fetch(`${origin}${path}/${alertId}/${command}`, {
+    method: "POST",
+    headers: { cookie, "content-type": "application/json", "sec-fetch-site": "same-origin" },
+    body: JSON.stringify(body),
+  });
+it("[AC-M3.7.F03-02] command routes require alert.handle and strict bodies", async () => {
+  const body = { expectedState: "open" };
+  expect((await post("acknowledge", body, "")).status).toBe(401);
+  expect((await post("acknowledge", body, outsiderCookie)).status).toBe(404);
+  expect((await post("acknowledge", body, ownerCookie)).status).toBe(403);
+  for (const bad of [
+    {},
+    { expectedState: "reopened" },
+    { expectedState: "open", note: "x".repeat(1001) },
+    { expectedState: "open", extra: true },
+  ])
+    expect((await post("acknowledge", bad)).status).toBe(400);
+  expect((await request(`${path}/${alertId}`)).status).toBe(200);
+  expect(await (await request(`${path}/${alertId}`)).json()).toMatchObject({ state: "open" });
+});
+it("[AC-M3.7.F03-03] acknowledge, resolve with a note, then reopen over HTTP", async () => {
+  const acknowledged = await post("acknowledge", { expectedState: "open" }, devCookie);
+  expect(acknowledged.status).toBe(200);
+  expect(await acknowledged.json()).toMatchObject({ id: alertId, state: "acknowledged" });
+  const notAllowed = await post("reopen", { expectedState: "acknowledged" });
+  expect(notAllowed.status).toBe(409);
+  expect(await notAllowed.json()).toMatchObject({ code: "M3_ALERT_TRANSITION_NOT_ALLOWED" });
+  // Someone who still sees Open acts after the acknowledgement: stale.
+  const stale = await post("resolve", { expectedState: "open" });
+  expect(stale.status).toBe(409);
+  expect(await stale.json()).toMatchObject({ code: "M3_ALERT_STALE" });
+  const resolved = await post("resolve", { expectedState: "acknowledged", note: "Fixed." });
+  expect(await resolved.json()).toMatchObject({ state: "resolved" });
+  const reopened = await post("reopen", { expectedState: "resolved" });
+  expect(reopened.status).toBe(200);
+  expect(await reopened.json()).toMatchObject({ state: "open" });
+});
+it("[AC-M3.7.F03-02] an archived project refuses alert commands", async () => {
+  const db = app.get(DatabaseService);
+  await db.withTransaction((tx) =>
+    tx.execute(
+      sql`update platform.projects set archived_at=now(), archived_by_user_id=${fx.user.pm.id} where id=${fx.project.chainVault.id}`,
+    ),
+  );
+  try {
+    const refused = await post("acknowledge", { expectedState: "open" });
+    expect(refused.status).toBe(409);
+    expect(await refused.json()).toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
+  } finally {
+    await db.withTransaction((tx) =>
+      tx.execute(
+        sql`update platform.projects set archived_at=null, archived_by_user_id=null where id=${fx.project.chainVault.id}`,
+      ),
+    );
   }
 });
