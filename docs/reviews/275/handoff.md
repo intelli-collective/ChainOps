@@ -40,7 +40,7 @@ The alert page shows only the steps that are allowed, and shows the history (ADR
 
 ## 4. Changed files
 Diff `d65498c...fdea836` (stacked on #249, see §9).
-- A apps/api/db/migrations/0038_m3_add_alert_status_history.sql, 0039_m3_alert_status_history_integrity.sql, meta/0038_snapshot.json, meta/0039_snapshot.json
+- A apps/api/db/migrations/0039_m3_add_alert_status_history.sql, 0040_m3_alert_status_history_integrity.sql, meta/0039_snapshot.json, meta/0040_snapshot.json
 - M apps/api/db/migrations/meta/_journal.json
 - M apps/api/src/modules/m3-monitoring/infra/tables/alerts.table.ts, infra/alerts.repository.ts
 - A apps/api/src/modules/m3-monitoring/domain/alert-transition.ts, alert-transition.spec.ts
@@ -152,3 +152,16 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
 - Re-run on the new head:
   - lint 8/8, typecheck 7/7;
   - handling + HTTP integration 20 PASS.
+
+## Fix round 3 - rebase after #165 merged (2026-12-22)
+- No review finding fixed; the branch was rebased onto main 2488d3cb only.
+- Main took migration 0038 (`0038_m5_add_email_verification_tokens`). Following DB-31, this
+  branch's migrations were regenerated as `0039_m3_add_alert_status_history.sql` and
+  `0040_m3_alert_status_history_integrity.sql` (same SQL).
+- #251 (PR #512) also adds a 0039; whichever merges second regenerates again.
+- New reviewed implementation commit SHA: 1ab4d7acfc03bbbbd5e4f3eb8d8498e1952151ae.
+- Re-run on the new head:
+  - typecheck and lint pass; no schema or OpenAPI drift;
+  - M3 unit 192 PASS, 2 skipped;
+  - M3 integration 108 PASS, 2 skipped;
+  - web test:m3 38 PASS.
