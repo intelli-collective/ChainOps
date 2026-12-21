@@ -14,6 +14,8 @@ import { SessionsRepository } from "../infra/sessions.repository.js";
 import { idempotencyKeys } from "../infra/tables/idempotency-keys.table.js";
 import { sessions } from "../infra/tables/sessions.table.js";
 import { CleanupService } from "./cleanup.service.js";
+import { EmailVerificationTokensRepository } from "../infra/email-verification-tokens.repository.js";
+import { emailVerificationTokens } from "../infra/tables/email-verification-tokens.table.js";
 
 const now = new Date("2026-12-09T12:00:00.000Z");
 const hour = 3_600_000;
@@ -46,6 +48,19 @@ async function seed(tx: Tx): Promise<CleanupService> {
     createdAt: before(25 * hour),
     expiresAt,
   });
+  const token = (tokenHash: string, expiresAt: Date, usedAt?: Date) => ({
+    userId,
+    tokenHash,
+    expiresAt,
+    ...(usedAt ? { usedAt } : {}),
+  });
+  await tx
+    .insert(emailVerificationTokens)
+    .values([
+      token("expired-token", before(hour)),
+      token("used-token", after(hour), before(hour)),
+      token("live-token", after(hour)),
+    ]);
   await tx.insert(idempotencyKeys).values([key("old", before(hour)), key("young", after(hour))]);
   return new CleanupService(
     realPermissions(tx),
@@ -53,6 +68,7 @@ async function seed(tx: Tx): Promise<CleanupService> {
     new SessionsRepository(),
     new IdempotencyKeysRepository(),
     new OrganizationsRepository(),
+    new EmailVerificationTokensRepository(),
   );
 }
 
@@ -73,6 +89,10 @@ describe("CleanupService (real database)", () => {
       const left = await tx.select({ hash: sessions.tokenHash }).from(sessions);
       const keys = await tx.select({ key: idempotencyKeys.key }).from(idempotencyKeys);
       expect(left).toEqual([{ hash: "live" }]);
+      const tokens = await tx
+        .select({ hash: emailVerificationTokens.tokenHash })
+        .from(emailVerificationTokens);
+      expect(tokens).toEqual([{ hash: "live-token" }]);
       expect(keys).toEqual([{ key: "young" }]);
     }));
 

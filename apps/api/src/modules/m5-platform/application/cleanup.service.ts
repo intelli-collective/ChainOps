@@ -1,6 +1,6 @@
 // The two periodic cleanup jobs of M5 (Jobs-and-Events §2.4, T-M5-042): `m5.cleanup-sessions`
-// deletes expired sessions (ADR-019 rule 1) and `m5.cleanup-idempotency-keys` deletes idempotency
-// rows past their 24 h window (ADR-007 rule 12, ADR-008 rule 7). Each job starts with
+// deletes expired sessions (ADR-019 rule 1) and dead verification tokens (rule 9.3, #165), and
+// `m5.cleanup-idempotency-keys` deletes idempotency rows past their 24 h window (ADR-007 rule 12, ADR-008 rule 7). Each job starts with
 // `permissions.forJob(payload, "system.maintenance.cleanup")` (R2, JOB-10).
 // The cutoff is the window's `sweepAt`, not the clock at run time, so a late or repeated delivery
 // deletes the same rows. It is capped at the current time, so a payload with a `sweepAt` in the
@@ -14,6 +14,7 @@ import {
   type IsoUtcString,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { EmailVerificationTokensRepository } from "../infra/email-verification-tokens.repository.js";
 import { IdempotencyKeysRepository } from "../infra/idempotency-keys.repository.js";
 import { OrganizationsRepository } from "../infra/organizations.repository.js";
 import { SessionsRepository } from "../infra/sessions.repository.js";
@@ -33,6 +34,7 @@ export class CleanupService {
     private readonly sessions: SessionsRepository,
     private readonly idempotencyKeys: IdempotencyKeysRepository,
     private readonly organizations: OrganizationsRepository,
+    private readonly verificationTokens: EmailVerificationTokensRepository,
     @Optional() private readonly logger: LoggerService = new Logger(CleanupService.name),
   ) {}
 
@@ -58,11 +60,13 @@ export class CleanupService {
   async cleanupSessions(payload: CleanupPayload): Promise<number> {
     await this.permissions.forJob(payload, ACTION);
     const deleted = await this.sessions.deleteExpired(this.database.db, cutoffOf(payload));
+    const tokens = await this.verificationTokens.deleteDead(this.database.db, cutoffOf(payload));
     this.logger.log({
       event: "cleanup.sessions",
       module: "m5",
       deleted,
-      msg: "Expired sessions deleted",
+      verificationTokens: tokens,
+      msg: "Expired sessions and used verification tokens deleted",
     });
     return deleted;
   }

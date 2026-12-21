@@ -12,6 +12,8 @@ import { ProjectLifecycleService } from "./application/project-lifecycle.service
 import { tempStandInProviders } from "./application/temp-stand-in.providers.js";
 import { AuditEventsRepository } from "./infra/audit-events.repository.js";
 import { IdempotencyKeysRepository } from "./infra/idempotency-keys.repository.js";
+import { EmailVerificationTokenStore } from "./infra/email-verification-token.store.js";
+import { EmailVerificationTokensRepository } from "./infra/email-verification-tokens.repository.js";
 import { InvitationEmailTokenStore } from "./infra/invitation-email-token.store.js";
 import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { MembersRepository } from "./infra/members.repository.js";
@@ -19,6 +21,7 @@ import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { PermissionFactsRepository } from "./infra/permission-facts.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
+import { UsersRepository } from "./infra/users.repository.js";
 import { AuditFacade } from "./public/audit.facade.js";
 import { CallContextFactoryFacade } from "./public/call-context-factory.facade.js";
 import { IdempotencyFacade } from "./public/idempotency.facade.js";
@@ -65,13 +68,19 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // C-003 (#134): the real call context factory.
     { provide: m5.CALL_CONTEXT_FACTORY, useClass: CallContextFactoryFacade },
     // `m5.send-email` token stores (#148). Each token-table ticket adds its store here:
-    // email_verification (T-M5-021) and password_reset (T-M5-022) still to come; invitation (#167).
+    // invitation (#167) and email_verification (#165); password_reset (T-M5-022) still to come.
     InvitationsRepository,
     InvitationEmailTokenStore,
+    UsersRepository,
+    EmailVerificationTokensRepository,
+    EmailVerificationTokenStore,
     {
       provide: EMAIL_TOKEN_STORES,
-      useFactory: (invitation: InvitationEmailTokenStore) => [invitation],
-      inject: [InvitationEmailTokenStore],
+      useFactory: (
+        invitation: InvitationEmailTokenStore,
+        verification: EmailVerificationTokenStore,
+      ) => [invitation, verification],
+      inject: [InvitationEmailTokenStore, EmailVerificationTokenStore],
     },
   ],
   exports: [
