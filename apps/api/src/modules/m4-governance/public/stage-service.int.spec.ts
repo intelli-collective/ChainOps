@@ -255,6 +255,48 @@ it("[AC-M4.3.F02-04] missing scan evidence is refused and records nothing", asyn
   expect(await evaluationRows(evidence)).toHaveLength(0);
 });
 
+it("[AC-M4.3.F02-04] a failed scan or an unfinished Test stage is not evaluated", async () => {
+  const failed = await newEvidence();
+  const { sandbox } = sandboxFor(failed, "not json");
+  const scan = await service.runSlither(ctx, sandbox, failed);
+  expect(scan.status).toBe("failed");
+  const unfinished = await newEvidence(false);
+  for (const input of [
+    { evidence: failed, scanId: scan.scanId },
+    { evidence: unfinished, scanId: scan.scanId },
+  ]) {
+    expect(await service.evaluatePolicy(ctx, input)).toMatchObject({
+      ok: false,
+      error: { code: "M4_POLICY_EVIDENCE_MISSING" },
+    });
+    expect(await evaluationRows(input.evidence)).toHaveLength(0);
+  }
+});
+
+it("[C-009] a replay naming another scan is not found", async () => {
+  const input = await scanned([]);
+  await service.evaluatePolicy(ctx, input);
+  await expect(
+    service.evaluatePolicy(ctx, { ...input, scanId: cleanSlitherResult.scanId }),
+  ).rejects.toMatchObject({ failure: { code: "PLATFORM_NOT_FOUND" } });
+});
+
+it("[AC-M4.3.F02-04] an archived project is not evaluated", async () => {
+  const input = await scanned([]);
+  const projectId = fx.project.chainVault.id;
+  await fixtureDatabase.withTransaction((tx) =>
+    setGovernanceFixtureArchived(tx, projectId, new Date()),
+  );
+  try {
+    await expect(service.evaluatePolicy(ctx, input)).rejects.toThrow();
+    expect(await evaluationRows(input.evidence)).toHaveLength(0);
+  } finally {
+    await fixtureDatabase.withTransaction((tx) =>
+      setGovernanceFixtureArchived(tx, projectId, null),
+    );
+  }
+});
+
 it("[C-009] only the run executor, in the run's project, may evaluate", async () => {
   const input = await scanned([]);
   await expect(service.evaluatePolicy(userCtx(fx.user.developer.id), input)).rejects.toMatchObject({
