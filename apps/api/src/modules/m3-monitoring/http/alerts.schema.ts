@@ -37,3 +37,9 @@ export const alertDetail = alertView.extend({
   ),
   windowsLimited: z.boolean(),
 });
+/** Body of acknowledge / resolve / reopen: the state the member saw and an optional note. */
+export const alertCommandBody = z.strictObject({
+  expectedState: z.enum(ALERT_STATE_VALUES),
+  note: z.string().trim().min(1).max(1000).nullable().default(null),
+});
+export type AlertCommandBody = z.infer<typeof alertCommandBody>;

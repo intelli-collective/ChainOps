@@ -644,6 +644,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/alerts/{alertId}/acknowledge": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["AlertsController_acknowledge"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/alerts/{alertId}/resolve": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["AlertsController_resolve"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/alerts/{alertId}/reopen": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations["AlertsController_reopen"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -2535,6 +2583,192 @@ export interface operations {
               observedCount: string;
               /** Format: date-time */
               invalidatedAt: string | null;
+            }[];
+            windowsLimited: boolean;
+          };
+        };
+      };
+    };
+  };
+  AlertsController_acknowledge: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          expectedState: "open" | "acknowledged" | "resolved";
+          /** @default null */
+          note?: string | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            ruleVersion: number;
+            /** Format: uuid */
+            registryEntryId: string;
+            ruleName: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** @enum {string} */
+            state: "open" | "acknowledged" | "resolved";
+            occurrences: string;
+            /** Format: date-time */
+            firstTriggeredAt: string;
+            /** Format: date-time */
+            lastTriggeredAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            windows: {
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              observedCount: string;
+            }[];
+            windowsLimited: boolean;
+          };
+        };
+      };
+    };
+  };
+  AlertsController_resolve: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          expectedState: "open" | "acknowledged" | "resolved";
+          /** @default null */
+          note?: string | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            ruleVersion: number;
+            /** Format: uuid */
+            registryEntryId: string;
+            ruleName: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** @enum {string} */
+            state: "open" | "acknowledged" | "resolved";
+            occurrences: string;
+            /** Format: date-time */
+            firstTriggeredAt: string;
+            /** Format: date-time */
+            lastTriggeredAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            windows: {
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              observedCount: string;
+            }[];
+            windowsLimited: boolean;
+          };
+        };
+      };
+    };
+  };
+  AlertsController_reopen: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        alertId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** @enum {string} */
+          expectedState: "open" | "acknowledged" | "resolved";
+          /** @default null */
+          note?: string | null;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            ruleId: string;
+            ruleVersion: number;
+            /** Format: uuid */
+            registryEntryId: string;
+            ruleName: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** @enum {string} */
+            state: "open" | "acknowledged" | "resolved";
+            occurrences: string;
+            /** Format: date-time */
+            firstTriggeredAt: string;
+            /** Format: date-time */
+            lastTriggeredAt: string;
+            /** Format: date-time */
+            createdAt: string;
+            windows: {
+              /** Format: date-time */
+              start: string;
+              /** Format: date-time */
+              end: string;
+              observedCount: string;
             }[];
             windowsLimited: boolean;
           };
