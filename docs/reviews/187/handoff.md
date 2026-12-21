@@ -77,9 +77,9 @@ An invited person joins the organization with the role they were given, through 
 - Base commit SHA: 6c63af8f70c01e5ea51477ef0bd40d9d2f8f2599
 - Implementation branch: 187-accept-organization-invitation
 - Reviewed implementation commit SHA: 81bdde9f0dbddf50430f1a2536ff51318ff65dc2
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/506 (draft)
 
 ## 10. Instructions for Claude's review
 - Review range: `6c63af8f...81bdde9f`
