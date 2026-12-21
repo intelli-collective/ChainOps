@@ -19,6 +19,7 @@ import { toProblem } from "../../../platform/errors/result.js";
 import { Requires } from "../../../platform/http/requires.decorator.js";
 import { AlertRulesService } from "../application/alert-rules.service.js";
 import {
+  alertRuleDetailResponse,
   alertRuleResponse,
   alertRulesResponse,
   alertRuleTargetsResponse,
@@ -26,6 +27,7 @@ import {
   type AlertRuleStatusBody,
   createAlertRuleBody,
   listAlertRulesQuery,
+  type AlertRuleDetailView,
   type AlertRuleView,
   type AlertRulesView,
   type AlertRuleTargetsView,
@@ -58,6 +60,16 @@ export class AlertRulesController {
     @Req() request: unknown,
   ): Promise<AlertRuleTargetsView> {
     return this.rules.targets(await this.context(request, projectId), projectId);
+  }
+  @Requires("project.view")
+  @Get(":ruleId")
+  @ApiResponse({ status: 200, standardSchema: alertRuleDetailResponse })
+  async get(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Param("ruleId", new ParseUUIDPipe({ version: "7" })) ruleId: AlertRuleId,
+    @Req() request: unknown,
+  ): Promise<AlertRuleDetailView> {
+    return this.rules.get(await this.context(request, projectId), projectId, ruleId);
   }
   @Requires("alertRule.manage")
   @Post()

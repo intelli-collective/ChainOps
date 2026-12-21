@@ -516,6 +516,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/alert-rules/{ruleId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["AlertRulesController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/alert-rules/{ruleId}/status": {
     parameters: {
       query?: never;
@@ -1891,6 +1907,51 @@ export interface operations {
               contractAddress: string;
               events: string[];
             }[];
+          };
+        };
+      };
+    };
+  };
+  AlertRulesController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        ruleId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            name: string;
+            description: string;
+            /** @enum {string} */
+            type: "event";
+            /** @enum {string} */
+            severity: "critical" | "warning" | "info";
+            /** Format: uuid */
+            registryEntryId: string;
+            contractName: string;
+            contractAddress: string;
+            eventSignature: string;
+            threshold: string;
+            windowMinutes: number;
+            enabled: boolean;
+            version: number;
+            /** Format: date-time */
+            createdAt: string;
+            recipientEmails: string[];
+            defaultRecipients: boolean;
+            canManage: boolean;
           };
         };
       };
