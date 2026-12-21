@@ -31,6 +31,34 @@ export class AlertsRepository {
       );
     return { count: BigInt(row?.count ?? "0"), last: row?.last ? new Date(row.last) : null };
   }
+  /** Distinct UTC window starts that hold matching, valid events in [since, through). */
+  async windowStartsInTx(
+    tx: Tx,
+    rule: EvaluationRule,
+    since: Date,
+    through: Date,
+  ): Promise<Date[]> {
+    const seconds = rule.windowMinutes * 60;
+    const rows = await tx
+      .selectDistinct({
+        start: sql<string>`(floor(extract(epoch from ${contractEvents.blockTime}) / ${seconds}) * ${seconds})::bigint::text`,
+      })
+      .from(contractEvents)
+      .innerJoin(watchers, eq(watchers.id, contractEvents.watcherId))
+      .where(
+        and(
+          eq(watchers.projectId, rule.projectId),
+          eq(watchers.registryEntryId, rule.registryEntryId),
+          eq(contractEvents.eventSignature, rule.eventSignature),
+          eq(contractEvents.isInvalidated, false),
+          gte(contractEvents.blockTime, since),
+          lt(contractEvents.blockTime, through),
+        ),
+      );
+    return rows
+      .map((row) => new Date(Number(row.start) * 1000))
+      .sort((a, b) => a.getTime() - b.getTime());
+  }
   async windowInTx(tx: Tx, rule: EvaluationRule, start: Date): Promise<AlertWindowRow | undefined> {
     return (
       await tx

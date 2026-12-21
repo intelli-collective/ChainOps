@@ -30,6 +30,13 @@ import { EventsRepository } from "../infra/events.repository.js";
 import { EventIndexerService } from "./event-indexer.service.js";
 import { EventsQueryService } from "./events-query.service.js";
 import { realPermissions } from "../../../../test/support/m5/permission-real.js";
+import { NotificationStandIn } from "../../../../test/support/stand-ins/m5/notification.stand-in.js";
+import { AlertsRepository } from "../infra/alerts.repository.js";
+import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
+import { AlertRuleSourceAdapter } from "../infra/alert-rule-source.adapter.js";
+import { alertRuleRecipients, alertRules } from "../infra/tables/alert-rules.table.js";
+import { alerts } from "../infra/tables/alerts.table.js";
+import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
 afterEach(() => vi.restoreAllMocks());
 const ctx: CallContext = {
@@ -75,6 +82,30 @@ async function setup(tx: Tx) {
   } as DatabaseService;
   const events = new EventsRepository();
   const artifacts = new ArtifactReadServiceStandIn();
+  const notifications = new NotificationStandIn();
+  // A real #206 rule: more than 0 Released events in a 1-minute UTC window.
+  const addRule = async (enabled = true) => {
+    const [rule] = await tx
+      .insert(alertRules)
+      .values({
+        projectId: fixture.projectId,
+        registryEntryId: fixture.entry.id,
+        artifactId: fixture.artifactId,
+        name: "Any release",
+        severity: "critical",
+        contractName: "Escrow",
+        contractAddress: fixture.entry.address,
+        eventSignature: "Released(uint256)",
+        threshold: 0n,
+        windowMinutes: 1,
+        enabled,
+        defaultRecipients: false,
+        createdByUserId: fx.user.pm.id,
+      })
+      .returning();
+    await tx.insert(alertRuleRecipients).values({ ruleId: rule!.id, userId: fx.user.developer.id });
+    return rule!;
+  };
   const makeIndexer = () =>
     new EventIndexerService(
       database,
@@ -83,6 +114,12 @@ async function setup(tx: Tx) {
       new ConfigService({ CHAINOPS_WATCHER_CHECKPOINT_MAX_MINUTES: 1 }),
       artifacts,
       realLifecycle(tx),
+      new AlertEvaluationService(
+        new AlertsRepository(),
+        new AlertRuleSourceAdapter(new AlertRulesRepository()),
+        notifications,
+        realLifecycle(tx),
+      ),
     );
   const query = new EventsQueryService(
     database,
@@ -117,7 +154,20 @@ async function setup(tx: Tx) {
     ),
   } as unknown as m1.MonitorRpcClient;
   const fresh = async () => (await watchers.findInTx(tx, row.projectId, row.id))!;
-  return { row, target, events, makeIndexer, query, getLogs, client, fresh, database, watchers };
+  return {
+    row,
+    target,
+    events,
+    makeIndexer,
+    query,
+    getLogs,
+    client,
+    fresh,
+    database,
+    watchers,
+    notifications,
+    addRule,
+  };
 }
 
 it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
@@ -311,4 +361,49 @@ it("[AC-M3.2.F01-01] changed checkpoint evidence fails closed without advancing"
     expect((await t.fresh()).lastIndexedBlock).toBe(11n);
     expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1);
     expect(t.getLogs).toHaveBeenCalledTimes(1);
+  }));
+
+// Block n has chain time 1700000000+n; the log at block 10 falls in the window
+// [1699999980, 1700000040), which closes once block 40 is confirmed.
+it("[AC-M3.7.F01-01] a confirmed matching event raises one alert and one notification", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    const rule = await t.addRule();
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 42n);
+    const raised = await tx.select().from(alerts);
+    expect(raised).toHaveLength(1);
+    expect(raised[0]).toMatchObject({ ruleId: rule.id, state: "open", occurrences: 1n });
+    const sent = t.notifications.publishedOf("alert.triggered");
+    expect(sent).toHaveLength(1);
+    expect(sent[0]!.hints.namedRecipientUserIds).toEqual([fx.user.developer.id]);
+    // Restart and re-index the same chain: nothing new is raised or sent.
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 45n);
+    expect(await tx.select().from(alerts)).toHaveLength(1);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+  }));
+
+it("[AC-M3.7.F01-01] an open window raises its alert on a later empty poll, not before", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.addRule();
+    const indexer = t.makeIndexer();
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 12n);
+    expect(await tx.select().from(alerts)).toHaveLength(0);
+    expect(t.notifications.published).toHaveLength(0);
+    // Later blocks carry no logs and the checkpoint is not flushed, yet the window closes.
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    expect((await t.fresh()).lastIndexedBlock).toBe(11n);
+    expect(await tx.select().from(alerts)).toHaveLength(1);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+  }));
+
+it("[AC-M3.7.F01-03] a disabled rule raises nothing while events are still indexed", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.addRule(false);
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 42n);
+    expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1);
+    expect(await tx.select().from(alerts)).toHaveLength(0);
+    expect(t.notifications.published).toHaveLength(0);
   }));
