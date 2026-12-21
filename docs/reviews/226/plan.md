@@ -1,7 +1,7 @@
 # Plan - #226 (T-M1-020) real RunSandbox for M4's Slither stage
 
 Status: PLAN, written before code. M1 owner and reviewer: Trishan (`@Trishan0`). Author: Kaveesha (M4 owner, backup M1 reviewer; the owner is not the author). Size M by the ticket, security path by nature (R9, ADR-015, C-008), so the lead reviews the plan before the adapter is trusted.
-Provenance: the scope comes from the lead's concurrence on #207 as relayed to the M4 owner (D1, D2). There is no written GitHub approval yet. Items below marked OPEN are not decided.
+Provenance: the scope comes from the lead's concurrence, given verbally and reported by the M4 owner (D1, D2). There is no written GitHub approval yet. Items below marked OPEN are not decided.
 
 Merge order: PR #493 (#207, M4 persistence) merges first. Until then `main` has no production path that creates a successful scan without observation rows only because the sandbox is the unavailable stub.
 
@@ -19,7 +19,7 @@ chainops-stage slither . --hardhat-ignore-compile --config-file /dev/null --show
 ```
 - **Path base (revised 19 Dec; lead confirmation requested on #226).** Finding paths must be repository-relative (T-23, #222). Slither runs from `/workspace/<rootDirectory>` (the run's own config version, never `SlitherArgs`) with target `.`, like Build and Test. The output file and `readWorkspaceFile` paths are relative to the repository root. The 18 Dec design (run from `/workspace` with the root directory as target) was dropped: with a same-named file at the repository root Slither failed or, for identical files, mapped the nested project's findings onto the root file (real image, experiment 19 Dec). From the project directory, Slither's `filename_absolute` is `/workspace/<rootDirectory>/...`, and M4 derives the repository path from it, refusing anything that does not agree with `filename_relative` (#493).
 - `--config-file /dev/null`: a repository `slither.config.json` otherwise cuts findings (experiment: 8 to 2). `--show-ignored-findings`: in-source suppressions stay visible. `--fail-pedantic`: exit 255 for any finding, the exit code M4 already maps. `--compile-force-framework hardhat`: a `foundry.toml` in the repository otherwise breaks the scan (experiment: exit 1 without it, 8 findings with it). `--hardhat-ignore-compile`: ADR-015 r2.3.
-- D5 (19 Dec): `--json-types detectors,console` is fixed in `SLITHER_FLAGS`, and #493 refuses a clean scan whose console summary does not show an analysed contract. Trishan's agreement was relayed by the M4 owner; his written decision is pending. M4 keeps treating the output as untrusted.
+- D5 (19 Dec): `--json-types detectors,console` is fixed in `SLITHER_FLAGS`, and #493 refuses a clean scan whose console summary does not show an analysed contract. Trishan agreed verbally (reported by the M4 owner); the written decision is pending. M4 keeps treating the output as untrusted.
 - `SlitherArgs` stays as it is. M1 accepts `target` `"."` only, a flat `jsonOutPath` (`[A-Za-z0-9._-]{1,100}\.json`), and refuses non-empty `excludeDetectors` and `filterPaths` with `M1_SANDBOX_ARGS_REJECTED` because they can hide findings (INV-03). M4 sends neither today. OPEN for the lead: allow a fixed list of detector names later.
 - Experiments on the real image are in `docs/reviews/207/evidence/real-runner-experiments.md`; they show what the tool did, not a guarantee.
 

@@ -1,6 +1,6 @@
 # Independent security review brief - #226 (PR #502) and #207 (PR #493)
 
-For a fresh-context reviewer (CP2). Not a self-review: the author must not fill in `review.md`. Both PRs are drafts and must stay drafts until the lead has reviewed. State: prepared 18 Dec, waiting for the lead's GitHub review; no rebase or merge has been done. Merge order: #493 first, then #502.
+Checklist for the GitHub reviewers. No independent Codex review will be done (M4 owner, 21 Dec), and the author must not fill in `review.md`. State 21 Dec: rebased on `main`, ready for code-owner review. Merge order: #493 first, then #502.
 
 ## What to read first
 `docs/reviews/226/plan.md`, `docs/reviews/226/handoff.md`, `docs/reviews/207/handoff.md`, `docs/reviews/207/evidence/real-runner-experiments.md`. Check claims against the diff, not against these files.
@@ -11,7 +11,7 @@ For a fresh-context reviewer (CP2). Not a self-review: the author must not fill 
 3. **Fixed flags** (`SLITHER_FLAGS`): config bypass (`--config-file /dev/null`), suppressions visible, `--fail-pedantic`, forced Hardhat, `--hardhat-ignore-compile`. `--json-types detectors,console` is fixed for D5; check that M4's guard (#493 `slither-output.ts`) cannot be satisfied by a forged summary you can construct.
 4. **Fail-closed order in `runTool`:** closed check, argument validation, timeout clamp, detach networks and read back, kill leftovers, remove the output path, run, timeout kills. Any step that can be skipped?
 5. **`readWorkspaceFile`:** path charset, `realpath -e` equality (symlinked parents), 20 MiB cap during streaming (`getArchive`), exactly one regular file whose name equals the requested base name, tar refusals.
-6. **Atomic success (M4):** `finishSucceededScanInTx` writes rows, counts and `succeeded` in one transaction; migration 0033 refuses a succeeded scan whose counts differ from its rows and refuses rows on a non-running scan; the app role cannot UPDATE/DELETE observations. Look for a production path that creates a succeeded scan without rows (INV-12).
+6. **Atomic success (M4):** `finishSucceededScanInTx` writes rows, counts and `succeeded` in one transaction; migration 0035 refuses a succeeded scan whose counts differ from its rows and refuses rows on a non-running scan; the app role cannot UPDATE/DELETE observations. Look for a production path that creates a succeeded scan without rows (INV-12).
 7. **Tenant isolation of the new routes:** `RunScanQueryService` checks `project.view`, `ctx.projectId`, lifecycle, and run-in-project itself, because `@Requires` is metadata only until T-M5-007.
 8. **Untrusted text:** normalization bounds, repository-relative paths, Findings tab renders text only.
 
@@ -21,8 +21,8 @@ For a fresh-context reviewer (CP2). Not a self-review: the author must not fill 
 - **D5 is implemented but its written decision is pending.** Flag in M1, guard in M4 (`readSlitherOutput`). Residual risk: the console summary is Slither's own claim, not proof that the build-info is authentic; a forged build-info that still lists contracts is not detected here.
 - `excludeDetectors` and `filterPaths` are refused; the lead has not confirmed that.
 - **Browser check is fixture-backed**, local, not a CI e2e and not a real pipeline run (see `docs/reviews/207/handoff.md`). No non-author run of the ticket steps. Policy result needs #219; `/security/scans` is proposed for #220.
-- The trigger on T-22 `security_scans` and migrations 0032/0033 are lead-reviewed paths (DB-36). Migration numbers must be regenerated if main gains a migration (DB-31). `@Fazreen11` has not confirmed the `platform.projects` FK.
-- Lead concurrence on D1 to D3 was relayed by the M4 owner; there is no written approval on GitHub yet. A confirmation request is on #226 (issuecomment-7846727467).
+- The trigger on T-22 `security_scans` and migrations 0034/0035 are lead-reviewed paths (DB-36). Migration numbers must be regenerated if main gains a migration (DB-31). `@Fazreen11` has not confirmed the `platform.projects` FK.
+- Lead answers on D1, D2, D3 (conditional on reading the custom migration) and D5 were given verbally, reported by the M4 owner; there is no written approval on GitHub yet. The path design changed after the verbal answer. Confirmation requests are on #226.
 - Run budget starts at the run row's `started_at`, not at container creation (the container's own deadline label counts from creation). Noted for the lead.
 
 ## Evidence by kind
