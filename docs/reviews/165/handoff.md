@@ -123,3 +123,16 @@ A new user confirms their e-mail address from a link: `/verify-email` says it is
 | M5 unit tests (apps/api) | PASS | 339 tests |
 | e-mail verification, sign-up, invitation, cleanup, send-email and orgs integration specs | PASS | 68 tests |
 | web auth and organization specs | PASS | 63 tests |
+
+## Second rebase onto main
+
+- New base SHA: c38c6e8c693073ce9eeae723dee00487712db0f2
+- New reviewed commit SHA: 9121559df339259f9a1b236a6a643c285f5332ec
+- Migration regenerated as `0038_m5_add_email_verification_tokens`, because main took `0036` and `0037`; same SQL as before
+- Conflicts resolved: the migration journal and snapshot only
+
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | PASS | |
+| `pnpm openapi:generate` | PASS | no change |
+| `pnpm test:int` | NOT RUN | stopped part way locally; CI runs it |
