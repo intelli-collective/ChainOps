@@ -6,7 +6,7 @@ import { links, type AlertSeverity } from "@chainops/contracts";
 import { api } from "#api/client";
 import { Button } from "../../../lib/ui/button";
 import { TextInput, Textarea, Select, Checkbox } from "../../../components/forms/fields";
-import { ruleErrors, type RuleField, type Target } from "./rules";
+import { ruleErrors, ruleHref, type RuleDetail, type RuleField, type Target } from "./rules";
 import type { RuleScreenProps } from "./rules-screen";
 import styles from "./rules.module.css";
 import { RuleSwitch } from "./rule-switch";
@@ -22,7 +22,13 @@ function Card({ title, icon, children }: { title: string; icon: string; children
     </section>
   );
 }
-export function CreateAlertRuleScreen({ orgSlug, projectId }: RuleScreenProps) {
+/** `edit` saves a new version of `ruleId`; `similar` prefills a new, disabled copy (LATER-M3-016). */
+export function CreateAlertRuleScreen({
+  orgSlug,
+  projectId,
+  ruleId,
+  mode = "create",
+}: RuleScreenProps & { readonly ruleId?: string; readonly mode?: "create" | "edit" | "similar" }) {
   const router = useRouter();
   const [targets, setTargets] = useState<readonly Target[]>([]);
   const [loading, setLoading] = useState(true);
@@ -42,7 +48,38 @@ export function CreateAlertRuleScreen({ orgSlug, projectId }: RuleScreenProps) {
   const [feedback, setFeedback] = useState("");
   const [errors, setErrors] = useState<ReadonlyMap<RuleField, readonly string[]>>(new Map());
   const attempt = useRef<{ fingerprint: string; key: string } | null>(null);
+  const [source, setSource] = useState<RuleDetail | null>(null);
+  const [sourceError, setSourceError] = useState(false);
   const target = targets.find((item) => item.registryEntryId === targetId);
+  const editing = mode === "edit" && Boolean(ruleId);
+  useEffect(() => {
+    if (!ruleId || mode === "create") return;
+    const abort = new AbortController();
+    setSourceError(false);
+    void api
+      .GET("/api/v1/projects/{projectId}/alert-rules/{ruleId}", {
+        signal: abort.signal,
+        params: { path: { projectId, ruleId } },
+      })
+      .then(({ data }) => {
+        if (abort.signal.aborted) return;
+        if (!data) return setSourceError(true);
+        setSource(data);
+        setName(mode === "similar" ? `Copy of ${data.name}`.slice(0, 100) : data.name);
+        setDescription(data.description);
+        setSeverity(data.severity);
+        setTargetId(data.registryEntryId);
+        setSignature(data.eventSignature);
+        setThreshold(data.threshold);
+        setWindowMinutes(String(data.windowMinutes));
+        setRecipients(data.recipientEmails.join(", "));
+        setEnabled(mode === "similar" ? false : data.enabled);
+      })
+      .catch(() => {
+        if (!abort.signal.aborted) setSourceError(true);
+      });
+    return () => abort.abort();
+  }, [projectId, ruleId, mode, refresh]);
   useEffect(() => {
     const abort = new AbortController();
     setLoading(true);
@@ -92,12 +129,25 @@ export function CreateAlertRuleScreen({ orgSlug, projectId }: RuleScreenProps) {
     if (attempt.current?.fingerprint !== fingerprint)
       attempt.current = { fingerprint, key: crypto.randomUUID() };
     try {
-      const { data, error } = await api.POST("/api/v1/projects/{projectId}/alert-rules", {
-        params: { path: { projectId }, header: { "Idempotency-Key": attempt.current.key } },
-        body,
-      });
+      const { data, error } =
+        editing && ruleId && source
+          ? await api.PUT("/api/v1/projects/{projectId}/alert-rules/{ruleId}", {
+              params: {
+                path: { projectId, ruleId },
+                header: { "Idempotency-Key": attempt.current.key },
+              },
+              body: { ...body, expectedVersion: source.version },
+            })
+          : await api.POST("/api/v1/projects/{projectId}/alert-rules", {
+              params: { path: { projectId }, header: { "Idempotency-Key": attempt.current.key } },
+              body,
+            });
       if (data) {
-        router.push(links.alertRules(orgSlug, projectId));
+        router.push(
+          editing && ruleId
+            ? ruleHref(orgSlug, projectId, ruleId)
+            : links.alertRules(orgSlug, projectId),
+        );
         router.refresh();
         return;
       }
@@ -132,14 +182,41 @@ export function CreateAlertRuleScreen({ orgSlug, projectId }: RuleScreenProps) {
       >
         <header className={styles.heading}>
           <div>
-            <h1 id="create-rule-title">Create Alert Rule</h1>
-            <p>Set up a rule to be notified when a condition is met.</p>
+            <h1 id="create-rule-title">
+              {editing
+                ? "Edit Alert Rule"
+                : mode === "similar"
+                  ? "Create Similar Rule"
+                  : "Create Alert Rule"}
+            </h1>
+            <p>
+              {editing
+                ? "Saving creates a new rule version. Existing alerts keep their details."
+                : "Set up a rule to be notified when a condition is met."}
+            </p>
           </div>
           <div className={styles.actions}>
-            <Link className={styles.secondaryLink} href={links.alertRules(orgSlug, projectId)}>
+            <Link
+              className={styles.secondaryLink}
+              href={
+                editing && ruleId
+                  ? ruleHref(orgSlug, projectId, ruleId)
+                  : links.alertRules(orgSlug, projectId)
+              }
+            >
               Cancel
             </Link>
-            <Button type="submit" disabled={busy || loading || loadError || !target || !signature}>
+            <Button
+              type="submit"
+              disabled={
+                busy ||
+                loading ||
+                loadError ||
+                !target ||
+                !signature ||
+                (mode !== "create" && !source)
+              }
+            >
               {busy ? "Saving…" : "Save rule"}
             </Button>
           </div>
@@ -150,6 +227,12 @@ export function CreateAlertRuleScreen({ orgSlug, projectId }: RuleScreenProps) {
           </p>
         )}
         {loading && <p role="status">Loading contracts…</p>}
+        {sourceError && (
+          <div role="alert" className={styles.feedback}>
+            <p>The rule could not be loaded.</p>
+            <Button onClick={() => setRefresh((value) => value + 1)}>Retry</Button>
+          </div>
+        )}
         {loadError && (
           <div role="alert" className={styles.feedback}>
             <p>Contracts could not be loaded.</p>

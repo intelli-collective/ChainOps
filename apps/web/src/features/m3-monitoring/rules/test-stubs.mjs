@@ -4,6 +4,7 @@ export const pushed = [];
 export const handlers = {
   GET: async () => ({ data: { items: [], nextCursor: null, canManage: true } }),
   POST: async () => ({ error: { status: 500 } }),
+  PUT: async () => ({ error: { status: 500 } }),
 };
 export const api = {
   GET: async (path, options) => {
@@ -13,6 +14,10 @@ export const api = {
   POST: async (path, options) => {
     calls.push({ method: "POST", path, options });
     return handlers.POST(path, options);
+  },
+  PUT: async (path, options) => {
+    calls.push({ method: "PUT", path, options });
+    return handlers.PUT(path, options);
   },
 };
 export const useRouter = () => ({ push: (path) => pushed.push(path), refresh: () => {} });
