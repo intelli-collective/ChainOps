@@ -3,7 +3,7 @@
 Replaces the single-PR plan of 16 Dec. Status words: DECIDED, PROPOSED, OPEN, ASSUMPTION.
 
 ## 1. Provenance of the lead's concurrence
-The M4 owner reported on 18 Dec that Trishan (M1 and lead) approved the technical direction on #207 with three binding conditions. **No written reply from Trishan exists on #207, #226 or PR #493 as of this commit.** The conditions below are recorded as DECIDED on the M4 owner's report; the written confirmation by the lead on #207 is OPEN and is requested in the comment linked from the handoff. Nothing here is treated as approved by anyone else.
+The M4 owner reported on 18 Dec that Trishan (M1 and lead) approved the technical direction on #207 with three binding conditions. **No written reply from Trishan exists on #207, #226 or PR #493 (checked 21 Dec).** Verbal answers are recorded in `handoff.md`. The conditions below are recorded as DECIDED on the M4 owner's report; the written confirmation by the lead on #207 is OPEN and is requested in the comment linked from the handoff. Nothing here is treated as approved by anyone else.
 
 ## 2. Decisions
 | # | Decision | Status |
@@ -38,7 +38,7 @@ Own ticket (see `m1-sandbox-ticket-draft.md`), branch and PR; authored by the M4
 Dependency: #207 (production path) depends on the M1 PR; the M1 PR does not depend on #207. #207 uses `RunSandbox` stand-ins until then, and no stand-in result counts as production evidence.
 
 ## 7. Integration (Stage C) and review (Stage D)
-After both PRs exist: real-runner run of ChainVault end to end, persistence, authorization, idempotency, lifecycle and isolation checks; track #219 (policy result) and #220 separately. Then the independent Codex security review handoff; Trishan reviews the M1 PR and the migration. No merge, no closing of #207, no TM5 sign-off claim from this work.
+After both PRs exist: real-runner run of ChainVault end to end, persistence, authorization, idempotency, lifecycle and isolation checks; track #219 (policy result) and #220 separately. Update 21 Dec: the planned independent Codex security review will not be done (M4 owner); the code-owner reviews on GitHub are the review.
 
 ## 8. Evidence classes used in the handoff
 - Verified by test in this repository (unit, integration, golden fixture).
