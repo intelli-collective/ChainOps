@@ -54,10 +54,20 @@ class RuleEvidenceModule {}
 export class RulesHttpTestModule {}
 
 export async function seedRuleHttpSessions(tx: Tx) {
-  for (const [token, userId] of [
+  await seedHttpSessions(tx, [
     [httpRuleTokens.pm, fx.user.pm.id],
     [httpRuleTokens.outsider, fx.user.member.id],
-  ] as const)
+  ]);
+}
+
+/** Generic session seeding for HTTP integration tests built on `RulesHttpTestModule`. */
+export async function seedHttpSessions(
+  tx: Tx,
+  entries: ReadonlyArray<
+    readonly [token: string, userId: (typeof fx.user)[keyof typeof fx.user]["id"]]
+  >,
+) {
+  for (const [token, userId] of entries)
     await tx.execute(sql`insert into platform.sessions (user_id,token_hash,idle_expires_at,absolute_expires_at)
       values (${userId},${hashSessionToken(token)},now()+interval '1 hour',now()+interval '2 hours')`);
 }
