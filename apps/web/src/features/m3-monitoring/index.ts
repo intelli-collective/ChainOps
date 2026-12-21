@@ -2,5 +2,6 @@
 export { WatchersScreen, WatcherScreen } from "./watchers/watchers-screen";
 export { AlertRulesScreen } from "./rules/rules-screen";
 export { CreateAlertRuleScreen } from "./rules/create-rule-screen";
+export { AlertRuleScreen } from "./rules/rule-detail-screen";
 export { EventsScreen, EventScreen } from "./events/events-screen";
 export { AlertsScreen, AlertScreen } from "./alerts/alerts-screen";
