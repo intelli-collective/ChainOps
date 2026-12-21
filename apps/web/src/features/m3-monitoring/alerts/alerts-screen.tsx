@@ -1,5 +1,6 @@
 "use client";
-import { useState } from "react";
+import { useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
 import { links, type AlertId, type ProjectId, type RegistryEntryId } from "@chainops/contracts";
 import { DataTable, type TableColumn } from "#ui/data-table";
@@ -9,9 +10,20 @@ import { CopyButton } from "#ui/copy-button";
 import { Loading, Empty, ErrorPanel } from "#ui/screen-states";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
-import { Select, TextInput } from "../../../components/forms/fields";
+import { api } from "#api/client";
+import { Select, Textarea, TextInput } from "../../../components/forms/fields";
 import { useAlert, useAlerts } from "./use-alerts";
-import { stateLabels, utc, type AlertRow, type AlertState } from "./alerts";
+import {
+  alertMessages,
+  commandAction,
+  nextStep,
+  stateLabels,
+  utc,
+  type AlertCommand,
+  type AlertDetail,
+  type AlertRow,
+  type AlertState,
+} from "./alerts";
 import styles from "./alerts.module.css";
 type Scope = { orgSlug: string; projectId: string };
 function Breadcrumb({ orgSlug, projectId }: Scope) {
@@ -60,6 +72,116 @@ function State({ value }: { value: AlertState }) {
     <span className={styles.badge} data-state={value}>
       {stateLabels[value]}
     </span>
+  );
+}
+function sendCommand(projectId: string, row: AlertDetail, command: AlertCommand, note: string) {
+  const init = {
+    params: { path: { projectId, alertId: row.id } },
+    body: { expectedState: row.state, note: note || null },
+  };
+  if (command === "acknowledge")
+    return api.POST("/api/v1/projects/{projectId}/alerts/{alertId}/acknowledge", init);
+  if (command === "resolve")
+    return api.POST("/api/v1/projects/{projectId}/alerts/{alertId}/resolve", init);
+  return api.POST("/api/v1/projects/{projectId}/alerts/{alertId}/reopen", init);
+}
+function isProblem(value: unknown): value is ProblemDetails {
+  return typeof value === "object" && value !== null && "code" in value && "status" in value;
+}
+/** Hidden, not disabled, when the API allows no command (no alert.handle, or archived: ADR-027 r5). */
+function AlertActions({
+  projectId,
+  row,
+  onUpdated,
+  reload,
+}: {
+  projectId: string;
+  row: AlertDetail;
+  onUpdated: (next: AlertDetail) => void;
+  reload: () => void;
+}) {
+  const [note, setNote] = useState(""),
+    [busy, setBusy] = useState(false);
+  const [problem, setProblem] = useState<ProblemDetails | null>(null),
+    [failed, setFailed] = useState(false);
+  const sending = useRef(false);
+  const step = nextStep[row.state];
+  async function run(command: AlertCommand) {
+    if (sending.current) return;
+    sending.current = true;
+    setBusy(true);
+    setProblem(null);
+    setFailed(false);
+    try {
+      const { data, error } = await sendCommand(projectId, row, command, note.trim());
+      if (data) {
+        setNote("");
+        onUpdated(data);
+      } else if (isProblem(error)) setProblem(error);
+      else setFailed(true);
+    } catch {
+      setFailed(true);
+    } finally {
+      sending.current = false;
+      setBusy(false);
+    }
+  }
+  return (
+    <div className={styles.actions}>
+      <div className={styles.actionsRow}>
+        <div>
+          <strong>{step.title}</strong>
+          <p className={styles.muted}>{step.detail}</p>
+        </div>
+        {row.allowedCommands.length > 0 && (
+          <div className={styles.actionButtons}>
+            {row.allowedCommands.map((command, index) => {
+              const action = commandAction(command, row.state);
+              return (
+                <Button
+                  key={command}
+                  variant={index === 0 && row.state !== "resolved" ? "primary" : "secondary"}
+                  disabled={busy}
+                  onClick={() => void run(command)}
+                >
+                  <img src={`/figma/m3-alerts/${action.icon}.svg`} width={18} height={18} alt="" />
+                  {action.label}
+                </Button>
+              );
+            })}
+          </div>
+        )}
+      </div>
+      {row.allowedCommands.length > 0 && (
+        <Textarea
+          label="Note (optional)"
+          description="Saved with the status change in the alert history. Up to 1000 characters."
+          maxLength={1000}
+          rows={2}
+          value={note}
+          onChange={(e) => setNote(e.target.value)}
+        />
+      )}
+      {problem && (
+        <ErrorDisplay
+          problem={problem}
+          tables={[alertMessages]}
+          action={
+            problem.code === "M3_ALERT_STALE" ? (
+              <Button variant="secondary" onClick={reload}>
+                Reload alert
+              </Button>
+            ) : undefined
+          }
+        />
+      )}
+      {failed && (
+        <ErrorPanel
+          title="Request failed"
+          message="The alert could not be changed. Check your connection and retry."
+        />
+      )}
+    </div>
   );
 }
 export function AlertsScreen({ orgSlug, projectId }: Scope) {
@@ -222,6 +344,7 @@ export function AlertsScreen({ orgSlug, projectId }: Scope) {
 export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: string }) {
   const result = useAlert(orgSlug, projectId, alertId),
     row = result.data;
+  const queryClient = useQueryClient();
   if (result.isError)
     return <AlertError error={result.error} retry={() => void result.refetch()} />;
   if (!row) return <Loading message="Loading alert" />;
@@ -245,6 +368,14 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
           <State value={row.state} />
         </div>
       </div>
+      <AlertActions
+        projectId={projectId}
+        row={row}
+        onUpdated={(next) =>
+          queryClient.setQueryData(["m3", orgSlug, projectId, "alert", alertId], next)
+        }
+        reload={() => void result.refetch()}
+      />
       <div className={styles.grid}>
         <article className={styles.panel}>
           <h2>Alert summary</h2>

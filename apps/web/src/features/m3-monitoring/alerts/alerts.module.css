@@ -176,3 +176,35 @@ small.muted {
 strong.invalidated {
   text-decoration: line-through;
 }
+.actions {
+  display: grid;
+  gap: 12px;
+  padding: 17px 20px;
+  background: var(--co-bg-card);
+  border-radius: var(--co-radius-md);
+}
+.actionsRow {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+.actionsRow strong {
+  display: block;
+  margin-bottom: 6px;
+  font-size: var(--co-type-label-size);
+}
+.actionsRow p {
+  font-size: var(--co-type-small-size);
+}
+.actionsRow button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.actionButtons {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
