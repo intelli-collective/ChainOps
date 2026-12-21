@@ -257,7 +257,7 @@ export class EventIndexerService {
     const invalid = invalidBlocks.map((block) => ({ block, hash: stored.get(block)! }));
     const done = await this.database.withTransaction(async (tx) => {
       if (!(await this.lifecycle.assertProjectActiveInTx(tx, ctx, row.projectId)).ok) return null;
-      return this.events.rewindInTx(
+      const ids = await this.events.rewindInTx(
         tx,
         row.projectId,
         row.id,
@@ -265,6 +265,9 @@ export class EventIndexerService {
         to,
         invalid,
       );
+      // Alert windows are recounted with the invalidation they depend on (R11).
+      if (ids?.length) await this.alerts.reconcileTargetInTx(tx, ctx, row, ids);
+      return ids;
     });
     return done === null ? saved : anchor;
   }

@@ -1,6 +1,6 @@
 import { Injectable } from "@nestjs/common";
-import type { AlertId, AlertState, ProjectId } from "@chainops/contracts";
-import { and, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
+import type { AlertId, AlertState, ProjectId, RegistryEntryId } from "@chainops/contracts";
+import { and, desc, eq, gte, inArray, isNull, lt, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import type { EvaluationRule } from "../application/alert-rule-source.js";
 import { alerts, alertWindows } from "./tables/alerts.table.js";
@@ -9,9 +9,11 @@ import { watchers } from "./tables/watchers.table.js";
 
 export type AlertRow = typeof alerts.$inferSelect;
 export type AlertWindowRow = typeof alertWindows.$inferSelect;
+/** The event filter of a rule; enough to count a window again after a reorg. */
+export type VolumeFilter = Pick<EvaluationRule, "projectId" | "registryEntryId" | "eventSignature">;
 @Injectable()
 export class AlertsRepository {
-  async volumeInTx(tx: Tx, rule: EvaluationRule, start: Date, end: Date) {
+  async volumeInTx(tx: Tx, rule: VolumeFilter, start: Date, end: Date) {
     const [row] = await tx
       .select({
         count: sql<string>`count(*)::text`,
@@ -76,7 +78,7 @@ export class AlertsRepository {
   }
   async refreshWindowInTx(
     tx: Tx,
-    rule: EvaluationRule,
+    rule: Pick<EvaluationRule, "id" | "version" | "projectId">,
     start: Date,
     count: bigint,
     alertId: AlertId,
@@ -198,6 +200,96 @@ export class AlertsRepository {
           .limit(1)
       )[0] ?? null
     );
+  }
+  /**
+   * Counted windows of a contract whose evidence includes the given (now invalidated)
+   * events. Windows already taken back are skipped. Rows are locked for the recount.
+   */
+  async windowsWithEventsInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    registryEntryId: RegistryEntryId,
+    eventIds: readonly string[],
+  ): Promise<(VolumeFilter & { window: AlertWindowRow })[]> {
+    if (!eventIds.length) return [];
+    return tx
+      .selectDistinct({
+        window: alertWindows,
+        projectId: alerts.projectId,
+        registryEntryId: alerts.registryEntryId,
+        eventSignature: alerts.eventSignature,
+      })
+      .from(alertWindows)
+      .innerJoin(alerts, eq(alerts.id, alertWindows.alertId))
+      .innerJoin(
+        contractEvents,
+        and(
+          inArray(contractEvents.id, [...eventIds]),
+          eq(contractEvents.eventSignature, alerts.eventSignature),
+          gte(contractEvents.blockTime, alertWindows.windowStart),
+          lt(contractEvents.blockTime, alertWindows.windowEnd),
+        ),
+      )
+      .innerJoin(
+        watchers,
+        and(
+          eq(watchers.id, contractEvents.watcherId),
+          eq(watchers.registryEntryId, alerts.registryEntryId),
+        ),
+      )
+      .where(
+        and(
+          eq(alerts.projectId, projectId),
+          eq(alerts.registryEntryId, registryEntryId),
+          isNull(alertWindows.invalidatedAt),
+        ),
+      )
+      .orderBy(alertWindows.windowStart);
+  }
+  /** ADR-023 r5.3: the window no longer counts; the alert keeps its state and notifications. */
+  async invalidateWindowInTx(tx: Tx, window: AlertWindowRow, count: bigint) {
+    const [taken] = await tx
+      .update(alertWindows)
+      .set({ invalidatedAt: sql`now()`, ...(count > 0n ? { observedCount: count } : {}) })
+      .where(
+        and(
+          eq(alertWindows.ruleId, window.ruleId),
+          eq(alertWindows.ruleVersion, window.ruleVersion),
+          eq(alertWindows.windowStart, window.windowStart),
+          isNull(alertWindows.invalidatedAt),
+        ),
+      )
+      .returning({ alertId: alertWindows.alertId });
+    if (!taken) return false;
+    await tx
+      .update(alerts)
+      .set({ occurrences: sql`greatest(${alerts.occurrences} - 1, 0)` })
+      .where(eq(alerts.id, taken.alertId));
+    return true;
+  }
+  /** New valid evidence counts a taken-back window again, on its original alert. */
+  async revalidateWindowInTx(tx: Tx, window: AlertWindowRow, count: bigint, last: Date) {
+    const [restored] = await tx
+      .update(alertWindows)
+      .set({ invalidatedAt: null, observedCount: count })
+      .where(
+        and(
+          eq(alertWindows.ruleId, window.ruleId),
+          eq(alertWindows.ruleVersion, window.ruleVersion),
+          eq(alertWindows.windowStart, window.windowStart),
+          sql`${alertWindows.invalidatedAt} is not null`,
+        ),
+      )
+      .returning({ alertId: alertWindows.alertId });
+    if (!restored) return false;
+    await tx
+      .update(alerts)
+      .set({
+        occurrences: sql`${alerts.occurrences} + 1`,
+        lastTriggeredAt: sql`greatest(${alerts.lastTriggeredAt}, ${last})`,
+      })
+      .where(eq(alerts.id, restored.alertId));
+    return true;
   }
   async windowsInTx(tx: Tx, alertId: AlertId, limit = 50): Promise<AlertWindowRow[]> {
     return tx

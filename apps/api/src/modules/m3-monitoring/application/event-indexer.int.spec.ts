@@ -35,7 +35,7 @@ import { AlertsRepository } from "../infra/alerts.repository.js";
 import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
 import { AlertRuleSourceAdapter } from "../infra/alert-rule-source.adapter.js";
 import { alertRuleRecipients, alertRules } from "../infra/tables/alert-rules.table.js";
-import { alerts } from "../infra/tables/alerts.table.js";
+import { alerts, alertWindows } from "../infra/tables/alerts.table.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -553,3 +553,43 @@ it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
     }),
   45000,
 );
+
+it("[AC-M3.2.F03-01] a reorg takes back the alert window: occurrences drop, state and notification stay", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.addRule();
+    const indexer = t.makeIndexer();
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    expect((await tx.select().from(alerts))[0]).toMatchObject({ occurrences: 1n });
+    // The Released log moves to block 70, a later 1-minute window.
+    fork(t, 10n, 70n);
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    const [taken] = await tx.select().from(alerts);
+    expect(taken).toMatchObject({ state: "open", occurrences: 0n });
+    expect((await tx.select().from(alertWindows))[0]!.invalidatedAt).toBeInstanceOf(Date);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+    // Re-indexing the new chain counts the new window on the same open alert, silently.
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 200n);
+    expect(await tx.select().from(alerts)).toEqual([
+      expect.objectContaining({ id: taken!.id, state: "open", occurrences: 1n }),
+    ]);
+    expect(await tx.select().from(alertWindows)).toHaveLength(2);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+  }));
+
+it("[AC-M3.2.F03-01] the same window counts again when the replaced event is re-indexed", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.addRule();
+    const indexer = t.makeIndexer();
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    fork(t, 10n);
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    expect((await tx.select().from(alerts))[0]).toMatchObject({ occurrences: 0n });
+    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    expect((await tx.select().from(alerts))[0]).toMatchObject({ state: "open", occurrences: 1n });
+    expect(await tx.select().from(alertWindows)).toEqual([
+      expect.objectContaining({ invalidatedAt: null, observedCount: 1n }),
+    ]);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+  }));
