@@ -74,7 +74,8 @@ export class OrgsController {
   ): Promise<OrganizationResponse> {
     const result = await this.orgs.createOrganization(session.userId, body);
     if (!result.ok) {
-      // Every refusal here is about the slug: show it on that field (API-11).
+      if (result.error.category === "denied") throw toProblem(result.error);
+      // Every other refusal here is about the slug: show it on that field (API-11).
       throw new ValidationFailedError([
         { path: "slug", code: result.error.code, message: result.error.message },
       ]);

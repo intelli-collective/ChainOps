@@ -8,6 +8,7 @@ import { invitationRefusal } from "../domain/invitation.rules.js";
 import { meetsPasswordPolicy, normalizeEmail } from "../domain/sign-up.rules.js";
 import { InvitationsRepository } from "../infra/invitations.repository.js";
 import { type CreatedUser, UsersRepository } from "../infra/users.repository.js";
+import { EmailVerificationService } from "./email-verification.service.js";
 import { hashInvitationToken } from "./invitation-token.js";
 import { hashPassword } from "./password-hashing.js";
 
@@ -41,6 +42,7 @@ export class SignUpService {
     private readonly database: DatabaseService,
     private readonly users: UsersRepository,
     private readonly invitations: InvitationsRepository,
+    private readonly verification: EmailVerificationService,
     config: ConfigService,
   ) {
     this.mode = config.getOrThrow<SignUpMode>("CHAINOPS_SIGNUP_MODE");
@@ -63,11 +65,16 @@ export class SignUpService {
       return fail("invalidInput", "M5_PASSWORD_POLICY_FAILED", MESSAGES.passwordPolicy);
     }
     const passwordHash = await hashPassword(input.password);
-    const created = await this.users.insert(this.database.db, {
-      fullName: input.fullName.trim(),
-      email: normalizeEmail(input.email),
-      passwordHash,
-      termsAcceptedAt: new Date(),
+    // The account and its verification e-mail job commit together (R11).
+    const created = await this.database.withTransaction(async (tx) => {
+      const user = await this.users.insert(tx, {
+        fullName: input.fullName.trim(),
+        email: normalizeEmail(input.email),
+        passwordHash,
+        termsAcceptedAt: new Date(),
+      });
+      if (user !== "email_taken") await this.verification.requestInTx(tx, user.id);
+      return user;
     });
     if (created === "email_taken") {
       return fail("conflict", "M5_EMAIL_ALREADY_REGISTERED", MESSAGES.emailTaken);

@@ -4,6 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
 import type { InvitationsRepository } from "../infra/invitations.repository.js";
 import type { NewUser, UsersRepository } from "../infra/users.repository.js";
+import type { EmailVerificationService } from "./email-verification.service.js";
 import { type SignUpMode, SignUpService } from "./sign-up.service.js";
 
 // Test-only value, not a real credential (TST-07).
@@ -44,7 +45,13 @@ function setup(
     findByTokenHashInTx: vi.fn(() => Promise.resolve(invitation)),
   } as unknown as InvitationsRepository;
   const config = { getOrThrow: () => mode } as unknown as ConfigService;
-  return { service: new SignUpService(database, users, invitations, config), inserted };
+  const requestInTx = vi.fn(() => Promise.resolve());
+  const verification = { requestInTx } as unknown as EmailVerificationService;
+  return {
+    service: new SignUpService(database, users, invitations, verification, config),
+    inserted,
+    requestInTx,
+  };
 }
 
 const input = {
@@ -56,8 +63,9 @@ const input = {
 
 describe("SignUpService", () => {
   it("[M5.2.F01] open mode: stores a normalized e-mail and an argon2id hash, returns no hash", async () => {
-    const { service, inserted } = setup("open");
+    const { service, inserted, requestInTx } = setup("open");
     const result = await service.signUp(input);
+    expect(requestInTx).toHaveBeenCalledWith(expect.anything(), USER_ID);
 
     expect(result).toEqual({
       ok: true,
@@ -72,8 +80,9 @@ describe("SignUpService", () => {
   });
 
   it("[M5.2.F01] duplicate e-mail → M5_EMAIL_ALREADY_REGISTERED (409 conflict)", async () => {
-    const { service } = setup("open", "email_taken");
+    const { service, requestInTx } = setup("open", "email_taken");
     const result = await service.signUp(input);
+    expect(requestInTx).not.toHaveBeenCalled();
     expect(result).toMatchObject({
       ok: false,
       error: { category: "conflict", code: "M5_EMAIL_ALREADY_REGISTERED" },

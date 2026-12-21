@@ -27,6 +27,15 @@ export class EmailVerificationTokensRepository {
     await tx.insert(emailVerificationTokens).values({ userId, tokenHash, expiresAt });
   }
 
+  /** Whose token this is, whatever its state. Takes no lock. */
+  async findUserIdInTx(tx: Tx, tokenHash: string): Promise<UserId | undefined> {
+    const [row] = await tx
+      .select({ userId: emailVerificationTokens.userId })
+      .from(emailVerificationTokens)
+      .where(eq(emailVerificationTokens.tokenHash, tokenHash));
+    return row ? (row.userId as UserId) : undefined;
+  }
+
   /**
    * Marks the token used and returns its user, or undefined when the token is unknown, used,
    * replaced or expired. One statement, so two requests with the same link cannot both succeed.
