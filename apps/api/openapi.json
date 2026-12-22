@@ -1285,9 +1285,218 @@
                     "nextCursor": {
                       "nullable": true,
                       "type": "string"
+                    },
+                    "canManage": {
+                      "type": "boolean"
                     }
                   },
-                  "required": ["items", "nextCursor"],
+                  "required": ["items", "nextCursor", "canManage"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Watchers"]
+      },
+      "post": {
+        "operationId": "WatchersController_add",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "registryEntryId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  }
+                },
+                "required": ["registryEntryId"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string"
+                    },
+                    "registryEntryId": {
+                      "type": "string"
+                    },
+                    "environmentId": {
+                      "type": "string"
+                    },
+                    "contractName": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "eventCount": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "maximum": 9007199254740991
+                    },
+                    "contractAddress": {
+                      "type": "string"
+                    },
+                    "chainId": {
+                      "type": "string"
+                    },
+                    "state": {
+                      "type": "string",
+                      "enum": ["starting", "active", "lagging", "paused", "disconnected", "error"]
+                    },
+                    "pauseReason": {
+                      "nullable": true,
+                      "type": "string",
+                      "enum": ["user", "project_archived", "superseded", "local_network_reset"]
+                    },
+                    "startBlock": {
+                      "type": "string"
+                    },
+                    "lastIndexedBlock": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "pollIntervalMs": {
+                      "type": "number"
+                    },
+                    "confirmations": {
+                      "type": "number"
+                    },
+                    "lastErrorCode": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "type": "string"
+                    },
+                    "checkpointSavedAt": {
+                      "nullable": true,
+                      "type": "string"
+                    },
+                    "subscriptions": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "signature": {
+                            "type": "string"
+                          },
+                          "enabled": {
+                            "type": "boolean"
+                          }
+                        },
+                        "required": ["signature", "enabled"],
+                        "additionalProperties": false
+                      }
+                    },
+                    "canManage": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "registryEntryId",
+                    "environmentId",
+                    "contractName",
+                    "eventCount",
+                    "contractAddress",
+                    "chainId",
+                    "state",
+                    "pauseReason",
+                    "startBlock",
+                    "lastIndexedBlock",
+                    "pollIntervalMs",
+                    "confirmations",
+                    "lastErrorCode",
+                    "updatedAt",
+                    "checkpointSavedAt",
+                    "subscriptions",
+                    "canManage"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Watchers"]
+      }
+    },
+    "/api/v1/projects/{projectId}/watchers/targets": {
+      "get": {
+        "operationId": "WatchersController_targets",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "items": {
+                      "type": "array",
+                      "items": {
+                        "type": "object",
+                        "properties": {
+                          "registryEntryId": {
+                            "type": "string",
+                            "format": "uuid",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                          },
+                          "contractName": {
+                            "type": "string"
+                          },
+                          "contractAddress": {
+                            "type": "string"
+                          },
+                          "network": {
+                            "type": "string",
+                            "enum": ["local_hardhat", "sepolia"]
+                          }
+                        },
+                        "required": [
+                          "registryEntryId",
+                          "contractName",
+                          "contractAddress",
+                          "network"
+                        ],
+                        "additionalProperties": false
+                      }
+                    }
+                  },
+                  "required": ["items"],
                   "additionalProperties": false
                 }
               }
@@ -1427,6 +1636,33 @@
                 }
               }
             }
+          }
+        },
+        "tags": ["Watchers"]
+      },
+      "delete": {
+        "operationId": "WatchersController_remove",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "watcherId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": ""
           }
         },
         "tags": ["Watchers"]
