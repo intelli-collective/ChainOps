@@ -1,4 +1,5 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
+import { ForgotPasswordScreen } from "#m5/auth";
+
 export default function ForgotPasswordPage() {
-  return <h1>Forgot password</h1>;
+  return <ForgotPasswordScreen />;
 }

@@ -4,6 +4,7 @@ import { ApiResponseError } from "#api/response-error";
 import { links } from "@chainops/contracts";
 import { parseOrgSlugs, type AuthDeps, type SignUpRequest } from "./auth";
 import { parseMe, type Me } from "./profile";
+import type { ResetDeps } from "./password-reset";
 import { parseAccount, parseResendStatus, type VerifyDeps } from "./verify-email";
 
 type Result = { readonly data?: unknown; readonly error?: unknown; readonly response: Response };
@@ -44,5 +45,14 @@ export const verifyDeps: VerifyDeps = {
   },
   async resend() {
     return parseResendStatus(check(await api.POST("/api/v1/auth/resend-verification")));
+  },
+};
+
+export const resetDeps: ResetDeps = {
+  async forgot(email) {
+    check(await api.POST("/api/v1/auth/forgot-password", { body: { email } }));
+  },
+  async reset(token, password) {
+    check(await api.POST("/api/v1/auth/reset-password", { body: { token, password } }));
   },
 };
