@@ -18,6 +18,8 @@ import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { MembersRepository } from "./infra/members.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
+import { PasswordResetTokenStore } from "./infra/password-reset-token.store.js";
+import { PasswordResetTokensRepository } from "./infra/password-reset-tokens.repository.js";
 import { PermissionFactsRepository } from "./infra/permission-facts.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { UsersRepository } from "./infra/users.repository.js";
@@ -63,19 +65,22 @@ import { ProjectLifecycleFacade } from "./public/project-lifecycle.facade.js";
     // C-003 (#134): the real call context factory.
     { provide: m5.CALL_CONTEXT_FACTORY, useClass: CallContextFactoryFacade },
     // `m5.send-email` token stores (#148). Each token-table ticket adds its store here:
-    // invitation (#167) and email_verification (#165); password_reset (T-M5-022) still to come.
+    // invitation (#167), email_verification (#165) and password_reset (#166).
     InvitationsRepository,
     InvitationEmailTokenStore,
     UsersRepository,
     EmailVerificationTokensRepository,
     EmailVerificationTokenStore,
+    PasswordResetTokensRepository,
+    PasswordResetTokenStore,
     {
       provide: EMAIL_TOKEN_STORES,
       useFactory: (
         invitation: InvitationEmailTokenStore,
         verification: EmailVerificationTokenStore,
-      ) => [invitation, verification],
-      inject: [InvitationEmailTokenStore, EmailVerificationTokenStore],
+        reset: PasswordResetTokenStore,
+      ) => [invitation, verification, reset],
+      inject: [InvitationEmailTokenStore, EmailVerificationTokenStore, PasswordResetTokenStore],
     },
   ],
   exports: [

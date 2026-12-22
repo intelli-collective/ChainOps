@@ -281,6 +281,13 @@
       "when": 1797883429100,
       "tag": "0039_m3_alert_window_invalidation",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797925238382,
+      "tag": "0040_m5_add_password_reset_tokens",
+      "breakpoints": true
     }
   ]
 }
