@@ -9,6 +9,7 @@ import { AppModule } from "./app.module.js";
 import { CORRELATION_HEADER, correlationIdFor } from "./platform/context/correlation-id.js";
 import { DatabaseService } from "./platform/db/database.service.js";
 import { PROBLEM_CONTENT_TYPE, toProblemResponse } from "./platform/errors/problem-details.js";
+import { securityHeaders } from "./platform/http/security-headers.js";
 import { setupApiDocs } from "./platform/openapi/api-docs.js";
 import { loadConfig } from "./platform/config/load-config.js";
 import { describeError } from "./platform/db/describe-error.js";
@@ -34,6 +35,8 @@ export async function createApi(): Promise<INestApplication> {
   app.useLogger(app.get(Logger));
   app.setGlobalPrefix("api/v1");
   app.enableShutdownHooks();
+  // First, so parser errors, the docs page and the last-resort 404 carry the headers too.
+  app.use(securityHeaders);
   registerWebhookBodyParser(app);
   setupApiDocs(app);
   await app.init();
