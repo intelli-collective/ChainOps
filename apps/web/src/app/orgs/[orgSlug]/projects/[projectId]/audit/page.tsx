@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { AuditScreen } from "#m5/audit";
+
+export const metadata: Metadata = { title: "Audit log" };
 
 export default async function AuditPage({
   params,

@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { ArtifactScreen } from "#m1/artifacts";
+
+export const metadata: Metadata = { title: "Artifact" };
 
 export default async function ArtifactPage({
   params,

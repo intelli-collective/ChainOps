@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { RunScreen } from "../../../../../../../../features/m1-pipeline";
+
+export const metadata: Metadata = { title: "Run" };
 
 export default async function RunPage({
   params,
