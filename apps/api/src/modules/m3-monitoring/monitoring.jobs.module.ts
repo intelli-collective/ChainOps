@@ -5,6 +5,7 @@ import { WatcherRuntimeService } from "./application/watcher-runtime.service.js"
 import { WatchersHandler } from "./jobs/watchers.handler.js";
 import { BackfillSubscriptionHandler } from "./jobs/backfill-subscription.handler.js";
 import { WatchersRepository } from "./infra/watchers.repository.js";
+import { WatcherFailuresRepository } from "./infra/watcher-failures.repository.js";
 import { EventsRepository } from "./infra/events.repository.js";
 import { EventIndexerService } from "./application/event-indexer.service.js";
 import { AlertsRepository } from "./infra/alerts.repository.js";
@@ -17,6 +18,7 @@ import { ALERT_RULE_SOURCE } from "./application/alert-rule-source.js";
   imports: [MonitoringModule],
   providers: [
     WatchersRepository,
+    WatcherFailuresRepository,
     EventsRepository,
     AlertsRepository,
     AlertRulesRepository,
