@@ -80,6 +80,25 @@ describe("safe RPC fetch (ADR-021 r6)", () => {
     expect(JSON.stringify(error) + String(error)).not.toContain("SEPOLIA_RPC_KEY");
   });
 
+  it("[AC-524-02] keeps credentials in a URL out of the error", async () => {
+    const url = "https://user:<SEPOLIA_RPC_KEY>@rpc.example.invalid/";
+    const error = await call(url, "public", answers()).catch((e: unknown) => e);
+    expect(error).toMatchObject(UNREACHABLE);
+    expect(JSON.stringify(error) + String(error)).not.toContain("SEPOLIA_RPC_KEY");
+  });
+
+  it("[AC-524-07] asks for an uncompressed body", async () => {
+    let encoding: string | undefined;
+    const echo = createServer((req, res) => {
+      encoding = req.headers["accept-encoding"];
+      res.end("{}");
+    });
+    await new Promise<void>((resolve) => echo.listen(0, "127.0.0.1", resolve));
+    await call(`http://127.0.0.1:${(echo.address() as AddressInfo).port}/`, "local", answers());
+    expect(encoding).toBe("identity");
+    echo.close();
+  });
+
   it("[AC-524-03] a name that changes from public to private after the check is not reached", async () => {
     hits = 0;
     const url = `https://rpc.example.invalid:${port}/`;
