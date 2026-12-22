@@ -94,8 +94,12 @@ Generated: M packages/api-client/src/schema.ts
 
 ## Fix round 1
 
-- Fixes are two `fixup!` commits (3fa8a4af, 4e24fe8b) on top of reviewed SHA 98716113c092d84359a2c71089fdf1b920a60766. They are not rebased yet; the developer runs `git rebase -i --autosquash origin/main` before asking for re-review, which changes the SHAs.
-- Delta to re-review: `git diff 98716113c092d84359a2c71089fdf1b920a60766 4e24fe8b0d3ed3d372203bd8a9671b0606107711 -- apps`
+- New reviewed commit SHA: c08eeb8790ce90634306b32309c38169f39c9be0
+- Previous reviewed SHA: 98716113c092d84359a2c71089fdf1b920a60766
+- Rebased (autosquash): yes; `main` had not moved, so the base is still 8c71b38329ed0ad8678042215bc1588c09d2a526
+- `git range-diff 8c71b38329ed0ad8678042215bc1588c09d2a526..98716113c092d84359a2c71089fdf1b920a60766 8c71b38329ed0ad8678042215bc1588c09d2a526..c08eeb8790ce90634306b32309c38169f39c9be0`
+- One autosquash conflict: the service spec change belonged to the later test commit; moved there by hand
+- Pushed to origin with `--force-with-lease`; PR 519 (draft)
 
 | ID | What changed | Files | Test evidence |
 |---|---|---|---|
