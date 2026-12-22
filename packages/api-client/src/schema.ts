@@ -461,6 +461,22 @@ export interface paths {
     };
     get: operations["WatchersController_list"];
     put?: never;
+    post: operations["WatchersController_add"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/watchers/targets": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["WatchersController_targets"];
+    put?: never;
     post?: never;
     delete?: never;
     options?: never;
@@ -478,7 +494,7 @@ export interface paths {
     get: operations["WatchersController_get"];
     put?: never;
     post?: never;
-    delete?: never;
+    delete: operations["WatchersController_remove"];
     options?: never;
     head?: never;
     patch?: never;
@@ -1947,6 +1963,89 @@ export interface operations {
               checkpointSavedAt: string | null;
             }[];
             nextCursor: string | null;
+            canManage: boolean;
+          };
+        };
+      };
+    };
+  };
+  WatchersController_add: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          registryEntryId: string;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            id: string;
+            registryEntryId: string;
+            environmentId: string;
+            contractName: string | null;
+            eventCount: number;
+            contractAddress: string;
+            chainId: string;
+            /** @enum {string} */
+            state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
+            /** @enum {string|null} */
+            pauseReason: "user" | "project_archived" | "superseded" | "local_network_reset" | null;
+            startBlock: string;
+            lastIndexedBlock: string | null;
+            pollIntervalMs: number;
+            confirmations: number;
+            lastErrorCode: string | null;
+            updatedAt: string;
+            checkpointSavedAt: string | null;
+            subscriptions: {
+              signature: string;
+              enabled: boolean;
+            }[];
+            canManage: boolean;
+          };
+        };
+      };
+    };
+  };
+  WatchersController_targets: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              registryEntryId: string;
+              contractName: string;
+              contractAddress: string;
+              /** @enum {string} */
+              network: "local_hardhat" | "sepolia";
+            }[];
           };
         };
       };
@@ -1995,6 +2094,26 @@ export interface operations {
             canManage: boolean;
           };
         };
+      };
+    };
+  };
+  WatchersController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        watcherId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
       };
     };
   };
