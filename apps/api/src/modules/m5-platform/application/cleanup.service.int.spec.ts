@@ -15,6 +15,8 @@ import { idempotencyKeys } from "../infra/tables/idempotency-keys.table.js";
 import { sessions } from "../infra/tables/sessions.table.js";
 import { CleanupService } from "./cleanup.service.js";
 import { EmailVerificationTokensRepository } from "../infra/email-verification-tokens.repository.js";
+import { PasswordResetTokensRepository } from "../infra/password-reset-tokens.repository.js";
+import { passwordResetTokens } from "../infra/tables/password-reset-tokens.table.js";
 import { emailVerificationTokens } from "../infra/tables/email-verification-tokens.table.js";
 
 const now = new Date("2026-12-09T12:00:00.000Z");
@@ -61,6 +63,13 @@ async function seed(tx: Tx): Promise<CleanupService> {
       token("used-token", after(hour), before(hour)),
       token("live-token", after(hour)),
     ]);
+  await tx
+    .insert(passwordResetTokens)
+    .values([
+      token("expired-reset", before(hour)),
+      token("used-reset", after(hour), before(hour)),
+      token("live-reset", after(hour)),
+    ]);
   await tx.insert(idempotencyKeys).values([key("old", before(hour)), key("young", after(hour))]);
   return new CleanupService(
     realPermissions(tx),
@@ -69,6 +78,7 @@ async function seed(tx: Tx): Promise<CleanupService> {
     new IdempotencyKeysRepository(),
     new OrganizationsRepository(),
     new EmailVerificationTokensRepository(),
+    new PasswordResetTokensRepository(),
   );
 }
 
@@ -93,6 +103,10 @@ describe("CleanupService (real database)", () => {
         .select({ hash: emailVerificationTokens.tokenHash })
         .from(emailVerificationTokens);
       expect(tokens).toEqual([{ hash: "live-token" }]);
+      const resets = await tx
+        .select({ hash: passwordResetTokens.tokenHash })
+        .from(passwordResetTokens);
+      expect(resets).toEqual([{ hash: "live-reset" }]);
       expect(keys).toEqual([{ key: "young" }]);
     }));
 
@@ -119,6 +133,7 @@ describe("CleanupService (real database)", () => {
       );
       expect(await tx.select().from(sessions)).toHaveLength(2);
       expect(await tx.select().from(idempotencyKeys)).toHaveLength(2);
+      expect(await tx.select().from(passwordResetTokens)).toHaveLength(3);
     }),
   );
 
