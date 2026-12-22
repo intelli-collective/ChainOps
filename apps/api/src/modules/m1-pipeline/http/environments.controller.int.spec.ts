@@ -22,11 +22,10 @@ import { QueueService } from "../../../platform/queue/queue.service.js";
 import {
   CHAIN_ID_PROBE,
   type ChainIdProbe,
-  DNS_LOOKUP,
-  type DnsLookup,
   RPC_INSPECTOR,
   type RpcInspector,
-} from "../application/environments.service.js";
+} from "../infra/rpc/rpc-probes.js";
+import { DNS_LOOKUP, type DnsLookup } from "../infra/rpc/rpc-url-policy.js";
 import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 import { environments } from "../infra/tables/environments.table.js";
 import { PipelineHttpModule } from "../pipeline.http.module.js";

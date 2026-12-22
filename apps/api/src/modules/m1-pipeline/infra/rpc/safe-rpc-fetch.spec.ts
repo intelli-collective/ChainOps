@@ -1,0 +1,78 @@
+import { createServer, type Server } from "node:http";
+import type { AddressInfo } from "node:net";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { createSafeRpcFetch } from "./safe-rpc-fetch.js";
+import { type DnsLookup, isAllowedSepoliaRpcUrl, type RpcAddressPolicy } from "./rpc-url-policy.js";
+
+let hits = 0;
+let server: Server;
+let port = 0;
+
+beforeAll(async () => {
+  server = createServer((_req, res) => {
+    hits += 1;
+    res.end("{}");
+  });
+  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+  port = (server.address() as AddressInfo).port;
+});
+afterAll(() => server.close());
+
+const answers =
+  (...addresses: string[]): DnsLookup =>
+  () =>
+    Promise.resolve(addresses.map((address) => ({ address })));
+
+const call = (url: string, policy: RpcAddressPolicy, dnsLookup: DnsLookup) =>
+  createSafeRpcFetch({ policy, dnsLookup, timeoutMs: 500 })(url, { method: "POST", body: "{}" });
+
+const UNREACHABLE = { code: "M1_RPC_UNREACHABLE" };
+
+describe("safe RPC fetch (ADR-021 r6)", () => {
+  it("[AC-524-02] connects to the address its own lookup returned", async () => {
+    const dnsLookup = vi.fn(answers("127.0.0.1"));
+    const response = await call(`http://rpc.example.invalid:${port}/`, "local", dnsLookup);
+    expect(response.status).toBe(200);
+    expect(dnsLookup).toHaveBeenCalledTimes(1);
+  });
+
+  it.each([
+    ["a private address", ["127.0.0.1"]],
+    ["a public and a private address", ["93.184.216.34", "10.0.0.1"]],
+    ["an IPv4-mapped private address", ["::ffff:127.0.0.1"]],
+    ["no address", []],
+  ])("[AC-524-02] refuses a public host that resolves to %s", async (_name, addresses) => {
+    hits = 0;
+    const url = `https://rpc.example.invalid:${port}/`;
+    await expect(call(url, "public", answers(...addresses))).rejects.toMatchObject(UNREACHABLE);
+    expect(hits).toBe(0);
+  });
+
+  it.each(["https://127.0.0.1/", "https://[::1]/", "https://localhost/", "http://example.com/"])(
+    "[AC-524-02] refuses %s before any lookup",
+    async (url) => {
+      const dnsLookup = vi.fn(answers("93.184.216.34"));
+      await expect(call(url, "public", dnsLookup)).rejects.toMatchObject(UNREACHABLE);
+      expect(dnsLookup).not.toHaveBeenCalled();
+    },
+  );
+
+  it("[AC-524-02] keeps the URL out of the error", async () => {
+    const url = "https://127.0.0.1/v3/<SEPOLIA_RPC_KEY>";
+    const error = await call(url, "private", answers()).catch((e: unknown) => e);
+    expect(error).toMatchObject(UNREACHABLE);
+    expect(JSON.stringify(error) + String(error)).not.toContain("SEPOLIA_RPC_KEY");
+  });
+
+  it("[AC-524-03] a name that changes from public to private after the check is not reached", async () => {
+    hits = 0;
+    const url = `https://rpc.example.invalid:${port}/`;
+    const rebinding = vi
+      .fn<DnsLookup>()
+      .mockResolvedValueOnce([{ address: "93.184.216.34" }])
+      .mockResolvedValue([{ address: "127.0.0.1" }]);
+    await expect(isAllowedSepoliaRpcUrl(url, false, rebinding)).resolves.toBe(true);
+    await expect(call(url, "public", rebinding)).rejects.toMatchObject(UNREACHABLE);
+    expect(hits).toBe(0);
+  });
+});

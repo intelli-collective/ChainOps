@@ -16,12 +16,10 @@ import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { EnvironmentsRepository } from "../infra/environments.repository.js";
 import { deployerWallets } from "../infra/tables/deployer-wallets.table.js";
 import { environments } from "../infra/tables/environments.table.js";
-import {
-  type ChainIdProbe,
-  type DnsLookup,
-  EnvironmentsService,
-  FetchChainIdProbe,
-} from "./environments.service.js";
+import { EnvironmentConnectionService } from "./environment-connection.service.js";
+import { EnvironmentsService } from "./environments.service.js";
+import { type ChainIdProbe, FetchChainIdProbe } from "../infra/rpc/rpc-probes.js";
+import { type DnsLookup } from "../infra/rpc/rpc-url-policy.js";
 
 const INSTALL_ID = "00000000-0000-4000-8000-000000000000";
 const DATA_KEY = randomBytes(32).toString("base64");
@@ -82,7 +80,16 @@ function makeService(
     probe,
     options.dnsLookup ?? PUBLIC_DNS,
   );
-  return { service, crypto };
+  const connections = new EnvironmentConnectionService(
+    makeDb(tx),
+    new EnvironmentsRepository(),
+    crypto,
+    config,
+    options.useStandInPermissions ?? realPermissions(tx),
+    probe,
+    options.dnsLookup ?? PUBLIC_DNS,
+  );
+  return { service, connections, crypto };
 }
 
 describe("EnvironmentsService (T-M1-025)", () => {
@@ -266,7 +273,7 @@ describe("EnvironmentsService (T-M1-025)", () => {
   it("[AC-201-08] edit and test connection refuse a developer and an archived project", () =>
     withRollbackTx(async (tx) => {
       await seedTenancy(tx);
-      const { service } = makeService(tx, 31337n);
+      const { service, connections } = makeService(tx, 31337n);
       const created = await service.createEnvironment(PM_CTX, ORG_ID, PROJECT_ID, {
         name: "Local",
         network: "local_hardhat",
@@ -277,11 +284,13 @@ describe("EnvironmentsService (T-M1-025)", () => {
       await expect(
         service.updateEnvironment(DEV_CTX, ORG_ID, PROJECT_ID, id, { name: "X" }),
       ).rejects.toMatchObject({ reason: "ROLE_INSUFFICIENT" });
-      await expect(service.testConnection(DEV_CTX, ORG_ID, PROJECT_ID, id)).rejects.toMatchObject({
+      await expect(
+        connections.testConnection(DEV_CTX, ORG_ID, PROJECT_ID, id),
+      ).rejects.toMatchObject({
         reason: "ROLE_INSUFFICIENT",
       });
 
-      const { service: archived } = makeService(tx, 31337n, {
+      const { service: archived, connections: archivedConnections } = makeService(tx, 31337n, {
         useStandInPermissions: new PermissionStandIn({
           deny: { "environment.edit": "PROJECT_ARCHIVED" },
         }),
@@ -289,7 +298,9 @@ describe("EnvironmentsService (T-M1-025)", () => {
       await expect(
         archived.updateEnvironment(PM_CTX, ORG_ID, PROJECT_ID, id, { name: "X" }),
       ).rejects.toMatchObject({ reason: "PROJECT_ARCHIVED" });
-      await expect(archived.testConnection(PM_CTX, ORG_ID, PROJECT_ID, id)).rejects.toMatchObject({
+      await expect(
+        archivedConnections.testConnection(PM_CTX, ORG_ID, PROJECT_ID, id),
+      ).rejects.toMatchObject({
         reason: "PROJECT_ARCHIVED",
       });
     }));
@@ -405,11 +416,15 @@ describe("EnvironmentsService (T-M1-025)", () => {
     const port = (server.address() as AddressInfo).port;
     const probe = new FetchChainIdProbe();
     try {
-      await expect(probe.readChainId(`http://127.0.0.1:${port}/`)).rejects.toMatchObject({
+      await expect(
+        probe.readChainId(`http://127.0.0.1:${port}/`, undefined, "local"),
+      ).rejects.toMatchObject({
         code: "M1_RPC_UNREACHABLE",
       });
       mode = "oversized";
-      await expect(probe.readChainId(`http://127.0.0.1:${port}/`)).rejects.toMatchObject({
+      await expect(
+        probe.readChainId(`http://127.0.0.1:${port}/`, undefined, "local"),
+      ).rejects.toMatchObject({
         code: "M1_RPC_ERROR",
       });
     } finally {

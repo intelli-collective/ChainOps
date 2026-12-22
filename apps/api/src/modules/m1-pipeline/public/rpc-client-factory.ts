@@ -10,78 +10,24 @@ import type {
   Result,
   TxHash,
 } from "@chainops/contracts";
-import { lookup } from "node:dns/promises";
-import { createPublicClient, http, type PublicClient, toHex } from "viem";
+import { type PublicClient, toHex } from "viem";
 import { hardhat, sepolia } from "viem/chains";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
+import { EnvironmentsRepository } from "../infra/environments.repository.js";
+import { callRpc, createSafePublicClient } from "../infra/rpc/rpc-client.js";
 import {
   DNS_LOOKUP,
   type DnsLookup,
   isAllowedSepoliaRpcUrl,
-} from "../application/environments.service.js";
-import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
-import { EnvironmentsRepository } from "../infra/environments.repository.js";
+  rpcPolicyFor,
+  systemDnsLookup,
+} from "../infra/rpc/rpc-url-policy.js";
+import { RPC_TIMEOUT_MS } from "../infra/rpc/safe-rpc-fetch.js";
 
 const TABLE_NAME = "pipeline.environments";
-const RPC_TIMEOUT_MS = 10_000;
-const MAX_RPC_RESPONSE_BYTES = 1024 * 1024; // 1 MiB (ADR-021 r6.3)
-
-async function boundedFetch(input: string | URL | Request, init?: RequestInit): Promise<Response> {
-  const response = await fetch(input, init);
-  const contentLength = response.headers.get("content-length");
-  if (contentLength !== null && Number(contentLength) > MAX_RPC_RESPONSE_BYTES) {
-    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-  }
-  if (!response.body) return response;
-  const reader = response.body.getReader() as {
-    read: () => Promise<{ done: boolean; value?: Uint8Array }>;
-    cancel: () => Promise<void>;
-  };
-  const chunks: Uint8Array[] = [];
-  let total = 0;
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done || !value) break;
-    total += value.byteLength;
-    if (total > MAX_RPC_RESPONSE_BYTES) {
-      await reader.cancel();
-      throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-    }
-    chunks.push(value);
-  }
-  return new Response(Buffer.concat(chunks), {
-    status: response.status,
-    statusText: response.statusText,
-    headers: response.headers,
-  });
-}
-
-function mapRpcError(error: unknown): UnavailableError {
-  if (error instanceof UnavailableError) return error;
-  const cause = (error as { cause?: unknown } | null)?.cause;
-  if (cause instanceof UnavailableError) return cause;
-  const err = error as { name?: string; status?: number; shortMessage?: string; details?: string };
-  const name = err?.name ?? "";
-  if (name === "TimeoutError" || name === "HttpRequestError") {
-    if (err?.status === 429) return new UnavailableError("rpc", { code: "M1_RPC_RATE_LIMITED" });
-    if (err?.shortMessage?.toLowerCase().includes("timed out")) {
-      return new UnavailableError("rpc", { code: "M1_RPC_TIMEOUT" });
-    }
-    return new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
-  }
-  if (err?.status === 429) return new UnavailableError("rpc", { code: "M1_RPC_RATE_LIMITED" });
-  return new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-}
-
-async function callRpc<T>(op: () => Promise<T>): Promise<T> {
-  try {
-    return await op();
-  } catch (error) {
-    throw mapRpcError(error);
-  }
-}
 
 function isNotFoundRpcError(error: unknown, names: ReadonlyArray<string>): boolean {
   const name = (error as { name?: string } | null)?.name ?? "";
@@ -285,7 +231,7 @@ export class RpcClientFactoryImpl implements m1.RpcClientFactory {
     private readonly config: ConfigService,
     @Optional()
     @Inject(DNS_LOOKUP)
-    private readonly dnsLookup: DnsLookup = (hostname) => lookup(hostname, { all: true }),
+    private readonly dnsLookup: DnsLookup = systemDnsLookup,
   ) {}
 
   async clientFor<P extends m1.RpcPurpose>(
@@ -304,6 +250,7 @@ export class RpcClientFactoryImpl implements m1.RpcClientFactory {
     }
     const { env } = record;
 
+    const allowPrivate = this.config.get<boolean>("CHAINOPS_ALLOW_PRIVATE_RPC") ?? false;
     let rpcUrl: string;
     if (env.network === "local_hardhat") {
       rpcUrl = this.config.getOrThrow<string>("CHAINOPS_LOCAL_RPC_URL");
@@ -316,22 +263,20 @@ export class RpcClientFactoryImpl implements m1.RpcClientFactory {
         { table: TABLE_NAME, column: "rpc_url_ciphertext", rowId: env.id },
         env.rpcUrlCiphertext,
       );
-      const allowPrivate = this.config.get<boolean>("CHAINOPS_ALLOW_PRIVATE_RPC") ?? false;
-      // ASSUMPTION: DNS/IP pinning is out of scope (ticket #375).
       if (!(await isAllowedSepoliaRpcUrl(rpcUrl, allowPrivate, this.dnsLookup))) {
         throw new UnavailableError("rpc", { code: "M1_RPC_UNREACHABLE" });
       }
     }
 
-    const client = createPublicClient({
-      chain: env.network === "local_hardhat" ? hardhat : sepolia,
-      transport: http(rpcUrl, {
-        timeout: RPC_TIMEOUT_MS,
-        retryCount: 0,
-        fetchFn: boundedFetch,
-        fetchOptions: { redirect: "error" },
-      }),
-    });
+    const client = createSafePublicClient(
+      rpcUrl,
+      {
+        policy: rpcPolicyFor(env.network, allowPrivate),
+        timeoutMs: RPC_TIMEOUT_MS,
+        dnsLookup: this.dnsLookup,
+      },
+      env.network === "local_hardhat" ? hardhat : sepolia,
+    );
 
     const built =
       purpose === "deploy"
