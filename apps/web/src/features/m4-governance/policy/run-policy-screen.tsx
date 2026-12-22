@@ -56,7 +56,9 @@ function Decision({
         <p className={styles.meta}>
           Policy v{evaluation.policyVersion} · Evaluated {evaluated}
         </p>
-        <p className={styles.meta}>Next: {nextStep(evaluation, run.branch)}</p>
+        <p className={styles.meta}>
+          Approval under this policy: {nextStep(evaluation, run.branch)}
+        </p>
       </div>
       {evaluation.reasons.length > 0 && (
         <ul className={styles.reasons} aria-label="Reasons for this decision">
