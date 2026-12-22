@@ -11,7 +11,7 @@ import {
   Query,
   Req,
 } from "@nestjs/common";
-import { ApiOkResponse } from "@nestjs/swagger";
+import { ApiOkResponse, ApiResponse } from "@nestjs/swagger";
 import { m5, type ProjectId, type RegistryEntryId, type WatcherId } from "@chainops/contracts";
 import type { z } from "zod";
 import { Requires } from "../../../platform/http/requires.decorator.js";
@@ -101,7 +101,7 @@ export class WatchersController {
   /** FR-M3-003 Add Contract: already watching (or re-added after Remove) returns/resumes it. */
   @Requires("watcher.manage")
   @Post()
-  @ApiOkResponse({ standardSchema: watcherDetailResponse })
+  @ApiResponse({ status: 201, standardSchema: watcherDetailResponse })
   async add(
     @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
     @Body({ schema: addWatcherBody }) body: z.infer<typeof addWatcherBody>,
