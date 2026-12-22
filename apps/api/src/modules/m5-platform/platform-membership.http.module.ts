@@ -5,11 +5,14 @@ import { type DynamicModule, Module, type ModuleMetadata } from "@nestjs/common"
 import { m5 } from "@chainops/contracts";
 import { MembershipService } from "./application/membership.service.js";
 import { OrgMembersService } from "./application/org-members.service.js";
+import { ProjectMembersService } from "./application/project-members.service.js";
 import { SelfApprovalService } from "./application/self-approval.service.js";
 import { MembersController } from "./http/members.controller.js";
+import { ProjectMembersController } from "./http/project-members.controller.js";
 import { MembersRepository } from "./infra/members.repository.js";
 import { MembershipRepository } from "./infra/membership.repository.js";
 import { OrgMemberListRepository } from "./infra/org-member-list.repository.js";
+import { ProjectMemberListRepository } from "./infra/project-member-list.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { PlatformAccessModule } from "./platform-access.module.js";
@@ -21,13 +24,15 @@ export class PlatformMembershipHttpModule {
     return {
       module: PlatformMembershipHttpModule,
       imports: [PlatformAccessModule, ...imports],
-      controllers: [MembersController],
+      controllers: [MembersController, ProjectMembersController],
       providers: [
         OrganizationsRepository,
         ProjectsRepository,
         MembersRepository,
         MembershipRepository,
         OrgMemberListRepository,
+        ProjectMemberListRepository,
+        ProjectMembersService,
         SelfApprovalService,
         MembershipService,
         OrgMembersService,
