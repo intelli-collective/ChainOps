@@ -1,12 +1,6 @@
 import { ApiResponseError } from "#api/response-error";
-import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
+import { problemOf, ErrorDisplay, retryAfterSeconds } from "#api/error-display";
 import styles from "./people.module.css";
-
-export function problemOf(error: unknown): ProblemDetails | undefined {
-  return error instanceof ApiResponseError
-    ? (error.problem as ProblemDetails | undefined)
-    : undefined;
-}
 
 /** A failed action that is not about a form field: show it by code (API-23), or a plain line. */
 export function ActionError({ error }: { readonly error: unknown }) {

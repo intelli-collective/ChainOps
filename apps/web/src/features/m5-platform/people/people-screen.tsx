@@ -28,7 +28,8 @@ import {
   useResendInvitation,
   useRevokeInvitation,
 } from "./use-invitations";
-import { ActionError, problemOf } from "./action-error";
+import { problemOf } from "#api/error-display";
+import { ActionError } from "./action-error";
 import { MembersSection } from "./members-section";
 import styles from "./people.module.css";
 
