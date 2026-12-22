@@ -32,6 +32,21 @@ describe("api entry point", () => {
     },
   );
 
+  it.each(["/api/v1/health/live", "/api/v1/health/ready", "/api/v1/unknown", "/unknown"])(
+    "[AC-524-04] sends the security headers on %s",
+    async (path) => {
+      const response = await fetch(`${url}${path}`);
+      await response.body?.cancel();
+
+      expect(response.headers.get("content-security-policy")).toBe(
+        "default-src 'none'; frame-ancestors 'none'",
+      );
+      expect(response.headers.get("x-content-type-options")).toBe("nosniff");
+      expect(response.headers.get("x-frame-options")).toBe("DENY");
+    },
+    15_000,
+  );
+
   it("[HLT-01] answers liveness without a database", async () => {
     const response = await fetch(`${url}/api/v1/health/live`);
 
