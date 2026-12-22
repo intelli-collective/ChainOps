@@ -1,4 +1,5 @@
 // Public UI entry point of M3 Monitoring & Alerts. Pages import from here.
+export { OverviewScreen } from "./overview/overview-screen";
 export { WatchersScreen, WatcherScreen } from "./watchers/watchers-screen";
 export { AddEventScreen } from "./watchers/add-event-screen";
 export { CreateWatcherScreen } from "./watchers/create-watcher-screen";

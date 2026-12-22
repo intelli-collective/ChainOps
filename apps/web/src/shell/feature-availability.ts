@@ -9,6 +9,7 @@ const implemented = {
   deployments: true,
   registry: true,
   monitoring: true,
+  "monitoring-overview": true,
   "monitoring-watchers": true,
   "monitoring-events": true,
   "monitoring-failures": true,
