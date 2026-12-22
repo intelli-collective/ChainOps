@@ -11,8 +11,21 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { Select, TextInput } from "../../../components/forms/fields";
 import { useEvents, useEvent } from "./use-events";
-import { filterEvents, shortHash, utcTime, type EventRow } from "./events";
+import { eventsToCsv, filterEvents, shortHash, utcTime, type EventRow } from "./events";
 import styles from "./events.module.css";
+
+function downloadCsv(filename: string, content: string) {
+  const blob = new Blob([content], { type: "text/csv;charset=utf-8;" });
+  const url = URL.createObjectURL(blob);
+  try {
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    link.click();
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
 
 type Scope = { orgSlug: string; projectId: string };
 function Breadcrumb({ orgSlug, projectId }: Scope) {
@@ -121,9 +134,18 @@ export function EventsScreen({ orgSlug, projectId }: Scope) {
           <h1>Contract Events</h1>
           <p>Browse decoded events from monitored contracts.</p>
         </div>
-        <Button variant="secondary" aria-pressed={live} onClick={() => setLive(!live)}>
-          {live ? "● Live" : "Live off"}
-        </Button>
+        <div className={styles.actions}>
+          <Button
+            variant="secondary"
+            disabled={visible.length === 0}
+            onClick={() => downloadCsv(`events-${projectId}.csv`, eventsToCsv(visible))}
+          >
+            Export CSV
+          </Button>
+          <Button variant="secondary" aria-pressed={live} onClick={() => setLive(!live)}>
+            {live ? "● Live" : "Live off"}
+          </Button>
+        </div>
       </header>
       <div className={styles.filters}>
         <div className={styles.search}>

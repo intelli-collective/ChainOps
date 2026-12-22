@@ -40,6 +40,11 @@
 .release {
   justify-content: space-between;
 }
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
 .header p {
   margin-bottom: 0;
 }

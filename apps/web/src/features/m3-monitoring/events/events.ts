@@ -1,3 +1,4 @@
+import { toCsvCell } from "@chainops/contracts";
 export interface EventRow {
   id: string;
   watcherId: string;
@@ -53,3 +54,40 @@ export const shortHash = (value: string) =>
   value.length > 16 ? `${value.slice(0, 8)}…${value.slice(-6)}` : value;
 export const utcTime = (value: string) =>
   new Date(value).toISOString().replace("T", " ").replace(".000Z", " UTC");
+
+const EVENTS_CSV_HEADER = [
+  "Time (UTC)",
+  "Event",
+  "Event Signature",
+  "Contract",
+  "Contract Address",
+  "Chain ID",
+  "Transaction Hash",
+  "Block Number",
+  "Block Hash",
+  "Log Index",
+  "Transaction Index",
+  "Invalidated",
+] as const;
+
+/** CSV of the given rows (ADR-021 rule 5.1): every cell escaped with the shared `toCsvCell()`. */
+export function eventsToCsv(rows: readonly EventRow[]): string {
+  const lines = [
+    EVENTS_CSV_HEADER,
+    ...rows.map((row) => [
+      utcTime(row.blockTime),
+      row.eventName ?? "Undecoded",
+      row.eventSignature ?? "",
+      row.contractName,
+      row.contractAddress,
+      row.chainId,
+      row.txHash,
+      row.blockNumber,
+      row.blockHash,
+      row.logIndex,
+      row.transactionIndex,
+      row.isInvalidated ? "true" : "false",
+    ]),
+  ];
+  return lines.map((line) => line.map(toCsvCell).join(",")).join("\r\n");
+}
