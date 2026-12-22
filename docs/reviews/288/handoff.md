@@ -123,6 +123,11 @@ history, while keeping ADR-023 r3.1's "at most one watcher per Registry entry" i
 - Working tree at handoff: clean
 - PR: UNAVAILABLE - not opened yet
 
+## Fix round 1 (after review round 1)
+- Previous reviewed SHA: `6e76028c8d85a9192fa769db44773d3f4ee8f743`; new reviewed SHA: `61d4399af67d7e09153be766207c0f530f230efb`
+- Fixed R288-01 only (the review's one High finding): `watchers.controller.ts`'s `add()` now uses `@ApiResponse({ status: 201, ... })` instead of `@ApiOkResponse` (which documented 200 for a route that always returned 201); `apps/api/openapi.json` and `packages/api-client/src/schema.ts` regenerated. Test evidence: `watchers.controller.int.spec.ts` re-run (16/16 PASS), root `turbo run lint typecheck` re-run (12/12 PASS).
+- R288-02 (Low/POSSIBLE) not fixed - left open for the owner, non-blocking.
+
 ## 10. Instructions for Claude's review
 - Review range: `da5b2d29...6e76028c`
 - Focus first on: `watcher-registration.service.ts` (the add/remove/reactivate transaction logic
