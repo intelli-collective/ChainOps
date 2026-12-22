@@ -50,9 +50,9 @@ Let a member export the currently filtered contract-events list as a CSV, safe f
 - Base commit SHA: 94101dd37f49349be9515f888e3a56b0e6d1326a
 - Implementation branch: 277-search-export-events
 - Reviewed implementation commit SHA: 82b0cd31062c4945d594c5cc828389424a963f01
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/531
 
 ## 10. Instructions for Claude's review
 - Review range: `94101dd3...82b0cd31`
