@@ -15,6 +15,7 @@ import { NonRetryableJobError } from "../../../platform/errors/platform.error.js
 import type { EmailVerificationTokensRepository } from "../infra/email-verification-tokens.repository.js";
 import type { IdempotencyKeysRepository } from "../infra/idempotency-keys.repository.js";
 import type { OrganizationsRepository } from "../infra/organizations.repository.js";
+import type { PasswordResetTokensRepository } from "../infra/password-reset-tokens.repository.js";
 import type { SessionsRepository } from "../infra/sessions.repository.js";
 import { CleanupService } from "./cleanup.service.js";
 
@@ -55,6 +56,7 @@ function setup(forbidden = false) {
   };
   const organizations = { listLiveIds: vi.fn(() => Promise.resolve([ORG_A, ORG_B])) };
   const verificationTokens = { deleteDead: vi.fn(() => Promise.resolve(2)) };
+  const resetTokens = { deleteDead: vi.fn(() => Promise.resolve(4)) };
   const logger = { log: vi.fn() };
   const service = new CleanupService(
     permissions as unknown as m5.PermissionService,
@@ -63,9 +65,19 @@ function setup(forbidden = false) {
     idempotencyKeys as unknown as IdempotencyKeysRepository,
     organizations as unknown as OrganizationsRepository,
     verificationTokens as unknown as EmailVerificationTokensRepository,
+    resetTokens as unknown as PasswordResetTokensRepository,
     logger as unknown as LoggerService,
   );
-  return { service, db, permissions, sessions, idempotencyKeys, organizations, logger };
+  return {
+    service,
+    db,
+    permissions,
+    sessions,
+    idempotencyKeys,
+    organizations,
+    resetTokens,
+    logger,
+  };
 }
 
 describe("CleanupService.cleanupSessions", () => {
@@ -80,9 +92,16 @@ describe("CleanupService.cleanupSessions", () => {
   });
 
   it("[AC-T-M5-042-03] deletes nothing when the actor is refused", async () => {
-    const { service, sessions } = setup(true);
+    const { service, sessions, resetTokens } = setup(true);
     await expect(service.cleanupSessions(payload)).rejects.toBeInstanceOf(NonRetryableJobError);
     expect(sessions.deleteExpired).not.toHaveBeenCalled();
+    expect(resetTokens.deleteDead).not.toHaveBeenCalled();
+  });
+
+  it("[AC-406-01] also sweeps dead reset tokens at the same cutoff", async () => {
+    const { service, db, resetTokens } = setup();
+    await service.cleanupSessions(payload);
+    expect(resetTokens.deleteDead).toHaveBeenCalledWith(db, new Date(sweepAt));
   });
 
   it("[AC-T-M5-042-02] delivered twice: both runs use the same cutoff", async () => {
