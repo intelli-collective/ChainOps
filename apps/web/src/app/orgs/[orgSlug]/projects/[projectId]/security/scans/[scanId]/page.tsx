@@ -1,6 +1,12 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { ScanDetailScreen } from "#m4/scan-detail";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ScanPage() {
-  return <PlaceholderPage title="Scan" />;
+export default async function SecurityScanPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string; scanId: string }>;
+}) {
+  const scope = await params;
+  return (
+    <ScanDetailScreen orgSlug={scope.orgSlug} projectId={scope.projectId} scanId={scope.scanId} />
+  );
 }

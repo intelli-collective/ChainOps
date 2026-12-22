@@ -900,6 +900,70 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/security/scans": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/security/scans/{scanId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/security/scans/{scanId}/findings": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_findings"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/security/scans/{scanId}/findings/{ordinal}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_finding"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/runs/{runId}/policy": {
     parameters: {
       query?: never;
@@ -3745,6 +3809,215 @@ export interface operations {
               origin: "project" | "dependency" | "mixed" | "unknown";
             }[];
             nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        status?: "running" | "succeeded" | "failed";
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              scanId: string;
+              /** Format: uuid */
+              runId: string;
+              /** @enum {string} */
+              status: "running" | "succeeded" | "failed";
+              /** @enum {string|null} */
+              failureReason: "timeout" | "tool_error" | "unreadable_output" | null;
+              findingCounts: {
+                high: number;
+                medium: number;
+                low: number;
+                informational: number;
+                optimization: number;
+              };
+              slitherVersion: string | null;
+              /** Format: date-time */
+              finishedAt: string | null;
+              runNumber: number | null;
+              branch: string;
+              commitSha: string;
+              /** Format: date-time */
+              startedAt: string;
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        scanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            scan: {
+              /** Format: uuid */
+              scanId: string;
+              /** Format: uuid */
+              runId: string;
+              /** @enum {string} */
+              status: "running" | "succeeded" | "failed";
+              /** @enum {string|null} */
+              failureReason: "timeout" | "tool_error" | "unreadable_output" | null;
+              findingCounts: {
+                high: number;
+                medium: number;
+                low: number;
+                informational: number;
+                optimization: number;
+              };
+              slitherVersion: string | null;
+              /** Format: date-time */
+              finishedAt: string | null;
+              runNumber: number | null;
+              branch: string;
+              commitSha: string;
+              /** Format: date-time */
+              startedAt: string;
+            };
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_findings: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: number;
+        severity?: "high" | "medium" | "low" | "informational" | "optimization";
+      };
+      header?: never;
+      path: {
+        projectId: string;
+        scanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              ordinal: number;
+              detector: string;
+              /** @enum {string} */
+              severity: "high" | "medium" | "low" | "informational" | "optimization";
+              /** @enum {string} */
+              confidence: "high" | "medium" | "low";
+              title: string;
+              description: string;
+              file: string | null;
+              line: number | null;
+              contract: string | null;
+              functionSignature: string | null;
+              /** @enum {string} */
+              origin: "project" | "dependency" | "mixed" | "unknown";
+            }[];
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_finding: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        scanId: string;
+        ordinal: number;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            scan: {
+              /** Format: uuid */
+              scanId: string;
+              /** Format: uuid */
+              runId: string;
+              /** @enum {string} */
+              status: "running" | "succeeded" | "failed";
+              /** @enum {string|null} */
+              failureReason: "timeout" | "tool_error" | "unreadable_output" | null;
+              findingCounts: {
+                high: number;
+                medium: number;
+                low: number;
+                informational: number;
+                optimization: number;
+              };
+              slitherVersion: string | null;
+              /** Format: date-time */
+              finishedAt: string | null;
+              runNumber: number | null;
+              branch: string;
+              commitSha: string;
+              /** Format: date-time */
+              startedAt: string;
+            };
+            finding: {
+              ordinal: number;
+              detector: string;
+              /** @enum {string} */
+              severity: "high" | "medium" | "low" | "informational" | "optimization";
+              /** @enum {string} */
+              confidence: "high" | "medium" | "low";
+              title: string;
+              description: string;
+              file: string | null;
+              line: number | null;
+              contract: string | null;
+              functionSignature: string | null;
+              /** @enum {string} */
+              origin: "project" | "dependency" | "mixed" | "unknown";
+            };
           };
         };
       };
