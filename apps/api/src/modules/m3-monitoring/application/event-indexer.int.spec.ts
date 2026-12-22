@@ -27,6 +27,7 @@ import { ArtifactReadServiceStandIn } from "../../../../test/support/stand-ins/m
 import { RunReadServiceStandIn } from "../../../../test/support/stand-ins/m1/run-read.stand-in.js";
 import type { DatabaseService, Tx } from "../../../platform/db/database.service.js";
 import { WatchersRepository, type RecoverableWatcher } from "../infra/watchers.repository.js";
+import { WatcherFailuresRepository } from "../infra/watcher-failures.repository.js";
 import { EventsRepository } from "../infra/events.repository.js";
 import { EventIndexerService } from "./event-indexer.service.js";
 import { EventsQueryService } from "./events-query.service.js";
@@ -155,6 +156,7 @@ async function setup(tx: Tx) {
     ),
   } as unknown as m1.MonitorRpcClient;
   const fresh = async () => (await watchers.findInTx(tx, row.projectId, row.id))!;
+  const failures = new WatcherFailuresRepository();
   return {
     row,
     target,
@@ -167,6 +169,7 @@ async function setup(tx: Tx) {
     log,
     database,
     watchers,
+    failures,
     notifications,
     addRule,
   };
@@ -211,6 +214,7 @@ it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
           realPermissions(tx),
           realLifecycle(tx),
           t.makeIndexer(),
+          t.failures,
         );
         hosts.push(host);
         host.start({ ...t.target, watcher: { ...row, pollIntervalMs: 100 } });
@@ -527,6 +531,7 @@ it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
         realPermissions(tx),
         realLifecycle(tx),
         t.makeIndexer(),
+        t.failures,
       );
       host.start({ ...t.target, watcher: { ...(await t.fresh()), pollIntervalMs: 100 } });
       try {
