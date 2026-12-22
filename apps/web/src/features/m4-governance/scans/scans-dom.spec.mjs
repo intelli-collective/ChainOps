@@ -104,7 +104,7 @@ test("[AC-M4.1.F02-02] the list has an empty state and a loading state", () => {
 });
 
 test("[AC-M4.1.F02-02] an outsider's 404 shows not found, not an error", () => {
-  const error = new ApiResponseError(undefined, new Response(null, { status: 404 }));
+  const error = new ApiResponseError(undefined, new globalThis.Response(null, { status: 404 }));
   const out = renderToStaticMarkup(
     createElement(ScanDetailView, {
       ...base,
@@ -204,7 +204,7 @@ test("[AC-M4.1.F02-01] the finding shows its code location and renders scanner t
 });
 
 test("[#220] an unknown finding shows not found", () => {
-  const error = new ApiResponseError(undefined, new Response(null, { status: 404 }));
+  const error = new ApiResponseError(undefined, new globalThis.Response(null, { status: 404 }));
   const out = renderToStaticMarkup(
     createElement(FindingView, { ...base, scanId: "s", data: undefined, error }),
   );
