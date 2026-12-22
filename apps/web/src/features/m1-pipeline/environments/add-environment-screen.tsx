@@ -5,8 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { links, type ProjectId } from "@chainops/contracts";
-import { toErrorDisplay, type ProblemDetails } from "#api/error-display";
-import { ApiResponseError } from "#api/response-error";
+import { problemOf, toErrorDisplay } from "#api/error-display";
 import { mapProblemFields } from "../../../components/forms/problem-fields";
 import { useOrgProjects } from "#m5/orgs";
 import { Button } from "#ui/button";
@@ -27,12 +26,6 @@ import styles from "./environments.module.css";
 
 type FieldErrors = Readonly<Partial<Record<keyof AddDraft, string>>>;
 const FIELDS = ["name", "network", "rpcUrl", "explorerUrl"] as const;
-
-function problemOf(error: unknown): ProblemDetails | undefined {
-  return error instanceof ApiResponseError
-    ? (error.problem as ProblemDetails | undefined)
-    : undefined;
-}
 
 export function AddEnvironmentForm({
   draft,

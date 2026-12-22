@@ -1,11 +1,10 @@
 "use client";
 
 import { useState } from "react";
-import { ErrorDisplay } from "#api/error-display";
+import { ErrorDisplay, problemOf } from "#api/error-display";
 import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { ErrorPanel, Loading } from "#ui/screen-states";
-import { problemOf } from "../people/action-error";
 import { ManageDialog, RemoveDialog } from "./team-dialogs";
 import { joinedLabel, rowActions, ROLE_LABELS, summaryLine, type TeamMember } from "./team";
 import { useManageAccess, useTeam } from "./use-team";

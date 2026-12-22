@@ -8,7 +8,7 @@ import { DataTable } from "#ui/data-table";
 import { Select, TextInput } from "#ui/fields";
 import { Pagination } from "#ui/pagination";
 import { ErrorPanel, Loading } from "#ui/screen-states";
-import { problemOf } from "./action-error";
+import { problemOf } from "#api/error-display";
 import { LeaveDialog, ManageDialog, RemoveDialog } from "./member-dialogs";
 import {
   joinedLabel,

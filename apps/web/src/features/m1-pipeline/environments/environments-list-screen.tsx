@@ -4,8 +4,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { type EnvironmentId, links, type ProjectId } from "@chainops/contracts";
-import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
-import { ApiResponseError } from "#api/response-error";
+import { ErrorDisplay, problemOf } from "#api/error-display";
 import { useOrgProjects } from "#m5/orgs";
 import { Button } from "#ui/button";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
@@ -152,8 +151,7 @@ export function EnvironmentsView({
 }
 
 export function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
-  const problem =
-    error instanceof ApiResponseError ? (error.problem as ProblemDetails | undefined) : undefined;
+  const problem = problemOf(error);
   const retry = (
     <Button variant="secondary" onClick={onRetry}>
       Try again
