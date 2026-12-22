@@ -7,6 +7,8 @@ import { RunScanQueryService } from "./application/run-scan-query.service.js";
 import { GovernanceModule } from "./governance.module.js";
 import { ApprovalDecisionController } from "./http/approval-decision.controller.js";
 import { ApprovalsController } from "./http/approvals.controller.js";
+import { ProjectScansQueryService } from "./application/project-scans-query.service.js";
+import { ProjectScansController } from "./http/project-scans.controller.js";
 import { RunScanController } from "./http/run-scan.controller.js";
 
 @Module({
@@ -15,11 +17,13 @@ import { RunScanController } from "./http/run-scan.controller.js";
     ApprovalsController,
     ApprovalDecisionController,
     RunScanController,
+    ProjectScansController,
     RunPolicyController,
   ],
   providers: [
     ApprovalsQueryService,
     RunScanQueryService,
+    ProjectScansQueryService,
     PolicyEvaluationRepository,
     RunPolicyQueryService,
   ],
