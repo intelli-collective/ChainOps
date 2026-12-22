@@ -1,14 +1,16 @@
-import { m5 } from "@chainops/contracts";
+import { type m3, m5 } from "@chainops/contracts";
 import { NestFactory } from "@nestjs/core";
 import { describe, expect, inject, it } from "vitest";
 import { AppModule } from "./app.module.js";
 import { InstallationService } from "./modules/m1-pipeline/application/installation.service.js";
+import { RegistryQueryService } from "./modules/m2-deployment/application/registry-query.service.js";
 import { RequestDeploymentService } from "./modules/m2-deployment/application/request-deployment.service.js";
 import {
   GithubInstallController,
   INSTALL_SESSION_RESOLVER,
   type InstallSessionResolver,
 } from "./modules/m1-pipeline/http/github-install.controller.js";
+import { WatchersQueryService } from "./modules/m3-monitoring/application/watchers-query.service.js";
 import { AuditFacade } from "./modules/m5-platform/public/audit.facade.js";
 import { PermissionFacade } from "./modules/m5-platform/public/permission.facade.js";
 
@@ -37,6 +39,12 @@ describe("AppModule cross-module wiring (T-M1-004)", () => {
 
       const requestDeployment = app.get(RequestDeploymentService);
       expect(requestDeployment).toBeInstanceOf(RequestDeploymentService);
+
+      // #532: the registry must read M3's real watcher status, not a placeholder.
+      const registry = app.get<RegistryQueryService, unknown>(RegistryQueryService) as {
+        watchers: m3.WatcherReadService;
+      };
+      expect(registry.watchers).toBeInstanceOf(WatchersQueryService);
     } finally {
       await app.close();
     }

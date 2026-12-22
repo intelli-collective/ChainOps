@@ -1,7 +1,7 @@
 // HTTP integration tests for GET /api/v1/projects/:projectId/deployments/eligibility and /options (#209).
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { m1, m4, m5, type ProjectId, type RunId } from "@chainops/contracts";
+import { m1, m3, m4, m5, type ProjectId, type RunId } from "@chainops/contracts";
 import { randomUUID } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -23,6 +23,7 @@ import {
 } from "../../../../test/support/stand-ins/m1/index.js";
 import { DeploymentGateStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import { WatcherReadStandIn } from "../../../../test/support/stand-ins/m3/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { fail } from "../../../platform/errors/result.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -135,6 +136,7 @@ const rpcFactory = new RpcClientFactoryStandIn({
 @Global()
 @Module({
   providers: [
+    { provide: m3.WATCHER_READ_SERVICE, useValue: new WatcherReadStandIn() },
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
     { provide: m5.AUDIT_SERVICE, useValue: {} },
@@ -146,6 +148,7 @@ const rpcFactory = new RpcClientFactoryStandIn({
     { provide: m1.RPC_CLIENT_FACTORY, useValue: rpcFactory },
   ],
   exports: [
+    m3.WATCHER_READ_SERVICE,
     m5.PERMISSION_SERVICE,
     m5.PROJECT_LIFECYCLE_SERVICE,
     m5.AUDIT_SERVICE,

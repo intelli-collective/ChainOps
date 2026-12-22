@@ -7,6 +7,7 @@ import {
   type DeploymentAttemptId,
   type EnvironmentId,
   m1,
+  m3,
   m4,
   m5,
   type ProjectId,
@@ -24,6 +25,7 @@ import {
 } from "../../../../test/support/m5/permission-real.js";
 import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
 import { PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import { WatcherReadStandIn } from "../../../../test/support/stand-ins/m3/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
@@ -53,6 +55,7 @@ const permissions = {
 @Global()
 @Module({
   providers: [
+    { provide: m3.WATCHER_READ_SERVICE, useValue: new WatcherReadStandIn() },
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     ...requestContextProviders(() => sessionUserId),
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: {} },
@@ -64,6 +67,7 @@ const permissions = {
     { provide: m1.RPC_CLIENT_FACTORY, useValue: {} },
   ],
   exports: [
+    m3.WATCHER_READ_SERVICE,
     m5.PERMISSION_SERVICE,
     m5.CALL_CONTEXT_FACTORY,
     m5.PROJECT_LIFECYCLE_SERVICE,
