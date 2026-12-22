@@ -1,5 +1,6 @@
 // Public UI entry point of M3 Monitoring & Alerts. Pages import from here.
 export { WatchersScreen, WatcherScreen } from "./watchers/watchers-screen";
+export { CreateWatcherScreen } from "./watchers/create-watcher-screen";
 export { AlertRulesScreen } from "./rules/rules-screen";
 export { CreateAlertRuleScreen } from "./rules/create-rule-screen";
 export { AlertRuleScreen } from "./rules/rule-detail-screen";
