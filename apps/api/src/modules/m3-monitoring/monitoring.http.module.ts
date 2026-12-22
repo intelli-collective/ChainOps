@@ -21,6 +21,9 @@ import { AlertRuleSourceAdapter } from "./infra/alert-rule-source.adapter.js";
 import { FailuresController } from "./http/failures.controller.js";
 import { WatcherFailuresQueryService } from "./application/watcher-failures-query.service.js";
 import { WatcherFailuresRepository } from "./infra/watcher-failures.repository.js";
+import { OverviewController } from "./http/overview.controller.js";
+import { OverviewQueryService } from "./application/overview-query.service.js";
+import { OverviewRepository } from "./infra/overview.repository.js";
 
 @Module({
   imports: [MonitoringModule],
@@ -30,6 +33,7 @@ import { WatcherFailuresRepository } from "./infra/watcher-failures.repository.j
     EventsController,
     AlertsController,
     FailuresController,
+    OverviewController,
   ],
   providers: [
     WatchersRepository,
@@ -47,6 +51,8 @@ import { WatcherFailuresRepository } from "./infra/watcher-failures.repository.j
     { provide: ALERT_RULE_SOURCE, useClass: AlertRuleSourceAdapter },
     WatcherFailuresRepository,
     WatcherFailuresQueryService,
+    OverviewRepository,
+    OverviewQueryService,
   ],
 })
 export class MonitoringHttpModule {
