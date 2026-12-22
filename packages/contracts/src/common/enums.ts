@@ -268,6 +268,7 @@ export const AUDIT_ACTION_VALUES = [
   "m2.deployment.failed",
   "m3.watcher.added",
   "m3.watcher.removed",
+  "m3.watcher.settings_changed",
   "m3.alert_rule.changed",
   "m3.alert.acknowledged",
   "m3.alert.resolved",

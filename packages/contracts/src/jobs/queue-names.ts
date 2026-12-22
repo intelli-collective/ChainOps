@@ -1,7 +1,7 @@
 // @provider m1 (queue mechanism, C-006; list owned by each queue's module)
 // @consumers m1, m2, m3, m5
 // Binding queue list (Jobs-and-Events.md §2, contracts.d.ts §8). Name = `<module>.<verb-noun>`;
-// dead letter = `<name>.dead` (ADR-008 rule 12). 21 queues; M4 owns none.
+// dead letter = `<name>.dead` (ADR-008 rule 12). 22 queues; M4 owns none.
 
 export const QUEUE_NAME_VALUES = [
   "m1.execute-run",
@@ -21,6 +21,7 @@ export const QUEUE_NAME_VALUES = [
   "m3.recover-watchers",
   "m3.pause-watchers-for-archive",
   "m3.resume-watchers-for-restore",
+  "m3.backfill-subscription",
   "m5.deliver-notification",
   "m5.send-email",
   "m5.cleanup-idempotency-keys",

@@ -151,6 +151,7 @@ Columns: **Code** · **HTTP** · **Owner** · **Category** · **Meaning / when u
 | `M3_ALERT_TRANSITION_NOT_ALLOWED` | 409 | M3 | conflict | Transition not in Open→Ack, Open→Resolved, Ack→Resolved, Resolved→Open | "This alert can't be changed that way." | DECIDED ADR-023 r7.1 |
 | `M3_ALERT_STALE` | 409 | M3 | staleContext | Compare-and-set lost (someone else changed the alert) | "This alert was just updated. Reload to see the latest." | DECIDED ADR-023 r7.1 |
 | `M3_EXPORT_TOO_LARGE` | 413 | M3 | invalidInput | Event CSV export above the row cap | "Narrow the filter to export fewer rows." | PROPOSED (cap value LATER) |
+| `M3_WATCHER_SETTINGS_STALE` | 409 | M3 | staleContext | Compare-and-set lost (someone else saved watcher settings first) | "This watcher was just updated. Reload to see the latest." | PROPOSED (LATER-M3-007) |
 
 ### 2.6 M4 Security & Governance
 

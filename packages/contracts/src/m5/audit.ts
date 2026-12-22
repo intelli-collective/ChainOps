@@ -155,6 +155,17 @@ export interface AuditDetailsByAction {
     readonly watcherId: WatcherId;
     readonly registryEntryId: RegistryEntryId;
   };
+  /** † PROPOSED (default): confirmations/poll interval edits and subscription toggles (LATER-M3-007). */
+  "m3.watcher.settings_changed": {
+    readonly watcherId: WatcherId;
+    readonly change:
+      | "confirmations_changed"
+      | "poll_interval_changed"
+      | "subscription_added"
+      | "subscription_enabled"
+      | "subscription_disabled";
+    readonly changedFields: ReadonlyArray<string>;
+  };
   "m3.alert_rule.changed": {
     readonly ruleId: AlertRuleId;
     readonly change: "created" | "edited" | "enabled" | "disabled";

@@ -107,7 +107,7 @@ describe("Rule-0 names (contracts.d.ts, Shared-Enums, Error-Codes, Jobs-and-Even
     ]);
   });
 
-  it("[AC-T-P-005-01] AuditAction = keys of AuditDetailsByAction = Shared-Enums #9 (45)", () => {
+  it("[AC-T-P-005-01] AuditAction = keys of AuditDetailsByAction = Shared-Enums #9 (46)", () => {
     expect([...contracts.AUDIT_ACTION_VALUES]).toEqual(interfaceKeys("AuditDetailsByAction"));
     const s9 = sharedEnums.slice(
       sharedEnums.indexOf("### 9. AuditAction"),
@@ -115,11 +115,11 @@ describe("Rule-0 names (contracts.d.ts, Shared-Enums, Error-Codes, Jobs-and-Even
     );
     const codes = [...s9.matchAll(/`(m[1-5]\.[a-z_.]+)`/g)].map((m) => m[1]);
     expect(new Set(codes)).toEqual(new Set(contracts.AUDIT_ACTION_VALUES));
-    expect(contracts.AUDIT_ACTION_VALUES).toHaveLength(45);
+    expect(contracts.AUDIT_ACTION_VALUES).toHaveLength(46);
   });
 
-  it("[AC-T-P-005-01] ErrorCode has 95 codes and the catalogue matches Error-Codes.md §2", () => {
-    expect(contracts.ERROR_CODE_VALUES).toHaveLength(95);
+  it("[AC-T-P-005-01] ErrorCode has 96 codes and the catalogue matches Error-Codes.md §2", () => {
+    expect(contracts.ERROR_CODE_VALUES).toHaveLength(96);
     const rows = [
       ...errorCodesMd.matchAll(
         /^\| `((?:PLATFORM|M[1-5])_[A-Z_]+)` \| ([^|]*)\| ([^|]*)\| ([^|]*)\|/gm,
