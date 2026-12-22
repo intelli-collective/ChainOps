@@ -31,7 +31,18 @@ export const watchersPageResponse = z.strictObject({
 });
 export const watcherDetailResponse = watcherResponse.extend({
   subscriptions: z.array(z.strictObject({ signature: z.string(), enabled: z.boolean() })),
+  abiSource: z
+    .strictObject({
+      contractName: z.string(),
+      sourcePath: z.string(),
+      sourceRevision: z.string(),
+      pipelineEvidenceRunNumber: z.number().int(),
+    })
+    .nullable(),
   canManage: z.boolean(),
+});
+export const watcherWithSubscriptionsResponse = watcherResponse.extend({
+  subscriptions: z.array(z.strictObject({ signature: z.string(), enabled: z.boolean() })),
 });
 /** FR-M3-003 Add Contract: active Registry entries this project can watch. */
 export const watcherTargetsResponse = z.strictObject({
@@ -45,3 +56,14 @@ export const watcherTargetsResponse = z.strictObject({
   ),
 });
 export type WatcherTargetsView = z.output<typeof watcherTargetsResponse>;
+/** Confirmations may only rise (ADR-023 r4.2); poll interval stays in [2, 60] s (LATER-M3-008). */
+export const updateWatcherSettingsBody = z.strictObject({
+  confirmations: z.number().int().min(1),
+  pollIntervalMs: z.number().int().min(2_000).max(60_000),
+  expectedUpdatedAt: z.string(),
+});
+export type UpdateWatcherSettingsBody = z.output<typeof updateWatcherSettingsBody>;
+export const setSubscriptionBody = z.strictObject({ enabled: z.boolean() });
+export type SetSubscriptionBody = z.output<typeof setSubscriptionBody>;
+export const addSubscriptionBody = z.strictObject({ eventSignature: z.string().min(3).max(2048) });
+export type AddSubscriptionBody = z.output<typeof addSubscriptionBody>;

@@ -161,6 +161,21 @@ export class EventsRepository {
     return true;
   }
 
+  /**
+   * One-time historical insert for a single (re-)enabled subscription (LATER-M3-007). Never
+   * touches the checkpoint: the main loop owns `lastIndexedBlock` exclusively. `onConflictDoNothing`
+   * makes a repeated backfill of the same range a no-op, so re-toggling a subscription is safe.
+   */
+  async backfillInTx(tx: Tx, events: readonly EventInsert[]): Promise<number> {
+    if (!events.length) return 0;
+    const inserted = await tx
+      .insert(contractEvents)
+      .values([...events])
+      .onConflictDoNothing()
+      .returning({ id: contractEvents.id });
+    return inserted.length;
+  }
+
   /** Hashes of valid stored events per block in (above, through], for reorg reconciliation. */
   async storedHashesInTx(
     tx: Tx,
