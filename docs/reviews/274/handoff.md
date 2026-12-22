@@ -60,9 +60,9 @@ Record watcher failure incidents (Error → Retrying → Recovered) with exponen
 - Base commit SHA: 94101dd37f49349be9515f888e3a56b0e6d1326a
 - Implementation branch: 274-watcher-failures-list
 - Reviewed implementation commit SHA: a79e4c590bfb54f223a1bb02b087e2094cd8134e
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/530
 
 Note: the branch was originally cut from an older `main` (`ec6935d6`). Before this handoff it was rebased onto the current `origin/main` (`94101dd3`) because ticket #275 had since merged and claimed migration `0041` first; the watcher-failures migration was regenerated as `0043_m3_add_watcher_failures.sql` against the current cumulative schema, and `apps/api/openapi.json` / `packages/api-client/src/schema.ts` were regenerated fresh. No implementation logic changed as part of the rebase.
 
