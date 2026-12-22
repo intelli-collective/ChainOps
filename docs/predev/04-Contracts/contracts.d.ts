@@ -314,6 +314,7 @@ export type ErrorCode =
   | 'M3_ALERT_TRANSITION_NOT_ALLOWED'
   | 'M3_ALERT_STALE'
   | 'M3_EXPORT_TOO_LARGE'
+  | 'M3_WATCHER_SETTINGS_STALE'
   // M4 Security & Governance
   | 'M4_APPROVAL_NOT_ALLOWED'
   | 'M4_ALREADY_DECIDED'
@@ -763,6 +764,7 @@ export interface AuditDetailsByAction {
   'm2.deployment.failed': { readonly deploymentAttemptId: DeploymentAttemptId; readonly failureReason: DeploymentFailureReason; readonly detailCode?: BlockedBeforeSigningDetail; readonly txHash?: TxHash };
   'm3.watcher.added': { readonly watcherId: WatcherId; readonly registryEntryId: RegistryEntryId; readonly network: Network; readonly contractAddress: Address; readonly source: 'manual' | 'deployment_handoff' };
   'm3.watcher.removed': { readonly watcherId: WatcherId; readonly registryEntryId: RegistryEntryId };
+  'm3.watcher.settings_changed': { readonly watcherId: WatcherId; readonly change: 'confirmations_changed' | 'poll_interval_changed' | 'subscription_added' | 'subscription_enabled' | 'subscription_disabled'; readonly changedFields: ReadonlyArray<string> };
   'm3.alert_rule.changed': { readonly ruleId: AlertRuleId; readonly change: 'created' | 'edited' | 'enabled' | 'disabled'; readonly ruleVersion: number; readonly changedFields: ReadonlyArray<string> };
   'm3.alert.acknowledged': { readonly alertId: AlertId; readonly ruleId: AlertRuleId };
   'm3.alert.resolved': { readonly alertId: AlertId; readonly ruleId: AlertRuleId };
@@ -965,6 +967,8 @@ export interface StopWatcherPayload extends JobEnvelope {
 export interface RecoverWatchersPayload extends JobEnvelope { readonly sweepAt: IsoUtcString }
 export interface PauseWatchersForArchivePayload extends JobEnvelope { readonly projectId: ProjectId; readonly archiveOperationId: Uuid }
 export interface ResumeWatchersForRestorePayload extends JobEnvelope { readonly projectId: ProjectId; readonly restoreOperationId: Uuid }
+/** † PROPOSED (LATER-M3-007): one-time historical re-scan for a single newly (re-)enabled event signature. */
+export interface BackfillSubscriptionPayload extends JobEnvelope { readonly projectId: ProjectId; readonly watcherId: WatcherId; readonly eventSignature: string }
 export interface DeliverNotificationPayload extends JobEnvelope {
   readonly projectId: ProjectId;
   readonly eventId: NotificationEventId;
@@ -1002,6 +1006,7 @@ export interface QueuePayloads {
   'm3.recover-watchers': RecoverWatchersPayload;
   'm3.pause-watchers-for-archive': PauseWatchersForArchivePayload;
   'm3.resume-watchers-for-restore': ResumeWatchersForRestorePayload;
+  'm3.backfill-subscription': BackfillSubscriptionPayload;
   'm5.deliver-notification': DeliverNotificationPayload;
   'm5.send-email': SendEmailPayload;
   'm5.cleanup-idempotency-keys': CleanupPayload;

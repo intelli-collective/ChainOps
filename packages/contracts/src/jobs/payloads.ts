@@ -132,6 +132,12 @@ export interface ResumeWatchersForRestorePayload extends JobEnvelope {
   readonly projectId: ProjectId;
   readonly restoreOperationId: Uuid;
 }
+/** † PROPOSED (LATER-M3-007) — one-time historical re-scan for a single (re-)enabled event signature. */
+export interface BackfillSubscriptionPayload extends JobEnvelope {
+  readonly projectId: ProjectId;
+  readonly watcherId: WatcherId;
+  readonly eventSignature: string;
+}
 export interface DeliverNotificationPayload extends JobEnvelope {
   readonly projectId: ProjectId;
   readonly eventId: NotificationEventId;
@@ -171,6 +177,7 @@ export interface QueuePayloads {
   "m3.recover-watchers": RecoverWatchersPayload;
   "m3.pause-watchers-for-archive": PauseWatchersForArchivePayload;
   "m3.resume-watchers-for-restore": ResumeWatchersForRestorePayload;
+  "m3.backfill-subscription": BackfillSubscriptionPayload;
   "m5.deliver-notification": DeliverNotificationPayload;
   "m5.send-email": SendEmailPayload;
   "m5.cleanup-idempotency-keys": CleanupPayload;
@@ -293,6 +300,11 @@ export const QUEUE_PAYLOAD_SCHEMAS = {
   "m3.resume-watchers-for-restore": z.strictObject({
     ...inProject,
     restoreOperationId: uuidOf<Uuid>(),
+  }),
+  "m3.backfill-subscription": z.strictObject({
+    ...inProject,
+    watcherId: uuidOf<WatcherId>(),
+    eventSignature: z.string().min(3).max(2048),
   }),
   "m5.deliver-notification": deliverNotification,
   "m5.send-email": z.strictObject({

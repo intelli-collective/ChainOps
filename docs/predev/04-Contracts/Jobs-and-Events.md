@@ -21,7 +21,7 @@ Labels: **DECIDED** (ADR / Gate 1) · **PROPOSED** (this pack; Gate 2 confirms) 
 
 ---
 
-## 2. Queue catalogue (21 queues; M4 owns none)
+## 2. Queue catalogue (22 queues; M4 owns none)
 
 M4 has no queue on purpose: stage calls are direct (ADR-026 r13.1), approval-entry creation is in M1's outcome transaction (ADR-022 r3.1) and reevaluation is synchronous (Gate1 OQ-21).
 
@@ -56,6 +56,7 @@ M4 has no queue on purpose: stage calls are direct (ADR-026 r13.1), approval-ent
 | `m3.recover-watchers` | M3 | Periodic: at worker start + every 300 s (`standard`); hourly aligned sweep on `neon` | `sweepAt` | `system: m3.watcher-recovery` · `system.watcher.lifecycle` | periodic · reconcile "should run" vs "has loop" | `retryLimit 0` — reason: next tick | `.dead` | DECIDED ADR-023 r1.5 (PROPOSED default interval) |
 | `m3.pause-watchers-for-archive` | M3 | M5 archive command (same transaction) | `projectId`, `archiveOperationId` | `system: m5.archive` · `system.watcher.lifecycle` (allowed while archived) | `archive:<projectId>:<archiveOperationId>` · pause all non-Paused watchers with reason "Project archived" | D | `.dead` | DECIDED ADR-024 r2.1/2.4 |
 | `m3.resume-watchers-for-restore` | M3 | M5 restore command (same transaction) | `projectId`, `restoreOperationId` | `system: m5.archive` · `system.watcher.lifecycle` | `restore:<projectId>:<restoreOperationId>` · resumes **only** watchers paused with reason "Project archived", from checkpoints | D | `.dead` | DECIDED ADR-024 r2.5, ADR-023 r3.5 |
+| `m3.backfill-subscription` | M3 | M3 API: a subscription is enabled, or a new subscription is added (`watcher.manage`) | `projectId`, `watcherId`, `eventSignature` | user · `watcher.manage` | `backfill:<watcherId>:<eventSignature>` · re-scans `[startBlock, lastIndexedBlock]` for this one signature only; inserts are `onConflictDoNothing`, so a repeat run is a no-op; never touches the main checkpoint | `retryLimit 3` (default) | `.dead` | PROPOSED (LATER-M3-007; a new/re-enabled subscription backfills from the deployment block) |
 
 Not a queue (by decision): the watcher poll itself (a loop in the worker, Gate1 OQ-05; the draft `m3.watcher.poll` is dropped, ADR-023 r1.4). Alert-rule evaluation runs inside the watcher loop after events are written (ASSUMPTION; cadence LATER-M3-015). If M3 later needs it as a job, it becomes `m3.evaluate-alert-rules` through the contract-change rule.
 
@@ -125,8 +126,9 @@ Source: **§10.3** = spec baseline · **OQ-38** = Gate 1 addition · **R** = rou
 | 43 | `m5.member.role_changed` | M5 | Org or project role change | user | member | InTx | targetUserId, scope, from, to | §10.3 |
 | 44 | `m5.member.removed` | M5 | Removal (org or project) | user | member | InTx | targetUserId, scope, projectIds | R (FR-M5-093) |
 | 45 | `m5.member.left` | M5 | Member leaves org | user | member | InTx | userId, projectIds | R (FR-M5-093) |
+| 46 | `m3.watcher.settings_changed` † | M3 | Confirmations/poll interval edit; subscription enabled/disabled/added | user | watcher | InTx | watcherId, change, changedFields | N2 |
 
-Counts by module: M1 10, M2 4, M3 6, M4 10, M5 15. Gate 1 OQ-38 additions are all present: self-approval used (#26), governance settings changed (#22, #31, #32), auto-approval (#27), archive/restore (#35, #36), ownership transfer (#37), signing refused (#10), transaction signed (#9), key replaced (#8), invitation sent/resent/revoked (#39–#41).
+Counts by module: M1 10, M2 4, M3 7, M4 10, M5 15. Gate 1 OQ-38 additions are all present: self-approval used (#26), governance settings changed (#22, #31, #32), auto-approval (#27), archive/restore (#35, #36), ownership transfer (#37), signing refused (#10), transaction signed (#9), key replaced (#8), invitation sent/resent/revoked (#39–#41).
 
 Not audited in MVP (ADR-028 r4.3): alert notes, watcher pause/resume (LATER-M3-009), Unknown/reconciliation steps (LATER-M2-014), login and password reset (security log, ADR-019), generic "forbidden" answers (logged, ADR-028 r3.2), Registry sync status changes (PROPOSED: not audited; visible on the attempt).
 

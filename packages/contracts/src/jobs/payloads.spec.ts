@@ -52,6 +52,11 @@ const VALID: { [Q in QueueName]: Record<string, unknown> } = {
   "m3.recover-watchers": { ...env, sweepAt },
   "m3.pause-watchers-for-archive": { ...inProject, archiveOperationId: ID(6) },
   "m3.resume-watchers-for-restore": { ...inProject, restoreOperationId: ID(6) },
+  "m3.backfill-subscription": {
+    ...inProject,
+    watcherId: ID(12),
+    eventSignature: "Transfer(address,address,uint256)",
+  },
   "m5.deliver-notification": {
     ...inProject,
     eventId: "2ed6657d-e927-568b-95e1-2665a8aea6a2",

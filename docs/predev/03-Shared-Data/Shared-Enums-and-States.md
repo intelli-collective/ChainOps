@@ -152,7 +152,7 @@ Notification "category" for inbox filters = the part before the first dot (`run`
 |---|---|
 | `m1` Pipeline | `m1.github.connected`, `m1.github.disconnected`, `m1.pipeline_config.changed`, `m1.run.started_manually`, `m1.run.cancelled`, `m1.environment.created`, `m1.environment.changed`, `m1.wallet.key_replaced`, `m1.signer.transaction_signed`, `m1.signer.signing_refused` |
 | `m2` Deployment | `m2.deployment.requested`, `m2.deployment.submitted`, `m2.deployment.confirmed`, `m2.deployment.failed` |
-| `m3` Monitoring | `m3.watcher.added`, `m3.watcher.removed`, `m3.alert_rule.changed`, `m3.alert.acknowledged`, `m3.alert.resolved`, `m3.alert.reopened` † |
+| `m3` Monitoring | `m3.watcher.added`, `m3.watcher.removed`, `m3.watcher.settings_changed` †, `m3.alert_rule.changed`, `m3.alert.acknowledged`, `m3.alert.resolved`, `m3.alert.reopened` † |
 | `m4` Governance | `m4.policy.changed`, `m4.policy.human_approval_changed`, `m4.policy.pending_reevaluated`, `m4.run.approved`, `m4.run.rejected`, `m4.run.self_approval_used`, `m4.run.auto_approved`, `m4.run.approval_refused`, `m4.finding.acknowledged`, `m4.finding.unacknowledged` † |
 | `m5` Platform | `m5.project.self_approval_changed`, `m5.project.approver_list_changed`, `m5.project.created`, `m5.project.deleted`, `m5.project.archived`, `m5.project.restored`, `m5.org.ownership_transferred`, `m5.org.deleted`, `m5.invitation.sent`, `m5.invitation.resent`, `m5.invitation.revoked`, `m5.invitation.accepted` †, `m5.member.role_changed`, `m5.member.removed`, `m5.member.left` |
 
