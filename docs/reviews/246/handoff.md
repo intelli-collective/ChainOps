@@ -82,3 +82,11 @@ No API, contract, table or migration change.
 - Documentation consistency check needed: no.
 - Commands to re-run: the two `node --test` commands in section 7, and `pnpm typecheck`.
 - Out of scope, don't review: apps/api, packages/contracts, the `.github/modernize` Prettier warning.
+
+## Fix round 1
+- New reviewed commit SHA: b6234c9fde5abe2679a8aef9e449884e2fb84265. Previous reviewed SHA: 13533d2ec9c5cbba076e3995fc65a75c10a68a18. Base unchanged: ec6935d665b6f89fd3b3085d61480df977875746.
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R246-01 | Test: Deploy now sends the same `valueWei` as the estimate (500000000000000000) | apps/web/src/features/m2-deployment/wizard/parameters-dom.spec.mjs | `[AC-#246-03] Deploy now sends the same value that was estimated` PASS |
+- Commands re-run: `node --import ./src/components/register-test-modules.mjs --test src/features/m2-deployment/wizard/parameters-dom.spec.mjs` (apps/web): PASS, 14 tests; `pnpm exec eslint` on the spec: PASS.
+- Not fixed: R246-02 (Low, `.5` refused; left as is, safe). R246-03 (CI) is checked below. W1 (on-chain run) needs a non-author.
