@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { SetupScreen } from "#m1/github";
+
+export const metadata: Metadata = { title: { absolute: "Set up ChainOps" } };
 
 type Search = Readonly<Record<string, string | readonly string[] | undefined>>;
 

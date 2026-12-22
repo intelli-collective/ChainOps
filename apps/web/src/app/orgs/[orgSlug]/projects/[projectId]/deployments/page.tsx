@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { DeploymentsListScreen } from "#m2/deployments";
+
+export const metadata: Metadata = { title: "Deployments" };
 
 export default async function DeploymentsPage({
   params,

@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { RunFindingsScreen } from "#m4/findings";
+
+export const metadata: Metadata = { title: "Findings" };
 
 export default async function RunFindingsPage({
   params,
