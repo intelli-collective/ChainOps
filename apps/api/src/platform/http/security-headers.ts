@@ -13,6 +13,8 @@ export function securityHeaders(
   response: ServerResponse,
   next: () => void,
 ): void {
+  // Express adds it before any middleware runs.
+  response.removeHeader("x-powered-by");
   response.setHeader("x-content-type-options", "nosniff");
   response.setHeader("x-frame-options", "DENY");
   response.setHeader("referrer-policy", "strict-origin-when-cross-origin");
