@@ -7,13 +7,16 @@ import {
   type BlockHash,
   type DeploymentAttemptId,
   type EnvironmentId,
+  type IsoUtcString,
   m1,
+  m3,
   m4,
   m5,
   type ProjectId,
   type RegistryEntryId,
   type RunId,
   type TxHash,
+  type WatcherId,
 } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import { randomUUID } from "node:crypto";
@@ -26,6 +29,7 @@ import {
 } from "../../../../test/support/m5/permission-real.js";
 import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
 import { PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
+import { WatcherReadStandIn } from "../../../../test/support/stand-ins/m3/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
@@ -58,6 +62,22 @@ const permissions = {
 @Global()
 @Module({
   providers: [
+    {
+      provide: m3.WATCHER_READ_SERVICE,
+      useValue: new WatcherReadStandIn([
+        [
+          "019ae000-0000-7000-8000-000000000a01" as RegistryEntryId,
+          {
+            watcherId: "019ae000-0000-7000-8000-000000000b01" as WatcherId,
+            state: "active",
+            pauseReason: null,
+            lastIndexedBlock: null,
+            lagBlocks: null,
+            updatedAt: "2026-10-26T14:33:00.000Z" as IsoUtcString,
+          },
+        ],
+      ]),
+    },
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     {
       provide: m1.RUN_READ_SERVICE,
@@ -126,6 +146,7 @@ const permissions = {
     ...requestContextProviders(() => sessionUserId),
   ],
   exports: [
+    m3.WATCHER_READ_SERVICE,
     m5.PERMISSION_SERVICE,
     m1.RUN_READ_SERVICE,
     m1.ARTIFACT_READ_SERVICE,
@@ -379,6 +400,10 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       chainId: "11155111",
       status: "active",
       linkedRelease: { runNumber: 128 },
+      watcher: { kind: "state", state: "active", pauseReason: null },
+    });
+    expect(listBody.items[1]).toMatchObject({
+      id: secondEntryId,
       watcher: { kind: "not_monitored" },
     });
 
@@ -414,7 +439,7 @@ describe("GET /api/v1/projects/:projectId/registry (#244)", () => {
       deployBlockNumber: "7842311",
       confirmedAt: "2026-10-26T14:31:00.000Z",
       compilerVersion: "0.8.28",
-      watcher: { kind: "not_monitored" },
+      watcher: { kind: "state", state: "active", pauseReason: null },
       abi: [{ type: "constructor", inputs: [{ name: "arbiter", type: "address" }] }],
     });
   });

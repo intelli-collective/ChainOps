@@ -1,4 +1,4 @@
-import { Module } from "@nestjs/common";
+import { Module, type DynamicModule, type ModuleMetadata } from "@nestjs/common";
 import { DeploymentsQueryService } from "./application/deployments-query.service.js";
 import { RegistryQueryService } from "./application/registry-query.service.js";
 import { RequestDeploymentService } from "./application/request-deployment.service.js";
@@ -17,4 +17,9 @@ import { RegistryController } from "./http/registry.controller.js";
     WizardQueryService,
   ],
 })
-export class DeploymentHttpModule {}
+export class DeploymentHttpModule {
+  /** Other modules' providers (M3 WatcherReadService) come from the composition root. */
+  static withDependencies(imports: NonNullable<ModuleMetadata["imports"]>): DynamicModule {
+    return { module: DeploymentHttpModule, imports };
+  }
+}

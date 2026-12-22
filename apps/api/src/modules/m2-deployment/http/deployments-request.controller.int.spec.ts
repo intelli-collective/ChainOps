@@ -7,6 +7,7 @@ import {
   type EnvironmentId,
   type WalletId,
   m1,
+  m3,
   m4,
   m5,
   type RunId,
@@ -35,6 +36,7 @@ import {
   ProjectLifecycleStandIn,
   userCtx,
 } from "../../../../test/support/stand-ins/m5/index.js";
+import { WatcherReadStandIn } from "../../../../test/support/stand-ins/m3/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
 import { DeploymentHttpModule } from "../deployment.http.module.js";
@@ -134,6 +136,7 @@ const queue: m1.QueueService = {
 @Global()
 @Module({
   providers: [
+    { provide: m3.WATCHER_READ_SERVICE, useValue: new WatcherReadStandIn() },
     { provide: m5.PERMISSION_SERVICE, useValue: permissions },
     { provide: m5.PROJECT_LIFECYCLE_SERVICE, useValue: projectLifecycle },
     { provide: m5.AUDIT_SERVICE, useValue: audit },
@@ -145,6 +148,7 @@ const queue: m1.QueueService = {
     { provide: m1.RPC_CLIENT_FACTORY, useValue: rpcFactory },
   ],
   exports: [
+    m3.WATCHER_READ_SERVICE,
     m5.PERMISSION_SERVICE,
     m5.PROJECT_LIFECYCLE_SERVICE,
     m5.AUDIT_SERVICE,
