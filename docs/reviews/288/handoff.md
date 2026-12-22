@@ -113,13 +113,12 @@ history, while keeping ADR-023 r3.1's "at most one watcher per Registry entry" i
 - Open questions for owners: none.
 
 ## 9. Git
-- Base branch: `272-pause-resume-test-watcher` (origin), itself not yet merged to `main` - #288 is
-  stacked on it, same convention used for #251/#249
-- Base commit SHA: `da5b2d29624d1fd9c49dbadeed43c4a0782dcfbc` (tip of `272-pause-resume-test-watcher`
-  at origin, PR #515)
+- Base branch: `main` (retargeted after #272/PR #515 merged; was `272-pause-resume-test-watcher`)
+- Base commit SHA: `94101dd37f49349be9515f888e3a56b0e6d1326a` (tip of `main` after the rebase)
 - Implementation branch: `288-watch-contract-by-hand`
-- Reviewed implementation commit SHA: `6e76028c8d85a9192fa769db44773d3f4ee8f743`
-- Pushed to origin: yes
+- Reviewed implementation commit SHA: `d242505f6fa0bbcd141ac57dc04c649f88a29214` (rebased; see
+  Fix round 2)
+- Pushed to origin: yes (force-push, history rewritten by the rebase)
 - Working tree at handoff: clean
 - PR: https://github.com/intelli-collective/ChainOps/pull/520
 
@@ -127,6 +126,24 @@ history, while keeping ADR-023 r3.1's "at most one watcher per Registry entry" i
 - Previous reviewed SHA: `6e76028c8d85a9192fa769db44773d3f4ee8f743`; new reviewed SHA: `61d4399af67d7e09153be766207c0f530f230efb`
 - Fixed R288-01 only (the review's one High finding): `watchers.controller.ts`'s `add()` now uses `@ApiResponse({ status: 201, ... })` instead of `@ApiOkResponse` (which documented 200 for a route that always returned 201); `apps/api/openapi.json` and `packages/api-client/src/schema.ts` regenerated. Test evidence: `watchers.controller.int.spec.ts` re-run (16/16 PASS), root `turbo run lint typecheck` re-run (12/12 PASS).
 - R288-02 (Low/POSSIBLE) not fixed - left open for the owner, non-blocking.
+
+## Fix round 2 - rebase after #272 merged (2026-12-22)
+- No review finding fixed; the branch was rebased onto `main` 94101dd3 and the base retargeted
+  from `272-pause-resume-test-watcher` to `main`. Previous reviewed SHA: `61d4399af67d7e09153be766207c0f530f230efb` (rebased equivalent: `d242505f6fa0bbcd141ac57dc04c649f88a29214`).
+- #272's own commits were already in `main`'s history and were dropped automatically by the
+  rebase (`git rebase` skipped 8 already-applied commits); only #288's own commits were replayed.
+- One real conflict: this ticket's migration was numbered `0038_m3_watcher_removal`, but `main`
+  had since taken `0038` for an unrelated ticket (`0038_m5_add_email_verification_tokens`) - the
+  exact situation the original PR description flagged as a possibility. Resolved by dropping the
+  stale migration/snapshot and regenerating with `drizzle-kit generate` against `main`'s current
+  schema state, producing `0043_m3_watcher_removal.sql` (next free number) with a fresh, correctly
+  cumulative snapshot - same SQL as before, renumbered and re-based. No other files conflicted.
+- `openapi.json` and `packages/api-client/src/schema.ts` regenerated; both came back byte-identical
+  (the migration renumbering doesn't affect the API shape), confirmed via `git status --porcelain`
+  showing no diff after regeneration.
+- New reviewed implementation commit SHA: `d242505f6fa0bbcd141ac57dc04c649f88a29214`.
+- Re-run on the new head: `watchers.controller.int.spec.ts` 16/16 PASS; root
+  `pnpm exec turbo run lint typecheck` PASS (all tasks); web `pnpm run test:m3` 50/50 PASS.
 
 ## 10. Instructions for Claude's review
 - Review range: `da5b2d29...6e76028c`
