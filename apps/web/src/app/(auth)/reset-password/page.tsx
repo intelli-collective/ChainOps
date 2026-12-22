@@ -1,4 +1,10 @@
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function ResetPasswordPage() {
-  return <h1>Reset password</h1>;
+import { ResetPasswordScreen } from "#m5/auth";
+
+export default async function ResetPasswordPage({
+  searchParams,
+}: {
+  readonly searchParams: Promise<{ readonly token?: string | string[] }>;
+}) {
+  const { token } = await searchParams;
+  return <ResetPasswordScreen token={typeof token === "string" ? token : undefined} />;
 }

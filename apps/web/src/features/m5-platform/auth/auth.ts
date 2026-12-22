@@ -11,6 +11,7 @@ export const authMessages: ErrorMessageTable = {
   M5_TERMS_NOT_ACCEPTED: "Accept the terms and privacy policy to continue.",
   M5_EMAIL_ALREADY_REGISTERED:
     "An account with this e-mail exists. Sign in or reset your password.",
+  M5_RESET_TOKEN_INVALID: "This reset link is not valid any more. Request a new one.",
   M5_EMAIL_NOT_VERIFIED: "Verify your e-mail address to continue.",
   M5_SIGNUP_INVITE_REQUIRED: "You need an invitation to create an account here.",
   M5_INVITATION_EMAIL_MISMATCH: "Sign in with the e-mail address this invitation was sent to.",
