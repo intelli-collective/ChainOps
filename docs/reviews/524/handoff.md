@@ -18,6 +18,7 @@ One hardened outbound RPC transport and standard HTTP security headers.
 - Zod `eval` probe turned off; `zod` 4.6.7 added to `apps/web`
 
 ## 4. Changed files
+- M	apps/api/src/main.spec.ts
 - M	apps/api/src/main.ts
 - A	apps/api/src/modules/m1-pipeline/application/environment-connection.service.ts
 - A	apps/api/src/modules/m1-pipeline/application/environment-view.ts
@@ -59,16 +60,17 @@ One hardened outbound RPC transport and standard HTTP security headers.
 |---|---|---|
 | Test connection still works | Partially met | environments.controller.int.spec.ts (fake probes); read-only run of the new probes against local Hardhat; UI click not done |
 | Existing RPC safety tests and #375 rebinding test | Met | safe-rpc-fetch.spec.ts [AC-524-02/03], environments.service.int.spec.ts |
-| Headers visible on pages and API | Met for web, unit level for API | apps/web/e2e/csp.e2e.ts, security-headers.spec.ts |
+| Headers visible on pages and API | Met | main.spec.ts, security-headers.spec.ts; web: see below |
 
 ## 7. Verification
 | Command | Scope | Result | Notes |
 |---|---|---|---|
 | pnpm typecheck; turbo lint apps/* | all | PASS | root Prettier check fails only on the developer's uncommitted compose file |
-| vitest --project unit | apps/api | FAIL | 1046/1047; run-sandbox detachment timeout test, flaky, also failed before this change (#522) |
+| vitest --project unit | apps/api | PASS | 1051/1051 on the last run; the run-sandbox detachment timeout test failed in some earlier runs, before and after this change (#522) |
 | vitest --project integration | apps/api | FAIL | 1100 passed, 4 failed, 16 skipped; the 4 are in database.int.spec.ts, which passes 18/18 alone |
+| vitest --project integration m1 m2 m3 | after the last transport fix | PASS | 450 passed, 15 skipped |
 | node --test (all web specs but tokens.spec) | apps/web | PASS | 468/468; tokens.spec fails on a folder path with spaces (#522) |
-| playwright test csp | against a running dev server | PASS | local Chromium via a temporary config |
+| playwright test csp | dev server only | PASS | the dev policy allows eval and inline styles, so this does not check the production policy |
 | Browser sweep, production build, 26 routes, no API | apps/web | PASS | 0 CSP violations; script not committed |
 - Coverage: UNAVAILABLE - not configured
 - Not run, and why: smoke and runs E2E (need the Compose stack); TLS pinning was checked once with a temporary self-signed test, not committed
@@ -76,7 +78,9 @@ One hardened outbound RPC transport and standard HTTP security headers.
 
 ## 8. Known limitations and unfinished items
 - Signed-in screens with real data need the click-through in the PR; no report-only stage was used
-- Behaviour change: factory maps non-success status to M1_RPC_UNREACHABLE and timeouts to M1_RPC_TIMEOUT
+- Behaviour change (factory, old code reported M1_RPC_ERROR for all): 429 is M1_RPC_RATE_LIMITED, timeout is M1_RPC_TIMEOUT, a failing status without a JSON-RPC error is M1_RPC_UNREACHABLE; with one it stays M1_RPC_ERROR
+- Behaviour change: no connection reuse, so every call (watcher polls included) opens a new connection
+- The production CSP was checked only by the uncommitted 26-route sweep; a production-build check belongs in #526
 - Every page now renders per request
 - HSTS: #121
 - Open questions for owners: none
@@ -85,13 +89,13 @@ One hardened outbound RPC transport and standard HTTP security headers.
 - Base branch: main
 - Base commit SHA: 201d242a840036b573ea719d859319433a63d6ed
 - Implementation branch: 524-harden-rpc-and-headers
-- Reviewed implementation commit SHA: 1e0e2be7252030d46223f15777b172893e847704
+- Reviewed implementation commit SHA: 7c48de2426bd895a188ceb67739593974edc4f2a
 - Pushed to origin: yes
 - Working tree at handoff: uncommitted, unrelated: infra/compose/compose.dev.yaml, infra/compose/compose.local.yaml, CODEBASE-GUIDE.md, a PDF
 - PR: https://github.com/intelli-collective/ChainOps/pull/527
 
 ## 10. Instructions for Claude's review
-- Review range: `201d242a840036b573ea719d859319433a63d6ed...1e0e2be7252030d46223f15777b172893e847704`
+- Review range: `201d242a840036b573ea719d859319433a63d6ed...7c48de2426bd895a188ceb67739593974edc4f2a`
 - Focus first on: infra/rpc/safe-rpc-fetch.ts, rpc-url-policy.ts, rpc-client.ts, apps/web/src/proxy.ts
 - Security surfaces touched (A-K): RPC/SSRF, secrets in errors, browser headers (letters: see the security skill)
 - Documentation consistency check needed: yes - ADR-012 r7 header ownership
