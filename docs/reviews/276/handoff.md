@@ -93,9 +93,9 @@ served by a new read-only aggregation endpoint.
 - Base commit SHA: 94101dd37f49349be9515f888e3a56b0e6d1326a
 - Implementation branch: 276-monitoring-overview
 - Reviewed implementation commit SHA: b2bfe1c41a89a36377dc323f484873c6f446d5cd
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/534
 
 ## 10. Instructions for Claude's review
 - Review range: `94101dd3...b2bfe1c4`
