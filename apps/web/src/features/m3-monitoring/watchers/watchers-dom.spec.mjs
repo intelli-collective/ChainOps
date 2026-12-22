@@ -5,11 +5,11 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 const stubs = new URL("./test-stubs.mjs", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, nextResolve) {
-    if (specifier === "next/link" || specifier === "#api/client")
+    if (["next/link", "next/navigation", "#api/client"].includes(specifier))
       return { url: stubs, shortCircuit: true };
     if (specifier === "next/image")
       return { url: new URL("./test-image-stub.mjs", import.meta.url).href, shortCircuit: true };
@@ -26,7 +26,8 @@ registerHooks({
   },
 });
 const { WatchersScreen, WatcherScreen } = await import("./watchers-screen.tsx");
-const { respondWith, reply, watcher, calls } = await import("./test-stubs.mjs");
+const { CreateWatcherScreen } = await import("./create-watcher-screen.tsx");
+const { respondWith, reply, watcher, calls, pushed } = await import("./test-stubs.mjs");
 const clients = [];
 const { document } = globalThis;
 Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
@@ -213,4 +214,109 @@ test("[#272] a refused command shows its field message and leaves state unchange
   fireEvent.click(screen.getByRole("button", { name: "Resume monitoring" }));
   await screen.findByText("This contract no longer exists on the local chain.");
   assert.ok(screen.getByText("Superseded"));
+});
+test("[#288] the watchers list shows Add Contract only when canManage is true", async () => {
+  respondWith(() => reply(200, { items: [], nextCursor: null, canManage: true }));
+  mount(WatchersScreen);
+  await screen.findByRole("heading", { name: "No watchers yet" });
+  assert.ok(screen.getByRole("link", { name: "Add contract →" }));
+});
+test("[#288] the watchers list hides Add Contract without manage access", async () => {
+  respondWith(() => reply(200, { items: [], nextCursor: null, canManage: false }));
+  mount(WatchersScreen);
+  await screen.findByRole("heading", { name: "No watchers yet" });
+  assert.equal(screen.queryByRole("link", { name: "Add contract →" }), null);
+});
+test("[#288] Remove hides a running watcher and returns to the watchers list", async () => {
+  respondWith((_path, _init, method) =>
+    method === "DELETE"
+      ? reply(204, undefined)
+      : reply(200, watcher({ canManage: true, state: "active" })),
+  );
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("button", { name: "Remove" });
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await waitFor(() => assert.ok(pushed.length));
+  assert.equal(
+    calls.find((call) => call.method === "DELETE").path,
+    "/api/v1/projects/{projectId}/watchers/{watcherId}",
+  );
+  assert.ok(pushed.at(-1).endsWith("/monitoring/watchers"));
+});
+test("[#288] a refused Remove shows its field message and leaves the watcher in place", async () => {
+  respondWith((_path, _init, method) =>
+    method === "DELETE"
+      ? reply(409, {
+          type: "urn:chainops:problem:m5-project-archived",
+          title: "Ineligible",
+          status: 409,
+          code: "M5_PROJECT_ARCHIVED",
+          detail: "ignored server detail",
+          correlationId: "019ae000-0000-7000-8000-000000000c98",
+        })
+      : reply(200, watcher({ canManage: true, state: "active" })),
+  );
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("button", { name: "Remove" });
+  fireEvent.click(screen.getByRole("button", { name: "Remove" }));
+  await screen.findByText(/This project is archived/);
+  assert.equal(pushed.length, 0);
+});
+test("[#288] Add Monitored Contract loads targets, submits the choice, and returns to the list", async () => {
+  respondWith((_path, init, method) =>
+    method === "GET"
+      ? reply(200, {
+          items: [
+            {
+              registryEntryId: "019ae000-0000-7000-8000-000000330001",
+              contractName: "Escrow",
+              contractAddress: `0x${"c1".repeat(20)}`,
+              network: "local_hardhat",
+            },
+          ],
+        })
+      : reply(201, watcher({ id: "019ae000-0000-7000-8000-000000330099" })),
+  );
+  mount(CreateWatcherScreen);
+  await screen.findByRole("option", { name: /Escrow/ });
+  fireEvent.change(screen.getByLabelText(/Registered contract/), {
+    target: { value: "019ae000-0000-7000-8000-000000330001" },
+  });
+  assert.ok(screen.getByText("Local Hardhat"));
+  fireEvent.click(screen.getByRole("button", { name: "Add contract →" }));
+  await waitFor(() => assert.ok(pushed.length));
+  const submitted = calls.find((call) => call.method === "POST");
+  assert.equal(submitted.init.body.registryEntryId, "019ae000-0000-7000-8000-000000330001");
+  assert.ok(pushed.at(-1).endsWith("/monitoring/watchers"));
+});
+test("[#288] Add Monitored Contract shows a refusal and leaves the picker open", async () => {
+  respondWith((_path, _init, method) =>
+    method === "GET"
+      ? reply(200, {
+          items: [
+            {
+              registryEntryId: "019ae000-0000-7000-8000-000000330099",
+              contractName: "Escrow",
+              contractAddress: `0x${"c2".repeat(20)}`,
+              network: "local_hardhat",
+            },
+          ],
+        })
+      : reply(409, {
+          type: "urn:chainops:problem:m3-registry-entry-not-watchable",
+          title: "Ineligible",
+          status: 409,
+          code: "M3_REGISTRY_ENTRY_NOT_WATCHABLE",
+          detail: "ignored server detail",
+          correlationId: "019ae000-0000-7000-8000-000000000c97",
+        }),
+  );
+  mount(CreateWatcherScreen);
+  await screen.findByRole("option", { name: /Escrow/ });
+  fireEvent.change(screen.getByLabelText(/Registered contract/), {
+    target: { value: "019ae000-0000-7000-8000-000000330099" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Add contract →" }));
+  await screen.findByText("This entry was reset and can't be watched.");
+  assert.equal(pushed.length, 0);
 });

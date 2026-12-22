@@ -173,6 +173,71 @@
 .back {
   width: fit-content;
 }
+.addCard {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  padding: 24px;
+  background: var(--co-bg-card);
+  border-radius: var(--co-radius-md);
+  max-width: 800px;
+  width: 100%;
+}
+.addCardHeading {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+}
+.addCardHeading h2 {
+  font-size: 21px;
+  font-weight: 600;
+}
+.addGuidance {
+  margin: 0;
+  padding: 13px 16px;
+  background: var(--co-bg-nested);
+  border-radius: 7px;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.addActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+}
+.primaryLink,
+.secondaryLink {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: var(--co-button-height);
+  padding: 6px 12px;
+  border-radius: var(--co-radius-md);
+  text-decoration: none;
+  white-space: nowrap;
+  font-size: var(--co-type-small-size);
+  font-weight: 600;
+}
+.primaryLink {
+  color: var(--co-action-primary-fg);
+  background: var(--co-action-primary-bg);
+  border: 1px solid transparent;
+}
+.secondaryLink {
+  color: var(--co-action-secondary-fg);
+  background: var(--co-action-secondary-bg);
+  border: 1px solid var(--co-border-control);
+}
+.titleRow {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.titleRow h1 {
+  margin: 0;
+}
 @media (max-width: 720px) {
   .facts {
     grid-template-columns: 1fr;

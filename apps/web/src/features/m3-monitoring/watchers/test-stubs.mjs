@@ -10,6 +10,7 @@ export const calls = [];
 let handler;
 export function respondWith(next) {
   calls.length = 0;
+  pushed.length = 0;
   handler = next;
 }
 export const api = {
@@ -21,9 +22,18 @@ export const api = {
     calls.push({ path, init, method: "POST" });
     return handler(path, init, "POST");
   },
+  DELETE: async (path, init) => {
+    calls.push({ path, init, method: "DELETE" });
+    return handler(path, init, "DELETE");
+  },
 };
+export const pushed = [];
+export function useRouter() {
+  return { push: (href) => pushed.push(href), refresh: () => {} };
+}
 export function reply(status, data) {
-  const response = Response.json(data, { status });
+  const response =
+    data === undefined ? new Response(null, { status }) : Response.json(data, { status });
   return status < 400 ? { data, response } : { error: data, response };
 }
 export function watcher(overrides = {}) {

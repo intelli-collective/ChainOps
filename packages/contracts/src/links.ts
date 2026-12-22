@@ -59,6 +59,10 @@ export const links = {
     `${project(orgSlug, projectId)}/registry/${seg(entryId)}/report`,
   monitoring: (orgSlug: string, projectId: ProjectId) =>
     `${project(orgSlug, projectId)}/monitoring`,
+  watchers: (orgSlug: string, projectId: ProjectId) =>
+    `${project(orgSlug, projectId)}/monitoring/watchers`,
+  addWatcher: (orgSlug: string, projectId: ProjectId) =>
+    `${project(orgSlug, projectId)}/monitoring/watchers/new`,
   watcher: (orgSlug: string, projectId: ProjectId, watcherId: WatcherId) =>
     `${project(orgSlug, projectId)}/monitoring/watchers/${seg(watcherId)}`,
   events: (orgSlug: string, projectId: ProjectId) =>

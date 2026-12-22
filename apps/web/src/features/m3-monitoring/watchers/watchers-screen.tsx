@@ -2,6 +2,7 @@
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import {
   links,
   WATCHER_STATE_VALUES,
@@ -119,14 +120,17 @@ function Badge({ row }: { readonly row: WatcherView }) {
 }
 /** FR-M3-007 Disconnect (Pause) and Resume Monitoring; hidden for callers without `watcher.manage`. */
 function WatcherActions({
+  orgSlug,
   projectId,
   row,
   onChanged,
 }: {
+  readonly orgSlug: string;
   readonly projectId: string;
   readonly row: WatcherDetail;
   readonly onChanged: () => void;
 }) {
+  const router = useRouter();
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!row.canManage) return null;
@@ -154,6 +158,25 @@ function WatcherActions({
         : "Could not update this watcher. Try again.",
     );
   };
+  const remove = async () => {
+    setPending(true);
+    setError(null);
+    const response = await api.DELETE("/api/v1/projects/{projectId}/watchers/{watcherId}", {
+      params: { path },
+    });
+    if (response.response.ok) {
+      router.push(links.watchers(orgSlug, projectId as ProjectId));
+      router.refresh();
+      return;
+    }
+    setPending(false);
+    const problem = response.error as ProblemDetails | undefined;
+    setError(
+      problem
+        ? toErrorDisplay(problem, [watcherMessages]).message
+        : "Could not remove this watcher. Try again.",
+    );
+  };
   return (
     <div className={styles.actions}>
       {resuming ? (
@@ -168,6 +191,9 @@ function WatcherActions({
           {pending ? "Disconnecting…" : "Disconnect"}
         </Button>
       )}
+      <Button variant="caution" disabled={pending} onClick={() => void remove()}>
+        {pending ? "Removing…" : "Remove"}
+      </Button>
       {error && <p className={styles.actionError}>{error}</p>}
     </div>
   );
@@ -230,7 +256,17 @@ export function WatchersScreen({ orgSlug, projectId }: Scope) {
   return (
     <section className={styles.screen}>
       <Breadcrumb orgSlug={orgSlug} projectId={projectId} />
-      <h1>Watchers</h1>
+      <div className={styles.titleRow}>
+        <h1>Watchers</h1>
+        {query.data?.canManage && (
+          <Link
+            className={styles.primaryLink}
+            href={links.addWatcher(orgSlug, projectId as ProjectId)}
+          >
+            Add contract →
+          </Link>
+        )}
+      </div>
       <p className={styles.intro}>
         Contracts ChainOps is watching on each network, and how far indexing has reached.
       </p>
@@ -359,6 +395,7 @@ export function WatcherScreen({
                 <div className={styles.actionsRow}>
                   <Badge row={row} />
                   <WatcherActions
+                    orgSlug={orgSlug}
                     projectId={projectId}
                     row={row}
                     onChanged={() => void query.refetch()}
