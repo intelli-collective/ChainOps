@@ -146,3 +146,10 @@ Commands re-run after the fixes:
 | `pnpm lint`, `pnpm typecheck`, `pnpm test` | PASS | api 1015, web 122/270/49, contracts 634 |
 | `npx vitest run --project integration stage-service.int run-policy-read` | PASS | 60 and 1 tests |
 | the slice in section 7 | FAIL | 197 passed, 4 failed in `governance-service.int.spec.ts` (5 s timeouts). Rerun: 2 fail, also with my changes stashed, so not caused by this branch. CI is the check. |
+
+## Rebase onto main (2026-12-22)
+- New base: 77fa062e2a2e8a76a6c61976c4eebc81649017e4. New reviewed code commit: 1fe37b3911cf52b4b965c4abe890266094cdf83a.
+- Old pair for `git range-diff`: base 2488d3cb054e1faceb3f7e617da18dd5a03d6845, head 449c97e253fc7671c388e67ec9fbb097fa0d4f89.
+- Conflict: `apps/web/package.json` (the `test` script); both sides kept. OpenAPI regenerated: no diff.
+- Re-run: `pnpm lint`, `pnpm typecheck`, `pnpm test` PASS (web 127/277/49). The integration slice: 198
+  passed, 3 failed, all in `governance-service.int.spec.ts` (5 s timeouts, same as before the rebase).
