@@ -101,3 +101,20 @@ One hardened outbound RPC transport and standard HTTP security headers.
 - Documentation consistency check needed: yes - ADR-012 r7 header ownership
 - Commands to re-run: pnpm --filter @chainops/api exec vitest run m1-pipeline security-headers
 - Out of scope, don't review: infra/compose/*
+
+## Fix round 1 - 2026-12-22
+- Previous reviewed SHA: 7c48de2426bd895a188ceb67739593974edc4f2a
+- New reviewed SHA: 602f59ca3b57305f49ee78688bb458bc0f309e02
+- R524-01: `app/not-found.tsx` and `not-found.module.css` added
+- R524-03: the request is built inside a `try`; credentials-URL test added
+- R524-04: `accept-encoding: identity` sent; test added
+- R524-05: the API removes `X-Powered-By`; main.spec.ts checks it
+- R524-02: not fixed here; left for #526
+- Changed files: the two RPC transport files, `security-headers.ts`, `main.spec.ts`, the two not-found files
+
+| Command | Result |
+|---|---|
+| vitest run m1-pipeline security-headers main.spec | PASS, 606 passed, 7 skipped |
+| pnpm typecheck; turbo lint apps/*; prettier check of apps src | PASS |
+| web production build, `/no-such-page` and `/dev/ui` in Chrome (temporary test) | PASS, 0 CSP violations |
+
