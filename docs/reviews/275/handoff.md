@@ -40,7 +40,7 @@ The alert page shows only the steps that are allowed, and shows the history (ADR
 
 ## 4. Changed files
 Diff `d65498c...fdea836` (stacked on #249, see §9).
-- A apps/api/db/migrations/0040_m3_add_alert_status_history.sql, 0041_m3_alert_status_history_integrity.sql, meta/0040_snapshot.json, meta/0041_snapshot.json
+- A apps/api/db/migrations/0041_m3_add_alert_status_history.sql, 0042_m3_alert_status_history_integrity.sql, meta/0041_snapshot.json, meta/0042_snapshot.json
 - M apps/api/db/migrations/meta/_journal.json
 - M apps/api/src/modules/m3-monitoring/infra/tables/alerts.table.ts, infra/alerts.repository.ts
 - A apps/api/src/modules/m3-monitoring/domain/alert-transition.ts, alert-transition.spec.ts
@@ -180,5 +180,19 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
 - Re-run on the new head:
   - typecheck and lint pass; no schema or OpenAPI drift;
   - M3 unit 206 PASS, 3 skipped;
+  - M3 integration 117 PASS, 3 skipped;
+  - web test:m3 39 PASS.
+
+## Fix round 5 - rebase after #524 and the password reset migration (2026-12-22)
+- No review finding fixed; the branch was rebased onto main d273abad only.
+- Main took `0040_m5_add_password_reset_tokens`. Following DB-31, this branch's migrations were
+  regenerated as `0041_m3_add_alert_status_history.sql` and
+  `0042_m3_alert_status_history_integrity.sql` (same SQL). No code conflicts.
+- The CI `test-unit` failure on the earlier head was `run-sandbox.service.spec.ts` (M1, "docker
+  unavailable"). It passes 3 of 3 runs locally and this branch does not touch M1.
+- New reviewed implementation commit SHA: a37b183d7006d2c9accd63d2b0b9d71906c74111.
+- Re-run on the new head:
+  - typecheck and lint pass; no schema or OpenAPI drift;
+  - API unit 1079 PASS, 2 skipped; 1 M1 symlink test fails on Windows only (not in this change);
   - M3 integration 117 PASS, 3 skipped;
   - web test:m3 39 PASS.
