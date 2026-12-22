@@ -80,3 +80,17 @@ export function sha256OfStoredBytes(bytes: Uint8Array): Sha256Hex {
     nodeCreateHash ? nodeCreateHash("sha256").update(bytes).digest("hex") : sha256Portable(bytes)
   ) as Sha256Hex;
 }
+
+const CSV_FORMULA_PREFIXES = ["=", "+", "-", "@", "\t", "\r", "\n", "＝", "＋", "－", "＠"];
+
+/**
+ * One shared CSV cell escape (ADR-021 rule 5.1, IMP-S-044): every field is quoted, embedded
+ * quotes are doubled, and a cell starting with `=`, `+`, `-`, `@`, tab, CR, LF or their full-width
+ * forms is prefixed with `'` so a spreadsheet never runs it as a formula (CSV injection).
+ */
+export function toCsvCell(value: string): string {
+  const safe = CSV_FORMULA_PREFIXES.some((prefix) => value.startsWith(prefix))
+    ? `'${value}`
+    : value;
+  return `"${safe.replaceAll('"', '""')}"`;
+}
