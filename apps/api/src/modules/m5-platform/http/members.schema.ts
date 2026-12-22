@@ -16,3 +16,8 @@ export type ListMembersQuery = z.infer<typeof listMembersQuery>;
 export const setRoleBody = z.strictObject({ role: z.enum(["admin", "member"]) });
 
 export type SetRoleBody = z.infer<typeof setRoleBody>;
+
+/** A project has two roles; both can be set (ADR-027 rule 4). */
+export const setProjectRoleBody = z.strictObject({ role: z.enum(["pm", "developer"]) });
+
+export type SetProjectRoleBody = z.infer<typeof setProjectRoleBody>;
