@@ -1,4 +1,5 @@
 // The Policy Decision read (#219): permission, scope, empty and archived cases.
+import { readFileSync } from "node:fs";
 import type { INestApplication } from "@nestjs/common";
 import { desc, eq } from "drizzle-orm";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
@@ -11,6 +12,9 @@ import {
 import { approvalFixtureCookie } from "../../../../test/support/m5/approval-session.js";
 import { createApi } from "../../../main.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { normalizeDetectors } from "../domain/finding-normalization.js";
+import { finishSucceededScanInTx } from "../infra/scan-observations.repository.js";
+import { securityScans } from "../infra/tables/security-scans.table.js";
 import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
 import { policyVersions } from "../infra/tables/policy-versions.table.js";
 
@@ -51,6 +55,26 @@ beforeAll(async () => {
     })
     .returning();
   if (!version) throw new Error("Expected a policy version");
+  // A real Slither result for the first run, so the read carries counts and the tool version.
+  const raw = JSON.parse(
+    readFileSync(
+      new URL("../../../../test/fixtures/slither/chainvault-slither-0.11.6.json", import.meta.url),
+      "utf8",
+    ),
+  ) as { results: { detectors: unknown[] } };
+  const observations = normalizeDetectors(raw.results.detectors);
+  if (!observations) throw new Error("Expected the golden output to normalize");
+  const [scan] = await db.db
+    .insert(securityScans)
+    .values({
+      runId: runs.first.runId,
+      projectId,
+      commitSha: runs.first.commitSha,
+      branch: runs.first.branch,
+    })
+    .returning();
+  if (!scan) throw new Error("Expected a scan");
+  await db.withTransaction((tx) => finishSucceededScanInTx(tx, scan, observations, "0.11.6"));
   await db.db.insert(policyEvaluations).values({
     runId: runs.first.runId,
     projectId,
@@ -84,6 +108,8 @@ it("[AC-M4.3.F02-04] serves the decision only to who may view the project", asyn
       reasons: [reason],
       blockOnSeverities: ["high"],
       requireHumanApproval: true,
+      slitherVersion: "0.11.6",
+      findingCounts: { high: 1, medium: 2, low: 1, informational: 4, optimization: 0 },
     },
   });
   // Not evaluated: null, which is not the same as allowed.

@@ -26,6 +26,7 @@ import {
   StageServiceStandIn,
 } from "../../../../test/support/stand-ins/m4/index.js";
 import { STAND_IN_CORRELATION_ID, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { NonRetryableJobError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { WorkerModule } from "../../../worker.module.js";
@@ -148,17 +149,26 @@ afterAll(async () => {
   }
 });
 
-async function newEvidence(ready = true) {
+async function newEvidence(ready = true, onMain = false) {
   const number = ++runNumber;
-  const runId = await fixtureDatabase.withTransaction((tx) => seedSlitherRun(tx, number, ready));
+  const runId = await fixtureDatabase.withTransaction(async (tx) => {
+    const id = await seedSlitherRun(tx, number, ready);
+    if (onMain) {
+      // A release run: on main, started by a person, as approval needs.
+      await tx.execute(
+        sql`UPDATE pipeline.pipeline_runs SET branch = 'main', triggered_by_user_id = ${fx.user.developer.id} WHERE id = ${id}`,
+      );
+    }
+    return id;
+  });
   const found = await reader.getEvidence(ctx, runId);
   if (!found.ok) throw new Error("Expected persisted fixture evidence");
   return found.value;
 }
 
 /** A run whose scan succeeded with these [detector, impact] results. */
-async function scanned(results: ReadonlyArray<readonly [string, string]>) {
-  const evidence = await newEvidence();
+async function scanned(results: ReadonlyArray<readonly [string, string]>, onMain = false) {
+  const evidence = await newEvidence(true, onMain);
   const detectors = results.map(([check, impact]) => ({ ...realChainVault[0], check, impact }));
   const { sandbox } = sandboxFor(
     evidence,
@@ -871,3 +881,71 @@ it("[C-009] a sandbox infrastructure outage preserves the interrupted claim", as
   expect(await getScan(evidence)).toMatchObject({ status: "running", finishedAt: null });
   expect(read).not.toHaveBeenCalled();
 });
+
+let queueStarted = false;
+
+// The real Policy stage, then what M1 does with its decision: the outcome (stage-runner.service.ts),
+// finalization, the governance read and the deployment gate.
+it.each([
+  [
+    "AC-M4.3.F02-03",
+    "blocked",
+    [["reentrancy-eth", "High"]],
+    "policy_blocked",
+    false,
+    "POLICY_BLOCKED",
+  ],
+  [
+    "AC-M4.3.F02-02",
+    "review_required",
+    [["incorrect-equality", "Medium"]],
+    "passed",
+    true,
+    "APPROVAL_PENDING",
+  ],
+] as const)(
+  "[%s] a %s run reaches the right approval state and the gate says why",
+  async (_ac, decision, results, outcome, entry, denial) => {
+    if (!queueStarted) await app!.get(QueueService).start(); // finalization queues a notification
+    queueStarted = true;
+    await savePolicy(["high"], ["medium"]);
+    const { evidence, scanId } = await scanned(results, true);
+    const stage = await service.evaluatePolicy(ctx, { evidence, scanId });
+    if (!stage.ok) throw new Error("Expected a policy decision");
+    expect(stage.value.decision).toBe(decision);
+    const number = runNumber; // the run just seeded
+    const governance = app!.get<m4.GovernanceService>(m4.GOVERNANCE_SERVICE, { strict: false });
+    const finalized = await fixtureDatabase.withTransaction((tx) =>
+      governance.onRunFinalizedInTx(tx, ctx, {
+        runId: evidence.runId,
+        projectId: evidence.projectId,
+        runNumber: number,
+        outcome,
+        branch: "main",
+        triggeredByUserId: fx.user.developer.id,
+        policyEvaluationId: stage.value.policyEvaluationId,
+      }),
+    );
+    expect(finalized.approvalEntryCreated).toBe(entry);
+    expect(finalized.approvalStatus).toBe(entry ? "pending_approval" : null);
+
+    // M1 commits the outcome in the same transaction as finalization; the read needs it.
+    await fixtureDatabase.db.execute(
+      sql`UPDATE pipeline.pipeline_runs SET status = 'finished', outcome = ${outcome} WHERE id = ${evidence.runId}`,
+    );
+    const view = (await governance.getRunGovernance(ctx, [evidence.runId])).get(evidence.runId);
+    expect(view).toMatchObject({
+      policyDecision: decision,
+      policyVersion: stage.value.policyVersion,
+    });
+    const gate = app!.get<m4.DeploymentGate>(m4.DEPLOYMENT_GATE, { strict: false });
+    const checked = await gate.checkRunForTarget(userCtx(fx.user.developer.id), {
+      runId: evidence.runId,
+      targetNetwork: "sepolia",
+    });
+    expect(checked).toMatchObject({ ok: true, value: { allowed: false } });
+    expect(checked.ok && checked.value.denialReasons.map((reason) => reason.code)).toContain(
+      denial,
+    );
+  },
+);
