@@ -29,6 +29,7 @@ import {
   DeploymentsRepository,
   type TransactionRow,
 } from "../infra/deployments.repository.js";
+import { isUuid } from "../../../platform/validation/uuid.js";
 
 export interface DeploymentSummary {
   readonly id: DeploymentAttemptId;
@@ -91,8 +92,6 @@ export interface DeploymentCursor {
   readonly id: DeploymentAttemptId;
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
 export const deploymentNotFound = (): Result<never> =>
   fail("notFound", "PLATFORM_NOT_FOUND", "Deployment not found.");
 
@@ -112,7 +111,7 @@ export function decodeDeploymentCursor(cursor: string): DeploymentCursor | null 
       id?: unknown;
     };
     if (typeof parsed.t !== "string" || typeof parsed.id !== "string") return null;
-    if (!UUID_REGEX.test(parsed.id)) return null;
+    if (!isUuid(parsed.id)) return null;
     const createdAt = new Date(parsed.t);
     if (Number.isNaN(createdAt.getTime())) return null;
     return { createdAt, id: parsed.id as DeploymentAttemptId };
