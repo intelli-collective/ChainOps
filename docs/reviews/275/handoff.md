@@ -196,3 +196,12 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
   - API unit 1079 PASS, 2 skipped; 1 M1 symlink test fails on Windows only (not in this change);
   - M3 integration 117 PASS, 3 skipped;
   - web test:m3 39 PASS.
+
+## Fix round 6 - rebase after #272 merged (2026-12-22)
+- No review finding fixed; the branch was rebased onto main 039b10f4 only.
+- #272 merged and changed `watchers/test-stubs.mjs`. That one conflict was resolved by taking
+  main's version (it already has the `method` and `canManage` fields this branch needs).
+  The migrations keep their numbers (0041, 0042).
+- New reviewed implementation commit SHA: 6fd2d2590f545d66eeeae17cb181c468f91f6f4b.
+- Re-run on the new head: typecheck and lint pass; no schema or OpenAPI drift; M3 unit 91 PASS;
+  M3 integration 123 PASS, 3 skipped; web test:m3 44 PASS.
