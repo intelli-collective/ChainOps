@@ -57,3 +57,18 @@ No auth, signer, sandbox, webhook or key surface. Checked: every new route has `
 - Visual match to Figma 6290:43464: needs a browser run on the seeded stack.
 - Non-author run of the three "How to test" steps (DoD A19).
 - CI results for PR #521 (pending); `pnpm lint` after the unrelated `next-env.d.ts` warning is fixed or confirmed pre-existing on `main`.
+
+---
+
+## Review round 2 - 2026-12-22
+- Previous reviewed SHA: 67d4c3046728faa187691f39fe443ca8f3e0f260; new reviewed SHA: e456aafb7a31bee11adf1b66768dfec14ce57075; delta reviewed: 67d4c304..e456aafb (code part: three test files only; base unchanged, no rebase). Only `docs/reviews/168/handoff.md` follows the reviewed SHA.
+- Revision check: SHA exists, merge-base is 201d242a, no AI trailers, no `.skip`/`.only` added.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R168-01 | Open | Fixed and verified | Team tests now use `AC-M5.5.F03-27` to `-36`; grep shows these IDs only in the three team test files |
+| R168-02 | Open | Fixed and verified | project-members.int.spec.ts `[AC-M5.5.F03-35]`: a user of another organization gets 404 on GET, set-role and remove; run: 8 tests PASS |
+| R168-03 | Open | Not fixed (owner: lead) | PR #521 still lists lead approval of partial delivery as pending |
+| R168-04 | Open | Fixed and verified | team-dom.spec.mjs `[AC-M5.5.F03-36]`: archived view shows the reason, no Manage button; run: 7 tests PASS |
+- Re-run by reviewer: integration `project-members.int.spec.ts` PASS (8); `team.spec.mjs` PASS (4); `team-dom.spec.mjs` PASS (7). CI on PR #521: commit-hygiene, commitlint, contract-names, install, openapi-drift PASS; build, lint, test-integration and others still pending at review time (UNVERIFIED until they finish; the earlier `next-env.d.ts` lint warning may show up there).
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - no open Critical or High; R168-03 (lead approval of partial delivery) is still open, and the non-author run of the test steps plus the Figma visual check are not done. The condition from round 1 still applies: without the lead's approval of partial delivery, treat as FAIL.
