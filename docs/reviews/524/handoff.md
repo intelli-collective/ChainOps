@@ -105,16 +105,21 @@ One hardened outbound RPC transport and standard HTTP security headers.
 ## Fix round 1 - 2026-12-22
 - Previous reviewed SHA: 7c48de2426bd895a188ceb67739593974edc4f2a
 - New reviewed SHA: 602f59ca3b57305f49ee78688bb458bc0f309e02
-- R524-01: `app/not-found.tsx` and `not-found.module.css` added
-- R524-03: the request is built inside a `try`; credentials-URL test added
-- R524-04: `accept-encoding: identity` sent; test added
-- R524-05: the API removes `X-Powered-By`; main.spec.ts checks it
-- R524-02: not fixed here; left for #526
-- Changed files: the two RPC transport files, `security-headers.ts`, `main.spec.ts`, the two not-found files
+- Pushed to origin: no, so CI has not run on these commits (section 9 and the green checks on #527 predate them)
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R524-01 | Own 404 page, styled by a CSS module | apps/web/src/app/not-found.tsx, not-found.module.css | Temporary browser test on a production build: `/no-such-page` and `/dev/ui`, 0 CSP violations |
+| R524-03 | Request built inside a `try` | apps/api/src/modules/m1-pipeline/infra/rpc/safe-rpc-fetch.ts, .spec.ts | New credentials-URL test |
+| R524-04 | Sends `accept-encoding: identity` | apps/api/src/modules/m1-pipeline/infra/rpc/safe-rpc-fetch.ts, .spec.ts | New header test |
+| R524-05 | API removes `X-Powered-By` | apps/api/src/platform/http/security-headers.ts, apps/api/src/main.spec.ts | main.spec.ts |
 
 | Command | Result |
 |---|---|
 | vitest run m1-pipeline security-headers main.spec | PASS, 606 passed, 7 skipped |
 | pnpm typecheck; turbo lint apps/*; prettier check of apps src | PASS |
-| web production build, `/no-such-page` and `/dev/ui` in Chrome (temporary test) | PASS, 0 CSP violations |
+| web production build | PASS |
 
+- Not fixed: R524-02. To go to #526, whose text does not cover it yet.
+- Found while fixing, not fixed: Next's built-in global error page also renders a `<style>` tag (no `app/global-error.tsx`), so a crash there should hit the same CSP block (read in Next's source, not run).
+- ASSUMPTION: no Figma frame was checked for the 404 page; confirm its wording and look.
