@@ -8,6 +8,7 @@ import {
 import { demoRunsStep } from "../../test/support/m1/demo-runs.js";
 import { demoDeploymentsStep } from "../../test/support/m2/demo-deployments.js";
 import { demoGovernanceStep } from "../../test/support/m4/demo-governance.js";
+import { demoScansStep } from "../../test/support/m4/demo-scans.js";
 import { demoAlertRulesStep } from "../../test/support/m3/demo-alert-rules.js";
 import { demoNotificationsStep } from "../../test/support/m5/demo-seed-notifications.js";
 import { demoWatchersStep } from "../../test/support/m3/demo-watchers.js";
@@ -17,6 +18,7 @@ export const demoSeedExtensions: readonly DemoSeedStep[] = [
   demoRunsStep,
   demoReleaseStep,
   demoGovernanceStep,
+  demoScansStep,
   demoArtifactFilesStep,
   demoEnvironmentsStep,
   demoDeploymentsStep,
