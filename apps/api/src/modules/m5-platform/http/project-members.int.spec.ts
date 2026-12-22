@@ -12,6 +12,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
 import { hashPassword } from "../application/password-hashing.js";
 import { auditEvents } from "../infra/tables/audit-events.table.js";
+import { projects } from "../infra/tables/projects.table.js";
 import { users } from "../infra/tables/users.table.js";
 
 const PUBLIC_URL = "http://localhost:3000";
@@ -173,5 +174,16 @@ describe("project team: list, change role, remove", () => {
     );
     // Removing someone who is already gone succeeds (C-030).
     expect((await remove("pm", id("approverDeveloper"))).status).toBe(204);
+  });
+
+  it("[AC-M5.5.F03-25] an archived project can be read but not changed", async () => {
+    await db().update(projects).set({ archivedAt: new Date() }).where(eq(projects.id, projectId));
+    expect((await team("pm")).project.lifecycle).toBe("archived");
+    const changed = await setRole("pm", id("developer"), "pm");
+    expect(changed.status).toBe(409);
+    expect((await problem(changed)).code).toBe("M5_PROJECT_ARCHIVED");
+    const removed = await remove("pm", id("developer"));
+    expect(removed.status).toBe(409);
+    expect((await problem(removed)).code).toBe("M5_PROJECT_ARCHIVED");
   });
 });
