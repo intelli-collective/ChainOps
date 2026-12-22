@@ -1,0 +1,11 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  justify-items: center;
+  text-align: center;
+}
+
+.link {
+  color: var(--co-text-primary);
+}
