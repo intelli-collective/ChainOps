@@ -87,3 +87,13 @@ From `git diff --name-status 201d242a...67d4c304` (19 files, all A except M wher
 - Documentation consistency check needed: yes - ticket text lists Figma 6290:40122, which is a different screen.
 - Commands to re-run: the three test commands in section 7 and `pnpm typecheck`.
 - Out of scope, don't review: apps/api/openapi.json and packages/api-client/src/schema.ts (generated), `apps/web/next-env.d.ts`.
+
+## Fix round 1
+- Previous reviewed SHA: 67d4c3046728faa187691f39fe443ca8f3e0f260; new reviewed SHA: e456aafb7a31bee11adf1b66768dfec14ce57075 (base unchanged: 201d242a840036b573ea719d859319433a63d6ed; no rebase)
+| Finding | What changed | Paths | Evidence |
+|---|---|---|---|
+| R168-01 | Team tests renumbered to unused IDs AC-M5.5.F03-27 to -34 | apps/api/src/modules/m5-platform/http/project-members.int.spec.ts; apps/web/src/features/m5-platform/team/team.spec.mjs, team-dom.spec.mjs | grep shows each ID only in team tests |
+| R168-02 | New test: a user of another organization gets 404 on GET, set-role and remove | project-members.int.spec.ts (AC-M5.5.F03-35) | integration run: 8 tests pass |
+| R168-04 | New DOM test for the archived (disabled) view | team-dom.spec.mjs (AC-M5.5.F03-36) | DOM run: 7 tests pass |
+- Commands re-run: vitest integration project-members.int.spec.ts PASS (8); team.spec.mjs PASS (4); team-dom.spec.mjs PASS (7); tsc --noEmit (apps/api) PASS; eslint on the changed API spec clean.
+- Not fixed: R168-03 (lead approval of partial delivery) belongs to the lead; PR #521 still says "pending".
