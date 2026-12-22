@@ -461,3 +461,22 @@ test("[AC-#246-04] a bad value shows a field error and sends no estimate", async
   assert.match((await screen.findByRole("alert")).textContent, /Enter an amount/);
   assert.equal(calls.filter((c) => c.path.endsWith("/preflight")).length, 0);
 });
+
+test("[AC-#246-03] Deploy now sends the same value that was estimated", async () => {
+  seedPayable(true);
+  pushes.length = 0;
+  handlers[PREFLIGHT] = () => reply(200, answer);
+  handlers[REQUEST] = () => reply(201, { id: DEPLOYMENT_ID });
+  const user = userEvent.setup();
+  const input = await reachParameters(user);
+  await user.type(input, ADDRESS);
+  await user.type(screen.getByLabelText(/Value to send/), "0.5");
+  await user.click(screen.getByRole("button", { name: "Validate parameters" }));
+  await waitFor(() => assert.ok(screen.getByText("768,134 gas")));
+  await user.click(screen.getByRole("button", { name: /Continue to Review/ }));
+  await user.click(await screen.findByRole("button", { name: /Deploy now/ }));
+
+  await waitFor(() => assert.equal(pushes.length, 1));
+  const sent = calls.filter((c) => c.method === "POST" && !c.path.endsWith("/preflight"));
+  assert.equal(sent[0].init.body.valueWei, "500000000000000000");
+});
