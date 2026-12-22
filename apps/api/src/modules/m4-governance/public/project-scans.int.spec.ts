@@ -3,6 +3,7 @@
 import { readFileSync } from "node:fs";
 
 import type { INestApplication } from "@nestjs/common";
+import { sql } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
@@ -51,10 +52,11 @@ describe("project scans routes", () => {
     db = app.get(DatabaseService);
     runs = await db.withTransaction(seedGovernanceRuns);
     const ids: string[] = [];
-    for (const [run, observations] of [
-      [runs.first, realObservations()],
-      [runs.next, []],
-      [runs.other, []],
+    const twinStart = sql`'2026-01-01 00:00:00.123456+00'::timestamptz`;
+    for (const [run, observations, twin] of [
+      [runs.first, realObservations(), true],
+      [runs.next, [], true],
+      [runs.other, [], false],
     ] as const) {
       const [scan] = await db.db
         .insert(securityScans)
@@ -63,6 +65,7 @@ describe("project scans routes", () => {
           projectId: run.projectId,
           commitSha: run.commitSha,
           branch: run.branch,
+          ...(twin ? { startedAt: twinStart } : {}),
         })
         .returning();
       if (!scan) throw new Error("Expected a scan");
@@ -117,6 +120,23 @@ describe("project scans routes", () => {
     expect((await get("?cursor=abc")).status).toBe(400);
   });
 
+  it("[AC-M4.1.F02-02] scans that share a started_at to the microsecond are paged without loss", async () => {
+    // The two scans of this project are inserted with one microsecond-precision
+    // started_at. The cursor must keep the microseconds, or a page boundary skips the twin row.
+    const seen: string[] = [];
+    let cursor: string | null = null;
+    do {
+      const query: string = `?limit=1${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`;
+      const page = (await (await get(query)).json()) as {
+        items: { scanId: string }[];
+        nextCursor: string | null;
+      };
+      seen.push(...page.items.map((item) => item.scanId));
+      cursor = page.nextCursor;
+    } while (cursor);
+    expect(seen.sort()).toEqual([scanIds.full, scanIds.clean].sort());
+  });
+
   it("[AC-M4.1.F02-02] project scoping: another project's scan and an outsider are not found", async () => {
     expect((await get(`/${scanIds.other}`)).status).toBe(404);
     expect((await get(`/${scanIds.other}/findings`)).status).toBe(404);
@@ -127,7 +147,7 @@ describe("project scans routes", () => {
     expect((await get(`/not-a-uuid`)).status).toBe(400);
   });
 
-  it("[AC-M4.2.F01-01] reads a scan, filters its findings by severity and opens one finding", async () => {
+  it("[AC-M4.1.F02-01] reads a scan, filters its findings by severity and opens one finding", async () => {
     const detail = (await (await get(`/${scanIds.full}`)).json()) as {
       scan: { findingCounts: Record<string, number>; status: string };
     };
@@ -150,14 +170,14 @@ describe("project scans routes", () => {
     expect((await get(`/${scanIds.full}/findings/0x`)).status).toBe(400);
   });
 
-  it("[AC-M4.2.F01-02] a scan with no findings is an empty page, not an error", async () => {
+  it("[AC-M4.1.F02-03] a scan with no findings is an empty page, not an error", async () => {
     expect(await (await get(`/${scanIds.clean}/findings`)).json()).toEqual({
       items: [],
       nextCursor: null,
     });
   });
 
-  it("[AC-M4.2.F01-03] archived projects keep their scans readable", async () => {
+  it("[#220] archived projects keep their scans readable", async () => {
     await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
     try {
       expect((await get(`/${scanIds.full}`)).status).toBe(200);
