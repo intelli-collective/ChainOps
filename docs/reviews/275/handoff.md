@@ -40,7 +40,7 @@ The alert page shows only the steps that are allowed, and shows the history (ADR
 
 ## 4. Changed files
 Diff `d65498c...fdea836` (stacked on #249, see §9).
-- A apps/api/db/migrations/0039_m3_add_alert_status_history.sql, 0040_m3_alert_status_history_integrity.sql, meta/0039_snapshot.json, meta/0040_snapshot.json
+- A apps/api/db/migrations/0040_m3_add_alert_status_history.sql, 0041_m3_alert_status_history_integrity.sql, meta/0040_snapshot.json, meta/0041_snapshot.json
 - M apps/api/db/migrations/meta/_journal.json
 - M apps/api/src/modules/m3-monitoring/infra/tables/alerts.table.ts, infra/alerts.repository.ts
 - A apps/api/src/modules/m3-monitoring/domain/alert-transition.ts, alert-transition.spec.ts
@@ -165,3 +165,20 @@ Diff `d65498c...fdea836` (stacked on #249, see §9).
   - M3 unit 192 PASS, 2 skipped;
   - M3 integration 108 PASS, 2 skipped;
   - web test:m3 38 PASS.
+
+## Fix round 4 - rebase after #251 merged (2026-12-22)
+- No review finding fixed; the branch was rebased onto main 201d242a only.
+- #251 (PR #512) merged and took `0039_m3_alert_window_invalidation`. Following DB-31, this
+  branch's migrations were regenerated as `0040_m3_add_alert_status_history.sql` and
+  `0041_m3_alert_status_history_integrity.sql` (same SQL).
+- Three files conflicted with #251's reorg work and were merged by hand, keeping both sides:
+  `infra/alerts.repository.ts` (imports and types), `application/alerts-query.service.ts`
+  (the alert detail now returns `invalidatedAt` per window and the history), and
+  `alerts.module.css` (both rule sets). `openapi.json` and `schema.ts` were regenerated.
+  The #251 reorg screen test now replies with `allowedCommands` and `history` too.
+- New reviewed implementation commit SHA: fc97849fbb2adf363589f5494d69e4d52f957c6f.
+- Re-run on the new head:
+  - typecheck and lint pass; no schema or OpenAPI drift;
+  - M3 unit 206 PASS, 3 skipped;
+  - M3 integration 117 PASS, 3 skipped;
+  - web test:m3 39 PASS.
