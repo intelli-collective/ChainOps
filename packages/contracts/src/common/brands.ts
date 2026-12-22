@@ -31,6 +31,7 @@ export type RegistryEntryId = Brand<string, "RegistryEntryId">;
 export type WatcherId = Brand<string, "WatcherId">;
 export type AlertRuleId = Brand<string, "AlertRuleId">;
 export type AlertId = Brand<string, "AlertId">;
+export type WatcherFailureId = Brand<string, "WatcherFailureId">;
 export type AuditEventId = Brand<string, "AuditEventId">;
 export type NotificationEventId = Brand<string, "NotificationEventId">;
 export type JobId = Brand<string, "JobId">;
