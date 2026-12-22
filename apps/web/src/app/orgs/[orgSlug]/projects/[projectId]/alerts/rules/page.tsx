@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import type { ProjectId } from "@chainops/contracts";
 import { AlertRulesScreen } from "#m3/rules";
+
+export const metadata: Metadata = { title: "Alert rules" };
 export default async function RulesPage({
   params,
 }: {

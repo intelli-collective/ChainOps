@@ -8,7 +8,7 @@ import { connection } from "next/server";
 import { QueryProvider } from "#api/query-provider";
 
 export const metadata: Metadata = {
-  title: "ChainOps",
+  title: { default: "ChainOps", template: "%s · ChainOps" },
 };
 
 export default async function RootLayout({ children }: { readonly children: ReactNode }) {

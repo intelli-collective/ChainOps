@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { CreateWatcherScreen } from "#m3/rules";
+
+export const metadata: Metadata = { title: "Add contract" };
 export default async function CreateWatcherPage({
   params,
 }: {

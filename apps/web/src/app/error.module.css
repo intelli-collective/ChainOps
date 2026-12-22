@@ -1,0 +1,17 @@
+.page {
+  display: grid;
+  min-height: 100vh;
+  place-content: center;
+  justify-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.link {
+  color: var(--co-text-primary);
+}
+
+.id {
+  color: var(--co-text-secondary);
+  font-size: 0.875rem;
+}
