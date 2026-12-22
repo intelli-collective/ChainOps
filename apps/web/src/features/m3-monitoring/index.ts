@@ -7,3 +7,4 @@ export { CreateAlertRuleScreen } from "./rules/create-rule-screen";
 export { AlertRuleScreen } from "./rules/rule-detail-screen";
 export { EventsScreen, EventScreen } from "./events/events-screen";
 export { AlertsScreen, AlertScreen } from "./alerts/alerts-screen";
+export { FailuresScreen, FailureScreen } from "./failures/failures-screen";
