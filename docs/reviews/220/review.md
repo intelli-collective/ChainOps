@@ -64,3 +64,17 @@ Surface touched: authorization on reads. Every route has `@Requires("project.vie
 - Browser render and Figma comparison (R220-03).
 - Full integration suite and the hardhat seed consumer: CI test-integration passed, hardhat consumer not run locally.
 - Final CI state after the fix commits.
+
+## Review round 2 - 2026-12-22
+- Previous reviewed SHA: 7f285da4; new reviewed SHA: aaabfa2a; delta reviewed: 7f285da4..aaabfa2a (openapi regenerate, spec lint fix, ordinal range check, seed fixture import, review doc).
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R220-01 | Fixed | Fixed and verified | route spec 7/7 incl. new out-of-range cases |
+| R220-02 | Fixed, CI re-run pending | Fixed locally (lint, typecheck pass); CI re-run not yet seen | f12ee607, e32152ba |
+| R220-03 | Open | Partially fixed: API and sign-in run against a real seeded stack, but no visual Figma comparison | see below |
+| R220-04, R220-05 | Open | Not fixed (out of scope / uncaptured) | - |
+
+- New finding **R220-06 (High, CONFIRMED, Fixed in aaabfa2a):** `demoScansStep` read its Slither fixture with `readFileSync` relative to the compiled file. The compiled seed image has no `test/fixtures`, so `pnpm db:seed:demo` failed with ENOENT for everyone. The integration test ran from source and missed it. Fix: import the JSON (`with { type: "json" }`) and include it in `tsconfig.json`. Verified by running the real `pnpm db:seed:demo` against a fresh database ("seeded") and the seed spec (2/2).
+- End-to-end run done: a throwaway compose project, the real seed, API and web started, signed in as the seeded PM through the web proxy. Verified: the list returns run #131 (1 high, 2 medium, 1 low, 4 informational) and run #128 (clean); the high finding is `reentrancy-eth` at `hh3/contracts/Escrow.sol:44`, contract `Escrow`; an unknown ordinal is 404; unauthenticated is 401.
+- Not done: screenshots and the Figma comparison. Chromium cannot run on this host (missing system libraries, no sudo) and a container with them could not be built (no package access, image pull timed out). The pages' HTML is a client-rendered shell, so no page text could be checked. R220-03 stays open: someone must view the three pages in a browser.
+- Decision: **FAIL** - R220-03 (visual Figma match) is still Not verified. All other findings are fixed.
