@@ -140,6 +140,8 @@ export class ProjectScansQueryService {
     ordinal: number,
   ): Promise<ScanFindingResponse> {
     const scan = await this.get(ctx, projectId, scanId);
+    // Ordinals are Postgres integers: anything outside the range cannot exist, so it is not found.
+    if (ordinal < 1 || ordinal > 2_147_483_647) throw scanNotFound("Finding not found.");
     const [row] = await this.query(() =>
       this.database.db
         .select()

@@ -31,7 +31,8 @@ export const projectScanResponse = z.strictObject({ scan: projectScanItem });
 
 export const listScanFindingsBySeverityQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(200).default(50),
-  cursor: z.coerce.number().int().min(1).optional(),
+  // Ordinals are Postgres integers; a larger cursor would be a database error, not a 400.
+  cursor: z.coerce.number().int().min(1).max(2_147_483_647).optional(),
   severity: z.enum(FINDING_SEVERITY_VALUES).optional(),
 });
 
