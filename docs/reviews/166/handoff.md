@@ -91,3 +91,22 @@ Generated: M packages/api-client/src/schema.ts
 - Documentation consistency check needed: yes - ADR-019 rule 6 against the code; Figma vs screens
 - Commands to re-run: `vitest run --project integration password-reset cleanup.service` (needs Docker)
 - Out of scope, don't review: `apps/api/openapi.json`, `packages/api-client/src/schema.ts` (generated)
+
+## Fix round 1
+
+- Fixes are two `fixup!` commits (3fa8a4af, 4e24fe8b) on top of reviewed SHA 98716113c092d84359a2c71089fdf1b920a60766. They are not rebased yet; the developer runs `git rebase -i --autosquash origin/main` before asking for re-review, which changes the SHAs.
+- Delta to re-review: `git diff 98716113c092d84359a2c71089fdf1b920a60766 4e24fe8b0d3ed3d372203bd8a9671b0606107711 -- apps`
+
+| ID | What changed | Files | Test evidence |
+|---|---|---|---|
+| R166-02 | `confirm` first reads whether the token is live (`isLiveInTx`) and refuses before hashing or writing when it is not; `consumeInTx` still decides | application/password-reset.service.ts, infra/password-reset-tokens.repository.ts | `[AC-M5.2.F03-27]` (unit) |
+| R166-03 | Throttle test for `reset-password`; unit tests for the token store (deleted account, 30 minute link, older tokens voided first) | http/password-reset.int.spec.ts, infra/password-reset-token.store.spec.ts | `[AC-M5.2.F03-28]` (int), `-29`, `-30`, `-31` |
+
+Not fixed: R166-01 (needs a lead decision on schema or queue option) and R166-04 (owner decision on the layout).
+
+| Command | Result | Notes |
+|---|---|---|
+| `tsc --noEmit`, `eslint src/modules/m5-platform` (API) | PASS | |
+| `vitest run --project unit password-reset` | PASS | 2 files, 10 tests |
+| `vitest run --project integration password-reset` | PASS | 12 tests |
+| CI on PR 519, whole API suite, browser check | NOT RUN | |
