@@ -168,6 +168,9 @@ describe("project scans routes", () => {
     expect(opened.finding).toMatchObject({ ordinal, severity: "medium" });
     expect((await get(`/${scanIds.full}/findings/9999`)).status).toBe(404);
     expect((await get(`/${scanIds.full}/findings/0x`)).status).toBe(400);
+    expect((await get(`/${scanIds.full}/findings/99999999999`)).status).toBe(404);
+    expect((await get(`/${scanIds.full}/findings/0`)).status).toBe(404);
+    expect((await get(`/${scanIds.full}/findings?cursor=99999999999`)).status).toBe(400);
   });
 
   it("[AC-M4.1.F02-03] a scan with no findings is an empty page, not an error", async () => {
