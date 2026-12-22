@@ -173,6 +173,73 @@
 .back {
   width: fit-content;
 }
+.tabs {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.tab,
+.tabSelected {
+  border: 1px solid var(--co-border-control);
+  background: var(--co-bg-control);
+  border-radius: var(--co-radius-pill);
+  padding: 6px 14px;
+  font-size: var(--co-type-small-size);
+  cursor: pointer;
+  color: var(--co-text-primary);
+}
+.tabSelected {
+  background: var(--co-bg-selected);
+  color: var(--co-text-link);
+  border-color: var(--co-border-teal);
+}
+.toggleRow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.settingsGrid {
+  display: grid;
+  gap: 14px;
+  max-width: 420px;
+}
+.settingField {
+  display: grid;
+  gap: 6px;
+  font-size: var(--co-type-small-size);
+}
+.settingField input {
+  padding: 10px 12px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-input);
+  color: var(--co-text-primary);
+  font: inherit;
+}
+.settingField input:disabled {
+  opacity: 0.7;
+}
+.settingField small {
+  color: var(--co-status-danger-fg, #c0392b);
+}
+.settingsActions {
+  display: flex;
+  justify-content: flex-end;
+}
+.banner {
+  padding: 12px 14px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-nested);
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+  margin: 0;
+}
+.feedback {
+  padding: 12px 14px;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  margin: 0;
+}
 .addCard {
   display: flex;
   flex-direction: column;

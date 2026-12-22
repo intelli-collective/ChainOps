@@ -25,10 +25,12 @@ export type WatchersPage = {
   /** The caller may Add Contract (`watcher.manage`); hides the entry point when false. */
   readonly canManage: boolean;
 };
-export type WatcherDetail = WatcherView & {
-  readonly subscriptions: readonly { readonly signature: string; readonly enabled: boolean }[];
-  /** The caller may Pause (Disconnect) or Resume this watcher (`watcher.manage`). */
-  readonly canManage: boolean;
+export type Subscription = { readonly signature: string; readonly enabled: boolean };
+export type AbiSourceView = {
+  readonly contractName: string;
+  readonly sourcePath: string;
+  readonly sourceRevision: string;
+  readonly pipelineEvidenceRunNumber: number;
 };
 /** FR-M3-003 Add Contract: one choice in the picker. */
 export type WatcherTarget = {
@@ -43,6 +45,17 @@ export const watcherMessages: ErrorMessageTable = {
   M3_REGISTRY_ENTRY_NOT_WATCHABLE: "This entry was reset and can't be watched.",
   M5_PROJECT_ARCHIVED: "This project is archived and read-only. Restore it to make changes.",
 };
+export type WatcherDetail = WatcherView & {
+  readonly subscriptions: readonly Subscription[];
+  readonly abiSource: AbiSourceView | null;
+  /** The caller may Pause (Disconnect) or Resume this watcher (`watcher.manage`). */
+  readonly canManage: boolean;
+};
+export type WatcherWithSubscriptions = WatcherView & {
+  readonly subscriptions: readonly Subscription[];
+};
+export const settingsFields = ["confirmations", "pollIntervalMs"] as const;
+export const addEventFields = ["eventSignature"] as const;
 export const shortAddress = (value: string) => `${value.slice(0, 6)}…${value.slice(-4)}`;
 export const networkName = (chainId: string) =>
   ({ "31337": "Local Hardhat", "11155111": "Sepolia" })[chainId] ?? `Chain ${chainId}`;

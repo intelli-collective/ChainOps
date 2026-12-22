@@ -6,6 +6,8 @@ export default function Link({ href, children, ...rest }) {
 export function Image({ src, alt, width, height }) {
   return createElement("img", { src, alt, width, height });
 }
+export const pushed = [];
+export const useRouter = () => ({ push: (path) => pushed.push(path), refresh: () => {} });
 export const calls = [];
 let handler;
 export function respondWith(next) {
@@ -13,24 +15,17 @@ export function respondWith(next) {
   pushed.length = 0;
   handler = next;
 }
-export const api = {
-  GET: async (path, init) => {
-    calls.push({ path, init, method: "GET" });
-    return handler(path, init, "GET");
-  },
-  POST: async (path, init) => {
-    calls.push({ path, init, method: "POST" });
-    return handler(path, init, "POST");
-  },
-  DELETE: async (path, init) => {
-    calls.push({ path, init, method: "DELETE" });
-    return handler(path, init, "DELETE");
-  },
-};
-export const pushed = [];
-export function useRouter() {
-  return { push: (href) => pushed.push(href), refresh: () => {} };
+function call(method, path, init) {
+  calls.push({ method, path, init });
+  return handler(path, { ...init, method }, method);
 }
+export const api = {
+  GET: async (path, init) => call("GET", path, init),
+  PATCH: async (path, init) => call("PATCH", path, init),
+  PUT: async (path, init) => call("PUT", path, init),
+  POST: async (path, init) => call("POST", path, init),
+  DELETE: async (path, init) => call("DELETE", path, init),
+};
 export function reply(status, data) {
   const response =
     data === undefined ? new Response(null, { status }) : Response.json(data, { status });
@@ -55,6 +50,12 @@ export function watcher(overrides = {}) {
     updatedAt: "2026-12-14T10:00:00.000Z",
     checkpointSavedAt: "2026-12-14T10:00:00.000Z",
     subscriptions: [{ signature: "Released(uint256)", enabled: true }],
+    abiSource: {
+      contractName: "Escrow",
+      sourcePath: "contracts/Escrow.sol",
+      sourceRevision: "a3f9c2e",
+      pipelineEvidenceRunNumber: 128,
+    },
     canManage: false,
     ...overrides,
   };
