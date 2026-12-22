@@ -43,6 +43,7 @@ describe("api entry point", () => {
       );
       expect(response.headers.get("x-content-type-options")).toBe("nosniff");
       expect(response.headers.get("x-frame-options")).toBe("DENY");
+      expect(response.headers.get("x-powered-by")).toBeNull();
     },
     15_000,
   );
