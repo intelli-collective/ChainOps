@@ -13,6 +13,8 @@ import { QueueService } from "../../../platform/queue/queue.service.js";
 import { hashPassword } from "../application/password-hashing.js";
 import { auditEvents } from "../infra/tables/audit-events.table.js";
 import { projects } from "../infra/tables/projects.table.js";
+import { organizationMembers } from "../infra/tables/organization-members.table.js";
+import { organizations } from "../infra/tables/organizations.table.js";
 import { users } from "../infra/tables/users.table.js";
 
 const PUBLIC_URL = "http://localhost:3000";
@@ -108,7 +110,7 @@ describe("project team: list, change role, remove", () => {
     }
   });
 
-  it("[AC-M5.5.F01-01] lists the members with roles, the PM first, and marks the sole PM", async () => {
+  it("[AC-M5.5.F03-27] lists the members with roles, the PM first, and marks the sole PM", async () => {
     const result = await team("developer");
     expect(result.project).toMatchObject({
       id: projectId,
@@ -123,14 +125,14 @@ describe("project team: list, change role, remove", () => {
     expect(JSON.stringify(result)).not.toMatch(/password|argon2/i);
   });
 
-  it("[AC-M5.5.F01-02] an Owner or Admin reads it; an org Member without a role gets 404", async () => {
+  it("[AC-M5.5.F03-28] an Owner or Admin reads it; an org Member without a role gets 404", async () => {
     expect((await team("owner")).items).toHaveLength(3);
     expect((await team("admin")).items.some((item) => item.self)).toBe(false);
     expect((await call("GET", `projects/${projectId}/members`, "member")).status).toBe(404);
     expect((await call("GET", "projects/not-a-uuid/members", "pm")).status).toBe(400);
   });
 
-  it("[AC-M5.5.F03-20] a Developer can't change or remove anyone", async () => {
+  it("[AC-M5.5.F03-29] a Developer can't change or remove anyone", async () => {
     const changed = await setRole("developer", id("approverDeveloper"), "pm");
     expect(changed.status).toBe(403);
     expect((await problem(changed)).code).toBe("M5_FORBIDDEN");
@@ -140,7 +142,7 @@ describe("project team: list, change role, remove", () => {
     );
   });
 
-  it("[AC-M5.5.F03-21] the PM changes a role and the list shows it, with one audit event", async () => {
+  it("[AC-M5.5.F03-30] the PM changes a role and the list shows it, with one audit event", async () => {
     expect((await setRole("pm", id("developer"), "pm")).status).toBe(204);
     const after = await team("pm");
     expect(after.items.find((item) => item.userId === id("developer"))?.role).toBe("pm");
@@ -154,7 +156,7 @@ describe("project team: list, change role, remove", () => {
     expect((await setRole("pm", id("developer"), "developer")).status).toBe(204);
   });
 
-  it("[AC-M5.5.F03-22] refuses to demote or remove the only PM, and a bad role", async () => {
+  it("[AC-M5.5.F03-31] refuses to demote or remove the only PM, and a bad role", async () => {
     const demote = await setRole("admin", id("pm"), "developer");
     expect(demote.status).toBe(409);
     expect((await problem(demote)).code).toBe("M5_SOLE_PM");
@@ -164,7 +166,7 @@ describe("project team: list, change role, remove", () => {
     expect((await setRole("pm", id("member"), "pm")).status).toBe(404);
   });
 
-  it("[AC-M5.5.F03-23] the PM removes a member, who then gets 404 on the project", async () => {
+  it("[AC-M5.5.F03-32] the PM removes a member, who then gets 404 on the project", async () => {
     expect((await remove("pm", id("approverDeveloper"))).status).toBe(204);
     expect((await team("pm")).items.map((item) => item.userId)).not.toContain(
       id("approverDeveloper"),
@@ -176,7 +178,7 @@ describe("project team: list, change role, remove", () => {
     expect((await remove("pm", id("approverDeveloper"))).status).toBe(204);
   });
 
-  it("[AC-M5.5.F03-25] an archived project can be read but not changed", async () => {
+  it("[AC-M5.5.F03-34] an archived project can be read but not changed", async () => {
     await db().update(projects).set({ archivedAt: new Date() }).where(eq(projects.id, projectId));
     expect((await team("pm")).project.lifecycle).toBe("archived");
     const changed = await setRole("pm", id("developer"), "pm");
@@ -185,5 +187,43 @@ describe("project team: list, change role, remove", () => {
     const removed = await remove("pm", id("developer"));
     expect(removed.status).toBe(409);
     expect((await problem(removed)).code).toBe("M5_PROJECT_ARCHIVED");
+  });
+
+  it("[AC-M5.5.F03-35] a person in another organization gets 404 on all three routes", async () => {
+    const email = "outsider@project-team.example.test";
+    await app.get(DatabaseService).withTransaction(async (tx) => {
+      const [row] = await tx
+        .insert(users)
+        .values({
+          fullName: "Outsider",
+          email,
+          passwordHash: await hashPassword(PASSWORD),
+          termsAcceptedAt: new Date(),
+          emailVerifiedAt: new Date(),
+        })
+        .returning({ id: users.id });
+      const [org] = await tx
+        .insert(organizations)
+        .values({
+          name: "Other",
+          slug: "other-team",
+          teamSize: "2-10",
+          createdByUserId: row?.id ?? "",
+        })
+        .returning({ id: organizations.id });
+      await tx
+        .insert(organizationMembers)
+        .values({ organizationId: org?.id ?? "", userId: row?.id ?? "", role: "owner" });
+    });
+    const response = await fetch(`${base}/auth/sign-in`, {
+      method: "POST",
+      headers: { "content-type": "application/json", "sec-fetch-site": "same-origin" },
+      body: JSON.stringify({ email, password: PASSWORD }),
+    });
+    expect(response.status).toBe(200);
+    cookie.owner = response.headers.get("set-cookie")?.split(";")[0] ?? "";
+    expect((await call("GET", `projects/${projectId}/members`, "owner")).status).toBe(404);
+    expect((await setRole("owner", id("developer"), "pm")).status).toBe(404);
+    expect((await remove("owner", id("developer"))).status).toBe(404);
   });
 });

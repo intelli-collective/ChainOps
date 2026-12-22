@@ -102,7 +102,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-test("[AC-M5.5.F01-01] lists members and roles with a summary line", async () => {
+test("[AC-M5.5.F03-27] lists members and roles with a summary line", async () => {
   serve("shown");
   mount();
   await screen.findByText("Daniel Smith");
@@ -113,7 +113,7 @@ test("[AC-M5.5.F01-01] lists members and roles with a summary line", async () =>
   assert.ok(screen.getAllByText("Developer").length >= 1);
 });
 
-test("[AC-M5.5.F03-20] a Developer sees the list read-only, without Manage buttons", async () => {
+test("[AC-M5.5.F03-29] a Developer sees the list read-only, without Manage buttons", async () => {
   serve("hidden");
   mount();
   await screen.findByText("Daniel Smith (you)");
@@ -121,7 +121,7 @@ test("[AC-M5.5.F03-20] a Developer sees the list read-only, without Manage butto
   assert.ok(screen.getByText(/Only a Project Manager can change roles/));
 });
 
-test("[AC-M5.5.F03-21] the PM changes a role and the list is read again", async () => {
+test("[AC-M5.5.F03-30] the PM changes a role and the list is read again", async () => {
   serve("shown");
   handlers[SET_ROLE] = () => reply(204);
   const user = mount();
@@ -140,7 +140,7 @@ test("[AC-M5.5.F03-21] the PM changes a role and the list is read again", async 
   assert.ok(sent(GET_TEAM).length >= 2);
 });
 
-test("[AC-M5.5.F03-22] the only PM can't be demoted or removed; the reason is shown", async () => {
+test("[AC-M5.5.F03-31] the only PM can't be demoted or removed; the reason is shown", async () => {
   serve("shown", [
     person("pm", "Alex Morgan", "pm", { solePm: true }),
     person("daniel", "Daniel Smith", "developer", { self: true }),
@@ -154,7 +154,7 @@ test("[AC-M5.5.F03-22] the only PM can't be demoted or removed; the reason is sh
   assert.equal(within(dialog).getByRole("button", { name: "Save role" }).disabled, true);
 });
 
-test("[AC-M5.5.F03-23] removing asks first, then removes", async () => {
+test("[AC-M5.5.F03-32] removing asks first, then removes", async () => {
   serve("shown");
   handlers[REMOVE] = () => reply(204);
   const user = mount();
@@ -169,7 +169,7 @@ test("[AC-M5.5.F03-23] removing asks first, then removes", async () => {
   });
 });
 
-test("[AC-M5.5.F03-24] a refusal from the API is shown by its code, not as a load failure", async () => {
+test("[AC-M5.5.F03-33] a refusal from the API is shown by its code, not as a load failure", async () => {
   serve("shown");
   handlers[SET_ROLE] = () =>
     reply(409, {
@@ -186,4 +186,24 @@ test("[AC-M5.5.F03-24] a refusal from the API is shown by its code, not as a loa
   await user.click(within(dialog).getByRole("button", { name: "Save role" }));
   await within(dialog).findByRole("alert");
   assert.ok(screen.getByRole("dialog", { name: "Manage Daniel Smith" }));
+});
+
+test("[AC-M5.5.F03-36] an archived project shows the reason and no Manage button", async () => {
+  serve("disabled");
+  handlers[GET_ACCESS] = () =>
+    reply(200, {
+      items: [
+        {
+          action: "project.member.manage",
+          visibility: "disabled",
+          reason: {
+            message: "This project is archived and read-only. Restore it to make changes.",
+          },
+        },
+      ],
+    });
+  mount();
+  await screen.findByText("Daniel Smith (you)");
+  assert.equal(screen.queryByRole("button", { name: /Manage/ }), null);
+  assert.ok(screen.getByText(/archived and read-only/));
 });

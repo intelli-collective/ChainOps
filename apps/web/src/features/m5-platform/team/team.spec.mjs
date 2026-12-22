@@ -24,7 +24,7 @@ const team = (over = {}) => ({
   ...over,
 });
 
-test("[AC-M5.5.F01-01] parseTeam keeps what the screen shows and refuses other shapes", () => {
+test("[AC-M5.5.F03-27] parseTeam keeps what the screen shows and refuses other shapes", () => {
   const parsed = parseTeam(team());
   assert.equal(parsed.projectName, "ChainVault");
   assert.equal(parsed.archived, false);
@@ -41,7 +41,7 @@ test("[AC-M5.5.F01-01] parseTeam keeps what the screen shows and refuses other s
   }
 });
 
-test("[AC-M5.5.F03-20] parseManageAccess reads project.member.manage; anything else is hidden", () => {
+test("[AC-M5.5.F03-29] parseManageAccess reads project.member.manage; anything else is hidden", () => {
   const item = (visibility, reason) => ({ action: "project.member.manage", visibility, reason });
   assert.deepEqual(parseManageAccess({ items: [item("shown", null)] }), { visibility: "shown" });
   assert.deepEqual(parseManageAccess({ items: [item("disabled", { message: "Archived." })] }), {
@@ -53,7 +53,7 @@ test("[AC-M5.5.F03-20] parseManageAccess reads project.member.manage; anything e
   assert.deepEqual(parseManageAccess("nope"), { visibility: "hidden" });
 });
 
-test("[AC-M5.5.F03-21] rowActions: managers manage, others get nothing, the sole PM is blocked", () => {
+test("[AC-M5.5.F03-30] rowActions: managers manage, others get nothing, the sole PM is blocked", () => {
   const shown = { visibility: "shown" };
   assert.deepEqual(rowActions({ visibility: "hidden" }, member()), {
     manage: false,
@@ -72,7 +72,7 @@ test("[AC-M5.5.F03-21] rowActions: managers manage, others get nothing, the sole
   assert.match(rowActions(shown, member({ self: true, solePm: true })).blockedReason, /^You are/);
 });
 
-test("[AC-M5.5.F01-01] summaryLine counts members", () => {
+test("[AC-M5.5.F03-27] summaryLine counts members", () => {
   assert.equal(summaryLine(parseTeam(team())), "ChainVault · 1 member");
   assert.equal(
     summaryLine(parseTeam(team({ items: [member(), member({ userId: "u2" })] }))),
