@@ -119,3 +119,30 @@ The eight full-suite failures are in files this branch does not edit:
 - Commands to re-run: `pnpm test`; the integration slice in section 7
 - Out of scope, don't review: `packages/api-client/src/schema.ts` and `apps/api/openapi.json`
   (generated)
+
+## Fix round 1
+- New reviewed commit SHA: 40ac4ef4ff7f49bf5863b1bd3d279a707985c235
+- Previous reviewed SHA: 8d1b3bf439f5c800784d41291f1b37d15ec1e0e4 (base unchanged: 2488d3cb)
+- Review: `docs/reviews/219/review.md` (FAIL; no Critical or High findings)
+
+| Finding | What changed | Files | Evidence |
+|---|---|---|---|
+| R219-02 | The page says "Approval under this policy", not "Next", so it states what the policy asks, not the run's state. The response still has no approval state; showing it would change the read. | `policy/run-policy-screen.tsx` | `policy-dom.spec.mjs`: "the approval line states what the policy asks" |
+| R219-03 | Integration test: real `evaluatePolicy`, then `onRunFinalizedInTx`, `getRunGovernance` and `checkRunForTarget`, for blocked and review_required. Tests named for AC-02 and AC-03. | `public/stage-service.int.spec.ts` | 60 tests pass |
+| R219-05 | Page tests for review required, off main, auto-approval, denied, error, version and tool versions. The read test now has a real Slither scan and asserts `findingCounts` and `slitherVersion`. | `policy-dom.spec.mjs`, `public/run-policy-read.int.spec.ts` | web 49 policy-area tests pass; read test passes |
+
+Not fixed, for the owners:
+- R219-01 (no clean repository for test step 2): needs a contract that Slither reports no High or
+  Medium for, and Slither run to prove it. Adding a fixture is for the test-fixture owners to decide.
+- R219-04 (empty artifact list): ADR-026 r6.3 says contracts with empty creation bytecode are not
+  stored, so a run with only interfaces may have no artifacts. Kept as accepted; the owner can
+  confirm or refuse an empty list.
+- AC-M4.3.F02-05 has no dedicated test; the review found it Met by inspection.
+- Still Not verified: real run, browser view, M1 owner approval of `run-tabs.tsx`.
+
+Commands re-run after the fixes:
+| Command | Result | Notes |
+|---|---|---|
+| `pnpm lint`, `pnpm typecheck`, `pnpm test` | PASS | api 1015, web 122/270/49, contracts 634 |
+| `npx vitest run --project integration stage-service.int run-policy-read` | PASS | 60 and 1 tests |
+| the slice in section 7 | FAIL | 197 passed, 4 failed in `governance-service.int.spec.ts` (5 s timeouts). Rerun: 2 fail, also with my changes stashed, so not caused by this branch. CI is the check. |
