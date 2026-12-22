@@ -43,13 +43,9 @@ export async function isAllowedSepoliaRpcUrl(
   if (parsed.protocol !== "https:") return false;
   if (allowPrivateRpc) return true;
 
+  if (isBlockedHost(parsed.hostname)) return false;
   const host = parsed.hostname.replace(/^\[|\]$/g, "").toLowerCase();
-  if (host === "localhost" || host.endsWith(".localhost") || host.endsWith(".local")) {
-    return false;
-  }
-  if (isIP(host) !== 0) {
-    return !isBlockedIp(host);
-  }
+  if (isIP(host) !== 0) return true;
   let records: ReadonlyArray<{ readonly address: string }>;
   try {
     records = await dnsLookup(host);

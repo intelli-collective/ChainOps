@@ -57,6 +57,22 @@ describe("safe RPC fetch (ADR-021 r6)", () => {
     },
   );
 
+  it.each([
+    [400, '{"jsonrpc":"2.0","id":1,"error":{"code":-32000,"message":"reverted"}}', "M1_RPC_ERROR"],
+    [500, '{"jsonrpc":"2.0","id":1,"error":{"code":-32603,"message":"internal"}}', "M1_RPC_ERROR"],
+    [403, '{"message":"no"}', "M1_RPC_UNREACHABLE"],
+    [503, "down", "M1_RPC_UNREACHABLE"],
+  ])("[AC-524-07] maps HTTP %i with body %s", async (status, body, code) => {
+    const failing = createServer((_req, res) => {
+      res.writeHead(status, { "content-type": "application/json" });
+      res.end(body);
+    });
+    await new Promise<void>((resolve) => failing.listen(0, "127.0.0.1", resolve));
+    const url = `http://127.0.0.1:${(failing.address() as AddressInfo).port}/`;
+    await expect(call(url, "local", answers())).rejects.toMatchObject({ code });
+    failing.close();
+  });
+
   it("[AC-524-02] keeps the URL out of the error", async () => {
     const url = "https://127.0.0.1/v3/<SEPOLIA_RPC_KEY>";
     const error = await call(url, "private", answers()).catch((e: unknown) => e);
