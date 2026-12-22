@@ -1,0 +1,119 @@
+/* Layout from Figma 6290:43464 (Project team): a members card and a "Project roles" side card. */
+.screen {
+  display: grid;
+  gap: 18px;
+  min-width: 0;
+}
+.screen h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.intro {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+.layout {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-start;
+  gap: 24px;
+}
+.members,
+.roles {
+  display: grid;
+  gap: 16px;
+  padding: 24px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-section);
+  min-width: 0;
+}
+.members {
+  flex: 1 1 480px;
+}
+.roles {
+  flex: 0 0 245px;
+}
+.members h2,
+.roles h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-label-size);
+  font-weight: var(--co-type-label-weight);
+  line-height: 1.4;
+}
+.roles p,
+.roles dd {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+  line-height: 1.4;
+}
+.roles dl {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+}
+.roles dt {
+  color: var(--co-text-primary);
+  font-size: var(--co-type-small-size);
+  font-weight: var(--co-type-label-weight);
+}
+.role {
+  color: var(--co-text-link);
+}
+.active {
+  color: var(--co-status-success-fg);
+}
+.manage {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px;
+}
+.action {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--co-text-link);
+  font: inherit;
+  cursor: pointer;
+}
+.action:hover:enabled {
+  text-decoration: underline;
+}
+.action:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: 2px;
+}
+.hint {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+  line-height: 1.4;
+}
+.notice {
+  margin: 0;
+  min-block-size: 1.4em;
+  color: var(--co-status-success-fg);
+  font-size: var(--co-type-small-size);
+}
+.facts {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  border: 1px solid var(--co-border-control);
+  border-radius: var(--co-radius-md);
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.facts li {
+  padding: 16px 20px;
+}
+.facts li + li {
+  border-top: 1px solid var(--co-border-control);
+}

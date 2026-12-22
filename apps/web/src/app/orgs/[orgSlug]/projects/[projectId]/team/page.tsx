@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { TeamScreen } from "#m5/team";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function TeamInfoPage() {
-  return <PlaceholderPage title="Team Info" />;
+export default async function TeamInfoPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <TeamScreen orgSlug={orgSlug} projectId={projectId} />;
 }
