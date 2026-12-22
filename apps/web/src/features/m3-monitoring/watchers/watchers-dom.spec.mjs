@@ -131,6 +131,96 @@ test("[AC-M3.1.F01-01] no watchers presents an honest empty state", async () => 
   await screen.findByRole("heading", { name: "No watchers yet" });
   assert.equal(within(screen.getByRole("table")).queryByText("Escrow"), null);
 });
+test("[AC-M3.1.F02-01] tabs switch between Events, ABI Source, Confirmations and Advanced panels", async () => {
+  respondWith(() => reply(200, watcher()));
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  assert.ok(screen.getByText("Released(uint256)"));
+  fireEvent.click(screen.getByRole("button", { name: "ABI Source" }));
+  assert.ok(screen.getByText("contracts/Escrow.sol"));
+  assert.ok(screen.getByText("a3f9c2e"));
+  fireEvent.click(screen.getByRole("button", { name: "Confirmations" }));
+  assert.ok(screen.getByRole("spinbutton", { name: "Required confirmations" }));
+  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  assert.ok(screen.getByRole("spinbutton", { name: "Polling interval (seconds)" }));
+  assert.ok(screen.getByText(/Retry policy: Not configured/));
+});
+test("[AC-M3.1.F02-02] saving settings sends the new poll interval with an idempotency key", async () => {
+  respondWith((path, init) => {
+    if (init.method === "PUT")
+      return reply(200, watcher({ confirmations: 1, pollIntervalMs: 5000 }));
+    return reply(200, watcher());
+  });
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  fireEvent.click(screen.getByRole("button", { name: "Advanced" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Polling interval (seconds)" }), {
+    target: { value: "5" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await screen.findByText("Settings saved.");
+  const put = calls.find((call) => call.method === "PUT");
+  assert.equal(put.init.body.pollIntervalMs, 5000);
+  assert.equal(put.init.body.confirmations, 1);
+  assert.ok(put.init.params.header["Idempotency-Key"]);
+});
+test("[AC-M3.1.F02-03] a decreased confirmations value is rejected inline", async () => {
+  respondWith((path, init) => {
+    if (init.method === "PUT")
+      return reply(400, {
+        type: "urn:chainops:problem:platform-validation-failed",
+        title: "Validation failed",
+        status: 400,
+        code: "PLATFORM_VALIDATION_FAILED",
+        detail: "Some fields need attention.",
+        correlationId: "019ae000-0000-7000-8000-000000000c99",
+        errors: [
+          {
+            path: "confirmations",
+            code: "PLATFORM_VALIDATION_FAILED",
+            message: "Confirmations can only increase.",
+          },
+        ],
+      });
+    return reply(200, watcher());
+  });
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  fireEvent.click(screen.getByRole("button", { name: "Confirmations" }));
+  fireEvent.change(screen.getByRole("spinbutton", { name: "Required confirmations" }), {
+    target: { value: "0" },
+  });
+  fireEvent.click(screen.getByRole("button", { name: "Save changes" }));
+  await screen.findByText("Confirmations can only increase.");
+});
+test("[AC-M3.1.F02-04] disabling a subscribed event sends the exact signature and refreshes", async () => {
+  let disabled = false;
+  respondWith((path, init) => {
+    if (init.method === "PATCH") disabled = true;
+    return reply(
+      200,
+      watcher({ subscriptions: [{ signature: "Released(uint256)", enabled: !disabled }] }),
+    );
+  });
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  fireEvent.click(screen.getByRole("checkbox"));
+  await screen.findByText("Disabled");
+  const patch = calls.find((call) => call.method === "PATCH");
+  assert.equal(patch.init.params.path.signature, "Released(uint256)");
+  assert.equal(patch.init.body.enabled, false);
+  assert.ok(patch.init.params.header["Idempotency-Key"]);
+});
+test("[AC-M3.1.F02-05] the Add event link targets this watcher's add-event route", async () => {
+  respondWith(() => reply(200, watcher()));
+  mount(WatcherScreen, { watcherId: watcher().id });
+  await screen.findByRole("heading", { name: "Watcher · Escrow" });
+  assert.ok(
+    screen
+      .getByRole("link", { name: "+ Add event" })
+      .href.endsWith(`/watchers/${watcher().id}/events/new`),
+  );
+});
 test("[#272] without manage access, no Disconnect or Resume control is shown", async () => {
   respondWith(() => reply(200, watcher({ canManage: false })));
   mount(WatcherScreen, { watcherId: watcher().id });
