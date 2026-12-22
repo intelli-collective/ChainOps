@@ -15,10 +15,10 @@ export const projectScanItem = scanSummary.extend({
 export const listProjectScansQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(25),
   status: z.enum(SCAN_STATUS_VALUES).optional(),
-  // Opaque: the last item's `startedAt|scanId`.
+  // Opaque: the last item's `started_at` (Postgres text) and scan id.
   cursor: z
     .string()
-    .regex(/^\d{4}-\d\d-\d\dT[\d:.]+Z\|[0-9a-f-]{36}$/)
+    .regex(/^\d{4}-\d\d-\d\d \d\d:\d\d:\d\d(\.\d{1,6})?[+-]\d\d(:\d\d)?\|[0-9a-f-]{36}$/)
     .optional(),
 });
 

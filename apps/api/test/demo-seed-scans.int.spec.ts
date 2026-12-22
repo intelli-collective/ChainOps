@@ -54,7 +54,7 @@ describe("[#220] demo scans on PostgreSQL", () => {
   const scansUrl = () => `${base}/projects/${fx.project.chainVault.id}/security/scans`;
   type Scan = { scanId: string; runId: string; findingCounts: Record<string, number> };
 
-  it("[AC-M4.2.F01-01] the PM sees a scan with findings and a clean scan, and opens a finding", async () => {
+  it("[AC-M4.1.F02-01] the PM sees a scan with findings and a clean scan, and opens a finding", async () => {
     expect(await seed()).toBe("seeded");
     const headers = { cookie: await signIn(demoAccounts.pm.email) };
     const list = await fetch(scansUrl(), { headers });
@@ -88,7 +88,7 @@ describe("[#220] demo scans on PostgreSQL", () => {
     ).toEqual({ items: [], nextCursor: null });
   });
 
-  it("[AC-M4.2.F01-02] an outsider gets not found", async () => {
+  it("[#220] an outsider gets not found", async () => {
     await seed();
     const headers = { cookie: await signIn(demoAccounts.outsider.email) };
     expect((await fetch(scansUrl(), { headers })).status).toBe(404);

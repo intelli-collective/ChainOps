@@ -118,7 +118,7 @@ test("[AC-M4.1.F02-02] an outsider's 404 shows not found, not an error", () => {
   assert.match(out, /Scan not found/);
 });
 
-test("[AC-M4.2.F01-01] the detail lists findings with severity, location and a link", () => {
+test("[AC-M4.1.F02-01] the detail lists findings with severity, location and a link", () => {
   const out = renderToStaticMarkup(
     createElement(ScanDetailView, {
       ...base,
@@ -139,7 +139,7 @@ test("[AC-M4.2.F01-01] the detail lists findings with severity, location and a l
   assert.match(out, /All severities/);
 });
 
-test("[AC-M4.2.F01-02] a scan with no findings shows an empty state; a failed scan is not clean", () => {
+test("[AC-M4.1.F02-03] a scan with no findings shows an empty state; a failed scan is not clean", () => {
   const zero = { high: 0, medium: 0, low: 0, informational: 0, optimization: 0 };
   const clean = renderToStaticMarkup(
     createElement(ScanDetailView, {
@@ -166,7 +166,7 @@ test("[AC-M4.2.F01-02] a scan with no findings shows an empty state; a failed sc
   assert.doesNotMatch(failed, /No findings/);
 });
 
-test("[AC-M4.2.F01-01] a filtered severity with no matches says so", () => {
+test("[AC-M4.1.F02-01] a filtered severity with no matches says so", () => {
   const out = renderToStaticMarkup(
     createElement(ScanDetailView, {
       ...base,
@@ -180,7 +180,7 @@ test("[AC-M4.2.F01-01] a filtered severity with no matches says so", () => {
   assert.match(out, /No findings at this severity/);
 });
 
-test("[AC-M4.2.F01-01] the finding shows its code location and renders scanner text as text", () => {
+test("[AC-M4.1.F02-01] the finding shows its code location and renders scanner text as text", () => {
   const out = renderToStaticMarkup(
     createElement(FindingView, {
       ...base,
@@ -203,7 +203,7 @@ test("[AC-M4.2.F01-01] the finding shows its code location and renders scanner t
   assert.match(out, /&lt;script&gt;/);
 });
 
-test("[AC-M4.2.F01-01] an unknown finding shows not found", () => {
+test("[#220] an unknown finding shows not found", () => {
   const error = new ApiResponseError(undefined, new Response(null, { status: 404 }));
   const out = renderToStaticMarkup(
     createElement(FindingView, { ...base, scanId: "s", data: undefined, error }),

@@ -1,7 +1,7 @@
 // Project-level scan reads (#220): list, detail, findings by severity, one finding.
 // M4-internal HTTP only; the C-016 facade is unchanged. Run numbers come from C-007, never M1 tables.
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, lt, or } from "drizzle-orm";
+import { and, asc, desc, eq, gt, lt, or, sql } from "drizzle-orm";
 import { type CallContext, m1, m5, type ProjectId, type ScanId } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
@@ -52,9 +52,12 @@ export class ProjectScansQueryService {
   ): Promise<ProjectScansPage> {
     await assertProjectVisible(this, ctx, projectId);
     const after = parseCursor(query.cursor);
-    const rows = await this.query(() =>
+    // The cursor carries `started_at` as Postgres text (microseconds). A JS Date keeps only
+    // milliseconds and would skip rows that share a millisecond with the boundary row.
+    const startedAtText = sql<string>`${securityScans.startedAt}::text`;
+    const found = await this.query(() =>
       this.database.db
-        .select()
+        .select({ scan: securityScans, startedAtText })
         .from(securityScans)
         .where(
           and(
@@ -62,9 +65,9 @@ export class ProjectScansQueryService {
             query.status ? eq(securityScans.status, query.status) : undefined,
             after
               ? or(
-                  lt(securityScans.startedAt, after.startedAt),
+                  sql`${securityScans.startedAt} < ${after.startedAt}::timestamptz`,
                   and(
-                    eq(securityScans.startedAt, after.startedAt),
+                    sql`${securityScans.startedAt} = ${after.startedAt}::timestamptz`,
                     lt(securityScans.id, after.id as ScanId),
                   ),
                 )
@@ -74,13 +77,14 @@ export class ProjectScansQueryService {
         .orderBy(desc(securityScans.startedAt), desc(securityScans.id))
         .limit(query.limit + 1),
     );
+    const rows = found.map((entry) => entry.scan);
     const page = rows.slice(0, query.limit);
     const items = await this.withRunNumbers(ctx, page);
-    const last = page.at(-1);
+    const last = found[page.length - 1];
     return {
       items,
       nextCursor:
-        rows.length > query.limit && last ? `${last.startedAt.toISOString()}|${last.id}` : null,
+        rows.length > query.limit && last ? `${last.startedAtText}|${last.scan.id}` : null,
     };
   }
 
@@ -183,10 +187,10 @@ export class ProjectScansQueryService {
   }
 }
 
-function parseCursor(cursor: string | undefined): { startedAt: Date; id: string } | undefined {
+function parseCursor(cursor: string | undefined): { startedAt: string; id: string } | undefined {
   if (!cursor) return undefined;
-  const [iso, id] = cursor.split("|");
-  const startedAt = iso ? new Date(iso) : undefined;
-  if (!startedAt || Number.isNaN(startedAt.getTime()) || !id) throw scanNotFound("Scan not found.");
+  // Shape is checked by the route schema; this only splits it.
+  const [startedAt, id] = cursor.split("|");
+  if (!startedAt || !id) throw scanNotFound("Scan not found.");
   return { startedAt, id };
 }
