@@ -48,6 +48,8 @@ function setup(enabled = true) {
     createdAt: new Date(),
     updatedAt: new Date(),
     createdByUserId: null,
+    removedAt: null,
+    removedByUserId: null,
   };
   const target: RecoverableWatcher = {
     watcher: row,

@@ -20,7 +20,8 @@ import { PlatformModule } from "./platform/platform.module.js";
     HealthHttpModule,
     PipelineHttpModule,
     DeploymentHttpModule,
-    MonitoringHttpModule.withDependencies([DeploymentModule]),
+    // PipelineModule added for FR-M3-003 Add Contract: needs M1's environment and artifact reads.
+    MonitoringHttpModule.withDependencies([DeploymentModule, PipelineModule]),
     GovernanceHttpModule,
     PlatformAccessHttpModule.withDependencies([PipelineModule, GovernanceModule]),
     PlatformMembershipHttpModule.withDependencies([MonitoringMemberHooksModule]),

@@ -302,6 +302,13 @@
       "when": 1797948409977,
       "tag": "0042_m3_alert_status_history_integrity",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797956547424,
+      "tag": "0043_m3_watcher_removal",
+      "breakpoints": true
     }
   ]
 }

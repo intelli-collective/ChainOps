@@ -1,6 +1,6 @@
 {
-  "id": "c7bfc3fc-67f2-4bd7-8c95-f83cf9bb087b",
-  "prevId": "ecf57cd4-03cc-4e4f-8611-a23134deed09",
+  "id": "483dcd59-415a-4016-b16a-df2693825fa5",
+  "prevId": "91d3d616-816e-4395-bd42-aae4313c62ed",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -2374,6 +2374,117 @@
       },
       "isRLSEnabled": false
     },
+    "monitor.alert_status_history": {
+      "name": "alert_status_history",
+      "schema": "monitor",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "alert_id": {
+          "name": "alert_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "project_id": {
+          "name": "project_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "from_state": {
+          "name": "from_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "to_state": {
+          "name": "to_state",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "note": {
+          "name": "note",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "actor_user_id": {
+          "name": "actor_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        }
+      },
+      "indexes": {
+        "alert_status_history_alert_idx": {
+          "name": "alert_status_history_alert_idx",
+          "columns": [
+            {
+              "expression": "alert_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "created_at",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            },
+            {
+              "expression": "id",
+              "isExpression": false,
+              "asc": false,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "alert_status_history_alert_id_alerts_id_fk": {
+          "name": "alert_status_history_alert_id_alerts_id_fk",
+          "tableFrom": "alert_status_history",
+          "tableTo": "alerts",
+          "schemaTo": "monitor",
+          "columnsFrom": ["alert_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "alert_status_history_states_check": {
+          "name": "alert_status_history_states_check",
+          "value": "\"monitor\".\"alert_status_history\".\"from_state\" in ('open','acknowledged','resolved') and \"monitor\".\"alert_status_history\".\"to_state\" in ('open','acknowledged','resolved') and \"monitor\".\"alert_status_history\".\"from_state\" <> \"monitor\".\"alert_status_history\".\"to_state\""
+        },
+        "alert_status_history_note_check": {
+          "name": "alert_status_history_note_check",
+          "value": "\"monitor\".\"alert_status_history\".\"note\" is null or char_length(\"monitor\".\"alert_status_history\".\"note\") between 1 and 1000"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "monitor.alert_windows": {
       "name": "alert_windows",
       "schema": "monitor",
@@ -2413,6 +2524,12 @@
           "type": "bigint",
           "primaryKey": false,
           "notNull": true
+        },
+        "invalidated_at": {
+          "name": "invalidated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
         },
         "created_at": {
           "name": "created_at",
@@ -2651,7 +2768,7 @@
         },
         "alerts_occurrences_check": {
           "name": "alerts_occurrences_check",
-          "value": "\"monitor\".\"alerts\".\"occurrences\" > 0"
+          "value": "\"monitor\".\"alerts\".\"occurrences\" >= 0"
         },
         "alerts_rule_version_check": {
           "name": "alerts_rule_version_check",
@@ -3112,6 +3229,18 @@
           "primaryKey": false,
           "notNull": true,
           "default": "now()"
+        },
+        "removed_at": {
+          "name": "removed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "removed_by_user_id": {
+          "name": "removed_by_user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3195,6 +3324,10 @@
         "watchers_lag_threshold_blocks_check": {
           "name": "watchers_lag_threshold_blocks_check",
           "value": "\"monitor\".\"watchers\".\"lag_threshold_blocks\" > 0"
+        },
+        "watchers_removed_check": {
+          "name": "watchers_removed_check",
+          "value": "(\"monitor\".\"watchers\".\"removed_at\" is null) = (\"monitor\".\"watchers\".\"removed_by_user_id\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -5472,6 +5605,96 @@
           "value": "deleted_by_user_id IS NULL OR deleted_at IS NOT NULL"
         }
       },
+      "isRLSEnabled": false
+    },
+    "platform.password_reset_tokens": {
+      "name": "password_reset_tokens",
+      "schema": "platform",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "uuidv7()"
+        },
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "token_hash": {
+          "name": "token_hash",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "created_at": {
+          "name": "created_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "used_at": {
+          "name": "used_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "invalidated_at": {
+          "name": "invalidated_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "password_reset_tokens_user_id_idx": {
+          "name": "password_reset_tokens_user_id_idx",
+          "columns": [
+            {
+              "expression": "user_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "password_reset_tokens_user_id_fkey": {
+          "name": "password_reset_tokens_user_id_fkey",
+          "tableFrom": "password_reset_tokens",
+          "tableTo": "users",
+          "schemaTo": "platform",
+          "columnsFrom": ["user_id"],
+          "columnsTo": ["id"],
+          "onDelete": "restrict",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "password_reset_tokens_token_hash_key": {
+          "name": "password_reset_tokens_token_hash_key",
+          "nullsNotDistinct": false,
+          "columns": ["token_hash"]
+        }
+      },
+      "policies": {},
+      "checkConstraints": {},
       "isRLSEnabled": false
     },
     "platform.project_members": {
