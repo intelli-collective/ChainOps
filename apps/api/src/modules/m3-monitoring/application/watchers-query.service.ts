@@ -69,9 +69,16 @@ export class WatchersQueryService implements m3.WatcherReadService {
       this.watchers.listInTx(tx, projectId, limit + 1, after),
     );
     const page = rows.slice(0, limit);
+    const manage = await this.permissions.can(ctx, "watcher.manage", {
+      type: "project",
+      id: projectId,
+      organizationId: ctx.organizationId,
+      projectId,
+    });
     return {
       items: page.map(watcherView),
       nextCursor: rows.length > limit ? (page.at(-1)?.id ?? null) : null,
+      canManage: manage.allowed,
     };
   }
   async get(ctx: CallContext, projectId: ProjectId, watcherId: WatcherId): Promise<WatcherDetail> {

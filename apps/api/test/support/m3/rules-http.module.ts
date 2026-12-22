@@ -11,7 +11,9 @@ import { MonitoringHttpModule } from "../../../src/modules/m3-monitoring/monitor
 import { PlatformModule } from "../../../src/platform/platform.module.js";
 import type { Tx } from "../../../src/platform/db/database.service.js";
 import { ArtifactReadServiceStandIn } from "../stand-ins/m1/artifact-read.stand-in.js";
+import { EnvironmentReadServiceStandIn } from "../stand-ins/m1/environment-read.stand-in.js";
 import { RegistryReadStandIn } from "../stand-ins/m2/registry-read.stand-in.js";
+import { registrationEnvironments } from "./demo-watcher-registration.js";
 import { fx } from "../fixtures/index.js";
 
 let registry: m2.RegistryReadService = new RegistryReadStandIn();
@@ -25,6 +27,11 @@ export function useHttpRuleRegistry(provider: m2.RegistryReadService) {
 @Module({
   providers: [
     { provide: m1.ARTIFACT_READ_SERVICE, useValue: new ArtifactReadServiceStandIn() },
+    {
+      provide: m1.ENVIRONMENT_READ_SERVICE,
+      // Real-row IDs (0026 FK on monitor.watchers.environment_id), not the stand-in's own defaults.
+      useValue: new EnvironmentReadServiceStandIn({ environments: registrationEnvironments() }),
+    },
     {
       provide: m2.REGISTRY_READ_SERVICE,
       useValue: {
@@ -40,7 +47,7 @@ export function useHttpRuleRegistry(provider: m2.RegistryReadService) {
       } satisfies m2.RegistryReadService,
     },
   ],
-  exports: [m1.ARTIFACT_READ_SERVICE, m2.REGISTRY_READ_SERVICE],
+  exports: [m1.ARTIFACT_READ_SERVICE, m1.ENVIRONMENT_READ_SERVICE, m2.REGISTRY_READ_SERVICE],
 })
 class RuleEvidenceModule {}
 @Module({

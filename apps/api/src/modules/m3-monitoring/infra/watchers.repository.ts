@@ -3,11 +3,12 @@ import type {
   OrganizationId,
   ProjectId,
   RegistryEntryId,
+  UserId,
   WatcherId,
   WatcherState,
   StopWatcherPayload,
 } from "@chainops/contracts";
-import { and, asc, eq, gt, inArray, ne, sql, getTableColumns } from "drizzle-orm";
+import { and, asc, eq, gt, inArray, isNull, ne, sql, getTableColumns } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { watchers } from "./tables/watchers.table.js";
 import { watcherContexts } from "./tables/watcher-contexts.table.js";
@@ -63,7 +64,36 @@ export class WatchersRepository {
       .for("update");
     return locked.length ? this.findInTx(tx, projectId, id) : null;
   }
-  /** ADR-023 r2: Paused → Starting; never for "Local network reset" (r3.4). */
+  /**
+   * Same lock as `lockInTx`, but sees a removed row too (LATER-M3-020): Remove must stay
+   * idempotent on a watcher it already hid, not 404 the way every other read does.
+   */
+  async lockAnyInTx(tx: Tx, projectId: ProjectId, id: WatcherId): Promise<WatcherRow | null> {
+    const locked = await tx
+      .select({ id: watchers.id })
+      .from(watchers)
+      .where(and(eq(watchers.projectId, projectId), eq(watchers.id, id)))
+      .for("update");
+    if (!locked.length) return null;
+    return (
+      (
+        await tx
+          .select({
+            ...getTableColumns(watchers),
+            contractName: watcherContexts.contractName,
+            revisionToken: sql<string>`${watchers.updatedAt}::text`,
+          })
+          .from(watchers)
+          .leftJoin(watcherContexts, eq(watchers.id, watcherContexts.watcherId))
+          .where(and(eq(watchers.projectId, projectId), eq(watchers.id, id)))
+          .limit(1)
+      )[0] ?? null
+    );
+  }
+  /**
+   * ADR-023 r2: Paused → Starting; never for "Local network reset" (r3.4).
+   * Also clears a removal (LATER-M3-020): adding the contract back resumes the same row.
+   */
   async resumeInTx(tx: Tx, projectId: ProjectId, id: WatcherId) {
     return (
       (
@@ -73,6 +103,8 @@ export class WatchersRepository {
             state: "starting",
             pauseReason: null,
             lastErrorCode: null,
+            removedAt: null,
+            removedByUserId: null,
             stateChangedAt: sql`now()`,
             updatedAt: sql`now()`,
           })
@@ -88,6 +120,21 @@ export class WatchersRepository {
       ).length === 1
     );
   }
+  /** LATER-M3-020: stop (reuse the pause CAS) and hide; the row and its evidence are kept (DB-24). */
+  async removeInTx(tx: Tx, projectId: ProjectId, id: WatcherId, userId: UserId) {
+    return (
+      (
+        await tx
+          .update(watchers)
+          .set({ removedAt: sql`now()`, removedByUserId: userId, updatedAt: sql`now()` })
+          .where(
+            and(eq(watchers.projectId, projectId), eq(watchers.id, id), isNull(watchers.removedAt)),
+          )
+          .returning({ id: watchers.id })
+      ).length === 1
+    );
+  }
+  /** Hides a removed watcher (LATER-M3-020): gone from reads, kept on disk (DB-24). */
   async findInTx(tx: Tx, projectId: ProjectId, id: WatcherId): Promise<WatcherRow | null> {
     return (
       (
@@ -99,7 +146,9 @@ export class WatchersRepository {
           })
           .from(watchers)
           .leftJoin(watcherContexts, eq(watchers.id, watcherContexts.watcherId))
-          .where(and(eq(watchers.projectId, projectId), eq(watchers.id, id)))
+          .where(
+            and(eq(watchers.projectId, projectId), eq(watchers.id, id), isNull(watchers.removedAt)),
+          )
           .limit(1)
       )[0] ?? null
     );
@@ -130,7 +179,13 @@ export class WatchersRepository {
       })
       .from(watchers)
       .leftJoin(watcherContexts, eq(watchers.id, watcherContexts.watcherId))
-      .where(and(eq(watchers.projectId, projectId), after ? gt(watchers.id, after) : undefined))
+      .where(
+        and(
+          eq(watchers.projectId, projectId),
+          isNull(watchers.removedAt),
+          after ? gt(watchers.id, after) : undefined,
+        ),
+      )
       .orderBy(asc(watchers.id))
       .limit(limit);
   }

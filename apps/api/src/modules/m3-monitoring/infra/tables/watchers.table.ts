@@ -52,6 +52,9 @@ export const watchers = monitor.table(
     createdByUserId: uuid().$type<UserId>(),
     createdAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp({ withTimezone: true }).notNull().defaultNow(),
+    // LATER-M3-020: stop and hide, never delete (DB-22, DB-24); named columns, not a generic flag.
+    removedAt: timestamp({ withTimezone: true }),
+    removedByUserId: uuid().$type<UserId>(),
   },
   (table) => [
     unique("watchers_registry_entry_id_key").on(table.registryEntryId),
@@ -83,5 +86,9 @@ export const watchers = monitor.table(
     check("watchers_confirmations_check", sql`${table.confirmations} >= 1`),
     check("watchers_poll_interval_ms_check", sql`${table.pollIntervalMs} > 0`),
     check("watchers_lag_threshold_blocks_check", sql`${table.lagThresholdBlocks} > 0`),
+    check(
+      "watchers_removed_check",
+      sql`(${table.removedAt} is null) = (${table.removedByUserId} is null)`,
+    ),
   ],
 );

@@ -20,6 +20,8 @@ export interface WatcherView {
 export interface WatchersPage {
   readonly items: readonly WatcherView[];
   readonly nextCursor: string | null;
+  /** The caller may Add Contract (`watcher.manage`); hides the entry point when false. */
+  readonly canManage: boolean;
 }
 export interface SubscriptionView {
   readonly signature: string;
