@@ -92,7 +92,13 @@ function toResponse(incoming: IncomingMessage, body: Buffer): Response {
  */
 export function createSafeRpcFetch(options: SafeRpcFetchOptions) {
   return async (input: string | URL | Request, init?: RequestInit): Promise<Response> => {
-    const request = new Request(input, init);
+    let request: Request;
+    try {
+      request = new Request(input, init);
+    } catch {
+      // The raw error quotes the whole URL.
+      throw failure("M1_RPC_UNREACHABLE");
+    }
     const url = new URL(request.url);
     // An IP literal never reaches the socket lookup, so it is checked here.
     if (
@@ -115,6 +121,8 @@ export function createSafeRpcFetch(options: SafeRpcFetchOptions) {
             headers: {
               // node:https sends none, and some RPC gateways refuse a request without one.
               "user-agent": "chainops",
+              // Nothing here decompresses, so ask for a plain body.
+              "accept-encoding": "identity",
               ...Object.fromEntries(request.headers),
               "content-length": body.length,
             },
