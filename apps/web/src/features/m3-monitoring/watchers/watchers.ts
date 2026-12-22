@@ -1,30 +1,17 @@
-import type { WatcherState, WatcherPauseReason } from "@chainops/contracts";
+import type { operations } from "@chainops/api-client";
+import type { WatcherPauseReason } from "@chainops/contracts";
 import type { ErrorMessageTable } from "#api/error-display";
 
-export type WatcherView = {
-  readonly id: string;
-  readonly registryEntryId: string;
-  readonly environmentId: string;
-  readonly contractName: string | null;
-  readonly eventCount: number;
-  readonly contractAddress: string;
-  readonly chainId: string;
-  readonly state: WatcherState;
-  readonly pauseReason: WatcherPauseReason | null;
-  readonly startBlock: string;
-  readonly lastIndexedBlock: string | null;
-  readonly pollIntervalMs: number;
-  readonly confirmations: number;
-  readonly lastErrorCode: string | null;
-  readonly updatedAt: string;
-  readonly checkpointSavedAt: string | null;
-};
-export type WatchersPage = {
-  readonly items: readonly WatcherView[];
-  readonly nextCursor: string | null;
-  /** The caller may Add Contract (`watcher.manage`); hides the entry point when false. */
-  readonly canManage: boolean;
-};
+type Ok<T extends keyof operations> = operations[T] extends {
+  responses: { 200: { content: { "application/json": infer B } } };
+}
+  ? B
+  : never;
+
+export type WatchersPage = Ok<"WatchersController_list">;
+export type WatcherView = WatchersPage["items"][number];
+export type WatcherDetail = Ok<"WatchersController_get">;
+
 export type Subscription = { readonly signature: string; readonly enabled: boolean };
 export type AbiSourceView = {
   readonly contractName: string;
@@ -44,12 +31,6 @@ export const watcherMessages: ErrorMessageTable = {
   M3_WATCHER_RESUME_NOT_ALLOWED: "This contract no longer exists on the local chain.",
   M3_REGISTRY_ENTRY_NOT_WATCHABLE: "This entry was reset and can't be watched.",
   M5_PROJECT_ARCHIVED: "This project is archived and read-only. Restore it to make changes.",
-};
-export type WatcherDetail = WatcherView & {
-  readonly subscriptions: readonly Subscription[];
-  readonly abiSource: AbiSourceView | null;
-  /** The caller may Pause (Disconnect) or Resume this watcher (`watcher.manage`). */
-  readonly canManage: boolean;
 };
 export type WatcherWithSubscriptions = WatcherView & {
   readonly subscriptions: readonly Subscription[];
