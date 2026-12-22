@@ -8,6 +8,7 @@ import { EmailVerificationService } from "./application/email-verification.servi
 import { InvitationsService } from "./application/invitations.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
 import { OrgsService } from "./application/orgs.service.js";
+import { PasswordResetService } from "./application/password-reset.service.js";
 import { SelfApprovalService } from "./application/self-approval.service.js";
 import { SessionService } from "./application/session.service.js";
 import { SignInService } from "./application/sign-in.service.js";
@@ -22,6 +23,7 @@ import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
 import { InvitationsController } from "./http/invitations.controller.js";
 import { NotificationsController } from "./http/notifications.controller.js";
 import { OrgsController } from "./http/orgs.controller.js";
+import { PasswordResetController } from "./http/password-reset.controller.js";
 import { ProjectsController } from "./http/projects.controller.js";
 import { SessionGuard } from "./http/session.guard.js";
 import { SignInController } from "./http/sign-in.controller.js";
@@ -32,6 +34,7 @@ import { InvitationsRepository } from "./infra/invitations.repository.js";
 import { MembershipRepository } from "./infra/membership.repository.js";
 import { NotificationsRepository } from "./infra/notifications.repository.js";
 import { OrganizationsRepository } from "./infra/organizations.repository.js";
+import { PasswordResetTokensRepository } from "./infra/password-reset-tokens.repository.js";
 import { ProjectsRepository } from "./infra/projects.repository.js";
 import { SessionsRepository } from "./infra/sessions.repository.js";
 import { UsersRepository } from "./infra/users.repository.js";
@@ -55,6 +58,7 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SignUpController,
     SignInController,
     EmailVerificationController,
+    PasswordResetController,
     OrgsController,
     InvitationsController,
     AcceptInvitationController,
@@ -73,6 +77,8 @@ import { PlatformAccessModule } from "./platform-access.module.js";
     SignInService,
     EmailVerificationTokensRepository,
     EmailVerificationService,
+    PasswordResetTokensRepository,
+    PasswordResetService,
     OrganizationsRepository,
     ProjectsRepository,
     OrgsService,

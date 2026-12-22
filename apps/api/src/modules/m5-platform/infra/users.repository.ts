@@ -98,6 +98,12 @@ export class UsersRepository {
     return row ? { ...row, id: row.id as UserId } : undefined;
   }
 
+  /** The account's id for a normalized e-mail (T-01), or undefined. Used by password reset. */
+  async findIdByEmail(db: UsersExecutor, email: string): Promise<UserId | undefined> {
+    const [row] = await db.select({ id: users.id }).from(users).where(eq(users.email, email));
+    return row ? (row.id as UserId) : undefined;
+  }
+
   async findProfile(db: UsersExecutor, id: UserId): Promise<AccountProfile | undefined> {
     const [row] = await db
       .select({
