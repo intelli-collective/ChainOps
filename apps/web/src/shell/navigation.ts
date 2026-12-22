@@ -68,6 +68,13 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
                 icon: "monitoring",
                 href: `${links.monitoring(org, project)}/watchers`,
               },
+              {
+                id: "monitoring-failures",
+                label: "Failures",
+                section,
+                icon: "monitoring",
+                href: links.failures(org, project),
+              },
             ],
           }
         : id === "alerts"
