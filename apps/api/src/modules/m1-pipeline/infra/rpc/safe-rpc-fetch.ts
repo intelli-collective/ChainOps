@@ -67,6 +67,15 @@ function readLimited(response: IncomingMessage): Promise<Buffer> {
   });
 }
 
+function isRpcError(body: Buffer): boolean {
+  try {
+    const parsed = JSON.parse(body.toString("utf8")) as { error?: { code?: unknown } } | null;
+    return typeof parsed?.error?.code === "number";
+  } catch {
+    return false;
+  }
+}
+
 function toResponse(incoming: IncomingMessage, body: Buffer): Response {
   const status = incoming.statusCode ?? 200;
   const headers = { "content-type": incoming.headers["content-type"] ?? "application/json" };
@@ -103,18 +112,32 @@ export function createSafeRpcFetch(options: SafeRpcFetchOptions) {
           url,
           {
             method: request.method,
-            headers: { ...Object.fromEntries(request.headers), "content-length": body.length },
+            headers: {
+              // node:https sends none, and some RPC gateways refuse a request without one.
+              "user-agent": "chainops",
+              ...Object.fromEntries(request.headers),
+              "content-length": body.length,
+            },
             lookup: checkedLookup(options),
             agent: false,
             signal,
           },
           (incoming) => {
             const status = incoming.statusCode ?? 0;
-            // Anything but success, redirects included, ends here without reading the body.
-            if (status < 200 || status >= 300) {
+            // Redirects and rate limits end here without reading the body.
+            if (status === 429 || (status >= 300 && status < 400)) {
               incoming.destroy();
               const code = status === 429 ? "M1_RPC_RATE_LIMITED" : "M1_RPC_UNREACHABLE";
               return reject(failure(code));
+            }
+            // Some nodes send a JSON-RPC error with 4xx or 5xx. That is an answer from the node
+            // (M2 reads it as a failed estimate), not an unreachable endpoint.
+            if (status < 200 || status >= 300) {
+              readLimited(incoming).then(
+                (data) => reject(failure(isRpcError(data) ? "M1_RPC_ERROR" : "M1_RPC_UNREACHABLE")),
+                reject,
+              );
+              return;
             }
             readLimited(incoming).then((data) => resolve(toResponse(incoming, data)), reject);
           },
