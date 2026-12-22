@@ -22,6 +22,9 @@ import {
 } from "../application/environment-balance.service.js";
 import {
   type ConnectionTestResult,
+  EnvironmentConnectionService,
+} from "../application/environment-connection.service.js";
+import {
   EnvironmentsService,
   type SafeEnvironmentView,
 } from "../application/environments.service.js";
@@ -41,6 +44,7 @@ import {
 export class EnvironmentsController {
   constructor(
     private readonly environments: EnvironmentsService,
+    private readonly connections: EnvironmentConnectionService,
     private readonly balances: EnvironmentBalanceService,
     private readonly contexts: CallContextFactory,
     @Inject(INSTALL_SESSION_RESOLVER)
@@ -115,7 +119,7 @@ export class EnvironmentsController {
     @Req() request: IncomingMessage,
   ): Promise<ConnectionTestResult> {
     const ctx = this.contextFor(request, orgId, projectId);
-    const result = await this.environments.testConnection(ctx, orgId, projectId, environmentId);
+    const result = await this.connections.testConnection(ctx, orgId, projectId, environmentId);
     if (!result.ok) throw toProblem(result.error);
     return result.value;
   }

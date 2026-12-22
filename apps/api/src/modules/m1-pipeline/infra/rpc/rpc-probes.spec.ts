@@ -1,7 +1,7 @@
 import { createServer, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { FetchChainIdProbe } from "./environments.service.js";
+import { FetchChainIdProbe } from "./rpc-probes.js";
 
 type Reply = (res: ServerResponse) => void;
 const json =
@@ -24,7 +24,7 @@ afterAll(() => {
   server.close();
 });
 
-const read = () => new FetchChainIdProbe().readChainId(url, 500);
+const read = () => new FetchChainIdProbe().readChainId(url, 500, "local");
 
 describe("RPC error codes", () => {
   it("[AC-524-01] reads the chain ID", async () => {
