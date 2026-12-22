@@ -119,9 +119,9 @@ history, while keeping ADR-023 r3.1's "at most one watcher per Registry entry" i
   at origin, PR #515)
 - Implementation branch: `288-watch-contract-by-hand`
 - Reviewed implementation commit SHA: `6e76028c8d85a9192fa769db44773d3f4ee8f743`
-- Pushed to origin: no
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: https://github.com/intelli-collective/ChainOps/pull/520
 
 ## Fix round 1 (after review round 1)
 - Previous reviewed SHA: `6e76028c8d85a9192fa769db44773d3f4ee8f743`; new reviewed SHA: `61d4399af67d7e09153be766207c0f530f230efb`
