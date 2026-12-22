@@ -34,6 +34,10 @@ const overrides: Partial<Record<QueueName, Overrides>> = {
     overrideReason: "Allow more time for ambiguous transactions to settle",
   },
   "m3.recover-watchers": { retryLimit: 0, overrideReason: "Next recovery sweep retries" },
+  "m3.backfill-subscription": {
+    expireInSeconds: 3_600,
+    overrideReason: "A full historical re-scan can take longer than the default window",
+  },
   "m5.cleanup-idempotency-keys": { retryLimit: 0, overrideReason: "Next cleanup retries" },
   "m5.cleanup-sessions": { retryLimit: 0, overrideReason: "Next cleanup retries" },
 };

@@ -27,8 +27,20 @@ export interface SubscriptionView {
   readonly signature: string;
   readonly enabled: boolean;
 }
+/** Read-only (LATER-M3-006: artifact ABI only in MVP, no custom upload). */
+export interface AbiSourceView {
+  readonly contractName: string;
+  readonly sourcePath: string;
+  readonly sourceRevision: string;
+  readonly pipelineEvidenceRunNumber: number;
+}
 export interface WatcherDetail extends WatcherView {
   readonly subscriptions: readonly SubscriptionView[];
+  readonly abiSource: AbiSourceView | null;
   /** The caller may pause or resume this watcher (`watcher.manage`). */
   readonly canManage: boolean;
+}
+/** Returned by the settings/subscription mutations: `abiSource` is read-only and unaffected. */
+export interface WatcherWithSubscriptions extends WatcherView {
+  readonly subscriptions: readonly SubscriptionView[];
 }

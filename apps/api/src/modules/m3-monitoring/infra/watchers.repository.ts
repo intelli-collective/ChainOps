@@ -1,5 +1,6 @@
 import { Injectable } from "@nestjs/common";
 import type {
+  ArtifactId,
   OrganizationId,
   ProjectId,
   RegistryEntryId,
@@ -198,6 +199,86 @@ export class WatchersRepository {
       .from(watcherSubscriptions)
       .where(eq(watcherSubscriptions.watcherId, watcherId))
       .orderBy(asc(watcherSubscriptions.eventSignature));
+  }
+  /** M3-private recovery context for one watcher (artifact reference for the ABI Source tab). */
+  async contextInTx(
+    tx: Tx,
+    watcherId: WatcherId,
+  ): Promise<{ readonly artifactId: ArtifactId; readonly organizationId: OrganizationId } | null> {
+    return (
+      (
+        await tx
+          .select({
+            artifactId: watcherContexts.artifactId,
+            organizationId: watcherContexts.organizationId,
+          })
+          .from(watcherContexts)
+          .where(eq(watcherContexts.watcherId, watcherId))
+          .limit(1)
+      )[0] ?? null
+    );
+  }
+  /** ADR-023 r4.2: confirmations may only rise. Poll interval has no such floor. CAS on revisionToken. */
+  async updateSettingsInTx(
+    tx: Tx,
+    row: WatcherRow,
+    confirmations: number,
+    pollIntervalMs: number,
+  ): Promise<WatcherRow | null> {
+    if (!row.revisionToken) return null;
+    const updated = (
+      await tx
+        .update(watchers)
+        .set({ confirmations, pollIntervalMs, updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(watchers.id, row.id),
+            eq(watchers.projectId, row.projectId),
+            sql`${watchers.updatedAt}::text = ${row.revisionToken}`,
+          ),
+        )
+        .returning()
+    )[0];
+    return updated ?? null;
+  }
+  /** Toggles one subscription. Returns null when the subscription or watcher is not found. */
+  async setSubscriptionInTx(
+    tx: Tx,
+    watcherId: WatcherId,
+    signature: string,
+    enabled: boolean,
+  ): Promise<SubscriptionView | null> {
+    const updated = (
+      await tx
+        .update(watcherSubscriptions)
+        .set({ enabled, updatedAt: sql`now()` })
+        .where(
+          and(
+            eq(watcherSubscriptions.watcherId, watcherId),
+            eq(watcherSubscriptions.eventSignature, signature),
+          ),
+        )
+        .returning({
+          signature: watcherSubscriptions.eventSignature,
+          enabled: watcherSubscriptions.enabled,
+        })
+    )[0];
+    return updated ?? null;
+  }
+  /** Adds a new subscription, always enabled. `onConflictDoNothing` makes a retried request safe. */
+  async addSubscriptionInTx(
+    tx: Tx,
+    watcherId: WatcherId,
+    signature: string,
+  ): Promise<{ readonly added: boolean }> {
+    const inserted = await tx
+      .insert(watcherSubscriptions)
+      .values({ watcherId, eventSignature: signature })
+      .onConflictDoNothing({
+        target: [watcherSubscriptions.watcherId, watcherSubscriptions.eventSignature],
+      })
+      .returning({ id: watcherSubscriptions.id });
+    return { added: inserted.length === 1 };
   }
   async createInTx(
     tx: Tx,

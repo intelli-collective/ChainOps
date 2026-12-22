@@ -3,6 +3,7 @@ import {
   sepoliaEnvironment,
 } from "../../../../test/support/stand-ins/m1/environment-read.stand-in.js";
 import { ArtifactReadServiceStandIn } from "../../../../test/support/stand-ins/m1/artifact-read.stand-in.js";
+import { RunReadServiceStandIn } from "../../../../test/support/stand-ins/m1/run-read.stand-in.js";
 import { RegistryReadStandIn } from "../../../../test/support/stand-ins/m2/registry-read.stand-in.js";
 import { ProjectLifecycleStandIn } from "../../../../test/support/stand-ins/m5/project-lifecycle.stand-in.js";
 import { AuditStandIn } from "../../../../test/support/stand-ins/m5/audit.stand-in.js";
@@ -155,7 +156,13 @@ async function setup(tx: Tx, archived = false, registryLifecycle: RegistryStatus
     lifecycle,
     audit,
   );
-  const query = new WatchersQueryService(database, repository, realPermissions(tx));
+  const query = new WatchersQueryService(
+    database,
+    repository,
+    realPermissions(tx),
+    artifacts,
+    new RunReadServiceStandIn(),
+  );
   return { target, payload, initializer, query, audit, auditCount: () => audit.events.length };
 }
 

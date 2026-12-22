@@ -1,5 +1,6 @@
 import { Inject, Injectable } from "@nestjs/common";
 import {
+  m1,
   m3,
   m5,
   type CallContext,
@@ -11,7 +12,7 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { WatchersRepository, type WatcherRow } from "../infra/watchers.repository.js";
-import type { WatcherView, WatchersPage, WatcherDetail } from "./watcher-view.js";
+import type { AbiSourceView, WatcherView, WatchersPage, WatcherDetail } from "./watcher-view.js";
 
 export function watcherView(row: WatcherRow): WatcherView {
   return {
@@ -42,6 +43,8 @@ export class WatchersQueryService implements m3.WatcherReadService {
     private readonly database: DatabaseService,
     private readonly watchers: WatchersRepository,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
+    @Inject(m1.ARTIFACT_READ_SERVICE) private readonly artifacts: m1.ArtifactReadService,
+    @Inject(m1.RUN_READ_SERVICE) private readonly runs: m1.RunReadService,
   ) {}
 
   private async assertView(ctx: CallContext, projectId: ProjectId) {
@@ -85,9 +88,18 @@ export class WatchersQueryService implements m3.WatcherReadService {
     await this.assertView(ctx, projectId);
     const found = await this.database.withTransaction(async (tx) => {
       const row = await this.watchers.findInTx(tx, projectId, watcherId);
-      if (!row) throw notFound();
-      return { row, subscriptions: await this.watchers.subscriptionsInTx(tx, row.id) };
+      if (!row) return null;
+      return {
+        row,
+        subscriptions: await this.watchers.subscriptionsInTx(tx, row.id),
+        context: await this.watchers.contextInTx(tx, row.id),
+      };
     });
+    if (!found) throw notFound();
+    const { row, subscriptions, context } = found;
+    // Provider reads happen outside the transaction (BE-12). Display-only: a failure here
+    // never blocks the rest of the watcher detail page, it only leaves abiSource empty.
+    const abiSource = context ? await this.abiSourceView(ctx, context.artifactId) : null;
     const manage = await this.permissions.can(ctx, "watcher.manage", {
       type: "project",
       id: projectId,
@@ -95,10 +107,26 @@ export class WatchersQueryService implements m3.WatcherReadService {
       projectId,
     });
     return {
-      ...watcherView(found.row),
-      eventCount: found.subscriptions.filter((item) => item.enabled).length,
-      subscriptions: found.subscriptions,
+      ...watcherView(row),
+      eventCount: subscriptions.filter((item) => item.enabled).length,
+      subscriptions,
+      abiSource,
       canManage: manage.allowed,
+    };
+  }
+  private async abiSourceView(
+    ctx: CallContext,
+    artifactId: Parameters<m1.ArtifactReadService["get"]>[1],
+  ): Promise<AbiSourceView | null> {
+    const artifact = await this.artifacts.get(ctx, artifactId);
+    if (!artifact.ok) return null;
+    const evidence = await this.runs.getEvidence(ctx, artifact.value.ref.runId);
+    if (!evidence.ok) return null;
+    return {
+      contractName: artifact.value.ref.contractName,
+      sourcePath: artifact.value.ref.sourcePath,
+      sourceRevision: evidence.value.commitSha.slice(0, 7),
+      pipelineEvidenceRunNumber: evidence.value.runNumber,
     };
   }
   async getStatusForRegistryEntries(
