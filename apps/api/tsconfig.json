@@ -12,6 +12,7 @@
   "include": [
     "src",
     "test",
+    "test/fixtures/slither/*.json",
     "scripts/demo-seed",
     "db/bootstrap-schema.ts",
     "drizzle.config.ts",
