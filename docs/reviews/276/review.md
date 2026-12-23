@@ -61,3 +61,16 @@ No security surface (A-K) touched. The new `GET /overview` route reuses the exis
 
 ## 9. Unverified items
 - The repo-wide `pnpm test` DOM-suite claim of 288/288 (handoff §7) was not independently re-run; only the scoped `pnpm run test:m3` (50/50) was re-run, which covers every file this phase touched.
+
+---
+
+## Review round 2 - 2026-12-23
+- Previous reviewed SHA: b2bfe1c41a89a36377dc323f484873c6f446d5cd; new reviewed SHA: a28a515004b6b57628d33246d5d99c4eb17b550a (fix commit "fix(web): never show all watchers healthy while watchers are paused"); delta reviewed: b2bfe1c4..a28a5150
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R276-01 | Open | Fixed and verified | `overview.ts`'s `watcherHealthSummary` now computes `other = total - healthy - lagging - disconnected - errors` and reports it as `"N paused or starting"` instead of silently folding it into "All watchers healthy". New test `[R276-01] paused or starting watchers are never folded into All watchers healthy` (`overview.spec.mjs`) covers the exact `healthy:1, total:3, lagging:0, disconnected:0, errors:0` scenario from the finding and the mixed case (lagging + paused together). Re-ran `pnpm run test:m3` (51/51, was 50/50) and root `pnpm turbo run lint typecheck` (12/12) - both clean. |
+| R276-02 | Open | Not fixed - unchanged | Recent Failures panel still deferred pending #274's merge, as originally disclosed in the handoff; not part of this fix round, still needs an owner's partial-delivery sign-off, not a code fix. |
+
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - the blocking High finding (R276-01) is fixed and verified; R276-02 remains open as a tracked, owner-acknowledged-pending Medium item (Recent Failures panel blocked on #274's merge), which does not itself block this phase per the review rules (no open Critical/High finding, every required acceptance criterion now Met or explicitly tracked as a disclosed partial-delivery item). The partial-delivery scope-cut for the Recent Failures panel still needs a human owner's explicit sign-off before the ticket itself is closed.
