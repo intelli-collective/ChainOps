@@ -29,7 +29,7 @@
   gap: 16px;
   padding: 24px;
   border-radius: var(--co-radius-md);
-  background: var(--co-bg-section);
+  background: var(--co-bg-card);
   min-width: 0;
 }
 .members {
@@ -46,22 +46,22 @@
   font-weight: var(--co-type-label-weight);
   line-height: 1.4;
 }
-.roles p,
-.roles dd {
+.rolesLead {
   margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  line-height: 1.4;
+}
+.rolesNote {
   color: var(--co-text-secondary);
   font-size: var(--co-type-small-size);
   line-height: 1.4;
 }
-.roles dl {
-  display: grid;
-  gap: 8px;
-  margin: 0;
+.rolesNote p {
+  margin: 0 0 1.4em;
 }
-.roles dt {
-  color: var(--co-text-primary);
-  font-size: var(--co-type-small-size);
-  font-weight: var(--co-type-label-weight);
+.rolesNote p:last-child {
+  margin: 0;
 }
 .role {
   color: var(--co-text-link);

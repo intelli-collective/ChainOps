@@ -207,3 +207,14 @@ test("[AC-M5.5.F03-36] an archived project shows the reason and no Manage button
   assert.equal(screen.queryByRole("button", { name: /Manage/ }), null);
   assert.ok(screen.getByText(/archived and read-only/));
 });
+
+test("[AC-M5.5.F03-37] the Project roles card carries the Figma copy and no invented role rules", async () => {
+  serve("visible");
+  mount();
+  await screen.findByText("Daniel Smith (you)");
+  const card = screen.getByRole("complementary", { name: "Project roles" });
+  assert.ok(within(card).getByText(/Every invited member receives their own project-scoped role/));
+  assert.ok(within(card).getByText("Pending ≠ Active"));
+  assert.ok(within(card).getByText(/Revoked or expired invitations do not grant access/));
+  assert.equal(within(card).queryByText(/approves runs/), null);
+});
