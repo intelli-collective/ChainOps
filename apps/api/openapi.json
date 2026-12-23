@@ -6736,7 +6736,154 @@
                               "type": "string",
                               "enum": ["ok"]
                             },
-                            "data": {}
+                            "data": {
+                              "type": "object",
+                              "properties": {
+                                "latestDeploymentPerEnvironment": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "deploymentAttemptId": {
+                                        "type": "string"
+                                      },
+                                      "environmentId": {
+                                        "type": "string"
+                                      },
+                                      "runId": {
+                                        "type": "string"
+                                      },
+                                      "contractName": {
+                                        "type": "string"
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": ["pending", "confirmed", "failed", "unknown"]
+                                      },
+                                      "stage": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": ["queued", "submitted", "confirming"]
+                                      },
+                                      "failureReason": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "reverted",
+                                          "blocked_before_signing",
+                                          "signing_failed",
+                                          "dropped_or_replaced"
+                                        ]
+                                      },
+                                      "registrySyncStatus": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": ["sync_pending", "registered", "sync_failed"]
+                                      },
+                                      "requestedAt": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "deploymentAttemptId",
+                                      "environmentId",
+                                      "runId",
+                                      "contractName",
+                                      "status",
+                                      "stage",
+                                      "failureReason",
+                                      "registrySyncStatus",
+                                      "requestedAt"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "latestReleases": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "environmentId": {
+                                        "type": "string"
+                                      },
+                                      "release": {
+                                        "nullable": true,
+                                        "type": "object",
+                                        "properties": {
+                                          "registryEntryId": {
+                                            "type": "string"
+                                          },
+                                          "deploymentAttemptId": {
+                                            "type": "string"
+                                          },
+                                          "runId": {
+                                            "type": "string"
+                                          },
+                                          "artifactId": {
+                                            "type": "string"
+                                          },
+                                          "environmentId": {
+                                            "type": "string"
+                                          },
+                                          "network": {
+                                            "type": "string",
+                                            "enum": ["local_hardhat", "sepolia"]
+                                          },
+                                          "contractName": {
+                                            "type": "string"
+                                          },
+                                          "txHash": {
+                                            "type": "string"
+                                          },
+                                          "contractAddress": {
+                                            "type": "string"
+                                          },
+                                          "deployBlockNumber": {
+                                            "type": "string"
+                                          },
+                                          "confirmedAt": {
+                                            "type": "string"
+                                          },
+                                          "version": {
+                                            "type": "integer",
+                                            "minimum": -9007199254740991,
+                                            "maximum": 9007199254740991
+                                          },
+                                          "lifecycle": {
+                                            "type": "string",
+                                            "enum": ["active", "superseded", "local_network_reset"]
+                                          },
+                                          "requestedByUserId": {
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": [
+                                          "registryEntryId",
+                                          "deploymentAttemptId",
+                                          "runId",
+                                          "artifactId",
+                                          "environmentId",
+                                          "network",
+                                          "contractName",
+                                          "txHash",
+                                          "contractAddress",
+                                          "deployBlockNumber",
+                                          "confirmedAt",
+                                          "version",
+                                          "lifecycle",
+                                          "requestedByUserId"
+                                        ],
+                                        "additionalProperties": false
+                                      }
+                                    },
+                                    "required": ["environmentId", "release"],
+                                    "additionalProperties": false
+                                  }
+                                }
+                              },
+                              "required": ["latestDeploymentPerEnvironment", "latestReleases"],
+                              "additionalProperties": false
+                            }
                           },
                           "required": ["status", "data"],
                           "additionalProperties": false

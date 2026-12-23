@@ -4246,7 +4246,49 @@ export interface operations {
               | {
                   /** @enum {string} */
                   status: "ok";
-                  data: unknown;
+                  data: {
+                    latestDeploymentPerEnvironment: {
+                      deploymentAttemptId: string;
+                      environmentId: string;
+                      runId: string;
+                      contractName: string;
+                      /** @enum {string} */
+                      status: "pending" | "confirmed" | "failed" | "unknown";
+                      /** @enum {string|null} */
+                      stage: "queued" | "submitted" | "confirming" | null;
+                      /** @enum {string|null} */
+                      failureReason:
+                        | "reverted"
+                        | "blocked_before_signing"
+                        | "signing_failed"
+                        | "dropped_or_replaced"
+                        | null;
+                      /** @enum {string|null} */
+                      registrySyncStatus: "sync_pending" | "registered" | "sync_failed" | null;
+                      requestedAt: string;
+                    }[];
+                    latestReleases: {
+                      environmentId: string;
+                      release: {
+                        registryEntryId: string;
+                        deploymentAttemptId: string;
+                        runId: string;
+                        artifactId: string;
+                        environmentId: string;
+                        /** @enum {string} */
+                        network: "local_hardhat" | "sepolia";
+                        contractName: string;
+                        txHash: string;
+                        contractAddress: string;
+                        deployBlockNumber: string;
+                        confirmedAt: string;
+                        version: number;
+                        /** @enum {string} */
+                        lifecycle: "active" | "superseded" | "local_network_reset";
+                        requestedByUserId: string;
+                      } | null;
+                    }[];
+                  };
                 }
               | {
                   /** @enum {string} */
