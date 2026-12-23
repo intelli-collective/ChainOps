@@ -26,19 +26,25 @@ import styles from "./auth.module.css";
 const FIELDS = ["fullName", "email", "password", "termsAccepted"] as const;
 type Field = (typeof FIELDS)[number];
 
-/** M5.2.F01. Layout from finalized Figma 6290:39780. */
 /** What the mode lookup gave: a mode, `failed`, or nothing yet (still loading). */
 type Lookup = SignUpMode | "failed" | undefined;
 
+/** After this long without an answer the form is shown; the server still refuses (ADR-019 r8.1). */
+const LOOKUP_TIMEOUT_MS = 5000;
+
 /**
- * `initialMode` skips the lookup (tests, or a page that already knows the mode).
+ * M5.2.F01. Layout from finalized Figma 6290:39780.
+ * `initialMode` skips the lookup (tests, or a page that already knows the mode);
+ * `lookupTimeoutMs` is only for tests.
  */
 export function SignUpForm({
   returnTo,
   initialMode,
+  lookupTimeoutMs = LOOKUP_TIMEOUT_MS,
 }: {
   readonly returnTo?: unknown;
   readonly initialMode?: SignUpMode | "failed";
+  readonly lookupTimeoutMs?: number;
 }) {
   const router = useRouter();
   const returnPath = safeReturnPath(returnTo);
@@ -51,18 +57,24 @@ export function SignUpForm({
   const [pending, setPending] = useState(false);
 
   const [lookup, setLookup] = useState<Lookup>(initialMode);
-  // A failed lookup shows the form: the server refuses what is not allowed (ADR-019 r8.1).
+  // A failed, refused or slow lookup shows the form: the server refuses what is not allowed
+  // (ADR-019 r8.1). The first answer wins, so the form is not swapped while someone types.
   useEffect(() => {
     if (initialMode !== undefined) return;
     let current = true;
-    fetchSignUpMode().then(
-      (mode) => current && setLookup(mode ?? "failed"),
-      () => current && setLookup("failed"),
+    const settle = (value: Lookup) => {
+      if (current) setLookup((previous) => previous ?? value);
+    };
+    const timer = setTimeout(() => settle("failed"), lookupTimeoutMs);
+    void fetchSignUpMode().then(
+      (mode) => settle(mode ?? "failed"),
+      () => settle("failed"),
     );
     return () => {
       current = false;
+      clearTimeout(timer);
     };
-  }, [initialMode]);
+  }, [initialMode, lookupTimeoutMs]);
   const view = signUpView(lookup === "failed" ? undefined : lookup, returnPath);
 
   const failure = readFailure(error, FIELDS);

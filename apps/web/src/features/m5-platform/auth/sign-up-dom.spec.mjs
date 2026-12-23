@@ -5,6 +5,7 @@ import "../../../components/dom-env.mjs";
 import { registerHooks } from "node:module";
 import { after, afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import { URL } from "node:url";
 import { createElement } from "react";
 import { cleanup, render, screen } from "@testing-library/react";
@@ -41,7 +42,7 @@ const reply = (status, data) => {
   const response = Response.json(data, { status });
   return status < 400 ? { data, response } : { error: data, response };
 };
-const mount = (returnTo) => render(createElement(SignUpForm, { returnTo }));
+const mount = (returnTo, props = {}) => render(createElement(SignUpForm, { returnTo, ...props }));
 const INVITE_LINK = "/invitations/accept?token=abc";
 
 afterEach(() => {
@@ -93,4 +94,25 @@ test("[#152] a failed lookup (for example 429) shows the form; the server still 
   handlers[OPTIONS] = () => reply(429, { status: 429, code: "PLATFORM_RATE_LIMITED" });
   mount();
   await screen.findByRole("button", { name: "Create account" });
+});
+
+test("[#152] a lookup that never answers shows the form after the timeout", async () => {
+  // No handler: the stub never settles. A short timeout stands in for the real five seconds.
+  mount(undefined, { lookupTimeoutMs: 30 });
+  await screen.findByText("Checking sign-up…");
+  await screen.findByRole("button", { name: "Create account" });
+});
+
+test("[#152] a late answer does not replace a form that is already shown", async () => {
+  let answer;
+  handlers[OPTIONS] = () =>
+    new Promise((resolve) => {
+      answer = () => resolve(reply(200, { mode: "closed" }));
+    });
+  mount(undefined, { lookupTimeoutMs: 30 });
+  await screen.findByRole("button", { name: "Create account" });
+  answer();
+  await sleep(20);
+  assert.equal(screen.queryByText("Sign-up is closed on this instance."), null);
+  screen.getByRole("button", { name: "Create account" });
 });
