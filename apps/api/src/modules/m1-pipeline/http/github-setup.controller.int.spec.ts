@@ -2,9 +2,10 @@
 // Real PostgreSQL (TST-04) and real Nest pipeline: CSRF guard, schema pipe, problem filter.
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { m5 } from "@chainops/contracts";
+import { m4, m5 } from "@chainops/contracts";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
+import { GovernanceServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import {
   AuditStandIn,
   CallContextFactoryStandIn,
@@ -54,6 +55,9 @@ const mockManifestClient: GitHubManifestClient = {
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
+    // RunFinalizeService now lives in the shared PipelineModule (#241), which
+    // PipelineHttpModule imports, so M4's hook must resolve even in this unrelated suite.
+    { provide: m4.GOVERNANCE_SERVICE, useValue: new GovernanceServiceStandIn() },
     {
       provide: INSTALL_SESSION_RESOLVER,
       useValue: () => {
@@ -69,6 +73,7 @@ const mockManifestClient: GitHubManifestClient = {
     m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
+    m4.GOVERNANCE_SERVICE,
     INSTALL_SESSION_RESOLVER,
   ],
 })
