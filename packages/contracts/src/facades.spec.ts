@@ -63,6 +63,7 @@ const PORTED_BY_82: ReadonlySet<string> = new Set([
   "CheckLocalResetPayload",
   "InitWatcherPayload",
   "StartWatcherPayload",
+  "BackfillSubscriptionPayload",
   "StopWatcherPayload",
   "RecoverWatchersPayload",
   "PauseWatchersForArchivePayload",
