@@ -1,20 +1,38 @@
 // Project-level scan reads (#220): list, detail, findings by severity, one finding.
 // M4-internal HTTP only; the C-016 facade is unchanged. Run numbers come from C-007, never M1 tables.
 import { Inject, Injectable } from "@nestjs/common";
-import { and, asc, desc, eq, gt, lt, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
+import {
+  and,
+  asc,
+  desc,
+  eq,
+  exists,
+  gt,
+  ilike,
+  inArray,
+  like,
+  lt,
+  notExists,
+  or,
+  sql,
+} from "drizzle-orm";
 import { type CallContext, m1, m5, type ProjectId, type ScanId } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { compareScans, comparability } from "../domain/scan-comparison.js";
+import { ScanInsightRepository } from "../infra/scan-insight.repository.js";
+import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
 import { findingObservations } from "../infra/tables/finding-observations.table.js";
 import { securityScans } from "../infra/tables/security-scans.table.js";
 import type {
   ListProjectScansQuery,
   ListScanFindingsBySeverityQuery,
   ProjectScanItem,
+  ProjectFindingsPage,
   ProjectScansPage,
   ScanFindingResponse,
 } from "../http/project-scans.schema.js";
-import type { ScanFindingsPage } from "../http/run-scan.schema.js";
 import { assertProjectVisible, scanNotFound } from "./project-visibility.js";
 
 type ScanRow = typeof securityScans.$inferSelect;
@@ -33,8 +51,12 @@ function toFinding(row: ObservationRow) {
     contract: row.contract,
     functionSignature: row.functionSignature,
     origin: row.origin,
+    fingerprint: row.fingerprint,
   };
 }
+
+/** `%` and `_` in a search are literal characters, not wildcards. */
+const escapeLike = (value: string) => value.replace(/[\\%_]/g, (char) => `\\${char}`);
 
 @Injectable()
 export class ProjectScansQueryService {
@@ -43,6 +65,7 @@ export class ProjectScansQueryService {
     @Inject(m5.PERMISSION_SERVICE) readonly permissions: m5.PermissionService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) readonly projects: m5.ProjectLifecycleService,
     private readonly database: DatabaseService,
+    private readonly insight: ScanInsightRepository,
   ) {}
 
   async list(
@@ -63,6 +86,13 @@ export class ProjectScansQueryService {
           and(
             eq(securityScans.projectId, projectId),
             query.status ? eq(securityScans.status, query.status) : undefined,
+            this.policyFilter(query.policy),
+            query.search
+              ? or(
+                  ilike(securityScans.branch, `%${escapeLike(query.search)}%`),
+                  like(securityScans.commitSha, `${escapeLike(query.search.toLowerCase())}%`),
+                )
+              : undefined,
             after
               ? or(
                   sql`${securityScans.startedAt} < ${after.startedAt}::timestamptz`,
@@ -79,7 +109,7 @@ export class ProjectScansQueryService {
     );
     const rows = found.map((entry) => entry.scan);
     const page = rows.slice(0, query.limit);
-    const items = await this.withRunNumbers(ctx, page);
+    const items = await this.present(ctx, projectId, page);
     const last = found[page.length - 1];
     return {
       items,
@@ -97,9 +127,26 @@ export class ProjectScansQueryService {
         .where(and(eq(securityScans.id, scanId), eq(securityScans.projectId, projectId))),
     );
     if (!row) throw scanNotFound();
-    const [item] = await this.withRunNumbers(ctx, [row]);
+    const [item] = await this.present(ctx, projectId, [row]);
     if (!item) throw scanNotFound();
     return item;
+  }
+
+  /** Scan summaries by id, in this project only (the comparison needs the baseline's run number). */
+  async summaries(
+    ctx: CallContext,
+    projectId: ProjectId,
+    scanIds: readonly ScanId[],
+  ): Promise<ProjectScanItem[]> {
+    const rows = await this.query(() =>
+      this.database.db
+        .select()
+        .from(securityScans)
+        .where(
+          and(eq(securityScans.projectId, projectId), inArray(securityScans.id, [...scanIds])),
+        ),
+    );
+    return this.present(ctx, projectId, rows);
   }
 
   /** The observations of a succeeded scan in ordinal order; any other scan has none. */
@@ -108,7 +155,7 @@ export class ProjectScansQueryService {
     projectId: ProjectId,
     scanId: ScanId,
     query: ListScanFindingsBySeverityQuery,
-  ): Promise<ScanFindingsPage> {
+  ): Promise<ProjectFindingsPage> {
     const scan = await this.get(ctx, projectId, scanId);
     if (scan.status !== "succeeded") return { items: [], nextCursor: null };
     const rows = await this.query(() =>
@@ -158,26 +205,119 @@ export class ProjectScansQueryService {
     return { scan, finding: toFinding(row) };
   }
 
-  private async withRunNumbers(ctx: CallContext, rows: ScanRow[]): Promise<ProjectScanItem[]> {
-    if (rows.length === 0) return [];
-    const summaries = await this.runs.getRunSummaries(
-      ctx,
-      rows.map((row) => row.runId),
+  /** The run's current policy decision as a filter; `not_evaluated` means no evaluation yet. */
+  private policyFilter(policy: ListProjectScansQuery["policy"]) {
+    if (!policy) return undefined;
+    const later = alias(policyEvaluations, "later_evaluation");
+    const evaluated = this.database.db
+      .select({ one: sql`1` })
+      .from(policyEvaluations)
+      .where(eq(policyEvaluations.runId, securityScans.runId));
+    if (policy === "not_evaluated") return notExists(evaluated);
+    return exists(
+      this.database.db
+        .select({ one: sql`1` })
+        .from(policyEvaluations)
+        .where(
+          and(
+            eq(policyEvaluations.runId, securityScans.runId),
+            eq(policyEvaluations.decision, policy),
+            notExists(
+              this.database.db
+                .select({ one: sql`1` })
+                .from(later)
+                .where(eq(later.supersedesEvaluationId, policyEvaluations.id)),
+            ),
+          ),
+        ),
     );
-    return rows.map((row) => ({
-      scanId: row.id,
-      runId: row.runId,
-      status: row.status,
-      failureReason: row.failureReason,
-      findingCounts: row.findingCounts,
-      slitherVersion: row.toolVersion,
-      finishedAt: row.finishedAt?.toISOString() ?? null,
-      // ASSUMPTION: a scan's run is readable in its own project; if C-007 does not return it, the number is null.
-      runNumber: summaries.get(row.runId)?.runNumber ?? null,
-      branch: row.branch,
-      commitSha: row.commitSha,
-      startedAt: row.startedAt.toISOString(),
-    }));
+  }
+
+  /** Distinct findings added, still present and fixed against each scan's baseline, or null. */
+  private async changesFor(projectId: ProjectId, rows: ScanRow[]) {
+    const succeeded = rows.filter((row) => row.status === "succeeded");
+    const baselines = await this.insight.baselines(
+      projectId,
+      succeeded.map((row) => row.id),
+    );
+    const refs = await this.insight.observationRefs(projectId, [
+      ...succeeded.filter((row) => baselines.has(row.id)).map((row) => row.id),
+      ...[...baselines.values()].map((row) => row.id),
+    ]);
+    const changes = new Map<ScanId, ProjectScanItem["changes"]>();
+    for (const row of succeeded) {
+      const baseline = baselines.get(row.id);
+      if (!baseline) continue;
+      const now = refs.get(row.id) ?? [];
+      const before = refs.get(baseline.id) ?? [];
+      const verdict = comparability(
+        {
+          status: row.status,
+          toolVersion: row.toolVersion,
+          fingerprintVersions: now.map((ref) => ref.fingerprintVersion),
+        },
+        {
+          status: baseline.status,
+          toolVersion: baseline.toolVersion,
+          fingerprintVersions: before.map((ref) => ref.fingerprintVersion),
+        },
+      );
+      if (!verdict.comparable) continue;
+      const result = compareScans(now, before);
+      changes.set(row.id, {
+        baselineScanId: baseline.id,
+        added: result.added.length,
+        persistent: result.persistent.length,
+        fixed: result.fixed.length,
+      });
+    }
+    return changes;
+  }
+
+  private async present(
+    ctx: CallContext,
+    projectId: ProjectId,
+    rows: ScanRow[],
+  ): Promise<ProjectScanItem[]> {
+    if (rows.length === 0) return [];
+    const [summaries, policies, changes] = await Promise.all([
+      this.runs.getRunSummaries(
+        ctx,
+        rows.map((row) => row.runId),
+      ),
+      this.query(() =>
+        this.insight.currentPolicies(
+          projectId,
+          rows.map((row) => row.runId),
+        ),
+      ),
+      this.query(() => this.changesFor(projectId, rows)),
+    ]);
+    return rows.map((row) => {
+      const policy = policies.get(row.runId);
+      return {
+        scanId: row.id,
+        runId: row.runId,
+        status: row.status,
+        failureReason: row.failureReason,
+        findingCounts: row.findingCounts,
+        slitherVersion: row.toolVersion,
+        finishedAt: row.finishedAt?.toISOString() ?? null,
+        // ASSUMPTION: a scan's run is readable in its own project; if C-007 does not return it, the number is null.
+        runNumber: summaries.get(row.runId)?.runNumber ?? null,
+        branch: row.branch,
+        commitSha: row.commitSha,
+        startedAt: row.startedAt.toISOString(),
+        policy: policy
+          ? {
+              decision: policy.decision,
+              policyVersion: policy.policyVersion,
+              evaluatedAt: policy.evaluatedAt.toISOString(),
+            }
+          : null,
+        changes: changes.get(row.id) ?? null,
+      };
+    });
   }
 
   private async query<T>(run: () => Promise<T>): Promise<T> {

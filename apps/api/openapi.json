@@ -5977,6 +5977,25 @@
             }
           },
           {
+            "name": "policy",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "enum": ["allowed", "review_required", "blocked", "not_evaluated"]
+            }
+          },
+          {
+            "name": "search",
+            "required": false,
+            "in": "query",
+            "schema": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 100
+            }
+          },
+          {
             "name": "cursor",
             "required": false,
             "in": "query",
@@ -6077,6 +6096,57 @@
                             "type": "string",
                             "format": "date-time",
                             "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                          },
+                          "policy": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "decision": {
+                                "type": "string",
+                                "enum": ["allowed", "review_required", "blocked"]
+                              },
+                              "policyVersion": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "exclusiveMinimum": true,
+                                "maximum": 9007199254740991
+                              },
+                              "evaluatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              }
+                            },
+                            "required": ["decision", "policyVersion", "evaluatedAt"],
+                            "additionalProperties": false
+                          },
+                          "changes": {
+                            "nullable": true,
+                            "type": "object",
+                            "properties": {
+                              "baselineScanId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "added": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "persistent": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              },
+                              "fixed": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": ["baselineScanId", "added", "persistent", "fixed"],
+                            "additionalProperties": false
                           }
                         },
                         "required": [
@@ -6090,7 +6160,9 @@
                           "runNumber",
                           "branch",
                           "commitSha",
-                          "startedAt"
+                          "startedAt",
+                          "policy",
+                          "changes"
                         ],
                         "additionalProperties": false
                       }
@@ -6220,6 +6292,57 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "policy": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "decision": {
+                              "type": "string",
+                              "enum": ["allowed", "review_required", "blocked"]
+                            },
+                            "policyVersion": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991
+                            },
+                            "evaluatedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["decision", "policyVersion", "evaluatedAt"],
+                          "additionalProperties": false
+                        },
+                        "changes": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "baselineScanId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "added": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "persistent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "fixed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["baselineScanId", "added", "persistent", "fixed"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -6233,12 +6356,659 @@
                         "runNumber",
                         "branch",
                         "commitSha",
-                        "startedAt"
+                        "startedAt",
+                        "policy",
+                        "changes"
                       ],
                       "additionalProperties": false
                     }
                   },
                   "required": ["scan"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ProjectScans"]
+      }
+    },
+    "/api/v1/projects/{projectId}/security/scans/{scanId}/policy": {
+      "get": {
+        "operationId": "ProjectScansController_policy",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scanId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "policy": {
+                      "nullable": true,
+                      "type": "object",
+                      "properties": {
+                        "current": {
+                          "type": "object",
+                          "properties": {
+                            "policyEvaluationId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "decision": {
+                              "type": "string",
+                              "enum": ["allowed", "review_required", "blocked"]
+                            },
+                            "reasons": {
+                              "type": "array",
+                              "items": {
+                                "type": "string"
+                              }
+                            },
+                            "trigger": {
+                              "type": "string",
+                              "enum": ["stage", "reevaluation"]
+                            },
+                            "evaluatedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            },
+                            "policyVersion": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991
+                            },
+                            "requireHumanApproval": {
+                              "type": "boolean"
+                            },
+                            "blockOnSeverities": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["high", "medium", "low", "informational", "optimization"]
+                              }
+                            },
+                            "reviewOnSeverities": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["high", "medium", "low", "informational", "optimization"]
+                              }
+                            },
+                            "supersedesEvaluationId": {
+                              "nullable": true,
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "rules": {
+                              "nullable": true,
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "kind": {
+                                    "type": "string",
+                                    "enum": ["block", "review"]
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "high",
+                                      "medium",
+                                      "low",
+                                      "informational",
+                                      "optimization"
+                                    ]
+                                  },
+                                  "count": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "triggered": {
+                                    "type": "boolean"
+                                  }
+                                },
+                                "required": ["kind", "severity", "count", "triggered"],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "policyEvaluationId",
+                            "decision",
+                            "reasons",
+                            "trigger",
+                            "evaluatedAt",
+                            "policyVersion",
+                            "requireHumanApproval",
+                            "blockOnSeverities",
+                            "reviewOnSeverities",
+                            "supersedesEvaluationId",
+                            "rules"
+                          ],
+                          "additionalProperties": false
+                        },
+                        "earlier": {
+                          "type": "array",
+                          "items": {
+                            "type": "object",
+                            "properties": {
+                              "policyEvaluationId": {
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              },
+                              "decision": {
+                                "type": "string",
+                                "enum": ["allowed", "review_required", "blocked"]
+                              },
+                              "reasons": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string"
+                                }
+                              },
+                              "trigger": {
+                                "type": "string",
+                                "enum": ["stage", "reevaluation"]
+                              },
+                              "evaluatedAt": {
+                                "type": "string",
+                                "format": "date-time",
+                                "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                              },
+                              "policyVersion": {
+                                "type": "integer",
+                                "minimum": 0,
+                                "exclusiveMinimum": true,
+                                "maximum": 9007199254740991
+                              },
+                              "requireHumanApproval": {
+                                "type": "boolean"
+                              },
+                              "blockOnSeverities": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": ["high", "medium", "low", "informational", "optimization"]
+                                }
+                              },
+                              "reviewOnSeverities": {
+                                "type": "array",
+                                "items": {
+                                  "type": "string",
+                                  "enum": ["high", "medium", "low", "informational", "optimization"]
+                                }
+                              },
+                              "supersedesEvaluationId": {
+                                "nullable": true,
+                                "type": "string",
+                                "format": "uuid",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                              }
+                            },
+                            "required": [
+                              "policyEvaluationId",
+                              "decision",
+                              "reasons",
+                              "trigger",
+                              "evaluatedAt",
+                              "policyVersion",
+                              "requireHumanApproval",
+                              "blockOnSeverities",
+                              "reviewOnSeverities",
+                              "supersedesEvaluationId"
+                            ],
+                            "additionalProperties": false
+                          }
+                        },
+                        "evidence": {
+                          "type": "object",
+                          "properties": {
+                            "runId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "scanId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "commitSha": {
+                              "type": "string"
+                            },
+                            "branch": {
+                              "type": "string"
+                            },
+                            "scanStatus": {
+                              "type": "string",
+                              "enum": ["running", "succeeded", "failed"]
+                            },
+                            "findingCounts": {
+                              "type": "object",
+                              "properties": {
+                                "high": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "medium": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "low": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "informational": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                },
+                                "optimization": {
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "maximum": 9007199254740991
+                                }
+                              },
+                              "required": [
+                                "high",
+                                "medium",
+                                "low",
+                                "informational",
+                                "optimization"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "slitherVersion": {
+                              "nullable": true,
+                              "type": "string"
+                            }
+                          },
+                          "required": [
+                            "runId",
+                            "scanId",
+                            "commitSha",
+                            "branch",
+                            "scanStatus",
+                            "findingCounts",
+                            "slitherVersion"
+                          ],
+                          "additionalProperties": false
+                        }
+                      },
+                      "required": ["current", "earlier", "evidence"],
+                      "additionalProperties": false
+                    }
+                  },
+                  "required": ["policy"],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ProjectScans"]
+      }
+    },
+    "/api/v1/projects/{projectId}/security/scans/{scanId}/comparison": {
+      "get": {
+        "operationId": "ProjectScansController_comparison",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "scanId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "comparison": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "comparable": {
+                              "type": "boolean",
+                              "enum": [false]
+                            },
+                            "reason": {
+                              "type": "string",
+                              "enum": [
+                                "scan_not_succeeded",
+                                "no_baseline",
+                                "fingerprint_version_changed"
+                              ]
+                            }
+                          },
+                          "required": ["comparable", "reason"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "comparable": {
+                              "type": "boolean",
+                              "enum": [true]
+                            },
+                            "caveats": {
+                              "type": "array",
+                              "items": {
+                                "type": "string",
+                                "enum": ["slither_version_changed"]
+                              }
+                            },
+                            "baseline": {
+                              "type": "object",
+                              "properties": {
+                                "scanId": {
+                                  "type": "string",
+                                  "format": "uuid",
+                                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                },
+                                "runNumber": {
+                                  "nullable": true,
+                                  "type": "integer",
+                                  "minimum": 0,
+                                  "exclusiveMinimum": true,
+                                  "maximum": 9007199254740991
+                                },
+                                "branch": {
+                                  "type": "string"
+                                },
+                                "commitSha": {
+                                  "type": "string"
+                                },
+                                "startedAt": {
+                                  "type": "string",
+                                  "format": "date-time",
+                                  "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                                }
+                              },
+                              "required": [
+                                "scanId",
+                                "runNumber",
+                                "branch",
+                                "commitSha",
+                                "startedAt"
+                              ],
+                              "additionalProperties": false
+                            },
+                            "added": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "scanId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "ordinal": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "fingerprint": {
+                                    "type": "string"
+                                  },
+                                  "detector": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "high",
+                                      "medium",
+                                      "low",
+                                      "informational",
+                                      "optimization"
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "file": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "contract": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "occurrences": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "scanId",
+                                  "ordinal",
+                                  "fingerprint",
+                                  "detector",
+                                  "severity",
+                                  "title",
+                                  "file",
+                                  "line",
+                                  "contract",
+                                  "occurrences"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "persistent": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "scanId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "ordinal": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "fingerprint": {
+                                    "type": "string"
+                                  },
+                                  "detector": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "high",
+                                      "medium",
+                                      "low",
+                                      "informational",
+                                      "optimization"
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "file": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "contract": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "occurrences": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "scanId",
+                                  "ordinal",
+                                  "fingerprint",
+                                  "detector",
+                                  "severity",
+                                  "title",
+                                  "file",
+                                  "line",
+                                  "contract",
+                                  "occurrences"
+                                ],
+                                "additionalProperties": false
+                              }
+                            },
+                            "fixed": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "scanId": {
+                                    "type": "string",
+                                    "format": "uuid",
+                                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                                  },
+                                  "ordinal": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "fingerprint": {
+                                    "type": "string"
+                                  },
+                                  "detector": {
+                                    "type": "string"
+                                  },
+                                  "severity": {
+                                    "type": "string",
+                                    "enum": [
+                                      "high",
+                                      "medium",
+                                      "low",
+                                      "informational",
+                                      "optimization"
+                                    ]
+                                  },
+                                  "title": {
+                                    "type": "string"
+                                  },
+                                  "file": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "line": {
+                                    "nullable": true,
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  },
+                                  "contract": {
+                                    "nullable": true,
+                                    "type": "string"
+                                  },
+                                  "occurrences": {
+                                    "type": "integer",
+                                    "minimum": 0,
+                                    "exclusiveMinimum": true,
+                                    "maximum": 9007199254740991
+                                  }
+                                },
+                                "required": [
+                                  "scanId",
+                                  "ordinal",
+                                  "fingerprint",
+                                  "detector",
+                                  "severity",
+                                  "title",
+                                  "file",
+                                  "line",
+                                  "contract",
+                                  "occurrences"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": [
+                            "comparable",
+                            "caveats",
+                            "baseline",
+                            "added",
+                            "persistent",
+                            "fixed"
+                          ],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": ["comparison"],
                   "additionalProperties": false
                 }
               }
@@ -6357,6 +7127,9 @@
                           "origin": {
                             "type": "string",
                             "enum": ["project", "dependency", "mixed", "unknown"]
+                          },
+                          "fingerprint": {
+                            "type": "string"
                           }
                         },
                         "required": [
@@ -6370,7 +7143,8 @@
                           "line",
                           "contract",
                           "functionSignature",
-                          "origin"
+                          "origin",
+                          "fingerprint"
                         ],
                         "additionalProperties": false
                       }
@@ -6508,6 +7282,57 @@
                           "type": "string",
                           "format": "date-time",
                           "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                        },
+                        "policy": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "decision": {
+                              "type": "string",
+                              "enum": ["allowed", "review_required", "blocked"]
+                            },
+                            "policyVersion": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "exclusiveMinimum": true,
+                              "maximum": 9007199254740991
+                            },
+                            "evaluatedAt": {
+                              "type": "string",
+                              "format": "date-time",
+                              "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                            }
+                          },
+                          "required": ["decision", "policyVersion", "evaluatedAt"],
+                          "additionalProperties": false
+                        },
+                        "changes": {
+                          "nullable": true,
+                          "type": "object",
+                          "properties": {
+                            "baselineScanId": {
+                              "type": "string",
+                              "format": "uuid",
+                              "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                            },
+                            "added": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "persistent": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            },
+                            "fixed": {
+                              "type": "integer",
+                              "minimum": 0,
+                              "maximum": 9007199254740991
+                            }
+                          },
+                          "required": ["baselineScanId", "added", "persistent", "fixed"],
+                          "additionalProperties": false
                         }
                       },
                       "required": [
@@ -6521,7 +7346,9 @@
                         "runNumber",
                         "branch",
                         "commitSha",
-                        "startedAt"
+                        "startedAt",
+                        "policy",
+                        "changes"
                       ],
                       "additionalProperties": false
                     },
@@ -6573,6 +7400,9 @@
                         "origin": {
                           "type": "string",
                           "enum": ["project", "dependency", "mixed", "unknown"]
+                        },
+                        "fingerprint": {
+                          "type": "string"
                         }
                       },
                       "required": [
@@ -6586,7 +7416,8 @@
                         "line",
                         "contract",
                         "functionSignature",
-                        "origin"
+                        "origin",
+                        "fingerprint"
                       ],
                       "additionalProperties": false
                     }

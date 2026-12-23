@@ -12,18 +12,25 @@ import {
 import { ApiOkResponse } from "@nestjs/swagger";
 import { Requires } from "../../../platform/http/requires.decorator.js";
 import { ProjectScansQueryService } from "../application/project-scans-query.service.js";
+import { ScanComparisonQueryService } from "../application/scan-comparison-query.service.js";
+import { ScanPolicyQueryService } from "../application/scan-policy-query.service.js";
 import {
   listProjectScansQuery,
   listScanFindingsBySeverityQuery,
+  projectFindingsPage,
   projectScanResponse,
   projectScansPage,
+  scanComparisonResponse,
   scanFindingResponse,
+  scanPolicyResponse,
   type ListProjectScansQuery,
   type ListScanFindingsBySeverityQuery,
+  type ProjectFindingsPage,
   type ProjectScansPage,
+  type ScanComparisonResponse,
   type ScanFindingResponse,
+  type ScanPolicyResponse,
 } from "./project-scans.schema.js";
-import { scanFindingsPage, type ScanFindingsPage } from "./run-scan.schema.js";
 
 const uuid = () => new ParseUUIDPipe({ version: "7" });
 
@@ -31,6 +38,8 @@ const uuid = () => new ParseUUIDPipe({ version: "7" });
 export class ProjectScansController {
   constructor(
     private readonly scans: ProjectScansQueryService,
+    private readonly policies: ScanPolicyQueryService,
+    private readonly comparisons: ScanComparisonQueryService,
     @Inject(m5.CALL_CONTEXT_FACTORY) private readonly contexts: m5.CallContextFactory,
   ) {}
 
@@ -58,15 +67,37 @@ export class ProjectScansController {
     };
   }
 
+  @Get(":scanId/policy")
+  @Requires("project.view")
+  @ApiOkResponse({ standardSchema: scanPolicyResponse })
+  async policy(
+    @Param("projectId", uuid()) projectId: ProjectId,
+    @Param("scanId", uuid()) scanId: ScanId,
+    @Req() request: unknown,
+  ): Promise<ScanPolicyResponse> {
+    return this.policies.get(await this.contexts.fromRequest(request), projectId, scanId);
+  }
+
+  @Get(":scanId/comparison")
+  @Requires("project.view")
+  @ApiOkResponse({ standardSchema: scanComparisonResponse })
+  async comparison(
+    @Param("projectId", uuid()) projectId: ProjectId,
+    @Param("scanId", uuid()) scanId: ScanId,
+    @Req() request: unknown,
+  ): Promise<ScanComparisonResponse> {
+    return this.comparisons.get(await this.contexts.fromRequest(request), projectId, scanId);
+  }
+
   @Get(":scanId/findings")
   @Requires("project.view")
-  @ApiOkResponse({ standardSchema: scanFindingsPage })
+  @ApiOkResponse({ standardSchema: projectFindingsPage })
   async findings(
     @Param("projectId", uuid()) projectId: ProjectId,
     @Param("scanId", uuid()) scanId: ScanId,
     @Query({ schema: listScanFindingsBySeverityQuery }) query: ListScanFindingsBySeverityQuery,
     @Req() request: unknown,
-  ): Promise<ScanFindingsPage> {
+  ): Promise<ProjectFindingsPage> {
     return this.scans.findings(await this.contexts.fromRequest(request), projectId, scanId, query);
   }
 
