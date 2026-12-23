@@ -26,7 +26,7 @@ See `git diff --name-status 9825ffd256e204ef1ed0e311d17cf208d83b6e72...e47d8796d
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| Hosted, no invitation: refused with a clear message | Met | API: sign-up.service.spec.ts, accept-invitation.int.spec.ts (existing); screen: `signUpView` test `[AC-P-65-02]` |
+| Hosted, no invitation: refused with a clear message | Met | API: sign-up.service.spec.ts, accept-invitation.int.spec.ts (existing); screen: `signUpView` test `[#152]` |
 | With an invitation it works | Met | existing service + int tests; form shown when a token is in `returnTo` |
 | Many quick tries: limit message | Met | sign-in.int.spec.ts "sign-up has its own per-IP limit"; 429 notice in auth-screens.spec.mjs |
 | [#78] <= ~0.5 s per hash recorded | PARTIAL | Dev machine only: median 24 ms, p95 39 ms (20 runs). NOT measured on the hosted server; must be run there. |
@@ -58,3 +58,14 @@ See `git diff --name-status 9825ffd256e204ef1ed0e311d17cf208d83b6e72...e47d8796d
 - Focus: sign-up.controller.ts (new public route), sign-up-form.tsx / auth.ts (`signUpView`), that no refusal depends on the client.
 - Security surfaces touched: public auth route, sign-up gating (no signer, sandbox, secrets).
 - Out of scope: openapi.json and api-client schema (generated).
+
+## 11. Fix round 1 (after docs/reviews/152/review.md, round 1)
+- New reviewed SHA: ff4465ce3236028489f40a12c639170ec2692f3e (delta: e47d8796..ff4465ce, code only)
+- R152-01 (High) fixed: `measure-argon2.mjs` imports `performance` from `node:perf_hooks`. The lint row in section 7 was wrong: CI `lint` failed on this file, not on `next-env.d.ts`.
+- R152-02 (High) NOT fixed: needs the owner to run `node apps/api/scripts/measure-argon2.mjs 20` on the hosted server.
+- R152-03 fixed: `sign-up-dom.spec.mjs` (6 tests: loading, invite without and with a link, closed, open, failed lookup). Also wired `auth.spec.mjs`, `auth-screens.spec.mjs` and the new spec into the apps/web `test` script; the first two were not run by `pnpm test` before.
+- R152-04 fixed: the screen shows "Checking sign-up…" until the lookup settles; a failed lookup shows the form. `SignUpForm` takes an optional `initialMode` (skips the lookup; used by the static render tests).
+- R152-05 recorded as an ASSUMPTION comment on `signUpOptions` (limit kept; drop it if too noisy behind the proxy).
+- R152-06 fixed: integration tests for the three modes and for the 11th call returning 429.
+- R152-08 fixed: test names use `[#152]`. R152-07 (response schema in openapi) left open, Low.
+- Re-run: eslint on changed files clean; `pnpm typecheck` PASS; sign-up.service.spec 11 PASS; sign-up + sign-in integration 25 PASS; web auth specs 16 + 27 PASS. `pnpm --filter @chainops/web test` stops at `[#91] drift check` (token CSS), which also fails on a clean tree here, so the second half of the script was run by hand.
