@@ -12,7 +12,13 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { EventsRepository, type EventInsert } from "../infra/events.repository.js";
 import { WatchersRepository, type RecoverableWatcher } from "../infra/watchers.repository.js";
+import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
+import {
+  TransactionsRepository,
+  type ContractTransactionInsert,
+} from "../infra/transactions.repository.js";
 import { decodeLog } from "../domain/event-decode.js";
+import { decodeFunctionCall } from "../domain/tx-decode.js";
 import { findReorgAnchor, REORG_MAX_DEPTH } from "../domain/reorg.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
@@ -32,6 +38,8 @@ export class EventIndexerService {
     private readonly database: DatabaseService,
     private readonly events: EventsRepository,
     private readonly watchers: WatchersRepository,
+    private readonly alertRules: AlertRulesRepository,
+    private readonly transactions: TransactionsRepository,
     private readonly config: ConfigService,
     @Inject(m1.ARTIFACT_READ_SERVICE) private readonly artifacts: m1.ArtifactReadService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
@@ -106,10 +114,13 @@ export class EventIndexerService {
       return cursor.block;
     }
     const to = confirmed < from + 499n ? confirmed : from + 499n;
-    const [logs, artifact, subscriptions] = await Promise.all([
+    const [logs, artifact, subscriptions, collectTransactions] = await Promise.all([
       client.getLogs({ address: row.contractAddress, fromBlock: from, toBlock: to }),
       this.artifacts.get(ctx, target.context.artifactId),
       this.database.withTransaction((tx) => this.watchers.subscriptionsInTx(tx, row.id)),
+      this.database.withTransaction((tx) =>
+        this.alertRules.hasEnabledTransactionRuleInTx(tx, row.projectId, row.registryEntryId),
+      ),
     ]);
     if (!artifact.ok) throw toProblem(artifact.error);
     const enabled = new Set(subscriptions.filter((s) => s.enabled).map((s) => s.signature));
@@ -160,12 +171,48 @@ export class EventIndexerService {
         },
       });
     }
+    // ADR-023 r6.2: every block in range is read (not just log-bearing ones) so a failed
+    // transaction with no event is still caught; gated by r6.1 to avoid the extra RPC cost.
+    const transactions: ContractTransactionInsert[] = [];
+    if (collectTransactions) {
+      for (let n = from; n <= to; n++) {
+        let block = blocks.get(n);
+        if (!block) {
+          block = (await client.getBlock(n, true)) ?? undefined;
+          if (!block || block.number !== n) throw new Error("RPC block evidence changed");
+          blocks.set(n, block);
+        }
+        for (const transaction of block.transactions) {
+          if (!transaction.to || transaction.to.toLowerCase() !== row.contractAddress.toLowerCase())
+            continue;
+          const receipt = await client.getTransactionReceipt(transaction.hash);
+          if (!receipt) throw new Error("Transaction receipt unavailable");
+          const { functionSelector, functionName } = decodeFunctionCall(
+            artifact.value.abi,
+            transaction.input,
+          );
+          transactions.push({
+            watcherId: row.id,
+            txHash: transaction.hash.toLowerCase() as typeof transaction.hash,
+            blockNumber: n,
+            blockHash: block.hash.toLowerCase() as BlockHash,
+            blockTime: new Date(Number(block.timestamp) * 1000),
+            fromAddress: transaction.from,
+            valueWei: transaction.valueWei,
+            functionSelector,
+            functionName,
+            status: receipt.status,
+          });
+        }
+      }
+    }
     const end = await client.getBlock(to, false);
     if (!end || end.number !== to) throw new Error("Checkpoint block unavailable");
     if (blocks.get(to) && blocks.get(to)!.hash !== end.hash)
       throw new Error("Checkpoint block changed");
     const flush =
       events.length > 0 ||
+      transactions.length > 0 ||
       Date.now() - cursor.flushedAt >=
         this.config.getOrThrow<number>("CHAINOPS_WATCHER_CHECKPOINT_MAX_MINUTES") * 60_000;
     // Every event at or below `to` is committed once this poll ends, so its chain time
@@ -188,6 +235,8 @@ export class EventIndexerService {
           ))
         )
           return false;
+        // Re-scanning this range after a crash must not duplicate rows (insertManyInTx dedups).
+        await this.transactions.insertManyInTx(tx, transactions);
         // Alerts and notifications commit with the events and checkpoint (R11).
         await this.alerts.evaluateTargetInTx(tx, ctx, row, since, through);
         return true;

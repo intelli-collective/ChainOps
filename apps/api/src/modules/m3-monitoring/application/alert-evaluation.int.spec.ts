@@ -1,4 +1,4 @@
-import type { BlockHash, CallContext, TxHash } from "@chainops/contracts";
+import type { Address, BlockHash, CallContext, TxHash } from "@chainops/contracts";
 import { eq, sql } from "drizzle-orm";
 import { expect, it } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
@@ -11,9 +11,11 @@ import { WatchersRepository } from "../infra/watchers.repository.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
 import { alerts, alertWindows } from "../infra/tables/alerts.table.js";
 import { contractEvents } from "../infra/tables/contract-events.table.js";
+import { contractTransactions } from "../infra/tables/contract-transactions.table.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
 import { AlertRuleSourceAdapter } from "../infra/alert-rule-source.adapter.js";
+import { TransactionsRepository } from "../infra/transactions.repository.js";
 import { alertRuleRecipients, alertRules } from "../infra/tables/alert-rules.table.js";
 
 const ctx: CallContext = {
@@ -71,6 +73,7 @@ async function setup(tx: Tx) {
   const repository = new AlertsRepository();
   const service = new AlertEvaluationService(
     repository,
+    new TransactionsRepository(),
     new AlertRuleSourceAdapter(new AlertRulesRepository()),
     notifications,
     realLifecycle(tx),
@@ -98,6 +101,101 @@ async function setup(tx: Tx) {
     service.evaluateWindowInTx(tx, ctx, rule.id, window, confirmed);
   return { rule, setRule, notifications, repository, service, emit, evaluate };
 }
+
+/** ADR-023 r6: a Transaction rule counts failed direct transactions, never contract_events. */
+async function setupTransactionRule(tx: Tx) {
+  const target = await seedWatcherTarget(tx);
+  const watcher = await new WatchersRepository().createInTx(
+    tx,
+    {
+      projectId: target.projectId,
+      registryEntryId: target.entry.id,
+      environmentId: target.environment.id,
+      chainId: 11155111n,
+      contractAddress: target.entry.address,
+      startBlock: 10n,
+      confirmations: 2,
+      pollIntervalMs: 2000,
+      lagThresholdBlocks: 10,
+    },
+    { organizationId: ctx.organizationId, artifactId: target.artifactId, contractName: "Escrow" },
+    [],
+  );
+  if (!watcher) throw new Error("Missing fixture watcher");
+  const [stored] = await tx
+    .insert(alertRules)
+    .values({
+      projectId: target.projectId,
+      registryEntryId: target.entry.id,
+      artifactId: target.artifactId,
+      name: "High failed transaction count",
+      type: "transaction",
+      severity: "warning",
+      contractName: "Escrow",
+      contractAddress: target.entry.address,
+      eventSignature: null,
+      threshold: 1n,
+      windowMinutes: 60,
+      enabled: true,
+      defaultRecipients: false,
+      createdByUserId: fx.user.pm.id,
+    })
+    .returning();
+  const rule = stored!;
+  await tx.insert(alertRuleRecipients).values({ ruleId: rule.id, userId: fx.user.developer.id });
+  const notifications = new NotificationStandIn();
+  const service = new AlertEvaluationService(
+    new AlertsRepository(),
+    new TransactionsRepository(),
+    new AlertRuleSourceAdapter(new AlertRulesRepository()),
+    notifications,
+    realLifecycle(tx),
+  );
+  let seq = 0;
+  const emitTx = async (
+    status: "success" | "reverted",
+    time = new Date("2026-12-20T10:30:00Z"),
+  ) => {
+    seq++;
+    await tx.insert(contractTransactions).values({
+      watcherId: watcher.id,
+      txHash: `0x${seq.toString(16).padStart(64, "0")}` as TxHash,
+      blockNumber: BigInt(seq),
+      blockHash: `0x${"ab".repeat(32)}` as BlockHash,
+      blockTime: time,
+      fromAddress: `0x${"34".repeat(20)}` as Address,
+      valueWei: 0n,
+      functionSelector: null,
+      functionName: null,
+      status,
+    });
+  };
+  const evaluate = (window = start, confirmed = closed) =>
+    service.evaluateWindowInTx(tx, ctx, rule.id, window, confirmed);
+  return { rule, notifications, emitTx, evaluate };
+}
+
+it("[#252] more failed transactions than the threshold raise one alert", () =>
+  withRollbackTx(async (tx) => {
+    const t = await setupTransactionRule(tx);
+    await t.emitTx("reverted");
+    await t.emitTx("reverted");
+    const first = await t.evaluate();
+    expect(first.effect).toBe("create");
+    expect((await t.evaluate()).effect).toBe("skip");
+    expect(await tx.select().from(alerts)).toHaveLength(1);
+    expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
+  }));
+it("[#252] successful transactions never count toward the failed-transaction threshold", () =>
+  withRollbackTx(async (tx) => {
+    const t = await setupTransactionRule(tx);
+    await t.emitTx("success");
+    await t.emitTx("success");
+    await t.emitTx("success");
+    expect((await t.evaluate()).effect).toBe("skip");
+    expect(await tx.select().from(alerts)).toHaveLength(0);
+    expect(t.notifications.published).toHaveLength(0);
+  }));
 
 it("[AC-M3.7.F01-01] creates once, replays inertly and only publishes to named recipients once", () =>
   withRollbackTx(async (tx) => {

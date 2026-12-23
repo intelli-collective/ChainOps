@@ -7,7 +7,7 @@ import {
   seedRuleTarget,
 } from "../../../../test/support/m3/alert-rules.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
-import { createAlertRuleBody } from "../http/alert-rules.schema.js";
+import { createAlertRuleBody, type CreateAlertRuleBody } from "../http/alert-rules.schema.js";
 import type { AlertRuleId, RegistryEntryId } from "@chainops/contracts";
 
 it("[AC-M3.6.F01-01] targets include multiple active families in one environment", async () =>
@@ -36,7 +36,19 @@ const body = (registryEntryId: string) =>
     windowMinutes: 60,
     enabled: true,
     recipientEmails: [fx.user.developer.email],
-  });
+  }) as Extract<CreateAlertRuleBody, { type: "event" }>;
+/** ADR-023 r6: no eventSignature; create/update/setEnabled must never run ABI validation on it. */
+const transactionBody = (registryEntryId: string) =>
+  createAlertRuleBody.parse({
+    name: "High failed transaction count",
+    type: "transaction",
+    severity: "warning",
+    registryEntryId,
+    threshold: "1",
+    windowMinutes: 60,
+    enabled: true,
+    recipientEmails: [fx.user.developer.email],
+  }) as Extract<CreateAlertRuleBody, { type: "transaction" }>;
 
 it("[AC-M3.6.F01-04] persists the rule, selected members and real audit atomically", async () =>
   withRollbackTx(async (tx) => {
@@ -312,4 +324,31 @@ it("[AC-M3.6.F01-01] archived projects and other projects cannot edit a rule", a
       service.update(ctx, projectId, row.id as AlertRuleId, editOf(row, id, { name: "Archived" })),
     ).rejects.toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
     expect((await service.get(ctx, projectId, row.id as AlertRuleId)).name).toBe("Released volume");
+  }));
+
+it("[#252] a Transaction rule skips ABI event validation and stores no event signature", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, transactionBody(id));
+    expect(row).toMatchObject({ type: "transaction", eventSignature: null, threshold: "1" });
+    const edited = await service.update(ctx, projectId, row.id as AlertRuleId, {
+      ...transactionBody(id),
+      name: "Even more failed calls",
+      expectedVersion: row.version,
+    });
+    expect(edited).toMatchObject({ type: "transaction", eventSignature: null, version: 2 });
+  }));
+it("[#252] a Transaction rule can be enabled without any ABI event check", async () =>
+  withRollbackTx(async (tx) => {
+    const id = await seedRuleTarget(tx);
+    const { service, artifacts } = ruleProviders(tx, id);
+    const row = await service.create(ctx, projectId, { ...transactionBody(id), enabled: false });
+    const lookup = vi.spyOn(artifacts, "get");
+    expect(await service.setEnabled(ctx, projectId, row.id as AlertRuleId, true)).toMatchObject({
+      enabled: true,
+      type: "transaction",
+    });
+    // The ABI is still read to confirm the Registry target, but never to validate an event.
+    expect(lookup).toHaveBeenCalled();
   }));

@@ -11,21 +11,38 @@ import {
 } from "@chainops/contracts";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
+import { TransactionsRepository } from "../infra/transactions.repository.js";
 import {
   exceedsEventVolume,
   eventWindowStart,
   occurrenceEffect,
 } from "../domain/alert-occurrence.js";
-import { ALERT_RULE_SOURCE, type AlertRuleSource } from "./alert-rule-source.js";
+import {
+  ALERT_RULE_SOURCE,
+  type AlertRuleSource,
+  type EvaluationRule,
+} from "./alert-rule-source.js";
 
 @Injectable()
 export class AlertEvaluationService {
   constructor(
     private readonly alerts: AlertsRepository,
+    private readonly transactions: TransactionsRepository,
     @Inject(ALERT_RULE_SOURCE) private readonly rules: AlertRuleSource,
     @Inject(m5.NOTIFICATION_SERVICE) private readonly notifications: m5.NotificationService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
   ) {}
+  /** The one evidence source each rule type counts against (ADR-023 r6 for Transaction). */
+  private windowStartsForInTx(tx: Tx, rule: EvaluationRule, since: Date, through: Date) {
+    return rule.type === "transaction"
+      ? this.transactions.windowStartsInTx(tx, rule, rule.windowMinutes, since, through)
+      : this.alerts.windowStartsInTx(tx, rule, since, through);
+  }
+  private volumeForInTx(tx: Tx, rule: EvaluationRule, start: Date, end: Date) {
+    return rule.type === "transaction"
+      ? this.transactions.volumeInTx(tx, rule, start, end)
+      : this.alerts.volumeInTx(tx, rule, start, end);
+  }
 
   /** Called by the indexer in its event/checkpoint transaction after a checkpoint commit.
    * Evaluates every enabled rule of the watched contract for windows that hold events
@@ -49,12 +66,7 @@ export class AlertEvaluationService {
       const rule = await this.rules.findLockedInTx(tx, ctx, ruleId);
       if (!rule?.enabled) continue;
       const lookback = new Date(since.getTime() - rule.windowMinutes * 60_000);
-      for (const window of await this.alerts.windowStartsInTx(
-        tx,
-        rule,
-        lookback,
-        confirmedThrough,
-      )) {
+      for (const window of await this.windowStartsForInTx(tx, rule, lookback, confirmedThrough)) {
         const result = await this.evaluateWindowInTx(tx, ctx, rule.id, window, confirmedThrough);
         if (result.effect !== "skip") raised++;
       }
@@ -133,7 +145,7 @@ export class AlertEvaluationService {
     const start = eventWindowStart(window, rule.windowMinutes);
     const end = new Date(start.getTime() + rule.windowMinutes * 60_000);
     if (end > confirmedThrough) return { effect: "skip" as const };
-    const volume = await this.alerts.volumeInTx(tx, rule, start, end);
+    const volume = await this.volumeForInTx(tx, rule, start, end);
     if (!exceedsEventVolume(volume.count, rule.threshold) || !volume.last)
       return { effect: "skip" as const };
     const previous = await this.alerts.windowInTx(tx, rule, start);
@@ -172,7 +184,10 @@ export class AlertEvaluationService {
         hints: rule.recipientUserIds.length ? { namedRecipientUserIds: rule.recipientUserIds } : {},
         display: {
           title: rule.name,
-          body: `${rule.contractName}: event volume exceeded the configured threshold.`,
+          body:
+            rule.type === "transaction"
+              ? `${rule.contractName}: failed transaction count exceeded the configured threshold.`
+              : `${rule.contractName}: event volume exceeded the configured threshold.`,
         },
         // Same existing worker convention as M2: jobs lack an organization slug; M5 inbox remains reachable.
         link: links.notifications(),

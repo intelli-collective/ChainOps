@@ -1,4 +1,8 @@
-import { ALERT_SEVERITY_VALUES, ALERT_STATE_VALUES } from "@chainops/contracts";
+import {
+  ALERT_RULE_TYPE_VALUES,
+  ALERT_SEVERITY_VALUES,
+  ALERT_STATE_VALUES,
+} from "@chainops/contracts";
 import { z } from "zod";
 export const alertsQuery = z.strictObject({
   limit: z.coerce.number().int().min(1).max(100).default(10),
@@ -13,7 +17,9 @@ export const alertView = z.strictObject({
   ruleName: z.string(),
   contractName: z.string(),
   contractAddress: z.string(),
-  eventSignature: z.string(),
+  type: z.enum(ALERT_RULE_TYPE_VALUES),
+  /** Null for Transaction rules (ADR-023 r6). */
+  eventSignature: z.string().nullable(),
   severity: z.enum(ALERT_SEVERITY_VALUES),
   state: z.enum(ALERT_STATE_VALUES),
   occurrences: z.string(),

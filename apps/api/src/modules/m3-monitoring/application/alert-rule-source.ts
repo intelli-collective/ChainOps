@@ -8,8 +8,7 @@ import type {
 } from "@chainops/contracts";
 import type { Tx } from "../../../platform/db/database.service.js";
 
-/** Private M3 port over #206 rules; the adapter re-reads and locks the rule in the caller's transaction. */
-export type EvaluationRule = {
+type EvaluationRuleBase = {
   id: AlertRuleId;
   projectId: ProjectId;
   registryEntryId: RegistryEntryId;
@@ -18,12 +17,16 @@ export type EvaluationRule = {
   contractName: string;
   contractAddress: string;
   severity: AlertSeverity;
-  eventSignature: string;
   threshold: bigint;
   windowMinutes: number;
   enabled: boolean;
   recipientUserIds: readonly UserId[];
 };
+/** Private M3 port over #206 rules; the adapter re-reads and locks the rule in the caller's transaction.
+ * A discriminated union so `eventSignature` narrows with `type` (null only for Transaction rules, ADR-023 r6). */
+export type EvaluationRule =
+  | (EvaluationRuleBase & { type: "event"; eventSignature: string })
+  | (EvaluationRuleBase & { type: "transaction"; eventSignature: null });
 export interface AlertRuleSource {
   findLockedInTx(tx: Tx, ctx: CallContext, ruleId: AlertRuleId): Promise<EvaluationRule | null>;
   /** Enabled rule IDs for one watched contract, in the caller's project only. */

@@ -1,5 +1,5 @@
 import { ConfigService } from "@nestjs/config";
-import type { BlockHash, CallContext, m1, TxHash } from "@chainops/contracts";
+import type { Address, BlockHash, CallContext, m1, TxHash } from "@chainops/contracts";
 import { sql } from "drizzle-orm";
 import { afterEach, expect, it, vi } from "vitest";
 import {
@@ -35,9 +35,11 @@ import { realPermissions } from "../../../../test/support/m5/permission-real.js"
 import { NotificationStandIn } from "../../../../test/support/stand-ins/m5/notification.stand-in.js";
 import { AlertsRepository } from "../infra/alerts.repository.js";
 import { AlertRulesRepository } from "../infra/alert-rules.repository.js";
+import { TransactionsRepository } from "../infra/transactions.repository.js";
 import { AlertRuleSourceAdapter } from "../infra/alert-rule-source.adapter.js";
 import { alertRuleRecipients, alertRules } from "../infra/tables/alert-rules.table.js";
 import { alerts, alertWindows } from "../infra/tables/alerts.table.js";
+import { contractTransactions } from "../infra/tables/contract-transactions.table.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
 afterEach(() => vi.restoreAllMocks());
@@ -108,16 +110,43 @@ async function setup(tx: Tx) {
     await tx.insert(alertRuleRecipients).values({ ruleId: rule!.id, userId: fx.user.developer.id });
     return rule!;
   };
+  // ADR-023 r6: a Transaction rule gates collection; no eventSignature, counts failed tx only.
+  const addTransactionRule = async (enabled = true) => {
+    const [rule] = await tx
+      .insert(alertRules)
+      .values({
+        projectId: fixture.projectId,
+        registryEntryId: fixture.entry.id,
+        artifactId: fixture.artifactId,
+        name: "Too many failed calls",
+        type: "transaction",
+        severity: "critical",
+        contractName: "Escrow",
+        contractAddress: fixture.entry.address,
+        eventSignature: null,
+        threshold: 0n,
+        windowMinutes: 1,
+        enabled,
+        defaultRecipients: false,
+        createdByUserId: fx.user.pm.id,
+      })
+      .returning();
+    await tx.insert(alertRuleRecipients).values({ ruleId: rule!.id, userId: fx.user.developer.id });
+    return rule!;
+  };
   const makeIndexer = () =>
     new EventIndexerService(
       database,
       events,
       watchers,
+      new AlertRulesRepository(),
+      new TransactionsRepository(),
       new ConfigService({ CHAINOPS_WATCHER_CHECKPOINT_MAX_MINUTES: 1 }),
       artifacts,
       realLifecycle(tx),
       new AlertEvaluationService(
         new AlertsRepository(),
+        new TransactionsRepository(),
         new AlertRuleSourceAdapter(new AlertRulesRepository()),
         notifications,
         realLifecycle(tx),
@@ -154,6 +183,7 @@ async function setup(tx: Tx) {
         transactions: number === 10n ? [{ hash: txHash }] : [],
       }),
     ),
+    getTransactionReceipt: vi.fn(() => Promise.resolve(null)),
   } as unknown as m1.MonitorRpcClient;
   const fresh = async () => (await watchers.findInTx(tx, row.projectId, row.id))!;
   const failures = new WatcherFailuresRepository();
@@ -172,6 +202,7 @@ async function setup(tx: Tx) {
     failures,
     notifications,
     addRule,
+    addTransactionRule,
   };
 }
 
@@ -493,6 +524,68 @@ it("[AC-M3.7.F01-03] a disabled rule raises nothing while events are still index
     expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1);
     expect(await tx.select().from(alerts)).toHaveLength(0);
     expect(t.notifications.published).toHaveLength(0);
+  }));
+
+it("[#252] a confirmed failed transaction is collected once a Transaction rule is enabled", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    await t.addTransactionRule();
+    const failedTx = {
+      hash: txHash,
+      from: `0x${"34".repeat(20)}` as Address,
+      to: t.row.contractAddress,
+      nonce: 0n,
+      input: "0x" as Hex,
+      valueWei: 0n,
+      blockNumber: 10n,
+    };
+    vi.spyOn(t.client, "getBlock").mockImplementation((number: bigint) =>
+      Promise.resolve({
+        number,
+        hash: hash(number),
+        parentHash: hash(number - 1n),
+        timestamp: 1700000000n + number,
+        transactions: number === 10n ? [failedTx] : [],
+      }),
+    );
+    const receipt = vi.spyOn(t.client, "getTransactionReceipt").mockResolvedValue({
+      status: "reverted",
+    } as unknown as m1.RpcReceipt);
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 12n);
+    const rows = await tx.select().from(contractTransactions);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]).toMatchObject({ txHash, status: "reverted", blockNumber: 10n });
+    expect(receipt).toHaveBeenCalledTimes(1);
+    // Restart and re-index the same chain: no duplicate row (insertManyInTx dedups).
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 12n);
+    expect(await tx.select().from(contractTransactions)).toHaveLength(1);
+  }));
+
+it("[#252] with no enabled Transaction rule, transactions are never read or collected", async () =>
+  withRollbackTx(async (tx) => {
+    const t = await setup(tx);
+    const failedTx = {
+      hash: txHash,
+      from: `0x${"34".repeat(20)}` as Address,
+      to: t.row.contractAddress,
+      nonce: 0n,
+      input: "0x" as Hex,
+      valueWei: 0n,
+      blockNumber: 10n,
+    };
+    vi.spyOn(t.client, "getBlock").mockImplementation((number: bigint) =>
+      Promise.resolve({
+        number,
+        hash: hash(number),
+        parentHash: hash(number - 1n),
+        timestamp: 1700000000n + number,
+        transactions: number === 10n ? [failedTx] : [],
+      }),
+    );
+    const receipt = vi.spyOn(t.client, "getTransactionReceipt");
+    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 12n);
+    expect(await tx.select().from(contractTransactions)).toHaveLength(0);
+    expect(receipt).not.toHaveBeenCalled();
   }));
 
 it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
