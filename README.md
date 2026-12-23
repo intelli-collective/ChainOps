@@ -1,20 +1,103 @@
+<div align="center">
+
+<img src="docs/assets/readme-banner.png" alt="ChainOps: DevSecOps for Solidity smart contracts" width="100%">
+
 # ChainOps
 
-An open-source DevSecOps platform for Solidity smart contracts.
+**An open-source DevSecOps platform for Solidity smart contracts.**<br>
+From GitHub push to an audited, monitored deployment.
+
+[![e2e](https://github.com/intelli-collective/ChainOps/actions/workflows/e2e.yml/badge.svg?branch=main)](https://github.com/intelli-collective/ChainOps/actions/workflows/e2e.yml)
+[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+![Node](https://img.shields.io/badge/Node.js-24-339933?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-strict-3178C6?logo=typescript&logoColor=white)
+![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![Next.js](https://img.shields.io/badge/Next.js-16-000000?logo=nextdotjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-18-4169E1?logo=postgresql&logoColor=white)
+![Solidity](https://img.shields.io/badge/Solidity-smart%20contracts-363636?logo=solidity&logoColor=white)
+
+[How it works](#how-it-works) · [Architecture](#architecture) · [Quick start](#run-the-project) · [Commands](#common-commands) · [Documentation](#documentation)
+
+</div>
+
+---
+
+## Overview
+
 A GitHub push starts a pipeline run (build, test, Slither, policy); after one approval the
 contract is deployed (local Hardhat or Sepolia), registered, watched and audited.
 Accounts, organizations, projects, roles and permissions sit underneath.
 
-## Status
+> [!NOTE]
+> **Early development.** The pipeline, deployment, monitoring, governance and platform modules are
+> being built module by module. See the [Pre-Development Pack](docs/predev/00-README.md) for the plan.
 
-Early development. The pipeline, deployment, monitoring, governance and platform modules are
-being built module by module. See the [Pre-Development Pack](docs/predev/00-README.md) for the plan.
+## How it works
+
+```mermaid
+flowchart LR
+    push(["GitHub push"]) --> build["Build"] --> test["Test"] --> slither["Slither"] --> policy["Policy"]
+    policy --> approval{"Approval"}
+    approval --> deploy["Deploy<br/>Hardhat or Sepolia"]
+    deploy --> confirm["Confirm"] --> registry[("Contract Registry")]
+    registry --> watcher["Watcher"] --> alert["Alert"] --> notify["Notification"] --> audit[("Audit")]
+```
+
+## Architecture
+
+The `api` and `worker` are two processes built from one codebase. They share work through a
+pg-boss queue stored in PostgreSQL, so there is no separate message broker. Both also read and
+write a shared artifact store, read the chain over RPC and call the GitHub API.
+
+```mermaid
+flowchart TB
+    user(["Browser"]) --> web
+    github["GitHub App"] -->|"signed webhooks"| api
+
+    subgraph app["Application"]
+        web["web<br/>Next.js"] -->|"HTTP"| api["api<br/>NestJS"]
+        api -->|"data, jobs"| db[("PostgreSQL<br/>data + pg-boss queue")]
+        db <-->|"jobs, data"| worker["worker<br/>NestJS, signs transactions"]
+    end
+
+    subgraph sandbox["Sandbox"]
+        proxy["run-docker-proxy<br/>restricted Docker API"] --> runner["Runner containers<br/>build, test, Slither"]
+    end
+
+    worker -->|"create"| proxy
+    worker -->|"deploy, watch"| chain["EVM chain<br/>hardhat-node (Compose) or Sepolia"]
+    worker --> mail["SMTP server"]
+```
+
+**Security boundaries** (full Compose stack)
+
+- Only the `worker` holds the wallet keys and signs transactions.
+- Only the `worker` can reach the Docker socket proxy. Runner containers never join that network.
+- Published ports bind to `127.0.0.1` only. A smee client relays GitHub webhooks to the `api` in development.
+
+The native development flow (`pnpm dev:infra`) also publishes the local chain, and with
+`dev:infra:runs` the Docker proxy, on `127.0.0.1`, so use it on a developer laptop only.
+
+## Modules
+
+| Module | What it covers | Code |
+|---|---|---|
+| **M1** Pipeline & Execution | Pipeline runs and the sandbox | [`m1-pipeline`](apps/api/src/modules/m1-pipeline) |
+| **M2** Deployment & Registry | Deployments and the contract registry | [`m2-deployment`](apps/api/src/modules/m2-deployment) |
+| **M3** Monitoring & Alerts | Watchers and alerts | [`m3-monitoring`](apps/api/src/modules/m3-monitoring) |
+| **M4** Security & Governance | Findings, policy and approvals | [`m4-governance`](apps/api/src/modules/m4-governance) |
+| **M5** Platform & Access | Accounts, organizations, projects, permissions, audit | [`m5-platform`](apps/api/src/modules/m5-platform) |
 
 ## Tech stack
 
-pnpm monorepo, Node 24, TypeScript (strict, ESM), NestJS (`apps/api`, with the worker as a
-second entry point), Next.js (`apps/web`), Drizzle, PostgreSQL 18, pg-boss, viem, Hardhat,
-Slither and Docker Compose.
+| Layer | Technology |
+|---|---|
+| Web | Next.js, React |
+| API and worker | NestJS, TypeScript (strict, ESM), Node 24 |
+| Data and queue | PostgreSQL 18, Drizzle, pg-boss |
+| Chain | viem, Hardhat |
+| Analysis | Slither |
+| Tooling | pnpm monorepo, Turborepo, Docker Compose, Playwright |
 
 ## Prerequisites
 
@@ -115,6 +198,7 @@ Run one workspace with `pnpm --filter @chainops/api test`.
 apps/api         NestJS API and worker
 apps/web         Next.js web app
 packages/        Shared packages (contracts, api-client, config)
+docker/          Runner container images
 infra/           Compose files and init scripts
 docs/            Pre-Development Pack, requirements, reviews
 ```
@@ -125,6 +209,7 @@ docs/            Pre-Development Pack, requirements, reviews
 - [Local setup and CI outline](docs/predev/02-Platform/Local-Setup-and-CI-Outline.md)
 - [Agent instructions](AGENTS.md)
 - [Requirements](docs/requirements/)
+- [Architecture decisions](docs/predev/01-Decisions/ADR/)
 - [Contributing](CONTRIBUTING.md) and [security policy](SECURITY.md)
 
 ## Licence
