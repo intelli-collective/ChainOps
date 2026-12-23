@@ -31,7 +31,15 @@ const { ScanDetailView } = await import("./scan-detail-screen.tsx");
 const { FindingView } = await import("./finding-screen.tsx");
 const { ApiResponseError } = await import("#api/response-error");
 
-const base = { orgSlug: "chainops-team", projectId: "project", retry() {} };
+const base = {
+  orgSlug: "chainops-team",
+  projectId: "project",
+  retry() {},
+  policyFilter: "all",
+  onPolicyFilter() {},
+  search: "",
+  onSearch() {},
+};
 const counts = { high: 1, medium: 0, low: 2, informational: 1, optimization: 0 };
 const scan = (overrides) => ({
   scanId: "0190f000-0000-7000-8000-000000000001",
@@ -45,6 +53,8 @@ const scan = (overrides) => ({
   branch: "main",
   commitSha: "b74a1d0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
   startedAt: "2026-12-18T09:59:00.000Z",
+  policy: null,
+  changes: null,
   ...overrides,
 });
 const finding = (overrides) => ({
@@ -59,6 +69,7 @@ const finding = (overrides) => ({
   contract: "Escrow",
   functionSignature: "refund(uint256)",
   origin: "project",
+  fingerprint: "ab12cd34ef567890".repeat(4),
   ...overrides,
 });
 
@@ -209,4 +220,212 @@ test("[#220] an unknown finding shows not found", () => {
     createElement(FindingView, { ...base, scanId: "s", data: undefined, error }),
   );
   assert.match(out, /Finding not found/);
+});
+
+const evaluation = (overrides) => ({
+  policyEvaluationId: "e1",
+  decision: "blocked",
+  reasons: ["1 high severity finding: the policy blocks high findings."],
+  trigger: "stage",
+  evaluatedAt: "2026-12-18T10:01:00.000Z",
+  policyVersion: 3,
+  requireHumanApproval: true,
+  blockOnSeverities: ["high"],
+  reviewOnSeverities: ["medium"],
+  supersedesEvaluationId: null,
+  ...overrides,
+});
+const policy = (overrides) => ({
+  current: {
+    ...evaluation({}),
+    rules: [
+      { kind: "block", severity: "high", count: 1, triggered: true },
+      { kind: "review", severity: "medium", count: 0, triggered: false },
+    ],
+  },
+  earlier: [],
+  evidence: {
+    runId: "r",
+    scanId: "s",
+    commitSha: "b74a1d0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+    branch: "main",
+    scanStatus: "succeeded",
+    findingCounts: counts,
+    slitherVersion: "0.11.6",
+  },
+  ...overrides,
+});
+const detail = (props) =>
+  renderToStaticMarkup(
+    createElement(ScanDetailView, {
+      ...base,
+      scan: scan({}),
+      findings: [finding({})],
+      policy: undefined,
+      comparison: undefined,
+      severity: "all",
+      onSeverity() {},
+      error: undefined,
+      ...props,
+    }),
+  );
+
+test("[AC-M4.3.F02-04] the list shows the policy result, or says the run was not evaluated", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [
+        scan({
+          policy: {
+            decision: "blocked",
+            policyVersion: 3,
+            evaluatedAt: "2026-12-18T10:01:00.000Z",
+          },
+        }),
+        scan({ scanId: "s2" }),
+      ],
+      filter: "all",
+      onFilter() {},
+      error: undefined,
+    }),
+  );
+  assert.match(out, /Blocked/);
+  // A run with no evaluation shows text in the cell; the filter menu's own options do not count.
+  assert.match(out, /<span class="[^"]*">Not evaluated<\/span>/);
+  assert.equal((out.match(/<span class="[^"]*">Not evaluated<\/span>/g) ?? []).length, 1);
+});
+
+test("[#538] the list shows what changed, and never calls a missing comparison 'no changes'", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [
+        scan({ changes: { baselineScanId: "b", added: 2, persistent: 3, fixed: 1 } }),
+        scan({ scanId: "s2" }),
+        scan({ scanId: "s3", status: "failed", failureReason: "timeout" }),
+      ],
+      filter: "all",
+      onFilter() {},
+      error: undefined,
+    }),
+  );
+  assert.match(out, /2 new · 1 fixed/);
+  assert.match(out, /Nothing to compare/);
+  assert.doesNotMatch(out, /0 new · 0 fixed/);
+});
+
+test("[#538] the list has a search box and a policy result filter", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [scan({})],
+      filter: "all",
+      onFilter() {},
+      search: "main",
+      error: undefined,
+    }),
+  );
+  assert.match(out, /role="search"/);
+  assert.match(out, /placeholder="Branch or commit"/);
+  assert.match(out, /Policy result/);
+  assert.match(out, /Not evaluated<\/option>/);
+  assert.match(out, />Clear</);
+});
+
+test("[AC-M4.3.F02-04] the policy panel shows decision, version, reasons, rules and evidence", () => {
+  const out = detail({ policy: policy({}) });
+  assert.match(out, /Release policy/);
+  assert.match(out, /Policy version 3/);
+  assert.match(out, /1 high severity finding: the policy blocks high findings\./);
+  assert.match(out, /Block high findings/);
+  assert.match(out, /Triggered/);
+  assert.match(out, /Not triggered/);
+  assert.match(out, /commit b74a1d0 on main/);
+});
+
+test("[AC-M4.3.F02-04] earlier evaluations are listed under the current one", () => {
+  const out = detail({
+    policy: policy({
+      earlier: [evaluation({ policyEvaluationId: "e0", decision: "allowed", reasons: [] })],
+    }),
+  });
+  assert.match(out, /1 earlier evaluation/);
+  assert.match(out, /No reasons recorded/);
+});
+
+test("[#538] a run with no policy evaluation says so, and a failed scan shows no rule outcomes", () => {
+  assert.match(detail({ policy: null }), /Not evaluated\. This run has no policy decision yet/);
+  const failed = detail({
+    scan: scan({ status: "failed", failureReason: "timeout" }),
+    policy: policy({
+      current: { ...evaluation({}), rules: null },
+    }),
+  });
+  assert.match(failed, /did not complete, so there are no finding counts/);
+  assert.doesNotMatch(failed, /Policy rules/);
+});
+
+const compared = (overrides) => ({
+  scanId: "s",
+  ordinal: 1,
+  fingerprint: "ff00ee11dd22cc33".repeat(4),
+  detector: "reentrancy-eth",
+  severity: "high",
+  title: "Reentrancy vulnerability",
+  file: "contracts/Escrow.sol",
+  line: 128,
+  contract: "Escrow",
+  occurrences: 1,
+  ...overrides,
+});
+
+test("[#538] the changes panel lists new, fixed and still present findings with identifiers", () => {
+  const out = detail({
+    comparison: {
+      comparable: true,
+      caveats: ["slither_version_changed"],
+      baseline: {
+        scanId: "b",
+        runNumber: 129,
+        branch: "main",
+        commitSha: "a1b2c3d4".padEnd(40, "0"),
+        startedAt: "2026-12-17T09:00:00.000Z",
+      },
+      added: [compared({})],
+      persistent: [compared({ ordinal: 2, title: "Unchecked transfer" })],
+      fixed: [compared({ scanId: "b", ordinal: 3, title: "Old issue" })],
+    },
+  });
+  assert.match(out, /Compared with Run #129/);
+  assert.match(out, /New \(1\)/);
+  assert.match(out, /Fixed \(1\)/);
+  assert.match(out, /Still present \(1\)/);
+  assert.match(out, /reentrancy-eth · ff00ee11/);
+  assert.match(out, /Slither was updated between the two scans/);
+  // A fixed finding links to the scan it was read from.
+  assert.match(out, /scans\/b\/findings\/3/);
+});
+
+test("[AC-M4.2.F01-04] a scan that cannot be compared says why instead of showing no changes", () => {
+  const out = detail({ comparison: { comparable: false, reason: "scan_not_succeeded" } });
+  assert.match(out, /did not complete, so it cannot be compared/);
+  assert.doesNotMatch(out, /New \(/);
+  assert.match(
+    detail({ comparison: { comparable: false, reason: "no_baseline" } }),
+    /no earlier succeeded scan on this branch/,
+  );
+});
+
+test("[#538] the finding page shows its identifier and fingerprint as text", () => {
+  const out = renderToStaticMarkup(
+    createElement(FindingView, {
+      ...base,
+      scanId: "s",
+      data: { scan: scan({}), finding: finding({ title: "<img src=x onerror=alert(1)>" }) },
+      error: undefined,
+    }),
+  );
+  assert.match(out, /reentrancy-eth · ab12cd34/);
+  assert.match(out, /<code>(ab12cd34ef567890){4}<\/code>/);
+  assert.doesNotMatch(out, /<img src=x/);
 });
