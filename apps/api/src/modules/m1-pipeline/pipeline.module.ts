@@ -21,6 +21,7 @@ import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { RunsRepository } from "./infra/runs.repository.js";
 import { EnvironmentReadFacade } from "./public/environment-read.facade.js";
 import { ARTIFACT_STORE } from "./public/artifact-store.js";
+import { PipelineDashboardFacade } from "./public/dashboard.facade.js";
 import { GitHubStatusFacade } from "./public/github-status.facade.js";
 import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
 
@@ -46,6 +47,8 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     RunFinalizeService,
     RunReadServiceImpl,
     { provide: m1.RUN_READ_SERVICE, useExisting: RunReadServiceImpl },
+    PipelineDashboardFacade,
+    { provide: m1.PIPELINE_DASHBOARD, useExisting: PipelineDashboardFacade },
     RepositoriesService,
     ProjectSetupServiceImpl,
     { provide: m1.PROJECT_SETUP_SERVICE, useExisting: ProjectSetupServiceImpl },
@@ -69,6 +72,7 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     ArtifactIngestService,
     m1.ARTIFACT_READ_SERVICE,
     m1.RUN_READ_SERVICE,
+    m1.PIPELINE_DASHBOARD,
     RepositoriesService,
     m1.PROJECT_SETUP_SERVICE,
     EnvironmentsRepository,
