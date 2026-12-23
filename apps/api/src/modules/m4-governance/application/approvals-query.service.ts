@@ -7,7 +7,11 @@ import {
   type RunId,
   type UserId,
 } from "@chainops/contracts";
-import { PlatformError, UnavailableError } from "../../../platform/errors/platform.error.js";
+import {
+  ConsistencyError,
+  PlatformError,
+  UnavailableError,
+} from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import type {
   ApprovalItem,
@@ -58,10 +62,12 @@ export class ApprovalsQueryService {
         message: "Approval not found.",
       });
     }
-    if (rows.length !== 1) throw new UnavailableError("database");
+    if (rows.length !== 1) throw new ConsistencyError("more than one evidence row for this run");
     const { view, decisionRecord } = governanceView(run, evidence);
     const { policyDecision, policyVersion } = view;
-    if (policyDecision === null || policyVersion === null) throw new UnavailableError("database");
+    if (policyDecision === null || policyVersion === null) {
+      throw new ConsistencyError("evidence row has no policy decision or version");
+    }
     const permission = await this.permissions.can(
       ctx,
       "run.approve",
@@ -125,7 +131,9 @@ export class ApprovalsQueryService {
     );
     const visible = page.map((row) => {
       const run = runs.get(row.entry.runId);
-      if (!run || run.projectId !== projectId) throw new UnavailableError("database");
+      if (!run || run.projectId !== projectId) {
+        throw new ConsistencyError("a governance entry points at a run outside its project");
+      }
       return { run, row, ...governanceView(run, row) };
     });
     const users = await this.findUsers(

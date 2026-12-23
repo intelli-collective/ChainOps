@@ -9,7 +9,11 @@ import {
 } from "@chainops/contracts";
 import { Inject, Injectable } from "@nestjs/common";
 import type { Tx } from "../../../platform/db/database.service.js";
-import { PlatformError, UnavailableError } from "../../../platform/errors/platform.error.js";
+import {
+  ConsistencyError,
+  PlatformError,
+  UnavailableError,
+} from "../../../platform/errors/platform.error.js";
 import { initialApproval, mayEnterApproval } from "../domain/approval-initialization.js";
 import { GovernanceRepository } from "../infra/governance.repository.js";
 import { runApprovals } from "../infra/tables/run-approvals.table.js";
@@ -44,7 +48,7 @@ export class GovernanceService implements m4.GovernanceService {
       actor.kind !== "system" ||
       (actor.component !== "m1.run-executor" && actor.component !== "m1.orphan-sweeper")
     ) {
-      throw new UnavailableError("database");
+      throw new ConsistencyError("runFinalized called by a context it never allows");
     }
     if (!mayEnterApproval(summary.outcome, summary.branch)) return noEntry;
     try {
@@ -63,7 +67,7 @@ export class GovernanceService implements m4.GovernanceService {
     const { projectId, runId, policyEvaluationId, runNumber } = summary;
     const active = await this.projects.assertProjectActiveInTx(tx, ctx, projectId);
     if (!active.ok && active.error.code !== "M5_PROJECT_ARCHIVED")
-      throw new UnavailableError("database");
+      throw new ConsistencyError("project-active check failed with an unexpected error code");
     // M1's outcome can still be uncommitted. C-007 verifies the immutable run identity and scope.
     const run = (await this.runs.getRunSummaries(ctx, [runId])).get(runId);
     if (
@@ -75,10 +79,10 @@ export class GovernanceService implements m4.GovernanceService {
       (run.outcome !== null && run.outcome !== summary.outcome) ||
       policyEvaluationId === null
     ) {
-      throw new UnavailableError("database");
+      throw new ConsistencyError("the finalized run no longer matches its own summary");
     }
     const [bound] = await this.governance.stageEvidence(tx, projectId, [runId], policyEvaluationId);
-    if (!bound) throw new UnavailableError("database");
+    if (!bound) throw new ConsistencyError("no stage evidence bound for this policy evaluation");
     const existing = async () => {
       const [saved] = await this.governance.findEntryInTx(tx, projectId, runId);
       if (!saved) return undefined;
@@ -109,7 +113,7 @@ export class GovernanceService implements m4.GovernanceService {
       .returning({ id: runGovernance.runId });
     if (!created) {
       const winner = await existing();
-      if (!winner) throw new UnavailableError("database");
+      if (!winner) throw new ConsistencyError("lost the insert race but found no winning row");
       return winner;
     }
 

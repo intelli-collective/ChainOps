@@ -1,5 +1,5 @@
 import type { IsoUtcString, m1, m4 } from "@chainops/contracts";
-import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { ConsistencyError } from "../../../platform/errors/platform.error.js";
 import { mayEnterApproval } from "../domain/approval-initialization.js";
 import type { GovernanceEvidence } from "../infra/governance.repository.js";
 
@@ -49,7 +49,7 @@ export function governanceView(
         entry.decidedAt.getTime() !== selected.createdAt.getTime() ||
         (entry.approvalSource === "system" ? human !== null : selected.reviewerUserId === null))
   ) {
-    throw new UnavailableError("database");
+    throw new ConsistencyError("governance evidence disagrees with the stored entry");
   }
 
   const approved = entry.approvalStatus === "approved";

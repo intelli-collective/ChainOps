@@ -11,7 +11,7 @@ import type {
 } from "@chainops/contracts";
 import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
-import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { ConsistencyError } from "../../../platform/errors/platform.error.js";
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import { policyEvaluations as evaluations } from "./tables/policy-evaluations.table.js";
 import { policyVersions as versions } from "./tables/policy-versions.table.js";
@@ -116,7 +116,9 @@ export class GovernanceRepository {
         ),
       )
       .returning({ runId: runGovernance.runId });
-    if (!record || !updated) throw new UnavailableError("database");
+    if (!record || !updated) {
+      throw new ConsistencyError("the CAS update missed a row its caller already locked");
+    }
     return record.id;
   }
 

@@ -4,6 +4,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { type CallContext, m1, type m4, m5, type Result } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import {
+  ConsistencyError,
   ForbiddenError,
   PlatformError,
   ResultFailureError,
@@ -109,7 +110,9 @@ export class PolicyStageService {
     );
     // Read back, so a concurrent delivery and this one return the same row.
     const saved = await this.withDatabase(() => this.evaluations.findStage(projectId, run.runId));
-    if (!saved || saved.scanId !== scanId) throw new UnavailableError("database");
+    if (!saved || saved.scanId !== scanId) {
+      throw new ConsistencyError("re-read of the just-written stage evidence doesn't match");
+    }
     return ok(stored(saved));
   }
 
