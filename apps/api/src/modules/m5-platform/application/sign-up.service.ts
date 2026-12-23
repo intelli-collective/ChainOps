@@ -48,6 +48,11 @@ export class SignUpService {
     this.mode = config.getOrThrow<SignUpMode>("CHAINOPS_SIGNUP_MODE");
   }
 
+  /** What the sign-up screen may show before anyone types: the configured mode, nothing else. */
+  signUpMode(): SignUpMode {
+    return this.mode;
+  }
+
   /**
    * Creates the account and returns its public identity; the hash never leaves this method.
    * ASSUMPTION: no session is created here. ADR-019 rule 1.5 creates sessions at sign-in, and

@@ -171,6 +171,12 @@ describe("POST /api/v1/auth/sign-up", () => {
     expect(await storedUser(emailFor("invalid"))).toBeUndefined();
   });
 
+  it("[AC-P-65-01] GET sign-up-options is public and returns only the mode", async () => {
+    const response = await fetch(url.replace("sign-up", "sign-up-options"));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({ mode: "open" });
+  });
+
   it("[ADR-019 r3.1] a cross-site sign-up is refused before anything is stored", async () => {
     const response = await fetch(url, {
       method: "POST",

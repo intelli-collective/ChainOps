@@ -6108,6 +6108,18 @@
         "tags": ["RunPolicy"]
       }
     },
+    "/api/v1/auth/sign-up-options": {
+      "get": {
+        "operationId": "SignUpController_signUpOptions",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "description": ""
+          }
+        },
+        "tags": ["SignUp"]
+      }
+    },
     "/api/v1/auth/sign-up": {
       "post": {
         "operationId": "SignUpController_signUp",
