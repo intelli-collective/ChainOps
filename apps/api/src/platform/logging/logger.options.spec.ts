@@ -99,6 +99,19 @@ describe("platform logger", () => {
     });
   });
 
+  it("[#523] masks a known secret inside a serialized error's cause chain", () => {
+    const { log, lines } = capture();
+
+    const inner = new Error(`token ${SETUP_TOKEN} rejected`);
+    const outer = new Error("GitHub App setup failed", { cause: inner });
+    log.error({ err: outer, event: "test.cause" });
+
+    const line = lines.join("");
+    expect(line).not.toContain(SETUP_TOKEN);
+    const entry = JSON.parse(line) as { err: { message: string } };
+    expect(entry.err.message).toContain("[REDACTED]");
+  });
+
   it("leaves short values alone so ordinary words are not masked", () => {
     expect(maskSecrets("info about abc", ["abc", "info"])).toBe("info about abc");
     expect(maskSecrets("abcdefgh-longer abcdefgh", ["abcdefgh", "abcdefgh-longer"])).toBe(
