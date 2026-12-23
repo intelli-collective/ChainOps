@@ -27,8 +27,40 @@ export const RECENT_ACTIVITY_LIMIT = 5;
  * `details` to every member who can open the dashboard. If the lead wants the contract type, only
  * this type and the activity reader below change.
  */
-export interface ProjectDashboardView extends Omit<m5.ProjectDashboard, "recentActivity"> {
+export interface ProjectDashboardView extends Omit<
+  m5.ProjectDashboard,
+  "recentActivity" | "deployments"
+> {
+  readonly deployments: m5.DashboardSection<DeploymentDashboardView>;
   readonly recentActivity: m5.DashboardSection<ReadonlyArray<AuditLogItem>>;
+}
+
+/**
+ * Money and chain numbers are decimal strings in JSON (R10, API-09): `deployBlockNumber` is a
+ * `bigint` in the contract type, and Nest's JSON serializer throws on a `bigint`, which would fail
+ * the whole page and not just this section. Everything else is passed through as M2 gave it.
+ */
+export type ReleaseEvidenceView = Omit<m2.ReleaseEvidence, "deployBlockNumber"> & {
+  readonly deployBlockNumber: string;
+};
+export interface DeploymentDashboardView {
+  readonly latestDeploymentPerEnvironment: m2.DeploymentDashboardSummary["latestDeploymentPerEnvironment"];
+  readonly latestReleases: ReadonlyArray<{
+    readonly environmentId: m2.LatestRelease["environmentId"];
+    readonly release: ReleaseEvidenceView | null;
+  }>;
+}
+
+export function toDeploymentDashboardView(
+  summary: m2.DeploymentDashboardSummary,
+): DeploymentDashboardView {
+  return {
+    latestDeploymentPerEnvironment: summary.latestDeploymentPerEnvironment,
+    latestReleases: summary.latestReleases.map(({ environmentId, release }) => ({
+      environmentId,
+      release: release && { ...release, deployBlockNumber: release.deployBlockNumber.toString() },
+    })),
+  };
 }
 
 /** Thrown inside a section reader when a facade answers a failed `Result`. */
@@ -40,9 +72,10 @@ export class DashboardService {
     @Inject(m1.PIPELINE_DASHBOARD) private readonly pipeline: m1.PipelineDashboardProvider,
     private readonly auditLog: AuditLogService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
-    // ASSUMPTION: M2 (deployments, same ticket, second PR), M3 and M4 (P-51) bind their provider
-    // later. Until then the token is absent and the section answers "unavailable"; the screen
-    // hides that card. If a module should be required, drop `@Optional()` and the boot fails.
+    // ASSUMPTION: M3 and M4 (P-51) bind their provider later, and a test module that boots this
+    // service may leave any of them out. An absent token makes that section answer "unavailable";
+    // the screen hides that card. If a module should be required, drop `@Optional()` and the boot
+    // fails.
     @Optional()
     @Inject(m2.DEPLOYMENT_DASHBOARD)
     private readonly deployments?: m2.DeploymentDashboardProvider,
@@ -78,7 +111,9 @@ export class DashboardService {
         this.section(
           ctx,
           "deployments",
-          deployments && (() => deployments.getDashboardSummary(ctx, projectId)),
+          deployments &&
+            (async () =>
+              toDeploymentDashboardView(await deployments.getDashboardSummary(ctx, projectId))),
         ),
         this.section(
           ctx,
