@@ -43,6 +43,11 @@ export function watcherHealthSummary(watchers: OverviewSummary["watchers"]) {
   if (watchers.lagging) notes.push(`${watchers.lagging} lagging`);
   if (watchers.disconnected) notes.push(`${watchers.disconnected} disconnected`);
   if (watchers.errors) notes.push(`${watchers.errors} needs attention`);
+  // Paused/starting watchers have no counter of their own; they are whatever total doesn't
+  // account for, and must not be folded into "All watchers healthy" (ADR-023 WatcherState #45).
+  const other =
+    watchers.total - watchers.healthy - watchers.lagging - watchers.disconnected - watchers.errors;
+  if (other > 0) notes.push(`${other} paused or starting`);
   return notes.length ? notes.join(" · ") : "All watchers healthy";
 }
 
