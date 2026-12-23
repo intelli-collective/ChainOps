@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { links, type ProjectId, RUN_STATUS_VALUES, RUN_OUTCOME_VALUES } from "@chainops/contracts";
 import { DataTable, type TableColumn } from "#ui/data-table";
+import { Dialog } from "#ui/dialog";
 import { Pagination } from "#ui/pagination";
 import { StatusBadge } from "#ui/status-badge";
 import { Empty, Loading, ErrorPanel } from "#ui/screen-states";
@@ -12,7 +13,7 @@ import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { statusBadges } from "#ui/status-badge-map";
 import { RunTabs } from "../artifacts/run-tabs";
-import { useRuns, useRun, useStageLog } from "./use-runs";
+import { useRuns, useRun, useCancelRun, useStageLog } from "./use-runs";
 import { type RunStage, type RunSummary, formatRunDuration, stageLabels } from "./runs";
 import styles from "./runs.module.css";
 
@@ -243,6 +244,74 @@ function StageLogPanel({
   );
 }
 
+/** Cancel this run (#241): a confirm dialog, then shows Cancelled once the server answers. */
+function CancelRunControl({
+  orgSlug,
+  projectId,
+  runNumber,
+  status,
+}: Scope & { readonly runNumber: number; readonly status: RunSummary["status"] }) {
+  const [open, setOpen] = useState(false);
+  const [error, setError] = useState<string>();
+  const cancel = useCancelRun(orgSlug, projectId, runNumber);
+  if (status !== "queued" && status !== "running") return null;
+
+  async function confirm() {
+    setError(undefined);
+    try {
+      await cancel.mutateAsync();
+      setOpen(false);
+    } catch (err) {
+      setError(
+        err instanceof ApiResponseError && err.response.status === 409
+          ? "This run already finished."
+          : err instanceof ApiResponseError && err.response.status === 403
+            ? "You do not have permission to cancel this run."
+            : "Could not cancel this run. Try again.",
+      );
+    }
+  }
+
+  return (
+    <>
+      <Button
+        variant="caution"
+        onClick={() => {
+          setError(undefined);
+          setOpen(true);
+        }}
+      >
+        Cancel run
+      </Button>
+      <Dialog
+        open={open}
+        onOpenChange={(next) => {
+          if (!cancel.isPending) setOpen(next);
+        }}
+        title="Cancel this run?"
+        description={
+          status === "queued"
+            ? "This run has not started yet. It will be marked Cancelled right away."
+            : "The run will stop as soon as possible. Stages already finished keep their result."
+        }
+        dismissible={!cancel.isPending}
+        footer={
+          <div className={styles.views}>
+            <Button variant="secondary" disabled={cancel.isPending} onClick={() => setOpen(false)}>
+              Keep running
+            </Button>
+            <Button variant="caution" disabled={cancel.isPending} onClick={() => void confirm()}>
+              {cancel.isPending ? "Cancelling…" : "Confirm cancel"}
+            </Button>
+          </div>
+        }
+      >
+        {error && <p role="alert">{error}</p>}
+      </Dialog>
+    </>
+  );
+}
+
 export function RunScreen({
   orgSlug,
   projectId,
@@ -278,7 +347,15 @@ export function RunScreen({
         <span aria-hidden="true">›</span>
         <span aria-current="page">Run #{run.runNumber}</span>
       </nav>
-      <h1 id="run-heading">Pipeline Run #{run.runNumber}</h1>
+      <div className={styles.header}>
+        <h1 id="run-heading">Pipeline Run #{run.runNumber}</h1>
+        <CancelRunControl
+          orgSlug={orgSlug}
+          projectId={projectId}
+          runNumber={run.runNumber}
+          status={run.status}
+        />
+      </div>
       <RunTabs
         orgSlug={orgSlug}
         projectId={projectId}

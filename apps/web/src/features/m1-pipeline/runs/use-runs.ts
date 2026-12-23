@@ -1,13 +1,19 @@
 "use client";
 import { useMemo } from "react";
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import type { StageName, StageStatus } from "@chainops/contracts";
 import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import { createPolledQuery } from "#polling/query";
 import { usePolling } from "#polling/use-polling";
 import { pollingIntervals } from "#polling/options";
-import { parseRunsPage, parseRunDetail, parseStageLog, isRunTerminal } from "./runs";
+import {
+  parseRunsPage,
+  parseRunDetail,
+  parseStageLog,
+  isRunTerminal,
+  type RunDetail,
+} from "./runs";
 
 export const runKeys = {
   list: (orgSlug: string, projectId: string, cursor: string | null, limit: number) =>
@@ -68,6 +74,23 @@ export function useRun(orgSlug: string, projectId: string, runNumber: number) {
     interval: pollingIntervals.run,
     isTerminal: isRunTerminal,
     enabled: Number.isSafeInteger(runNumber) && runNumber > 0,
+  });
+}
+
+/** Cancels a Queued or Running run (#241). Updates the cached detail with the server's answer. */
+export function useCancelRun(orgSlug: string, projectId: string, runNumber: number) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: async () => {
+      const result = await api.POST("/api/v1/projects/{projectId}/runs/{runNumber}/cancel", {
+        params: { path: { projectId, runNumber } },
+      });
+      if (!result.response.ok) throw new ApiResponseError(result.error, result.response);
+      return parseRunDetail(result.data);
+    },
+    onSuccess: (run: RunDetail) => {
+      queryClient.setQueryData(runKeys.detail(orgSlug, projectId, runNumber), run);
+    },
   });
 }
 
