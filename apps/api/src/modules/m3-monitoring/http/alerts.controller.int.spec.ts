@@ -57,6 +57,7 @@ beforeAll(async () => {
       contractName: "Escrow",
       contractAddress: target.entry.address,
       severity: "warning",
+      type: "event",
       eventSignature: "Released(uint256)",
       threshold: 1n,
       windowMinutes: 60,

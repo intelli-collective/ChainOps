@@ -21,7 +21,7 @@ export class AlertRuleSourceAdapter implements AlertRuleSource {
     const recipientUserIds = row.defaultRecipients
       ? []
       : await this.rules.recipientIdsInTx(tx, row.id);
-    return {
+    const base = {
       id: row.id,
       projectId: row.projectId,
       registryEntryId: row.registryEntryId,
@@ -30,12 +30,15 @@ export class AlertRuleSourceAdapter implements AlertRuleSource {
       contractName: row.contractName,
       contractAddress: row.contractAddress.toLowerCase(),
       severity: row.severity,
-      eventSignature: row.eventSignature,
       threshold: row.threshold,
       windowMinutes: row.windowMinutes,
       enabled: row.enabled,
       recipientUserIds,
     };
+    // Row is stored, not statically typed; eventSignature's nullability must match type (ADR-023 r6).
+    return row.type === "transaction"
+      ? { ...base, type: "transaction", eventSignature: null }
+      : { ...base, type: "event", eventSignature: row.eventSignature! };
   }
 
   enabledForTargetInTx(tx: Tx, projectId: ProjectId, registryEntryId: RegistryEntryId) {

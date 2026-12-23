@@ -13,6 +13,7 @@ import { AlertRulesRepository } from "./infra/alert-rules.repository.js";
 import { AlertRuleSourceAdapter } from "./infra/alert-rule-source.adapter.js";
 import { AlertEvaluationService } from "./application/alert-evaluation.service.js";
 import { ALERT_RULE_SOURCE } from "./application/alert-rule-source.js";
+import { TransactionsRepository } from "./infra/transactions.repository.js";
 
 @Module({
   imports: [MonitoringModule],
@@ -22,6 +23,7 @@ import { ALERT_RULE_SOURCE } from "./application/alert-rule-source.js";
     EventsRepository,
     AlertsRepository,
     AlertRulesRepository,
+    TransactionsRepository,
     { provide: ALERT_RULE_SOURCE, useClass: AlertRuleSourceAdapter },
     AlertEvaluationService,
     EventIndexerService,

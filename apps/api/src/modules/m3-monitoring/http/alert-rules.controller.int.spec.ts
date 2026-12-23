@@ -31,6 +31,16 @@ const fields = () => ({
   enabled: true,
   recipientEmails: [fx.user.developer.email],
 });
+/** ADR-023 r6: the Transaction variant has no eventSignature field at all. */
+const transactionFields = () => {
+  const body: Partial<Record<string, unknown>> = {
+    ...fields(),
+    type: "transaction",
+    name: "Too many failed calls HTTP",
+  };
+  delete body.eventSignature;
+  return body;
+};
 function request(
   url = path,
   {
@@ -138,6 +148,17 @@ it("[AC-M3.6.F01-01] missing request keys and malformed inputs return field erro
       expect.objectContaining({ path: "threshold" }) as unknown,
     ]) as unknown,
   });
+});
+it("[#252] creates a Transaction rule with no event signature", async () => {
+  const response = await request(path, { body: transactionFields() });
+  expect(response.status).toBe(201);
+  expect(await response.json()).toMatchObject({ type: "transaction", eventSignature: null });
+});
+it("[#252] a Transaction body carrying an event signature field is rejected", async () => {
+  const response = await request(path, {
+    body: { ...transactionFields(), eventSignature: "Released(uint256)" },
+  });
+  expect(response.status).toBe(400);
 });
 it("[AC-M3.6.F01-01] a named non-member is refused with the catalogue code and field path", async () => {
   const response = await request(path, {

@@ -1,6 +1,7 @@
 import type {
   AlertId,
   AlertRuleId,
+  AlertRuleType,
   AlertSeverity,
   AlertState,
   ProjectId,
@@ -40,7 +41,9 @@ export const alerts = monitor.table(
     ruleName: text().notNull(),
     contractName: text().notNull(),
     contractAddress: text().notNull(),
-    eventSignature: text().notNull(),
+    type: text().$type<AlertRuleType>().notNull().default("event"),
+    // Null for Transaction rules; snapshot copied from the rule at creation, like contractName.
+    eventSignature: text(),
     severity: text().$type<AlertSeverity>().notNull(),
     state: text().$type<AlertState>().notNull().default("open"),
     occurrences: bigint({ mode: "bigint" })
@@ -60,6 +63,11 @@ export const alerts = monitor.table(
       table.id.desc(),
     ),
     check("alerts_state_check", sql`${table.state} in ('open','acknowledged','resolved')`),
+    check("alerts_type_check", sql`${table.type} in ('event','transaction')`),
+    check(
+      "alerts_event_signature_check",
+      sql`(${table.type} = 'event') = (${table.eventSignature} is not null)`,
+    ),
     check("alerts_severity_check", sql`${table.severity} in ('critical','warning','info')`),
     // ADR-023 r5.3: a reorg may take back every counted window; the alert is never auto-resolved.
     check("alerts_occurrences_check", sql`${table.occurrences} >= 0`),

@@ -42,7 +42,7 @@ const view = (row: typeof alertRules.$inferSelect): AlertRuleView => ({
   id: row.id,
   name: row.name,
   description: row.description,
-  type: "event" as const,
+  type: row.type,
   severity: row.severity,
   registryEntryId: row.registryEntryId,
   contractName: row.contractName,
@@ -211,7 +211,10 @@ export class AlertRulesService {
       );
     const artifact = await this.artifacts.get(ctx, target.value.artifactId);
     if (!artifact.ok) throw toProblem(artifact.error);
-    if (!alertRuleEvents(artifact.value.abi).includes(input.eventSignature))
+    if (
+      input.type === "event" &&
+      !alertRuleEvents(artifact.value.abi).includes(input.eventSignature)
+    )
       throw new RuleFieldError(
         "M3_RULE_INVALID",
         "eventSignature",
@@ -237,10 +240,11 @@ export class AlertRulesService {
         artifactId: target.value.artifactId,
         name: input.name,
         description: input.description,
+        type: input.type,
         severity: input.severity,
         contractName: target.value.contractName,
         contractAddress: target.value.contractAddress,
-        eventSignature: input.eventSignature,
+        eventSignature: input.type === "event" ? input.eventSignature : null,
         threshold: BigInt(input.threshold),
         windowMinutes: input.windowMinutes,
         enabled: input.enabled,
@@ -302,7 +306,10 @@ export class AlertRulesService {
       );
     const artifact = await this.artifacts.get(ctx, target.value.artifactId);
     if (!artifact.ok) throw toProblem(artifact.error);
-    if (!alertRuleEvents(artifact.value.abi).includes(input.eventSignature))
+    if (
+      input.type === "event" &&
+      !alertRuleEvents(artifact.value.abi).includes(input.eventSignature)
+    )
       throw new RuleFieldError(
         "M3_RULE_INVALID",
         "eventSignature",
@@ -340,10 +347,11 @@ export class AlertRulesService {
         artifactId: target.value.artifactId,
         name: input.name,
         description: input.description,
+        type: input.type,
         severity: input.severity,
         contractName: target.value.contractName,
         contractAddress: target.value.contractAddress,
-        eventSignature: input.eventSignature,
+        eventSignature: input.type === "event" ? input.eventSignature : null,
         threshold: BigInt(input.threshold),
         windowMinutes: input.windowMinutes,
         enabled: input.enabled,
@@ -405,7 +413,11 @@ export class AlertRulesService {
         );
       const artifact = await this.artifacts.get(ctx, target.value.artifactId);
       if (!artifact.ok) throw toProblem(artifact.error);
-      if (!alertRuleEvents(artifact.value.abi).includes(current.eventSignature))
+      if (
+        current.type === "event" &&
+        (!current.eventSignature ||
+          !alertRuleEvents(artifact.value.abi).includes(current.eventSignature))
+      )
         throw new RuleFieldError(
           "M3_RULE_INVALID",
           "eventSignature",
