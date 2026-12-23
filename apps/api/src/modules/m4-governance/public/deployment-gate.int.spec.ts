@@ -18,7 +18,7 @@ import {
 } from "../../../../test/support/m1/governance-runs.js";
 import { createApi } from "../../../main.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
-import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { ConsistencyError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
 import { policyRulesSchema } from "../domain/policy-rules.schema.js";
 import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
@@ -373,7 +373,7 @@ describe("real provider on PostgreSQL 18", () => {
         })
         .where(eq(runGovernance.runId, bad.summary.runId)),
     );
-    await expect(ask(bad.summary.runId, "local_hardhat")).rejects.toBeInstanceOf(UnavailableError);
+    await expect(ask(bad.summary.runId, "local_hardhat")).rejects.toBeInstanceOf(ConsistencyError);
     // An entry on a non-main run is contradictory, not a plain denial.
     const nonMain = await fixture("allowed", true, { branch: "feature/y", finalize: false });
     await db.withTransaction((tx) =>
@@ -384,7 +384,7 @@ describe("real provider on PostgreSQL 18", () => {
         currentPolicyEvaluationId: nonMain.evaluation.id,
       }),
     );
-    await expect(ask(nonMain.summary.runId, "sepolia")).rejects.toBeInstanceOf(UnavailableError);
+    await expect(ask(nonMain.summary.runId, "sepolia")).rejects.toBeInstanceOf(ConsistencyError);
   });
 
   it("[AC-457-02] scope: out-of-project, wrong-organization, no-project and archived contexts", async () => {
