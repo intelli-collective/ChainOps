@@ -3,6 +3,7 @@ import { registerHooks } from "node:module";
 import { URL } from "node:url";
 import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
+import { setTimeout as sleep } from "node:timers/promises";
 import { createElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { cleanup, render, screen, fireEvent } from "@testing-library/react";
@@ -70,7 +71,7 @@ test("[AC-M3.1.F02-06] adding an event posts the typed signature with an idempot
     target: { value: "TimeoutExtended(uint256)" },
   });
   fireEvent.click(screen.getByRole("button", { name: "Add event" }));
-  await new Promise((resolve) => setTimeout(resolve, 0));
+  await sleep(0);
   const post = calls.find((call) => call.method === "POST");
   assert.equal(post.init.body.eventSignature, "TimeoutExtended(uint256)");
   assert.ok(post.init.params.header["Idempotency-Key"]);
