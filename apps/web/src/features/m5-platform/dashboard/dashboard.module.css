@@ -146,3 +146,75 @@
   outline: var(--co-focus-width) solid var(--co-border-focus);
   outline-offset: var(--co-focus-width);
 }
+
+/* Deployed now (Figma 6437:20698): a heading, then one card per environment. */
+.group {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.groupHeader {
+  display: grid;
+  gap: 3px;
+}
+.groupHeader h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 600;
+}
+.envCard {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.envCard .cardHeader h3 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 600;
+}
+.contract {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  color: var(--co-text-primary);
+}
+.details {
+  display: grid;
+  margin: 0;
+}
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  padding: 8px 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-small-size);
+}
+.detail + .detail {
+  border-top: 1px solid var(--co-border-divider);
+}
+.detail dt,
+.detail dd {
+  margin: 0;
+}
+.inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: var(--co-type-small-size);
+}
