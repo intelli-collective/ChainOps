@@ -26,7 +26,7 @@ import { GovernanceServiceStandIn, m4Runs } from "../../../../test/support/stand
 import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { createApi } from "../../../main.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
-import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { ConsistencyError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
 import { policyRulesSchema } from "../domain/policy-rules.schema.js";
 import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
@@ -287,17 +287,17 @@ describe("real provider on PostgreSQL 18", () => {
         db.withTransaction((tx) =>
           service.onRunFinalizedInTx(tx, ctx, { ...summary, policyEvaluationId }),
         ),
-      ).rejects.toBeInstanceOf(UnavailableError);
+      ).rejects.toBeInstanceOf(ConsistencyError);
     }
     await expect(
       db.withTransaction((tx) =>
         service.onRunFinalizedInTx(tx, ctx, { ...summary, runId: otherRunId }),
       ),
-    ).rejects.toBeInstanceOf(UnavailableError);
+    ).rejects.toBeInstanceOf(ConsistencyError);
     const wrongOrg = { ...ctx, organizationId: missingId as CallContext["organizationId"] };
     await expect(
       db.withTransaction((tx) => service.onRunFinalizedInTx(tx, wrongOrg, summary)),
-    ).rejects.toBeInstanceOf(UnavailableError);
+    ).rejects.toBeInstanceOf(ConsistencyError);
     expect((await service.getRunGovernance(wrongOrg, [summary.runId])).size).toBe(0);
     expect((await service.getRunGovernance(ctx, [otherRunId])).size).toBe(0);
     expect(await effects(summary.runId)).toEqual({ entries: 0, decisions: 0, audits: 0, jobs: 0 });
@@ -399,7 +399,7 @@ describe("real provider on PostgreSQL 18", () => {
       );
     });
     await expect(service.getRunGovernance(ctx, [summary.runId])).rejects.toBeInstanceOf(
-      UnavailableError,
+      ConsistencyError,
     );
     // The human command is downstream. Assemble its final persisted shape as a fixture.
     await db.withTransaction((tx) =>

@@ -10,7 +10,11 @@ import {
 } from "@chainops/contracts";
 import { Inject, Injectable } from "@nestjs/common";
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
-import { PlatformError, UnavailableError } from "../../../platform/errors/platform.error.js";
+import {
+  ConsistencyError,
+  PlatformError,
+  UnavailableError,
+} from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { GovernanceRepository } from "../infra/governance.repository.js";
 import { governanceView } from "./governance-view.js";
@@ -182,7 +186,9 @@ export class DecideApprovalService implements m4.ApprovalService {
     }
     if (!locked) {
       const evaluations = await this.governance.stageEvidence(tx, projectId, [runId]);
-      if (evaluations.length > 1) throw new UnavailableError("database");
+      if (evaluations.length > 1) {
+        throw new ConsistencyError("more than one stage evidence row for this run");
+      }
       if (evaluations[0]?.decision === "blocked") {
         return fail("ineligible", "M4_POLICY_BLOCKED", "The release policy blocks this run.");
       }
@@ -191,11 +197,13 @@ export class DecideApprovalService implements m4.ApprovalService {
     const rows = await this.governance.findEntryInTx(tx, projectId, runId);
     const [evidence] = rows;
     if (rows.length !== 1 || !evidence || evidence.entry.rowVersion !== locked.rowVersion) {
-      throw new UnavailableError("database");
+      throw new ConsistencyError("the locked governance entry vanished or changed under lock");
     }
     const { view } = governanceView(run, evidence);
     const { versionId } = evidence;
-    if (!versionId || view.policyVersion === null) throw new UnavailableError("database");
+    if (!versionId || view.policyVersion === null) {
+      throw new ConsistencyError("a locked governance entry has no policy version");
+    }
     if (view.closedByReevaluation) {
       return fail("ineligible", "M4_POLICY_BLOCKED", `Blocked by policy v${view.policyVersion}.`);
     }
@@ -212,7 +220,7 @@ export class DecideApprovalService implements m4.ApprovalService {
     if (!permission.allowed) return this.refusePermission(permission.reason, refuse);
     const isSelfApproval = run.triggeredByUserId === reviewerUserId;
     if (isSelfApproval !== (permission.isSelfApproval === true)) {
-      throw new UnavailableError("database");
+      throw new ConsistencyError("self-approval flag disagreed with the permission check");
     }
 
     const reason = reasonText;

@@ -1,6 +1,7 @@
 import { NotFoundException, PayloadTooLargeException } from "@nestjs/common";
 import { describe, expect, it } from "vitest";
 import {
+  ConsistencyError,
   ForbiddenError,
   NonRetryableJobError,
   UnavailableError,
@@ -74,6 +75,15 @@ describe("problem details mapping", () => {
     expect(problem.status).toBe(503);
     expect(problem.retryAfterSeconds).toBe(10);
     expect(JSON.stringify(problem.body)).not.toMatch(/ECONNREFUSED|RPC_URL|rpc unavailable/);
+  });
+
+  it("[#523] answers ConsistencyError with 500 and no Retry-After, unlike UnavailableError", () => {
+    const error = new ConsistencyError("more than one stage evidence row for this run");
+    const problem = toProblemResponse(error, "/p", CID);
+    expect(problem.status).toBe(500);
+    expect(problem.unexpected).toBe(true);
+    expect(problem.body.code).toBe("PLATFORM_INTERNAL_ERROR");
+    expect(problem.retryAfterSeconds).toBeUndefined();
   });
 
   it("answers unknown errors with 500 PLATFORM_INTERNAL_ERROR and never their message", () => {

@@ -39,6 +39,17 @@ export class ForbiddenError extends PlatformError {
 /** Thrown inside a job handler for failures that must not retry (ADR-008 rule 17). */
 export class NonRetryableJobError extends PlatformError {}
 
+/**
+ * A stored invariant doesn't hold (a duplicate row, a contradictory computed flag, a lost CAS):
+ * a bug, not a dependency outage. HTTP 500, not retried, unlike `UnavailableError` (#523). The
+ * database answered fine; what it answered is wrong.
+ */
+export class ConsistencyError extends PlatformError {
+  constructor(message: string, options?: ErrorOptions) {
+    super("PLATFORM_INTERNAL_ERROR", message, options);
+  }
+}
+
 export type UnavailableDependency = "database" | "rpc" | "docker" | "github" | "email" | "storage";
 
 /**

@@ -7,7 +7,11 @@ import {
   type RunId,
 } from "@chainops/contracts";
 import { Inject, Injectable } from "@nestjs/common";
-import { PlatformError, UnavailableError } from "../../../platform/errors/platform.error.js";
+import {
+  ConsistencyError,
+  PlatformError,
+  UnavailableError,
+} from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { gateDenialReasons } from "../domain/gate-decision.js";
 
@@ -23,7 +27,8 @@ const messages: Record<GateDenialReason, string> = {
 
 /**
  * C-013. Reads the validated C-011 view on every call (no cache, no writes, no audit, no network).
- * Contradictory evidence surfaces as UnavailableError from C-011, so it can never allow a deploy.
+ * Contradictory evidence surfaces as ConsistencyError (#523: a bug, not a dependency outage), so
+ * it can never allow a deploy.
  */
 @Injectable()
 export class DeploymentGateService implements m4.DeploymentGate {
@@ -65,7 +70,9 @@ export class DeploymentGateService implements m4.DeploymentGate {
     const allowed = reasons.length === 0;
     // Invariant: allowed must agree with C-011's eligibility flags, or the evidence is not trusted.
     const eligible = target === "sepolia" ? view.sepoliaEligible : view.localEligible;
-    if (allowed !== eligible && run.branch === "main") throw new UnavailableError("database");
+    if (allowed !== eligible && run.branch === "main") {
+      throw new ConsistencyError("gate denial reasons disagree with C-011's eligibility flags");
+    }
 
     const approved = view.approvalStatus === "approved";
     return ok({
