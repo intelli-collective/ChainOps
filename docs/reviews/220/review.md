@@ -86,3 +86,14 @@ Surface touched: authorization on reads. Every route has `@Requires("project.vie
 | R220-03 | Partially fixed | Accepted by Kaveesha (M4 owner), 2026-12-23 | Owner ran the three pages against the seed and the Figma frames 6290:44645, 6290:44687, 6290:41393 and reported no visual differences other than the listed omissions. No screenshots were captured. |
 - The owner is also the author, so this does not replace the non-author run of the test steps (DoD A19). The PR stays draft until that run is done.
 - Decision: **PASS WITH WARNINGS** - every acceptance criterion is Met; open items are Low only (R220-04 older run cursor bound, owner Kaveesha; R220-05 uncaptured parallel seed-spec failure, owner Kaveesha).
+
+## Review round 4 - 2026-12-24
+- Previous reviewed SHA: `aaabfa2a`, head `95bc2680`; new head `bec72560` (rebased twice onto a moving `main`, now on `93008ff1`). Delta reviewed with `git range-diff 8c71b383...95bc2680 93008ff1...bec72560`.
+- Result: 11 of 12 commits are identical (`=`). Only the second commit differs. The only change in it is the `test` line of `apps/web/package.json`, where main's new spec globs were kept and `src/features/m4-governance/scans/*.spec.mjs` was appended. No code was changed.
+- CI on `bec72560`: `ci` (`51435475213`) and `e2e` (`51435475183`) both succeeded. `openapi:generate` leaves no diff. Typecheck and lint pass.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R220-03 | Accepted by Kaveesha, 2026-12-23 | Unchanged | No visual change in the delta. |
+| R220-04, R220-05 | Open (Low) | Not fixed (owner Kaveesha) | Not in the delta. |
+- New findings: none.
+- Decision: **PASS WITH WARNINGS** - unchanged. The PR stays draft until a non-author runs the test steps (DoD A19).
