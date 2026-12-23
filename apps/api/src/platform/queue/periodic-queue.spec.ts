@@ -1,3 +1,4 @@
+import { Logger } from "@nestjs/common";
 import { afterEach, expect, it, vi } from "vitest";
 import { PeriodicQueue, periodicJobId } from "./periodic-queue.js";
 
@@ -74,7 +75,7 @@ it.each([
   async (profile, delay) => {
     vi.useFakeTimers();
     vi.setSystemTime(new Date("2026-12-05T00:00:00Z"));
-    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const log = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
     const scheduler = new PeriodicQueue();
     const cleanup = vi
       .fn<(at: Date, startId?: string) => Promise<void>>()
@@ -89,9 +90,11 @@ it.each([
     expect(cleanup).toHaveBeenCalledTimes(2);
     await vi.advanceTimersByTimeAsync(delay);
     expect(cleanup).toHaveBeenCalledTimes(2);
-    expect(log).toHaveBeenCalledExactlyOnceWith(
-      "Periodic queue dispatch failed: m5.cleanup-sessions reason=TypeError",
-    );
+    expect(log).toHaveBeenCalledExactlyOnceWith({
+      event: "queue.periodic_dispatch_failed",
+      queue: "m5.cleanup-sessions",
+      reason: "TypeError",
+    });
     await scheduler.stop();
   },
 );

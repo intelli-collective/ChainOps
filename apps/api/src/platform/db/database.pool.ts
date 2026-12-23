@@ -1,5 +1,8 @@
 import { setTimeout as sleep } from "node:timers/promises";
+import { Logger } from "@nestjs/common";
 import pg, { type PoolClient } from "pg";
+
+const logger = new Logger("DatabasePool");
 
 export type DatabaseRuntime = "api" | "worker" | "migrate";
 
@@ -67,7 +70,7 @@ export function createDatabasePool(
       void verifyRole(client, role).then(() => done(), done);
     },
   });
-  pool.on("error", () => console.error("An idle PostgreSQL connection failed"));
+  pool.on("error", () => logger.error({ event: "database.idle_connection_failed" }));
   return pool;
 }
 

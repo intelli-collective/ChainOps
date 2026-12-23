@@ -1,5 +1,5 @@
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { BeforeApplicationShutdown, OnApplicationShutdown } from "@nestjs/common";
+import { Logger, type BeforeApplicationShutdown, type OnApplicationShutdown } from "@nestjs/common";
 import {
   QUEUE_NAME_VALUES,
   QUEUE_PAYLOAD_SCHEMAS,
@@ -33,6 +33,8 @@ import {
   periodicJobId,
 } from "./periodic-queue.js";
 import { requestQueueNudge } from "./queue-nudge.client.js";
+
+const logger = new Logger("QueueService");
 
 type Handler<Q extends QueueName> = (job: m1.JobContext<Q>) => Promise<void>;
 type DeadLetterHandler<Q extends QueueName> = (job: m1.DeadLetterContext<Q>) => Promise<void>;
@@ -146,7 +148,7 @@ export class QueueService
       reindex: false,
     });
     boss.on("error", (error) =>
-      console.error(`pg-boss background operation failed code=${failureCode(error)}`),
+      logger.error({ event: "queue.pg_boss_error", code: failureCode(error) }),
     );
     return boss;
   }
@@ -198,9 +200,12 @@ export class QueueService
     if (!id) throw new Error(`No job was inserted for ${queue}`);
     const scheduled = DatabaseService.afterCommit(tx, queue, async () => {
       if (this.runtime === "worker") return this.nudge(queue);
-      await requestQueueNudge(queue).catch(() => console.warn(`queue.nudge_failed queue=${queue}`));
+      await requestQueueNudge(queue).catch(() =>
+        logger.warn({ event: "queue.nudge_failed", queue }),
+      );
     });
-    if (!scheduled) console.warn(`queue.nudge_skipped queue=${queue}: use withTransaction`);
+    if (!scheduled)
+      logger.warn({ event: "queue.nudge_skipped", queue, reason: "use withTransaction" });
     return id as JobId;
   }
 
@@ -346,9 +351,12 @@ export class QueueService
       return { id: job.id, status: "completed" };
     } catch (error) {
       const terminal = error instanceof NonRetryableJobError;
-      const line = `queue=${queue} id=${job.id} code=${failureCode(error)}`;
-      if (terminal || job.retryCount >= job.retryLimit) console.warn(`job.dead_lettered ${line}`);
-      else console.warn(`job.failed ${line} retry=${job.retryCount}`);
+      const detail = { queue, id: job.id, code: failureCode(error) };
+      if (terminal || job.retryCount >= job.retryLimit) {
+        logger.warn({ event: "job.dead_lettered", ...detail });
+      } else {
+        logger.warn({ event: "job.failed", ...detail, retry: job.retryCount });
+      }
       return {
         id: job.id,
         status: terminal ? "deadletter" : "failed",

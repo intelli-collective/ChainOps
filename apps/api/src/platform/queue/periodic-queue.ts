@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { Logger } from "@nestjs/common";
 import type { QueueName, QueuePayloads, m1 } from "@chainops/contracts";
 import { PlatformError } from "../errors/platform.error.js";
 import { hourlySweepSeconds, type QueueProfile } from "./queue-profile.js";
@@ -32,6 +33,8 @@ interface PeriodicState extends PeriodicWork {
 }
 
 export class PeriodicQueue {
+  private readonly logger = new Logger(PeriodicQueue.name);
+
   private readonly work = new Map<m1.PeriodicQueueName, PeriodicState>();
   private readonly timers = new Map<m1.PeriodicQueueName | "sweep", NodeJS.Timeout>();
   private stopping = false;
@@ -130,7 +133,7 @@ export class PeriodicQueue {
             : error instanceof Error
               ? error.name
               : "unknown";
-        console.error(`Periodic queue dispatch failed: ${queue} reason=${reason}`);
+        this.logger.error({ event: "queue.periodic_dispatch_failed", queue, reason });
         // On neon the next hourly sweep retries, so a failure never adds a database wake-up.
         if (!this.stopping && profile === "standard" && cadence > retryMilliseconds) {
           work.retry = setTimeout(() => this.tick(queue, work, profile), retryMilliseconds);

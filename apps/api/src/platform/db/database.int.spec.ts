@@ -7,7 +7,7 @@ import { join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import { promisify } from "node:util";
 import { QUEUE_PAYLOAD_SCHEMAS, type JobId } from "@chainops/contracts";
-import { Controller, Get, Module } from "@nestjs/common";
+import { Controller, Get, Logger, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import { PostgreSqlContainer, type StartedPostgreSqlContainer } from "@testcontainers/postgresql";
 import { sql } from "drizzle-orm";
@@ -462,7 +462,7 @@ it("[JOB-14] dispatches periodic work for each provided tenant through the worke
 it("[JOB-14] runs at every start and isolates a failing tenant", async () => {
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "1");
-  const log = vi.spyOn(console, "error").mockImplementation(() => {});
+  const log = vi.spyOn(Logger.prototype, "error").mockImplementation(() => undefined);
   const queue = "m1.sweep-orphan-containers";
   const org = randomUUID();
   const startAndWait = async () => {
@@ -496,9 +496,11 @@ it("[JOB-14] runs at every start and isolates a failing tenant", async () => {
   try {
     await startAndWait();
     await startAndWait();
-    expect(log).toHaveBeenCalledWith(
-      `Periodic queue dispatch failed: ${queue} reason=PLATFORM_VALIDATION_FAILED`,
-    );
+    expect(log).toHaveBeenCalledWith({
+      event: "queue.periodic_dispatch_failed",
+      queue,
+      reason: "PLATFORM_VALIDATION_FAILED",
+    });
   } finally {
     log.mockRestore();
     vi.unstubAllEnvs();
@@ -509,7 +511,7 @@ it("[JOB-08] keeps the commit and warns when the worker cannot be nudged", async
   vi.stubEnv("DATABASE_URL", appUrl);
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   const producer = new QueueService("api");
   const database = new DatabaseService("api");
   const queue = "m1.process-github-event";
@@ -519,10 +521,14 @@ it("[JOB-08] keeps the commit and warns when the worker cannot be nudged", async
       producer.sendInTx(tx, queue, githubEventPayload()),
     );
     expect(await producer.findJobState(queue, id)).toBe("created");
-    expect(warn).toHaveBeenCalledWith(`queue.nudge_failed queue=${queue}`);
+    expect(warn).toHaveBeenCalledWith({ event: "queue.nudge_failed", queue });
 
     await database.db.transaction((tx) => producer.sendInTx(tx as Tx, queue, githubEventPayload()));
-    expect(warn).toHaveBeenCalledWith(`queue.nudge_skipped queue=${queue}: use withTransaction`);
+    expect(warn).toHaveBeenCalledWith({
+      event: "queue.nudge_skipped",
+      queue,
+      reason: "use withTransaction",
+    });
   } finally {
     warn.mockRestore();
     await producer.stop();
@@ -593,7 +599,7 @@ it("[ADR-008 rule 18] logs every failed job and names the ones that reach the de
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "1");
   vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   const worker = new QueueService("worker");
   const producer = new QueueService("api");
   const database = new DatabaseService("api");
@@ -628,11 +634,11 @@ it("[ADR-008 rule 18] logs every failed job and names the ones that reach the de
       .poll((): unknown[] => warn.mock.calls.flat(), { timeout: 5_000 })
       .toEqual(
         expect.arrayContaining([
-          `job.dead_lettered queue=${noRetry} id=${dead} code=TypeError`,
-          `job.failed queue=${retried} id=${retry} code=TypeError retry=0`,
+          { event: "job.dead_lettered", queue: noRetry, id: dead, code: "TypeError" },
+          { event: "job.failed", queue: retried, id: retry, code: "TypeError", retry: 0 },
         ]),
       );
-    expect(warn.mock.calls.flat().join()).not.toContain("secret detail");
+    expect(JSON.stringify(warn.mock.calls)).not.toContain("secret detail");
   } finally {
     await worker.stop();
     await producer.stop();
@@ -646,7 +652,7 @@ it("[ADR-008 rule 6] the API finishes an in-flight send before it stops the queu
   vi.stubEnv("DATABASE_URL", appUrl);
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_WORKER_INTERNAL_URL", "http://127.0.0.1:1");
-  const warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+  const warn = vi.spyOn(Logger.prototype, "warn").mockImplementation(() => undefined);
   const entered = Promise.withResolvers<void>();
   const released = Promise.withResolvers<void>();
   let send = (): Promise<JobId> => Promise.reject(new Error("The fixture is not ready"));
