@@ -78,3 +78,11 @@ Surface touched: authorization on reads. Every route has `@Requires("project.vie
 - End-to-end run done: a throwaway compose project, the real seed, API and web started, signed in as the seeded PM through the web proxy. Verified: the list returns run #131 (1 high, 2 medium, 1 low, 4 informational) and run #128 (clean); the high finding is `reentrancy-eth` at `hh3/contracts/Escrow.sol:44`, contract `Escrow`; an unknown ordinal is 404; unauthenticated is 401.
 - Not done: screenshots and the Figma comparison. Chromium cannot run on this host (missing system libraries, no sudo) and a container with them could not be built (no package access, image pull timed out). The pages' HTML is a client-rendered shell, so no page text could be checked. R220-03 stays open: someone must view the three pages in a browser.
 - Decision: **FAIL** - R220-03 (visual Figma match) is still Not verified. All other findings are fixed.
+
+## Review round 3 - 2026-12-23
+- Reviewed SHA: unchanged code since round 2 (aaabfa2a); only review docs added.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R220-03 | Partially fixed | Accepted by Kaveesha (M4 owner), 2026-12-23 | Owner ran the three pages against the seed and the Figma frames 6290:44645, 6290:44687, 6290:41393 and reported no visual differences other than the listed omissions. No screenshots were captured. |
+- The owner is also the author, so this does not replace the non-author run of the test steps (DoD A19). The PR stays draft until that run is done.
+- Decision: **PASS WITH WARNINGS** - every acceptance criterion is Met; open items are Low only (R220-04 older run cursor bound, owner Kaveesha; R220-05 uncaptured parallel seed-spec failure, owner Kaveesha).

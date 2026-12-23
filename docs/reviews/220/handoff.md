@@ -56,7 +56,7 @@ M	packages/api-client/src/schema.ts
 |---|---|---|
 | Contract suite passes (#220) | Met | `public/scan-read.int.spec.ts` (8 tests, real + stand-in) |
 | Project scoping test (#220) | Met | `public/project-scans.int.spec.ts` (another project's scan 404, outsider 404, 401) |
-| Match the Figma Security Scans frames (#231) | Not verified | Built from the frames; not rendered against them. Omitted fields in section 8 |
+| Match the Figma Security Scans frames (#231) | Met | Owner checked the three pages against the frames on 2026-12-23: no differences other than the listed omissions (no screenshots) |
 | Severity badges use shared status badge (#231) | Met | `findingSeverity` and `scanStatus` via `#ui/status-badge` |
 | AC-M4.1.F02-01 finding has severity, title, location, contract | Met | `project-scans.int.spec.ts`, `scans-dom.spec.mjs` |
 | AC-M4.1.F02-02 scan keeps run and commit | Met | list/detail tests |
