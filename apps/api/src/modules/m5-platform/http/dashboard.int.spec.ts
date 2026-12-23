@@ -1,12 +1,12 @@
 // Integration tests for GET /projects/{projectId}/dashboard (C-034, ADR-027 rule 6, #294 / P-50).
 // Real PostgreSQL (TST-04) and the real Nest pipeline: CSRF and session guards, call context,
 // permission service (`project.view`, Permission-Catalogue #10), the real audit read, problem
-// filter. M1's dashboard provider is scripted; M2, M3 and M4 have no provider yet, which is part
-// of what is tested. A private database: audit rows are append-only, so nothing is cleaned up.
+// filter. The M1 and M2 dashboard providers are scripted; M3 and M4 have no provider yet, which is
+// part of what is tested. A private database: audit rows are append-only, so nothing is cleaned up.
 import { randomUUID } from "node:crypto";
 import { type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { m1, m4, type ProjectId } from "@chainops/contracts";
+import { m1, m2, m4, type ProjectId } from "@chainops/contracts";
 import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { ProjectSetupServiceStandIn } from "../../../../test/support/stand-ins/m1/index.js";
@@ -22,10 +22,51 @@ import { projects } from "../infra/tables/projects.table.js";
 import { users } from "../infra/tables/users.table.js";
 import { PlatformAccessHttpModule } from "../platform-access.http.module.js";
 
-/** What the scripted M1 provider does on the next request; reset after each test. */
+/** What the scripted M1 and M2 providers do on the next request; reset after each test. */
 let pipelineFails = false;
+let deploymentsFail = false;
 const SECRET_FAILURE = "pipeline store down at 10.0.0.7";
+const DEPLOYMENTS_FAILURE = "registry store down at 10.0.0.8";
 const pipelineSummary: m1.PipelineDashboardSummary = { latestRuns: [], source: null };
+// Scripted ids and values: the real facade is covered by the M2 contract test. The block number is
+// a bigint on purpose: serializing it unchanged would fail the whole response.
+const ENV_ID = randomUUID();
+const deploymentsSummary = {
+  latestDeploymentPerEnvironment: [
+    {
+      deploymentAttemptId: randomUUID(),
+      environmentId: ENV_ID,
+      runId: randomUUID(),
+      contractName: "Escrow",
+      status: "confirmed",
+      stage: null,
+      failureReason: null,
+      registrySyncStatus: "registered",
+      requestedAt: "2026-12-22T10:00:00.000Z",
+    },
+  ],
+  latestReleases: [
+    {
+      environmentId: ENV_ID,
+      release: {
+        registryEntryId: randomUUID(),
+        deploymentAttemptId: randomUUID(),
+        runId: randomUUID(),
+        artifactId: randomUUID(),
+        environmentId: ENV_ID,
+        network: "sepolia",
+        contractName: "Escrow",
+        txHash: `0x${"1".repeat(64)}`,
+        contractAddress: `0x${"2".repeat(40)}`,
+        deployBlockNumber: 9_007_199_254_740_993n,
+        confirmedAt: "2026-12-22T10:00:05.000Z",
+        version: 3,
+        lifecycle: "active",
+        requestedByUserId: randomUUID(),
+      },
+    },
+  ],
+} as unknown as m2.DeploymentDashboardSummary;
 
 @Module({
   providers: [
@@ -40,8 +81,22 @@ const pipelineSummary: m1.PipelineDashboardSummary = { latestRuns: [], source: n
             : Promise.resolve(pipelineSummary),
       } satisfies m1.PipelineDashboardProvider,
     },
+    {
+      provide: m2.DEPLOYMENT_DASHBOARD,
+      useValue: {
+        getDashboardSummary: (): Promise<m2.DeploymentDashboardSummary> =>
+          deploymentsFail
+            ? Promise.reject(new Error(DEPLOYMENTS_FAILURE))
+            : Promise.resolve(deploymentsSummary),
+      } satisfies m2.DeploymentDashboardProvider,
+    },
   ],
-  exports: [m1.PROJECT_SETUP_SERVICE, m4.POLICY_SERVICE, m1.PIPELINE_DASHBOARD],
+  exports: [
+    m1.PROJECT_SETUP_SERVICE,
+    m4.POLICY_SERVICE,
+    m1.PIPELINE_DASHBOARD,
+    m2.DEPLOYMENT_DASHBOARD,
+  ],
 })
 class DashboardStandInsModule {}
 
@@ -188,6 +243,7 @@ describe("project dashboard: GET /projects/{projectId}/dashboard", () => {
 
   afterEach(() => {
     pipelineFails = false;
+    deploymentsFail = false;
   });
 
   afterAll(async () => {
@@ -215,10 +271,42 @@ describe("project dashboard: GET /projects/{projectId}/dashboard", () => {
 
   it("[AC-#294] sections whose module has no provider yet are unavailable, the page still opens", async () => {
     const body = await dashboard("pm");
-    for (const section of [body.governance, body.deployments, body.monitoring]) {
+    for (const section of [body.governance, body.monitoring]) {
       expect(section).toMatchObject({ status: "unavailable", code: "PLATFORM_UNAVAILABLE" });
       expect(section.correlationId).toBeTruthy();
     }
+  });
+
+  it("[AC-P-50] [C-034] the deployments section answers, with the block number as a decimal string", async () => {
+    const response = await get(`projects/${projectId}/dashboard`, "pm");
+    // A bigint reaching the serializer would be a 500 for the whole page, not an unavailable card.
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as DashboardBody;
+    expect(body.deployments).toMatchObject({
+      status: "ok",
+      data: {
+        latestDeploymentPerEnvironment: [{ environmentId: ENV_ID, status: "confirmed" }],
+        latestReleases: [
+          {
+            environmentId: ENV_ID,
+            release: { contractName: "Escrow", version: 3, deployBlockNumber: "9007199254740993" },
+          },
+        ],
+      },
+    });
+  });
+
+  it("[AC-#294] a failing deployments summary shows a partial error, the rest still answers", async () => {
+    deploymentsFail = true;
+    const body = await dashboard("pm");
+    expect(body.deployments).toMatchObject({
+      status: "unavailable",
+      code: "PLATFORM_INTERNAL_ERROR",
+    });
+    expect(body.deployments.correlationId).toBeTruthy();
+    expect(body.pipeline.status).toBe("ok");
+    expect(body.recentActivity.status).toBe("ok");
+    expect(JSON.stringify(body)).not.toContain(DEPLOYMENTS_FAILURE);
   });
 
   it("[AC-#294] one failing summary shows a partial error, not a blank page", async () => {
@@ -232,7 +320,8 @@ describe("project dashboard: GET /projects/{projectId}/dashboard", () => {
   it("[AC-P-50] a developer opens the dashboard; only the activity section is unavailable", async () => {
     const body = await dashboard("developer");
     expect(body.pipeline.status).toBe("ok");
-    expect(body.recentActivity.status).toBe("unavailable");
+    // The screen keys off this exact code to say "for the PM and admins" and not "unavailable".
+    expect(body.recentActivity).toMatchObject({ status: "unavailable", code: "M5_FORBIDDEN" });
     expect(body.recentActivity.data).toBeUndefined();
   });
 
