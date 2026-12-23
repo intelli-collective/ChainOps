@@ -21,7 +21,7 @@ Record watcher failure incidents (Error → Retrying → Recovered) with exponen
 
 ## 4. Changed files
 - `packages/contracts/`: `src/common/brands.ts` (M), `src/links.ts` (M)
-- `apps/api/db/migrations/`: `0043_m3_add_watcher_failures.sql` (A), `meta/0043_snapshot.json` (A, renamed from `0041_snapshot.json`), `meta/_journal.json` (M)
+- `apps/api/db/migrations/`: `0045_m3_add_watcher_failures.sql` (A), `meta/0045_snapshot.json` (A), `meta/_journal.json` (M)
 - `apps/api/src/modules/m3-monitoring/`: `application/event-indexer.int.spec.ts` (M), `application/watcher-failures-query.service.ts` (A), `application/watcher-runtime.service.ts` (M), `application/watcher-runtime.spec.ts` (M), `domain/watcher-backoff.ts` (A), `domain/watcher-backoff.spec.ts` (A), `http/failures.controller.ts` (A), `http/failures.controller.int.spec.ts` (A), `http/failures.schema.ts` (A), `infra/tables/watcher-failures.table.ts` (A), `infra/watcher-failures.repository.ts` (A), `monitoring.http.module.ts` (M), `monitoring.jobs.module.ts` (M)
 - `apps/api/openapi.json` (M), `packages/api-client/src/schema.ts` (M)
 - `apps/web/`: `package.json` (M, adds the failures glob to `test:m3`), `public/monitoring/failure-circle-x.svg` (A), `src/app/.../monitoring/failures/page.tsx` (A), `.../failures/[failureId]/page.tsx` (A), `src/features/m3-monitoring/failures/{failures.ts,failures-screen.tsx,failures.module.css,use-failures.ts,failures-dom.spec.mjs}` (A), `src/features/m3-monitoring/index.ts` (M), `src/shell/feature-availability.ts` (M), `src/shell/navigation.ts` (M)
@@ -35,7 +35,7 @@ Record watcher failure incidents (Error → Retrying → Recovered) with exponen
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| [#274] Incident enum kept separate from watcher state | Met | `apps/api/db/migrations/0043_m3_add_watcher_failures.sql` status CHECK (`error`/`retrying`/`recovered`) is independent of `watchers.state`; `domain/watcher-backoff.ts` `failureIncidentStatus`; `domain/watcher-backoff.spec.ts` |
+| [#274] Incident enum kept separate from watcher state | Met | `apps/api/db/migrations/0045_m3_add_watcher_failures.sql` status CHECK (`error`/`retrying`/`recovered`) is independent of `watchers.state`; `domain/watcher-backoff.ts` `failureIncidentStatus`; `domain/watcher-backoff.spec.ts` |
 | [#284] Match Figma | Partially met | List/detail panels match 6290:44157/6290:43181; the contract/date-range filter and "Review ABI source" button from the Figma reference were deliberately omitted - see section 8 |
 | How to test: one incident per run of consecutive errors, shows Retrying, then Recovered on recovery | Met | `application/watcher-runtime.spec.ts`, `domain/watcher-backoff.spec.ts`, `http/failures.controller.int.spec.ts` |
 
@@ -73,3 +73,5 @@ Note: the branch was originally cut from an older `main` (`ec6935d6`). Before th
 - Documentation consistency check needed: yes, on ADR-023 rule 2.5 / LATER-M3-002 (DEC-M3-005) vs. the implemented backoff constants and status machine.
 - Commands to re-run: the four in section 7.
 - Out of scope, don't review: the Figma filter/ABI-source gap is already flagged in section 8, not a code defect.
+
+Fix round 2: main moved again (it added migrations 0043 watcher removal and 0044 settings-changed audit action). The branch was rebased onto the current `origin/main` and the watcher-failures migration was regenerated as `0045_m3_add_watcher_failures.sql` (DB-31); its SQL is identical to the earlier version. No implementation logic changed.
