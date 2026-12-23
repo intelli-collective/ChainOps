@@ -27,7 +27,19 @@ const FIELDS = ["fullName", "email", "password", "termsAccepted"] as const;
 type Field = (typeof FIELDS)[number];
 
 /** M5.2.F01. Layout from finalized Figma 6290:39780. */
-export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
+/** What the mode lookup gave: a mode, `failed`, or nothing yet (still loading). */
+type Lookup = SignUpMode | "failed" | undefined;
+
+/**
+ * `initialMode` skips the lookup (tests, or a page that already knows the mode).
+ */
+export function SignUpForm({
+  returnTo,
+  initialMode,
+}: {
+  readonly returnTo?: unknown;
+  readonly initialMode?: SignUpMode | "failed";
+}) {
   const router = useRouter();
   const returnPath = safeReturnPath(returnTo);
   const [fullName, setFullName] = useState("");
@@ -38,12 +50,20 @@ export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
   const [error, setError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
 
-  const [mode, setMode] = useState<SignUpMode | undefined>(undefined);
-  // A failed lookup leaves the form in place: the server refuses what is not allowed.
+  const [lookup, setLookup] = useState<Lookup>(initialMode);
+  // A failed lookup shows the form: the server refuses what is not allowed (ADR-019 r8.1).
   useEffect(() => {
-    void fetchSignUpMode().then(setMode, () => undefined);
-  }, []);
-  const view = signUpView(mode, returnPath);
+    if (initialMode !== undefined) return;
+    let current = true;
+    fetchSignUpMode().then(
+      (mode) => current && setLookup(mode ?? "failed"),
+      () => current && setLookup("failed"),
+    );
+    return () => {
+      current = false;
+    };
+  }, [initialMode]);
+  const view = signUpView(lookup === "failed" ? undefined : lookup, returnPath);
 
   const failure = readFailure(error, FIELDS);
   const errorsFor = (field: Field): string[] => [
@@ -73,6 +93,18 @@ export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
       setError(outcome.error);
       setPending(false);
     }
+  }
+
+  if (lookup === undefined) {
+    return (
+      <AuthShell>
+        <div className={styles.form} aria-busy="true">
+          <p className={styles.lead} role="status">
+            Checking sign-up…
+          </p>
+        </div>
+      </AuthShell>
+    );
   }
 
   if (view !== "form") {

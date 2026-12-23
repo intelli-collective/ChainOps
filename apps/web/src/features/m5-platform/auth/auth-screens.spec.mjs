@@ -74,7 +74,7 @@ test("[AC-M5.2.F02] the sign-in screen matches the Figma frame", () => {
 
 test("[AC-98] the brand panel shows the logo, the approved artwork and the tagline", () => {
   for (const form of [SignInForm, SignUpForm]) {
-    const html = renderToStaticMarkup(createElement(form));
+    const html = renderToStaticMarkup(createElement(form, { initialMode: "open" }));
     assert.ok(html.includes('aria-label="ChainOps home"'));
     assert.ok(html.includes('src="/landing/mark.webp"'));
     assert.ok(html.includes("Build better. Release with confidence."));
@@ -84,7 +84,7 @@ test("[AC-98] the brand panel shows the logo, the approved artwork and the tagli
 });
 
 test("[AC-M5.2.F01] the sign-up screen matches the Figma frame", () => {
-  const html = renderToStaticMarkup(createElement(SignUpForm));
+  const html = renderToStaticMarkup(createElement(SignUpForm, { initialMode: "open" }));
   for (const text of [
     "Create your account",
     "Full name",

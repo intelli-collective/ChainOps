@@ -102,7 +102,7 @@ describe("SignUpService", () => {
   });
 
   it.each(["open", "invite", "closed"] as const)(
-    "[AC-P-65-01] signUpMode() reports the configured mode (%s)",
+    "[#152] signUpMode() reports the configured mode (%s)",
     (mode) => {
       expect(setup(mode).service.signUpMode()).toBe(mode);
     },
