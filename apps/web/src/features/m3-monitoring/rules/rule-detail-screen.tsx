@@ -106,15 +106,27 @@ export function AlertRuleScreen({
                 <dd>
                   {rule.contractName} · <code>{rule.contractAddress}</code>
                 </dd>
-                <dt>Event</dt>
-                <dd>
-                  <code>{rule.eventSignature}</code>
-                </dd>
+                {rule.type === "event" && (
+                  <>
+                    <dt>Event</dt>
+                    <dd>
+                      <code>{rule.eventSignature}</code>
+                    </dd>
+                  </>
+                )}
                 <dt>Raises an alert when</dt>
                 <dd>
-                  more than {rule.threshold} events in {rule.windowMinutes} minute
+                  more than {rule.threshold}{" "}
+                  {rule.type === "transaction" ? "failed transactions" : "events"} in{" "}
+                  {rule.windowMinutes} minute
                   {rule.windowMinutes === 1 ? "" : "s"} (UTC windows)
                 </dd>
+                {rule.type === "transaction" && (
+                  <>
+                    <dt>Coverage</dt>
+                    <dd>Direct calls to this contract only. Internal calls are not covered.</dd>
+                  </>
+                )}
               </dl>
             </section>
             <section className={styles.card} aria-label="Notifications">

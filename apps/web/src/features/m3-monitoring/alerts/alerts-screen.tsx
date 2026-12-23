@@ -239,7 +239,7 @@ export function AlertsScreen({ orgSlug, projectId }: Scope) {
   const rows = (result.data?.items ?? []).filter(
     (row) =>
       (!severity || row.severity === severity) &&
-      `${row.ruleName} ${row.contractName} ${row.contractAddress} ${row.eventSignature}`
+      `${row.ruleName} ${row.contractName} ${row.contractAddress} ${row.eventSignature ?? ""}`
         .toLowerCase()
         .includes(search.toLowerCase()),
   );
@@ -440,7 +440,9 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
             {row.contractAddress}{" "}
             <CopyButton value={row.contractAddress} label="Copy contract address" />
           </p>
-          <p>Event: {row.eventSignature}</p>
+          <p>
+            {row.type === "transaction" ? "Failed transactions" : `Event: ${row.eventSignature}`}
+          </p>
           <p>
             Rule: {row.ruleName} · version {row.ruleVersion}
           </p>

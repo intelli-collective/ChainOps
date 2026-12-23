@@ -9,7 +9,9 @@ export type AlertRow = {
   ruleName: string;
   contractName: string;
   contractAddress: string;
-  eventSignature: string;
+  type: "event" | "transaction";
+  /** Null for Transaction rules (ADR-023 r6). */
+  eventSignature: string | null;
   severity: "critical" | "warning" | "info";
   state: AlertState;
   occurrences: string;
