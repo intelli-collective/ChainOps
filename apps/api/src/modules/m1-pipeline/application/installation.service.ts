@@ -14,6 +14,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { GithubInstallationsRepository } from "../infra/github-installations.repository.js";
+import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 import { GithubSetupService } from "./github-setup.service.js";
 
 const INSTALL_STATE_BYTES = 32;
@@ -46,25 +47,20 @@ export class FetchGitHubOAuthClient implements GitHubOAuthClient {
   }): Promise<string> {
     // ASSUMPTION: GitHub OAuth web flow code exchange endpoint. If GitHub Enterprise host is
     // supported later, make the base URL configurable.
-    let response: Response;
-    try {
-      response = await fetch("https://github.com/login/oauth/access_token", {
-        method: "POST",
-        headers: {
-          Accept: "application/json",
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          client_id: input.clientId,
-          client_secret: input.clientSecret,
-          code: input.code,
-        }),
-      });
-    } catch {
-      throw new UnavailableError("github");
-    }
+    const response = await githubFetch("https://github.com/login/oauth/access_token", {
+      method: "POST",
+      headers: {
+        Accept: "application/json",
+        "Content-Type": "application/json",
+      },
+      body: JSON.stringify({
+        client_id: input.clientId,
+        client_secret: input.clientSecret,
+        code: input.code,
+      }),
+    });
     if (!response.ok) throw new UnavailableError("github");
-    const data = (await response.json()) as { access_token?: string };
+    const data = await githubJson<{ access_token?: string }>(response);
     if (!data.access_token) throw new UnavailableError("github");
     return data.access_token;
   }
@@ -74,26 +70,21 @@ export class FetchGitHubOAuthClient implements GitHubOAuthClient {
   ): Promise<ReadonlyArray<GitHubInstallationAccess>> {
     // ASSUMPTION: GitHub REST endpoint GET /user/installations lists installations accessible to
     // the OAuth user; for >100 installations, add pagination if needed.
-    let response: Response;
-    try {
-      response = await fetch("https://api.github.com/user/installations?per_page=100", {
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${userAccessToken}`,
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-      });
-    } catch {
-      throw new UnavailableError("github");
-    }
+    const response = await githubFetch("https://api.github.com/user/installations?per_page=100", {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${userAccessToken}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
     if (!response.ok) throw new UnavailableError("github");
-    const data = (await response.json()) as {
+    const data = await githubJson<{
       installations?: ReadonlyArray<{
         id: number;
         account?: { login?: string };
         repository_selection?: string;
       }>;
-    };
+    }>(response);
     return (data.installations ?? []).map((item) => ({
       githubInstallationId: BigInt(item.id),
       accountLogin: item.account?.login ?? "unknown",

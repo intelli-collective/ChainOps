@@ -3,9 +3,9 @@
 import { Inject, Injectable, Optional } from "@nestjs/common";
 import { createSign } from "node:crypto";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 import { GithubSetupService } from "./github-setup.service.js";
 
-const GITHUB_TIMEOUT_MS = 5_000;
 const REFRESH_BEFORE_EXPIRY_MS = 5 * 60 * 1000; // ADR-018 rule 4.2
 
 export interface InstallationTokenResult {
@@ -59,51 +59,39 @@ export class FetchGitHubAppTokenClient implements GitHubAppTokenClient {
     githubInstallationId: bigint,
     scope?: CheckoutTokenScope,
   ): Promise<InstallationTokenResult> {
-    let response: Response;
-    try {
-      response = await fetch(
-        `https://api.github.com/app/installations/${githubInstallationId}/access_tokens`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${appJwt}`,
-            "X-GitHub-Api-Version": "2022-11-28",
-          },
-          // ASSUMPTION: GitHub repository ids fit a JavaScript safe integer.
-          ...(scope && {
-            body: JSON.stringify({
-              repository_ids: [Number(scope.repositoryId)],
-              permissions: { contents: "read" },
-            }),
-          }),
-          signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
+    const response = await githubFetch(
+      `https://api.github.com/app/installations/${githubInstallationId}/access_tokens`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${appJwt}`,
+          "X-GitHub-Api-Version": "2022-11-28",
         },
-      );
-    } catch {
-      throw new UnavailableError("github");
-    }
+        // ASSUMPTION: GitHub repository ids fit a JavaScript safe integer.
+        ...(scope && {
+          body: JSON.stringify({
+            repository_ids: [Number(scope.repositoryId)],
+            permissions: { contents: "read" },
+          }),
+        }),
+      },
+    );
     if (!response.ok) throw new UnavailableError("github");
-    const data = (await response.json()) as { token?: string; expires_at?: string };
+    const data = await githubJson<{ token?: string; expires_at?: string }>(response);
     if (!data.token || !data.expires_at) throw new UnavailableError("github");
     return { token: data.token, expiresAt: data.expires_at };
   }
 
   async revokeInstallationToken(token: string): Promise<void> {
-    let response: Response;
-    try {
-      response = await fetch("https://api.github.com/installation/token", {
-        method: "DELETE",
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${token}`,
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-      });
-    } catch {
-      throw new UnavailableError("github");
-    }
+    const response = await githubFetch("https://api.github.com/installation/token", {
+      method: "DELETE",
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${token}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
     if (!response.ok) throw new UnavailableError("github");
   }
 }

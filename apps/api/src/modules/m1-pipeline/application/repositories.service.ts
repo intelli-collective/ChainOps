@@ -13,6 +13,7 @@ import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 import { InstallationTokenService } from "./installation-token.service.js";
 
 export interface GitHubInstallationRepo {
@@ -49,31 +50,24 @@ export class FetchGitHubRepositoriesClient implements GitHubRepositoriesClient {
   ): Promise<ReadonlyArray<GitHubInstallationRepo>> {
     // ASSUMPTION: GET /installation/repositories?per_page=100 lists granted repos; add Link
     // pagination if >100 repositories are granted.
-    let response: Response;
-    try {
-      response = await fetch("https://api.github.com/installation/repositories?per_page=100", {
+    const response = await githubFetch(
+      "https://api.github.com/installation/repositories?per_page=100",
+      {
         headers: {
           Accept: "application/vnd.github+json",
           Authorization: `Bearer ${installationToken}`,
           "X-GitHub-Api-Version": "2022-11-28",
         },
-      });
-    } catch {
-      throw new UnavailableError("github");
-    }
+      },
+    );
     if (response.status === 401 || response.status === 403 || response.status === 404) {
       throw new GitHubInstallationRevokedError();
     }
     if (!response.ok) throw new UnavailableError("github");
 
-    let data: {
+    const data = await githubJson<{
       repositories?: ReadonlyArray<{ id: number; full_name: string; default_branch: string }>;
-    };
-    try {
-      data = (await response.json()) as typeof data;
-    } catch {
-      throw new UnavailableError("github");
-    }
+    }>(response);
     return (data.repositories ?? []).map((repo) => ({
       githubRepoId: BigInt(repo.id),
       fullName: repo.full_name,
@@ -82,21 +76,16 @@ export class FetchGitHubRepositoriesClient implements GitHubRepositoriesClient {
   }
 
   async hasBranch(installationToken: string, fullName: string, branch: string): Promise<boolean> {
-    let response: Response;
-    try {
-      response = await fetch(
-        `https://api.github.com/repos/${fullName}/branches/${encodeURIComponent(branch)}`,
-        {
-          headers: {
-            Accept: "application/vnd.github+json",
-            Authorization: `Bearer ${installationToken}`,
-            "X-GitHub-Api-Version": "2022-11-28",
-          },
+    const response = await githubFetch(
+      `https://api.github.com/repos/${fullName}/branches/${encodeURIComponent(branch)}`,
+      {
+        headers: {
+          Accept: "application/vnd.github+json",
+          Authorization: `Bearer ${installationToken}`,
+          "X-GitHub-Api-Version": "2022-11-28",
         },
-      );
-    } catch {
-      throw new UnavailableError("github");
-    }
+      },
+    );
     if (response.status === 404) return false;
     if (response.status === 401 || response.status === 403) {
       throw new GitHubInstallationRevokedError();

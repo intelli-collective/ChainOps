@@ -9,10 +9,9 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 import { GithubSetupService } from "./github-setup.service.js";
 import { InstallationTokenService, signAppJwt } from "./installation-token.service.js";
-
-const GITHUB_TIMEOUT_MS = 5_000;
 
 /** What GitHub answers now. `removed`: uninstalled. `suspended`: paused on GitHub. */
 export type GitHubLiveAccess =
@@ -42,7 +41,7 @@ export class FetchGitHubInstallationProbe implements GitHubInstallationProbe {
     const response = await this.call(base, appJwt);
     if (response.status === 404) return { kind: "removed" };
     if (!response.ok) throw new UnavailableError("github");
-    const data = await this.json<{ html_url?: unknown; suspended_at?: unknown }>(response);
+    const data = await githubJson<{ html_url?: unknown; suspended_at?: unknown }>(response);
     const manageUrl = githubUrlOrNull(data.html_url);
     if (data.suspended_at) return { kind: "suspended", manageUrl };
     return { kind: "granted", manageUrl };
@@ -54,32 +53,19 @@ export class FetchGitHubInstallationProbe implements GitHubInstallationProbe {
       installationToken,
     );
     if (!response.ok) throw new UnavailableError("github");
-    const { total_count: total } = await this.json<{ total_count?: unknown }>(response);
+    const { total_count: total } = await githubJson<{ total_count?: unknown }>(response);
     if (typeof total !== "number") throw new UnavailableError("github");
     return total;
   }
 
   private async call(url: string, bearer: string): Promise<Response> {
-    try {
-      return await fetch(url, {
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${bearer}`,
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
-        signal: AbortSignal.timeout(GITHUB_TIMEOUT_MS),
-      });
-    } catch {
-      throw new UnavailableError("github");
-    }
-  }
-
-  private async json<T>(response: Response): Promise<T> {
-    try {
-      return (await response.json()) as T;
-    } catch {
-      throw new UnavailableError("github");
-    }
+    return githubFetch(url, {
+      headers: {
+        Accept: "application/vnd.github+json",
+        Authorization: `Bearer ${bearer}`,
+        "X-GitHub-Api-Version": "2022-11-28",
+      },
+    });
   }
 }
 
