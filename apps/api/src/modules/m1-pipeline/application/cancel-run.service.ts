@@ -19,6 +19,7 @@ export class CancelRunService {
     @Inject(m1.QUEUE_SERVICE) private readonly queue: m1.QueueService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
+    @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
   ) {}
 
   async cancelRun(
@@ -41,6 +42,11 @@ export class CancelRunService {
 
     const actorUserId = ctx.actor.userId;
     const outcome = await this.database.withTransaction(async (tx) => {
+      // K6 (Permission-Catalogue row 22): run.cancel mutates the project and is refused on an
+      // archived one, same as trigger-run.service.ts's admission check.
+      const active = await this.lifecycle.assertProjectActiveInTx(tx, ctx, projectId);
+      if (!active.ok) return { kind: "archived" as const, error: active.error };
+
       const result = await this.runs.cancelInTx(tx, projectId, runNumber, actorUserId);
       if (result.kind === "not_found" || result.kind === "already_finished") return result;
       if (result.kind === "cancel_requested" && result.alreadyRequested) return result;
@@ -86,6 +92,9 @@ export class CancelRunService {
       return result;
     });
 
+    if (outcome.kind === "archived") {
+      return fail("conflict", outcome.error.code, outcome.error.message);
+    }
     if (outcome.kind === "not_found") return notFound();
     if (outcome.kind === "already_finished") {
       return fail("conflict", "M1_RUN_NOT_CANCELLABLE", "This run has already finished.");

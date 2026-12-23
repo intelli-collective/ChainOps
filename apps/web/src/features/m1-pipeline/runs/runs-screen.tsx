@@ -296,14 +296,14 @@ function CancelRunControl({
         }
         dismissible={!cancel.isPending}
         footer={
-          <div className={styles.views}>
+          <>
             <Button variant="secondary" disabled={cancel.isPending} onClick={() => setOpen(false)}>
               Keep running
             </Button>
             <Button variant="caution" disabled={cancel.isPending} onClick={() => void confirm()}>
               {cancel.isPending ? "Cancelling…" : "Confirm cancel"}
             </Button>
-          </div>
+          </>
         }
       >
         {error && <p role="alert">{error}</p>}
