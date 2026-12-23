@@ -94,3 +94,91 @@ Status: PENDING - manual, non-author. Sign in as PM on a seeded project (`pnpm d
 2. A new project with no runs shows the empty messages, no red alerts.
 3. There is no switch to make one module fail on a running stack; that case is covered by the route int spec (scripted M1 failure). On the stack, `GET /api/v1/projects/{id}/dashboard` shows governance, deployments and monitoring as `unavailable` (no provider yet), and the page still opens with its cards.
 4. Sign in as the Developer: the page opens; Recent activity says it is for the PM and admins.
+
+---
+
+# Review Handoff - #294 Project dashboard, part 2 of 2 (M2 deployment summary, "Deployed now")
+
+ASSUMPTION: part 2 is a second round of the same phase, so it is appended here and `review.md` stays with the reviewer, who adds "Review round 2". If it should be its own phase, move this section to its own folder.
+
+## P2-1. Phase
+- Ticket: #294 / P-50, the deployment summary (#204) and the "Deployed now" cards. Size L, `Refs #294` (partial delivery).
+- Module: M5 Platform & Access, plus a read in M2 Deployment & Registry.
+- Developer: Fazreen Fathima. Tool: Claude Code (Sonnet 5.5; the same model wrote part 1, its review and this part). Date: 2026-12-23.
+- Stacked on part 1 (PR #537, draft, not merged). Decided with the developer: stacked branch, environment cards joined with M1's existing environment list.
+
+## P2-2. Implemented
+- M2 `DeploymentDashboardFacade` (`m2.DEPLOYMENT_DASHBOARD`): calls the existing `RegistryReadFacade` reads (#244, C-026) in parallel: newest attempt per environment, newest Active release per environment. No new query, table, index or contract. `project.view` is checked by those reads (empty for a non-member) and once at the top by M5.
+- M5 `DashboardService` maps the section to a view whose `deployBlockNumber` is a decimal string (R10). `ReleaseEvidence.deployBlockNumber` is a `bigint`, which Nest's JSON serializer cannot write: unmapped it would turn the whole page into a 500.
+- `dashboard.schema.ts`: strict `deployments` section; OpenAPI and api-client regenerated (typed `deployments`, no new path).
+- `app.module.ts`: `DeploymentModule` added to `PlatformAccessHttpModule.withDependencies` (one line, lead path).
+- Screen (Figma 6437:20698 heading, 6437:20701 cards): "Deployed now" with one card per environment of M1's list (`useEnvironments`, display only), joined to M2 by environment ID. Release with name and version, short address, confirmed day, links "Registry →" and "Deployment history →". No release: "No confirmed deployment yet", network, links "New deployment →" and "Environments →". A newer attempt that did not confirm is shown by its status with a "Details →" link. Deployments row in Project health.
+- Review follow-ups on files touched anyway: R294-07 (one unreadable section becomes that section's `unavailable` card, code `PLATFORM_INTERNAL_ERROR`, no reference) and R294-08 (the route spec asserts `M5_FORBIDDEN` for the Developer).
+
+## P2-3. Changed files
+`git diff --name-status b229f548...a7897fc4`: 15 files, +1550 / -60 (191 of them generated: `apps/api/openapi.json`, `packages/api-client/src/schema.ts`).
+- M2: `deployment.module.ts` (M), `public/dashboard.facade.ts` (A), `public/dashboard.int.spec.ts` (A)
+- M5 api: `application/dashboard.service.ts` + `.spec.ts` (M), `http/dashboard.schema.ts`, `http/dashboard.int.spec.ts` (M)
+- Lead path: `apps/api/src/app.module.ts` (M, one line)
+- Web: `features/m5-platform/dashboard/` `dashboard.ts`, `dashboard-screen.tsx`, `dashboard.module.css`, `dashboard.spec.mjs` (M); `features/m1-pipeline/environments/index.ts` (M, exports `useEnvironments` and the `EnvironmentView` type)
+- Generated: `apps/api/openapi.json`, `packages/api-client/src/schema.ts` (M)
+- CODEOWNERS will ask: Dulmina (M2 folder), Trishan (`app.module.ts`, M1 web index).
+
+## P2-4. Acceptance criteria
+| AC | Status | Evidence |
+|---|---|---|
+| Deployment summary (#204) feeds the dashboard | Met | `m2-deployment/public/dashboard.int.spec.ts` (5 tests `[AC-T-M2-017] [C-034]`); `http/dashboard.int.spec.ts` "deployments" tests |
+| [#294] Match Figma: "Deployed now" cards, Deployments health row | Partially met | `dashboard.spec.mjs` (card per environment, empty card, failed attempt, fallback, health row). Not built: see P2-7 |
+| [#294] One failing summary shows a partial error | Met | `dashboard.service.spec.ts` "a failing deployments summary makes only that section unavailable"; `http/dashboard.int.spec.ts` "failing deployments leaves the others ok"; `dashboard.spec.mjs` "deployments that failed to load show a retry on their own card only" |
+| [#178] Contract test (M2 section) | Met | `m2-deployment/public/dashboard.int.spec.ts`: newest attempt even if failed; latest release is the newest Active one, never Superseded or local-network-reset (ADR-027 r3.5); empty project; no other project's rows; non-member gets empty lists |
+| R10: block number is a string in JSON | Met | `dashboard.service.spec.ts` "the block number leaves as a decimal string", `JSON.stringify` does not throw; route int spec returns `"9007199254740993"` |
+| Test step 1: numbers match the Deployments and Registry lists | Met by test; manual PENDING | join test in `dashboard.spec.mjs` |
+| Test step 2: a new project shows empty states | Met by test; manual PENDING | "a project with no environments…" and the empty-card test |
+| R294-07 / R294-08 (review of part 1) | Fixed | `dashboard.spec.mjs` "[R294-07]…"; `http/dashboard.int.spec.ts` asserts `M5_FORBIDDEN` |
+| Permission: any member reads, others 404, no session 401 | Met | unchanged route spec still passes; M2 reads deny a non-member |
+
+## P2-5. Verification
+All at `a7897fc4` (the commit after `13d20077` changes only web files; the api results hold, and were re-run at the head).
+| Command | Scope | Result | Notes |
+|---|---|---|---|
+| `pnpm typecheck` (pre-commit hook, every commit) | all packages | PASS | 7/7 tasks |
+| `pnpm --filter @chainops/web typecheck`, `pnpm --filter @chainops/web lint` | web (tokens:check + eslint) | PASS | |
+| `pnpm --filter @chainops/api exec vitest run --project integration` on 6 files: m2 dashboard, m5 dashboard, projects, governance, `app-wiring`, m1 dashboard | api | PASS | 47/47. `app-wiring` boots the real module graph with `DeploymentModule` in `withDependencies` |
+| `pnpm --filter @chainops/api exec vitest run src/modules/m5-platform/application/dashboard.service.spec.ts` | api unit | PASS | 11/11 |
+| `node --import ./src/components/register-test-modules.mjs --test src/features/m5-platform/dashboard/dashboard.spec.mjs` in `apps/web` | web | PASS | 23/23 |
+| the same command on `m1-pipeline/environments/*.spec.mjs` and `m5-platform/audit/*.spec.mjs` | web | PASS | 27/27; the M1 index gained an export |
+| `pnpm openapi:generate` | drift | PASS | working tree stays clean |
+- Same Windows-only local failures as part 1 (symlink `EPERM` in the api unit run, `tokens.spec.mjs` path, `lint:root` on `next-env.d.ts`); they pass on Linux CI at the part 1 head. CI for part 2: UNAVAILABLE until the branch is pushed.
+- Coverage: UNAVAILABLE - not run with coverage. Not run: manual browser steps (stack not started), Playwright (no e2e for this screen).
+- Test limitations: M3 and M4 providers do not exist (those sections stay `unavailable`). M2 provider in the route test is scripted; the real one is tested separately on a rollback transaction.
+
+## P2-6. Known limitations and unfinished items
+- ASSUMPTION (M2): the two Registry reads load the project's whole attempt and Active-entry history and pick the newest per environment. Fine at demo scale. If it matters, only an M2 repository read changes; an index would be a shared-table change, so ask first.
+- ASSUMPTION: M2 sends one attempt and one release per environment, newest first; if more come, the web uses the first.
+- OPEN (design): Figma shows the Local Hardhat card two ways (`get_metadata`: "No confirmed deployment…"; `get_design_context`: "Deployment confirmed", full address, chain 31337). Every environment uses the Sepolia card layout.
+- Environments only M2 knows about (list failed or environment gone) get a card named after their network, without a connection badge.
+- Deliberately not built: "Source run / commit" and "Watcher" rows (run number and commit for a `runId` are not in C-034; watcher is M3), "Next up" (P-51), header connection chips and network selector, "Deployments: no pending tx" workload line.
+- Not in this PR: R294-05 (counts only over the latest 5 runs), R294-06 (per-section timeout, needs a decided value), lead decisions R294-01 and R294-02.
+- No `AGENTS.md` for `apps/api/src/modules/m2-deployment/` or `m5-platform/`; the root `AGENTS.md` was followed.
+- Open questions for owners: Dulmina (M2 facade and spec), Trishan (`app.module.ts`, M1 web index export).
+
+## P2-7. Git
+- Base: part 1 head `b229f548` (branch `294-project-dashboard`, PR #537, draft, not merged). Base on `main`: c8f59f4d (part 1's base).
+- Branch: `294-deployed-now`. Reviewed implementation commit: `a7897fc4 feat(m5): show deployed now on the project dashboard`; before it `13d20077`, `4a1dc10d`, `1aaf0fc7`.
+- Pushed to origin: no. PR: none yet. Working tree at handoff: clean except this file.
+- After #537 merges: `git fetch && git rebase --onto origin/main b229f548 294-deployed-now && git push --force-with-lease` (ticket branch only), then re-check the range.
+
+## P2-8. Instructions for Claude's review
+- Review range: `b229f548...a7897fc4`
+- Focus first on: `dashboard.service.ts` (`toDeploymentDashboardView`: bigint to string, no other field leaks), `dashboard.schema.ts` (strict output), `m2-deployment/public/dashboard.facade.ts` (only the two existing reads; scope by `projectId`), `app.module.ts` (one line), `dashboard-screen.tsx` and `dashboard.ts` (join by environment ID, no invented failure text).
+- Security surfaces touched (A-K): B (authorization: `project.view` in M5 and in the M2 reads), F (deployment history and Registry data shown on the dashboard), I (environment separation: a release belongs to its own environment ID)
+- Documentation consistency check needed: yes - ADR-027 r3.5 and r6, C-034, C-026
+- Commands to re-run: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m2-deployment/public/dashboard.int.spec.ts src/modules/m5-platform/http/dashboard.int.spec.ts src/app-wiring.int.spec.ts`; `node --import ./src/components/register-test-modules.mjs --test src/features/m5-platform/dashboard/dashboard.spec.mjs` in `apps/web`
+- Out of scope, don't review: `apps/api/openapi.json` and `packages/api-client/src/schema.ts`; the Windows-only failures
+
+## P2-9. Manual test steps for the non-author (Definition of Done A19)
+Status: PENDING - manual, non-author. `pnpm dev:infra`, `pnpm db:seed:demo`, sign in as PM on a seeded project, open Overview.
+1. Every environment of the project has a card under "Deployed now". A confirmed contract shows name and version, short address and the confirmation day; they match the Registry page.
+2. The Deployments page shows the same newest attempt per environment; a failed newest attempt appears on the card as "Latest attempt" next to the contract that is still live.
+3. A project with no deployments shows "No confirmed deployment yet" on every card and the Deployments row says "No deployments yet."; no red alerts.
+4. There is no switch to make M2 fail on a running stack; that case is covered by the route int spec. Block the environments request in the browser's network tab: the cards stay, named after the network.
