@@ -162,16 +162,19 @@ export function TeamScreen({
         </section>
         <aside className={styles.roles} aria-labelledby="team-roles-heading">
           <h2 id="team-roles-heading">Project roles</h2>
-          <p>
-            Every member has one project-scoped role. Org Admins manage access but cannot bypass
-            release policies.
+          {/* Copy from Figma 6290:43511. The "Role permissions →" link in the frame has no target
+              in the docs yet (OPEN, see the PR), so it is not drawn. */}
+          <p className={styles.rolesLead}>
+            Every invited member receives their own project-scoped role. Org Admins manage access
+            but cannot bypass release policies.
           </p>
-          <dl>
-            <dt>{ROLE_LABELS.pm}</dt>
-            <dd>Manages the team, approves runs and sets the project's governance.</dd>
-            <dt>{ROLE_LABELS.developer}</dt>
-            <dd>Works on the project; approves runs only when a Project Manager allows it.</dd>
-          </dl>
+          <div className={styles.rolesNote}>
+            <p>Pending ≠ Active</p>
+            <p>
+              Invited users cannot access this project until they accept. Revoked or expired
+              invitations do not grant access.
+            </p>
+          </div>
         </aside>
       </div>
     </div>
