@@ -412,6 +412,20 @@ describe("POST /api/v1/projects/{projectId}/runs/{runNumber}/cancel (#241)", () 
     expect((await get(`/${PROJECT_ID}/runs/${runNumber}`)).status).toBe(200);
   });
 
+  it("[TST-09] an archived project is 409 M5_PROJECT_ARCHIVED (Permission-Catalogue row 22, K6)", async () => {
+    const lifecycle = app!.get<ProjectLifecycleStandIn>(m5.PROJECT_LIFECYCLE_SERVICE);
+    const runNumber = await insertQueuedRun();
+    lifecycle.setLifecycle(PROJECT_ID, "archived");
+    try {
+      const response = await cancel(`/${PROJECT_ID}/runs/${runNumber}`);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({ code: "M5_PROJECT_ARCHIVED" });
+      expect((await get(`/${PROJECT_ID}/runs/${runNumber}`)).status).toBe(200);
+    } finally {
+      lifecycle.setLifecycle(PROJECT_ID, "active");
+    }
+  });
+
   it("another project's run is 404, even with the run number of an existing run", async () => {
     expect((await cancel(`/${OTHER_PROJECT_ID}/runs/128`)).status).toBe(404);
   });
