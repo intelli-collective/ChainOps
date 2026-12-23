@@ -8,6 +8,7 @@ import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { GithubAppCredentialsRepository } from "../infra/github-app-credentials.repository.js";
+import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 
 const TABLE_NAME = "pipeline.github_app_credentials";
 const SETUP_STATE_BYTES = 32;
@@ -58,32 +59,27 @@ export interface DecryptedGitHubAppCredentials {
 @Injectable()
 export class FetchGitHubManifestClient implements GitHubManifestClient {
   async exchangeCode(code: string): Promise<GitHubManifestConversionResult> {
-    let response: Response;
-    try {
-      response = await fetch(
-        `https://api.github.com/app-manifests/${encodeURIComponent(code)}/conversions`,
-        {
-          method: "POST",
-          headers: {
-            Accept: "application/vnd.github+json",
-            "X-GitHub-Api-Version": "2022-11-28",
-          },
+    const response = await githubFetch(
+      `https://api.github.com/app-manifests/${encodeURIComponent(code)}/conversions`,
+      {
+        method: "POST",
+        headers: {
+          Accept: "application/vnd.github+json",
+          "X-GitHub-Api-Version": "2022-11-28",
         },
-      );
-    } catch {
-      throw new UnavailableError("github");
-    }
+      },
+    );
     if (!response.ok) {
       throw new UnavailableError("github");
     }
-    const data = (await response.json()) as {
+    const data = await githubJson<{
       id: number;
       slug: string;
       client_id: string;
       client_secret: string;
       webhook_secret: string;
       pem: string;
-    };
+    }>(response);
     return {
       appId: data.id,
       slug: data.slug,
