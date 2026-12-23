@@ -171,10 +171,31 @@ describe("POST /api/v1/auth/sign-up", () => {
     expect(await storedUser(emailFor("invalid"))).toBeUndefined();
   });
 
-  it("[AC-P-65-01] GET sign-up-options is public and returns only the mode", async () => {
-    const response = await fetch(url.replace("sign-up", "sign-up-options"));
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ mode: "open" });
+  it.each(["open", "invite", "closed"] as const)(
+    "[#152] GET sign-up-options is public and returns only the mode (%s)",
+    async (mode) => {
+      await app.close();
+      process.env.CHAINOPS_SIGNUP_MODE = mode;
+      try {
+        app = await NestFactory.create(SignUpTestModule, { logger: false });
+        app.setGlobalPrefix("api/v1");
+        await app.listen(0, "127.0.0.1");
+        const response = await fetch(`${await app.getUrl()}/api/v1/auth/sign-up-options`);
+        expect(response.status).toBe(200);
+        expect(await response.json()).toEqual({ mode });
+        expect(response.headers.get("set-cookie")).toBeNull();
+      } finally {
+        process.env.CHAINOPS_SIGNUP_MODE = "open";
+      }
+    },
+  );
+
+  it("[#152] GET sign-up-options is throttled per IP: the 11th call in a minute is 429", async () => {
+    const options = () => fetch(url.replace("sign-up", "sign-up-options"));
+    for (let i = 0; i < 10; i++) expect((await options()).status).toBe(200);
+    const limited = await options();
+    expect(limited.status).toBe(429);
+    expect(Number(limited.headers.get("retry-after"))).toBeGreaterThan(0);
   });
 
   it("[ADR-019 r3.1] a cross-site sign-up is refused before anything is stored", async () => {

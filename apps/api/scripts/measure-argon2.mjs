@@ -2,6 +2,7 @@
 // Run on the machine to be measured, after a build: `pnpm --filter @chainops/api build` then
 // `node apps/api/scripts/measure-argon2.mjs [runs]`. Prints milliseconds only; no password is real.
 import console from "node:console";
+import { performance } from "node:perf_hooks";
 import process from "node:process";
 
 const { hashPassword, ARGON2ID_PARAMETERS } =
