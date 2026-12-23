@@ -69,3 +69,11 @@ See `git diff --name-status 9825ffd256e204ef1ed0e311d17cf208d83b6e72...e47d8796d
 - R152-06 fixed: integration tests for the three modes and for the 11th call returning 429.
 - R152-08 fixed: test names use `[#152]`. R152-07 (response schema in openapi) left open, Low.
 - Re-run: eslint on changed files clean; `pnpm typecheck` PASS; sign-up.service.spec 11 PASS; sign-up + sign-in integration 25 PASS; web auth specs 16 + 27 PASS. `pnpm --filter @chainops/web test` stops at `[#91] drift check` (token CSS), which also fails on a clean tree here, so the second half of the script was run by hand.
+
+## 12. Fix round 2
+- New reviewed SHA: e91e2da7861fbbd0942a161dcddfc271d0c411ba (delta: ff4465ce..e91e2da7861fbbd0942a161dcddfc271d0c411ba, code only)
+- R152-09 fixed: the component doc comment is back above `SignUpForm`.
+- R152-10 fixed: after 5 s without an answer the form is shown. The first answer wins, so a late reply does not swap the screen while someone types. Two new DOM tests (timeout, late answer). `lookupTimeoutMs` is a prop for tests only.
+- Re-run: eslint and `tsc --noEmit` in apps/web clean; `sign-up-dom.spec.mjs` 8 PASS; `auth-screens.spec.mjs` 8 PASS.
+- Still open: R152-02 (server hash time), R152-05, R152-07.
+
