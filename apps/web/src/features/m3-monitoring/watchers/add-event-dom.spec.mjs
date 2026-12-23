@@ -29,7 +29,9 @@ const clients = [];
 const { document } = globalThis;
 Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
 function mount(props = {}) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false, gcTime: Infinity } } });
+  const client = new QueryClient({
+    defaultOptions: { queries: { retry: false, gcTime: Infinity } },
+  });
   clients.push(client);
   return render(
     createElement(
@@ -52,7 +54,15 @@ afterEach(() => {
 test("[AC-M3.1.F02-06] adding an event posts the typed signature with an idempotency key and returns to the watcher", async () => {
   respondWith((path, init) => {
     if (init.method === "POST")
-      return reply(200, watcher({ subscriptions: [{ signature: "Released(uint256)", enabled: true }, { signature: "TimeoutExtended(uint256)", enabled: true }] }));
+      return reply(
+        200,
+        watcher({
+          subscriptions: [
+            { signature: "Released(uint256)", enabled: true },
+            { signature: "TimeoutExtended(uint256)", enabled: true },
+          ],
+        }),
+      );
     return reply(200, watcher());
   });
   mount();
