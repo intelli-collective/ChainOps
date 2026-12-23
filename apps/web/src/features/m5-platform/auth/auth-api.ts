@@ -2,7 +2,13 @@
 import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import { links } from "@chainops/contracts";
-import { parseOrgSlugs, type AuthDeps, type SignUpRequest } from "./auth";
+import {
+  parseOrgSlugs,
+  parseSignUpMode,
+  type AuthDeps,
+  type SignUpMode,
+  type SignUpRequest,
+} from "./auth";
 import { parseMe, type Me } from "./profile";
 import type { ResetDeps } from "./password-reset";
 import { parseAccount, parseResendStatus, type VerifyDeps } from "./verify-email";
@@ -20,6 +26,10 @@ export async function signIn(input: { email: string; password: string }): Promis
 
 export async function signUp(input: SignUpRequest): Promise<void> {
   check(await api.POST("/api/v1/auth/sign-up", { body: input }));
+}
+
+export async function fetchSignUpMode(): Promise<SignUpMode | undefined> {
+  return parseSignUpMode(check(await api.GET("/api/v1/auth/sign-up-options")));
 }
 
 export async function signOut(): Promise<void> {

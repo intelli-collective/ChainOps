@@ -170,3 +170,16 @@ test("[#187] sign-in and sign-up go back to the invitation, and sign-up sends it
   await runSignUp(deps({ signUp: async (input) => (sent = input) }), draft);
   assert.equal("invitationToken" in sent, false);
 });
+
+test("[AC-P-65-02] signUpView: invite mode needs an invitation link, closed shows the closed state", async () => {
+  const { signUpView, parseSignUpMode } = await import("./auth.ts");
+  assert.equal(signUpView("open", undefined), "form");
+  assert.equal(signUpView(undefined, undefined), "form");
+  assert.equal(signUpView("closed", undefined), "closed");
+  assert.equal(signUpView("invite", undefined), "invite-needed");
+  assert.equal(signUpView("invite", "/orgs/new"), "invite-needed");
+  assert.equal(signUpView("invite", "/invitations/accept?token=abc"), "form");
+  assert.equal(parseSignUpMode({ mode: "invite" }), "invite");
+  assert.equal(parseSignUpMode({ mode: "x" }), undefined);
+  assert.equal(parseSignUpMode(null), undefined);
+});

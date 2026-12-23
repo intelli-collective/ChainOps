@@ -13,6 +13,7 @@ export const authMessages: ErrorMessageTable = {
     "An account with this e-mail exists. Sign in or reset your password.",
   M5_RESET_TOKEN_INVALID: "This reset link is not valid any more. Request a new one.",
   M5_EMAIL_NOT_VERIFIED: "Verify your e-mail address to continue.",
+  M5_SIGNUP_CLOSED: "Sign-up is closed on this instance.",
   M5_SIGNUP_INVITE_REQUIRED: "You need an invitation to create an account here.",
   M5_INVITATION_EMAIL_MISMATCH: "Sign in with the e-mail address this invitation was sent to.",
 };
@@ -108,6 +109,29 @@ export function invitationTokenFrom(returnPath: string | undefined): string | un
 
 export function withReturnPath(page: "/sign-in" | "/sign-up", returnPath: string | undefined) {
   return returnPath === undefined ? page : `${page}?returnTo=${encodeURIComponent(returnPath)}`;
+}
+
+export type SignUpMode = "open" | "invite" | "closed";
+
+/** What the sign-up page shows. The server stays the authority: this only saves a typed-in form. */
+export type SignUpView = "form" | "invite-needed" | "closed";
+
+/**
+ * `invite` mode needs an invitation link (`returnTo=/invitations/accept?token=…`, #187);
+ * `undefined` (mode not known yet or the lookup failed) shows the form, and the server refuses.
+ */
+export function signUpView(
+  mode: SignUpMode | undefined,
+  returnPath: string | undefined,
+): SignUpView {
+  if (mode === "closed") return "closed";
+  if (mode === "invite" && invitationTokenFrom(returnPath) === undefined) return "invite-needed";
+  return "form";
+}
+
+export function parseSignUpMode(data: unknown): SignUpMode | undefined {
+  const mode = (data as { mode?: unknown } | null)?.mode;
+  return mode === "open" || mode === "invite" || mode === "closed" ? mode : undefined;
 }
 
 export type SignUpRequest = SignUpDraft & {

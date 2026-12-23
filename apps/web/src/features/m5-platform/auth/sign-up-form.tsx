@@ -1,20 +1,23 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { Mail, User } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Checkbox, TextInput } from "#ui/fields";
 import { Button } from "#ui/button";
-import { authDeps as deps } from "./auth-api";
+import { authDeps as deps, fetchSignUpMode } from "./auth-api";
 import {
+  authMessages,
   PASSWORD_HINT,
   runSignUp,
   safeReturnPath,
+  signUpView,
   validateSignUp,
   withReturnPath,
   type FieldErrors,
   type SignUpDraft,
+  type SignUpMode,
 } from "./auth";
 import { AuthShell, FailureNotice, readFailure } from "./auth-shell";
 import { PasswordField } from "./password-field";
@@ -34,6 +37,13 @@ export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
   const [local, setLocal] = useState<FieldErrors<Field>>({});
   const [error, setError] = useState<unknown>(undefined);
   const [pending, setPending] = useState(false);
+
+  const [mode, setMode] = useState<SignUpMode | undefined>(undefined);
+  // A failed lookup leaves the form in place: the server refuses what is not allowed.
+  useEffect(() => {
+    void fetchSignUpMode().then(setMode, () => undefined);
+  }, []);
+  const view = signUpView(mode, returnPath);
 
   const failure = readFailure(error, FIELDS);
   const errorsFor = (field: Field): string[] => [
@@ -63,6 +73,25 @@ export function SignUpForm({ returnTo }: { readonly returnTo?: unknown }) {
       setError(outcome.error);
       setPending(false);
     }
+  }
+
+  if (view !== "form") {
+    return (
+      <AuthShell>
+        <div className={styles.form}>
+          <h1>{view === "closed" ? "Sign-up is closed" : "Invitation needed"}</h1>
+          <p className={styles.lead} role="status">
+            {view === "closed"
+              ? authMessages.M5_SIGNUP_CLOSED
+              : `${authMessages.M5_SIGNUP_INVITE_REQUIRED} Ask the person who runs this instance to invite you.`}
+          </p>
+          <p className={styles.switch}>
+            Already have an account?{" "}
+            <Link href={withReturnPath("/sign-in", returnPath)}>Sign in</Link>
+          </p>
+        </div>
+      </AuthShell>
+    );
   }
 
   return (
