@@ -26,6 +26,17 @@ test("[#276] healthy-watchers sublabel reports the no-watchers, all-healthy and 
   );
 });
 
+test("[R276-01] paused or starting watchers are never folded into All watchers healthy", () => {
+  assert.equal(
+    watcherHealthSummary({ healthy: 1, total: 3, lagging: 0, disconnected: 0, errors: 0 }),
+    "2 paused or starting",
+  );
+  assert.equal(
+    watcherHealthSummary({ healthy: 1, total: 3, lagging: 1, disconnected: 0, errors: 0 }),
+    "1 lagging · 1 paused or starting",
+  );
+});
+
 test("[#276] throughput helpers derive stable series order, the grand total and the tallest bucket", () => {
   const buckets = [
     { hour: "2026-12-23T10:00:00.000Z", series: { Released: 2 } },
