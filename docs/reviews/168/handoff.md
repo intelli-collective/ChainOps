@@ -79,6 +79,7 @@ From `git diff --name-status 201d242a...67d4c304` (19 files, all A except M wher
 - Pushed to origin: yes
 - Working tree at handoff: clean (before this file)
 - PR: https://github.com/intelli-collective/ChainOps/pull/521 (draft)
+- Update after fix round 2 (R168-06): `main` was merged into the branch three times (799734fb, 584ebf46, eb80fcec) instead of a rebase, so the reviewed SHAs above stay valid. The merge-base with `main` is now 9825ffd2 (it was 201d242a when this handoff was written). The only merge conflict was `apps/web/package.json` (the test list); both sides were kept. Latest code commit: 9194c784. `git diff origin/main...HEAD` still lists only this ticket's files (checked in review round 3).
 
 ## 10. Instructions for Claude's review
 - Review range: `201d242a840036b573ea719d859319433a63d6ed...67d4c3046728faa187691f39fe443ca8f3e0f260`
