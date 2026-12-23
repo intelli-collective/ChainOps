@@ -75,5 +75,10 @@ New in this ticket: `domain/{policy-outcomes,scan-comparison}.ts` (+ specs),
 - A `fixup!` commit is on the branch; squash with autosquash before marking ready.
 
 ## 9. Git facts
-- Branch: `538-scans-policy-comparison-search`, based on `220-scans-list-detail-finding` (PR #518)
-- Base: origin/main `8c71b383` at branch time (main has since moved to `c8f59f4d`)
+- Branch: `538-scans-policy-comparison-search`, stacked on `220-scans-list-detail-finding` (PR #518)
+- Base (stack): `bec72560cb4b0f87ab2ac0be1a0ff163c5364a36` (head of #518); `git merge-base origin/main HEAD` is the same SHA
+- origin/main at rebase time: `93008ff1c495305e992da8d936d452613dff25fc`
+- Reviewed SHA (last code commit): `2305636c` - own commits: `3994c3e4`, `3a678422`, `2305636c` (+ this handoff)
+- Own diff: `git diff 220-scans-list-detail-finding...2305636c` - 24 files, about 3 189 lines added
+- The earlier `fixup!` commit was squashed by the autosquash rebase.
+- Re-run: `pnpm lint && pnpm typecheck && pnpm test`; integration: `pnpm --filter @chainops/api exec vitest --project integration run src/modules/m4-governance/public/project-scan-insight.int.spec.ts`
