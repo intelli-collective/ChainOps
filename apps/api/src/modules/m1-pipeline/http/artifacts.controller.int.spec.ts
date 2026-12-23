@@ -5,6 +5,7 @@ import { NestFactory } from "@nestjs/core";
 import {
   type ArtifactId,
   type CommitSha,
+  m4,
   m5,
   type ProjectId,
   type RunId,
@@ -25,6 +26,7 @@ import {
   seedTenancy,
 } from "../../../../test/support/m5/permission-real.js";
 import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
+import { GovernanceServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import {
   AuditStandIn,
   MembersDirectoryStandIn,
@@ -134,6 +136,9 @@ async function seedRun130(tx: Tx): Promise<void> {
     ...requestContextProviders(() => sessionUserId),
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
+    // RunFinalizeService now lives in the shared PipelineModule (#241), which
+    // PipelineHttpModule imports, so M4's hook must resolve even in this unrelated suite.
+    { provide: m4.GOVERNANCE_SERVICE, useValue: new GovernanceServiceStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: unusedTokenClient },
     { provide: GITHUB_REPOSITORIES_CLIENT, useValue: unusedReposClient },
     {
@@ -148,6 +153,7 @@ async function seedRun130(tx: Tx): Promise<void> {
     m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
+    m4.GOVERNANCE_SERVICE,
     GITHUB_APP_TOKEN_CLIENT,
     GITHUB_REPOSITORIES_CLIENT,
     INSTALL_SESSION_RESOLVER,

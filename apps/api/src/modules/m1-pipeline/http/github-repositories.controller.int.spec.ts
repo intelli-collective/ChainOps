@@ -2,12 +2,13 @@
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import type { GitHubInstallationId } from "@chainops/contracts";
-import { m5 } from "@chainops/contracts";
+import { m4, m5 } from "@chainops/contracts";
 import { generateKeyPairSync } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
+import { GovernanceServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import {
   AuditStandIn,
   CallContextFactoryStandIn,
@@ -82,6 +83,9 @@ const reposClient: GitHubRepositoriesClient = {
     { provide: m5.CALL_CONTEXT_FACTORY, useValue: new CallContextFactoryStandIn() },
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
+    // RunFinalizeService now lives in the shared PipelineModule (#241), which
+    // PipelineHttpModule imports, so M4's hook must resolve even in this unrelated suite.
+    { provide: m4.GOVERNANCE_SERVICE, useValue: new GovernanceServiceStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: tokenClient },
     { provide: GITHUB_REPOSITORIES_CLIENT, useValue: reposClient },
     {
@@ -96,6 +100,7 @@ const reposClient: GitHubRepositoriesClient = {
     m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
+    m4.GOVERNANCE_SERVICE,
     GITHUB_APP_TOKEN_CLIENT,
     GITHUB_REPOSITORIES_CLIENT,
     INSTALL_SESSION_RESOLVER,
