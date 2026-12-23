@@ -10,6 +10,7 @@ import {
   INVALID_SIGNATURE_STORAGE,
   InvalidSignatureLimiter,
 } from "./application/invalid-signature-limiter.js";
+import { CancelRunService } from "./application/cancel-run.service.js";
 import { RunsQueryService } from "./application/runs-query.service.js";
 import { TriggerRunService } from "./application/trigger-run.service.js";
 import { WebhookService } from "./application/webhook.service.js";
@@ -48,6 +49,7 @@ import { PipelineModule } from "./pipeline.module.js";
     InstallationService,
     InstallationStatusService,
     RunsQueryService,
+    CancelRunService,
     RunLogStore,
     ArtifactsQueryService,
     // Stateless; the store and repository stay private to M1, so PipelineModule does not export them.

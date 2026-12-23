@@ -55,6 +55,19 @@ export class ExecuteRunHandler implements OnModuleInit {
       const budget = { left: this.logLimit("CHAINOPS_RUN_LOG_TOTAL_MAX_MB") };
       for (const name of STAGE_ORDER) {
         if (name === "cleanup") break;
+        // ADR-026 r1.5: a cancel requested between stages wins over starting the next one.
+        const cancel = await this.database.withTransaction(async (tx) => {
+          const outcome = await this.execution.cancelIfRequestedInTx(tx, payload);
+          if (outcome === "cancelled") {
+            await this.finalize.finalizeInTx(tx, ctx, payload, "cancelled", null);
+          }
+          return outcome;
+        });
+        if (cancel === "finished") return;
+        if (cancel === "cancelled") {
+          await this.runStage(ctx, payload, stages, budget, "cleanup", "cancelled");
+          return;
+        }
         const result = await this.runStage(ctx, payload, stages, budget, name, null);
         if (result === null) return;
         if (result !== undefined) {
@@ -96,16 +109,27 @@ export class ExecuteRunHandler implements OnModuleInit {
       return { status: "failed", summary: "Stage unavailable" };
     });
     const stored = await this.storeLog(payload, name, log, budget);
+    // m1.cancel-run kills the stage's container; that in-flight failure must read as
+    // "cancelled", not "execution_error" (ADR-026 r1.5).
+    const wasCancelRequested =
+      name !== "cleanup" && result.status === "failed"
+        ? await this.database.withTransaction((tx) =>
+            this.execution.isCancelRequestedInTx(tx, payload),
+          )
+        : false;
+    const stageStatus = wasCancelRequested ? ("cancelled" as const) : result.status;
     const outcome =
       name === "cleanup"
         ? undefined
-        : (result.outcome ??
-          (result.status === "failed" || name === "policy" ? "execution_error" : undefined));
+        : wasCancelRequested
+          ? "cancelled"
+          : (result.outcome ??
+            (result.status === "failed" || name === "policy" ? "execution_error" : undefined));
     const saved = await this.database.withTransaction(async (tx) => {
       const done = await this.execution.completeStageInTx(
         tx,
         payload,
-        { ...result, ...stored, name, startedAt },
+        { ...result, ...stored, name, startedAt, status: stageStatus },
         expected,
         outcome,
       );
