@@ -112,7 +112,7 @@ M  apps/web/src/features/m1-pipeline/runs/runs-dom.spec.mjs
 - Reviewed implementation commit SHA: 58007eca8b99cc72c7235af12c45685b55aaa4d7
 - Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - opening now
+- PR: https://github.com/intelli-collective/ChainOps/pull/540
 
 ## 10. Instructions for Claude's review
 - Review range: `c8f59f4dc9d4f42668ab11bec864dbf827fb55b3...58007eca8b99cc72c7235af12c45685b55aaa4d7`
