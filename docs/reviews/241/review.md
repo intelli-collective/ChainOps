@@ -97,3 +97,14 @@ label, so it cannot reach or remove another run's or another install's container
 - `CancelRunHandler`'s `reason: "project_archived"` branch (`system.run.cancelForArchive`) is read
   as correct by inspection (matches the Jobs-and-Events row 33 / Permission-Catalogue row for that
   system action) but has no dedicated test in this diff; not independently re-run.
+
+## Review round 2 - 2026-12-24
+- Previous reviewed SHA: 58007eca8b99cc72c7235af12c45685b55aaa4d7; new reviewed SHA:
+  d540be461e8af77a4f5da1c9695940c7e6ca9802; delta reviewed: `58007eca...d540be46`
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R241-01 | CONFIRMED - Open | Fixed and verified | `cancel-run.service.ts:22,45-48,95-97` now injects `m5.PROJECT_LIFECYCLE_SERVICE` and calls `assertProjectActiveInTx` inside the writing transaction, before `cancelInTx`, returning `fail("conflict", outcome.error.code, outcome.error.message)` on failure. New test `[TST-09] an archived project is 409 M5_PROJECT_ARCHIVED (Permission-Catalogue row 22, K6)` in `runs.controller.int.spec.ts` re-run: 17/17 passed in the file. Checked that `statusFor()` (`apps/api/src/platform/errors/problem-details.ts:82`) resolves the HTTP status from the error catalogue entry for the code first, so passing a fixed `"conflict"` category through for a hypothetical `M5_PROJECT_NOT_FOUND` (deleted project) result would still correctly produce 404, not 409 - no new defect there. |
+| R241-02 | CONFIRMED - Open | Fixed and verified | `runs-screen.tsx:299-306`: the footer's `<div className={styles.views}>` wrapper is replaced with a plain fragment, relying on `Dialog`'s own `.actions` footer wrapper. Web DOM suite re-run: 17/17 passed; `tsc --noEmit` clean. |
+- New findings: none. Reviewed the full delta (`cancel-run.service.ts`, `runs.controller.int.spec.ts`, `runs-screen.tsx`) line by line; no other behavior changed.
+- Commands re-run: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/http/runs.controller.int.spec.ts` (17 passed); `pnpm --filter @chainops/api exec vitest run --project unit src/modules/m1-pipeline` (335 passed, 1 pre-existing unrelated fail, 2 skipped); `pnpm --filter @chainops/api exec tsc --noEmit -p tsconfig.json` (clean); `node --test src/features/m1-pipeline/runs/*.spec.mjs` in `apps/web` (17 passed); `pnpm exec tsc --noEmit -p tsconfig.json` in `apps/web` (clean).
+- Decision: **PASS** - both findings from round 1 are fixed and verified; no findings above Low were ever open, and the one Low finding is also fixed.
