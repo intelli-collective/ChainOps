@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { links, type AlertSeverity } from "@chainops/contracts";
+import { links, type AlertRuleType, type AlertSeverity } from "@chainops/contracts";
 import { api } from "#api/client";
 import { Button } from "../../../lib/ui/button";
 import { TextInput, Textarea, Select, Checkbox } from "../../../components/forms/fields";
@@ -36,6 +36,7 @@ export function CreateAlertRuleScreen({
   const [refresh, setRefresh] = useState(0);
   const [name, setName] = useState("");
   const [description, setDescription] = useState("");
+  const [type, setType] = useState<AlertRuleType>("event");
   const [severity, setSeverity] = useState<AlertSeverity>("warning");
   const [targetId, setTargetId] = useState("");
   const [signature, setSignature] = useState("");
@@ -67,9 +68,10 @@ export function CreateAlertRuleScreen({
         setSource(data);
         setName(mode === "similar" ? `Copy of ${data.name}`.slice(0, 100) : data.name);
         setDescription(data.description);
+        setType(data.type);
         setSeverity(data.severity);
         setTargetId(data.registryEntryId);
-        setSignature(data.eventSignature);
+        setSignature(data.eventSignature ?? "");
         setThreshold(data.threshold);
         setWindowMinutes(String(data.windowMinutes));
         setRecipients(data.recipientEmails.join(", "));
@@ -110,21 +112,24 @@ export function CreateAlertRuleScreen({
     setBusy(true);
     setFeedback("");
     setErrors(new Map());
-    const body = {
-      type: "event" as const,
+    const recipientEmails = recipients
+      .split(/[,;\n]/)
+      .map((email) => email.trim())
+      .filter(Boolean);
+    const base = {
       name,
       description,
       severity,
       registryEntryId: targetId,
-      eventSignature: signature,
       threshold,
       windowMinutes: Number(windowMinutes),
       enabled,
-      recipientEmails: recipients
-        .split(/[,;\n]/)
-        .map((email) => email.trim())
-        .filter(Boolean),
+      recipientEmails,
     };
+    const body =
+      type === "transaction"
+        ? { ...base, type: "transaction" as const }
+        : { ...base, type: "event" as const, eventSignature: signature };
     const fingerprint = JSON.stringify(body);
     if (attempt.current?.fingerprint !== fingerprint)
       attempt.current = { fingerprint, key: crypto.randomUUID() };
@@ -213,7 +218,7 @@ export function CreateAlertRuleScreen({
                 loading ||
                 loadError ||
                 !target ||
-                !signature ||
+                (type === "event" && !signature) ||
                 (mode !== "create" && !source)
               }
             >
@@ -247,8 +252,17 @@ export function CreateAlertRuleScreen({
             <div className={styles.column}>
               <Card title="Basic information" icon="basic">
                 <div className={styles.pair}>
-                  <Select label="Rule type" value="event" required disabled>
+                  <Select
+                    label="Rule type"
+                    required
+                    value={type}
+                    onChange={(event) => {
+                      setType(event.target.value as AlertRuleType);
+                      setSignature("");
+                    }}
+                  >
                     <option value="event">Event</option>
+                    <option value="transaction">Transaction</option>
                   </Select>
                   <Select
                     label="Severity"
@@ -304,24 +318,35 @@ export function CreateAlertRuleScreen({
             <div className={styles.column}>
               <Card title="Condition" icon="condition">
                 <div className={styles.pair}>
-                  <Select label="Condition type" required value="volume" disabled>
-                    <option value="volume">Event volume</option>
-                  </Select>
                   <Select
-                    label="Event"
+                    label="Condition type"
                     required
-                    value={signature}
-                    disabled={!target}
-                    onChange={(event) => setSignature(event.target.value)}
-                    {...field("eventSignature")}
+                    value={type === "transaction" ? "failed-count" : "volume"}
+                    disabled
                   >
-                    <option value="">Choose an event</option>
-                    {target?.events.map((item) => (
-                      <option key={item} value={item}>
-                        {item}
-                      </option>
-                    ))}
+                    {type === "transaction" ? (
+                      <option value="failed-count">Failed transaction count</option>
+                    ) : (
+                      <option value="volume">Event volume</option>
+                    )}
                   </Select>
+                  {type === "event" && (
+                    <Select
+                      label="Event"
+                      required
+                      value={signature}
+                      disabled={!target}
+                      onChange={(event) => setSignature(event.target.value)}
+                      {...field("eventSignature")}
+                    >
+                      <option value="">Choose an event</option>
+                      {target?.events.map((item) => (
+                        <option key={item} value={item}>
+                          {item}
+                        </option>
+                      ))}
+                    </Select>
+                  )}
                 </div>
                 <div className={styles.pair}>
                   <TextInput
@@ -329,7 +354,11 @@ export function CreateAlertRuleScreen({
                     required
                     value={threshold}
                     inputMode="numeric"
-                    description="Alert when the count is greater than this value."
+                    description={
+                      type === "transaction"
+                        ? "Alert when the failed transaction count is greater than this value."
+                        : "Alert when the count is greater than this value."
+                    }
                     onChange={(event) => setThreshold(event.target.value)}
                     {...field("threshold")}
                   />
@@ -345,6 +374,11 @@ export function CreateAlertRuleScreen({
                     {...field("windowMinutes")}
                   />
                 </div>
+                {type === "transaction" && (
+                  <p className={styles.hint}>
+                    Counts failed direct calls to this contract. Internal calls are not covered.
+                  </p>
+                )}
               </Card>
               <Card title="Notifications" icon="notifications">
                 <Checkbox label="In-app notification" checked disabled />

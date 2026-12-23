@@ -167,7 +167,11 @@ export function AlertRulesScreen({ orgSlug, projectId }: RuleScreenProps) {
               {
                 id: "type",
                 header: "Type",
-                cell: () => <span className={styles.linkText}>Event</span>,
+                cell: (row) => (
+                  <span className={styles.linkText}>
+                    {row.type === "transaction" ? "Transaction" : "Event"}
+                  </span>
+                ),
               },
               {
                 id: "name",
@@ -181,15 +185,20 @@ export function AlertRulesScreen({ orgSlug, projectId }: RuleScreenProps) {
               {
                 id: "condition",
                 header: "Condition",
-                cell: (row) => (
-                  <>
-                    <span>{row.eventSignature}</span>
-                    <br />
+                cell: (row) =>
+                  row.type === "transaction" ? (
                     <span>
-                      &gt; {row.threshold} events in {row.windowMinutes} minutes
+                      &gt; {row.threshold} failed transactions in {row.windowMinutes} minutes
                     </span>
-                  </>
-                ),
+                  ) : (
+                    <>
+                      <span>{row.eventSignature}</span>
+                      <br />
+                      <span>
+                        &gt; {row.threshold} events in {row.windowMinutes} minutes
+                      </span>
+                    </>
+                  ),
               },
               {
                 id: "target",
