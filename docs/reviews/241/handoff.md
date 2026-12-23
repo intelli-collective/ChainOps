@@ -110,9 +110,9 @@ M  apps/web/src/features/m1-pipeline/runs/runs-dom.spec.mjs
 - Base commit SHA: c8f59f4dc9d4f42668ab11bec864dbf827fb55b3
 - Implementation branch: 241-cancel-a-run
 - Reviewed implementation commit SHA: 58007eca8b99cc72c7235af12c45685b55aaa4d7
-- Pushed to origin: no (not yet - will push before opening the PR)
+- Pushed to origin: yes
 - Working tree at handoff: clean
-- PR: UNAVAILABLE - not opened yet
+- PR: UNAVAILABLE - opening now
 
 ## 10. Instructions for Claude's review
 - Review range: `c8f59f4dc9d4f42668ab11bec864dbf827fb55b3...58007eca8b99cc72c7235af12c45685b55aaa4d7`
