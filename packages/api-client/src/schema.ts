@@ -2513,14 +2513,14 @@ export interface operations {
               name: string;
               description: string;
               /** @enum {string} */
-              type: "event";
+              type: "event" | "transaction";
               /** @enum {string} */
               severity: "critical" | "warning" | "info";
               /** Format: uuid */
               registryEntryId: string;
               contractName: string;
               contractAddress: string;
-              eventSignature: string;
+              eventSignature: string | null;
               threshold: string;
               windowMinutes: number;
               enabled: boolean;
@@ -2548,22 +2548,38 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": {
-          name: string;
-          /** @default  */
-          description?: string;
-          /** @enum {string} */
-          type: "event";
-          /** @enum {string} */
-          severity: "critical" | "warning" | "info";
-          /** Format: uuid */
-          registryEntryId: string;
-          eventSignature: string;
-          threshold: string;
-          windowMinutes: number;
-          enabled: boolean;
-          recipientEmails?: string[];
-        };
+        "application/json":
+          | {
+              name: string;
+              /** @default  */
+              description?: string;
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** Format: uuid */
+              registryEntryId: string;
+              threshold: string;
+              windowMinutes: number;
+              enabled: boolean;
+              recipientEmails?: string[];
+              /** @enum {string} */
+              type: "event";
+              eventSignature: string;
+            }
+          | {
+              name: string;
+              /** @default  */
+              description?: string;
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** Format: uuid */
+              registryEntryId: string;
+              threshold: string;
+              windowMinutes: number;
+              enabled: boolean;
+              recipientEmails?: string[];
+              /** @enum {string} */
+              type: "transaction";
+            };
       };
     };
     responses: {
@@ -2578,14 +2594,14 @@ export interface operations {
             name: string;
             description: string;
             /** @enum {string} */
-            type: "event";
+            type: "event" | "transaction";
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** Format: uuid */
             registryEntryId: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            eventSignature: string | null;
             threshold: string;
             windowMinutes: number;
             enabled: boolean;
@@ -2649,14 +2665,14 @@ export interface operations {
             name: string;
             description: string;
             /** @enum {string} */
-            type: "event";
+            type: "event" | "transaction";
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** Format: uuid */
             registryEntryId: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            eventSignature: string | null;
             threshold: string;
             windowMinutes: number;
             enabled: boolean;
@@ -2685,23 +2701,40 @@ export interface operations {
     };
     requestBody: {
       content: {
-        "application/json": {
-          name: string;
-          /** @default  */
-          description?: string;
-          /** @enum {string} */
-          type: "event";
-          /** @enum {string} */
-          severity: "critical" | "warning" | "info";
-          /** Format: uuid */
-          registryEntryId: string;
-          eventSignature: string;
-          threshold: string;
-          windowMinutes: number;
-          enabled: boolean;
-          recipientEmails?: string[];
-          expectedVersion: number;
-        };
+        "application/json":
+          | {
+              name: string;
+              /** @default  */
+              description?: string;
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** Format: uuid */
+              registryEntryId: string;
+              threshold: string;
+              windowMinutes: number;
+              enabled: boolean;
+              recipientEmails?: string[];
+              /** @enum {string} */
+              type: "event";
+              eventSignature: string;
+              expectedVersion: number;
+            }
+          | {
+              name: string;
+              /** @default  */
+              description?: string;
+              /** @enum {string} */
+              severity: "critical" | "warning" | "info";
+              /** Format: uuid */
+              registryEntryId: string;
+              threshold: string;
+              windowMinutes: number;
+              enabled: boolean;
+              recipientEmails?: string[];
+              /** @enum {string} */
+              type: "transaction";
+              expectedVersion: number;
+            };
       };
     };
     responses: {
@@ -2716,14 +2749,14 @@ export interface operations {
             name: string;
             description: string;
             /** @enum {string} */
-            type: "event";
+            type: "event" | "transaction";
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** Format: uuid */
             registryEntryId: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            eventSignature: string | null;
             threshold: string;
             windowMinutes: number;
             enabled: boolean;
@@ -2766,14 +2799,14 @@ export interface operations {
             name: string;
             description: string;
             /** @enum {string} */
-            type: "event";
+            type: "event" | "transaction";
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** Format: uuid */
             registryEntryId: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            eventSignature: string | null;
             threshold: string;
             windowMinutes: number;
             enabled: boolean;
@@ -2912,7 +2945,9 @@ export interface operations {
               ruleName: string;
               contractName: string;
               contractAddress: string;
-              eventSignature: string;
+              /** @enum {string} */
+              type: "event" | "transaction";
+              eventSignature: string | null;
               /** @enum {string} */
               severity: "critical" | "warning" | "info";
               /** @enum {string} */
@@ -2960,7 +2995,9 @@ export interface operations {
             ruleName: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            /** @enum {string} */
+            type: "event" | "transaction";
+            eventSignature: string | null;
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** @enum {string} */
@@ -3036,7 +3073,9 @@ export interface operations {
             ruleName: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            /** @enum {string} */
+            type: "event" | "transaction";
+            eventSignature: string | null;
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** @enum {string} */
@@ -3112,7 +3151,9 @@ export interface operations {
             ruleName: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            /** @enum {string} */
+            type: "event" | "transaction";
+            eventSignature: string | null;
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** @enum {string} */
@@ -3188,7 +3229,9 @@ export interface operations {
             ruleName: string;
             contractName: string;
             contractAddress: string;
-            eventSignature: string;
+            /** @enum {string} */
+            type: "event" | "transaction";
+            eventSignature: string | null;
             /** @enum {string} */
             severity: "critical" | "warning" | "info";
             /** @enum {string} */
