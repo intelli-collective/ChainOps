@@ -97,3 +97,13 @@ From `git diff --name-status 201d242a...67d4c304` (19 files, all A except M wher
 | R168-04 | New DOM test for the archived (disabled) view | team-dom.spec.mjs (AC-M5.5.F03-36) | DOM run: 7 tests pass |
 - Commands re-run: vitest integration project-members.int.spec.ts PASS (8); team.spec.mjs PASS (4); team-dom.spec.mjs PASS (7); tsc --noEmit (apps/api) PASS; eslint on the changed API spec clean.
 - Not fixed: R168-03 (lead approval of partial delivery) belongs to the lead; PR #521 still says "pending".
+
+## Fix round 2
+- Reason: the Figma visual check (frame 6290:43464) and a tester's note found UI mismatches. Previous reviewed SHA: e456aafb7a31bee11adf1b66768dfec14ce57075; code since then: merge of main (799734fb, only apps/web/package.json conflicted) and the fix commit 9194c7848ec0da0ac8bdcc8c0270fd7f4a18a3c8.
+| Mismatch | What changed | Paths | Evidence |
+|---|---|---|---|
+| Card fill was #171717, Figma is #202020 | Both cards use --co-bg-card | apps/web/src/features/m5-platform/team/team.module.css | token value read from styles/tokens.css; NOT checked in a browser |
+| Project roles card copy, size and colour differ | Figma copy, 16px primary text, "Pending ≠ Active" note; the PM/Developer rule list was removed because it is not in the design and stated rules no document gives | team-screen.tsx, team.module.css | DOM test AC-M5.5.F03-37 |
+- Commands run: team-dom.spec.mjs PASS (8); eslint on the team folder clean; tsc --noEmit (apps/web) clean; prettier unchanged.
+- OPEN: the "Role permissions →" link in the frame has no target in the docs; it is not drawn. Needs the lead or the designer.
+- Not fixed: pending invitations table and its intro line (partial delivery, R168-03). The shell breadcrumb and sidebar highlight were not checked.
