@@ -92,3 +92,20 @@ No auth, signer, sandbox, webhook or key surface. Checked: every new route has `
   - R168-06 (Low, CONFIRMED): handoff section 9 still gives base 201d242a and does not mention the three merges of `main`. Owner: Fazreen (note in the handoff, no code change).
 - Missing visual proof: no browser or screenshot comparison exists; the #202020 and copy fixes rest on the token value and the DOM test only.
 - Decision: **PASS WITH WARNINGS** - no open Critical or High finding. Open: R168-03 (lead), R168-05, R168-06, `test-integration` pending on the head, the non-author re-run on the new head (DoD A19) and a browser check against Figma. Note: the same model wrote the code and this review, so it is not independent.
+
+---
+
+## Review round 4 - 2026-12-23
+- Previous reviewed SHA: 9194c784 (round 3). New reviewed code SHA: 9194c784 (no code change since round 3). Branch head after the latest merge of `main`: see the PR; only merges of `main` and docs came after 9194c784.
+- Revision check: `git diff origin/main...HEAD` (without docs/reviews/168) still lists the same 19 files as in round 3; the last merge of `main` had no conflict.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R168-03 | Open | Fixed and verified | @Trishan0 submitted a PR review APPROVED on 2026-12-23. A later push dismissed it, so he must approve again after the last push (branch protection drops approvals on new commits). |
+| R168-05 | Open (Low) | Accepted pending the invitations ticket | The copy is verbatim from Figma; the lead approved the partial delivery |
+| R168-06 | Open (Low) | Fixed and verified | handoff.md section 9 now says the base moved and lists the merges of `main` |
+- Non-author run (DoD A19): done. Achintha Jayawickarama (@achinim2004) re-tested on `eb80fcec` in Edge at 1440 px; the report is in a comment on PR #521. The three ticket steps and the five extra checks (sole PM, remove, own row, non-member, archived) all PASS. The visual check also PASS (both cards `rgb(32, 32, 32)`; Project roles card copy and note). Not tested: other browsers and widths below 1440 px. The reviewer did not repeat this run; the result is the tester's.
+- Tester notes:
+  - The Members card is shorter than the Project roles card (about 276 px against 343 px with two members); Figma draws both at the same height. Most likely caused by the missing invitations table. Accepted.
+  - R168-07 (Low, POSSIBLE): the tester saw no "Team Info" entry in the project sidebar. `apps/web/src/shell/navigation.ts:28` does define it (`["team", "Team Info", "Manage", links.team]`), so this is unexplained. To confirm: the tester reloads on a clean build and checks the Manage group; if it is still missing, open a shell ticket (not this one, because the shell is not in #168's file list). Owner: Fazreen with the tester.
+- Re-run by reviewer this round: none (no code change). CI on `eb80fcec`: all 14 checks pass (checked 2026-12-23). The merge of `main` after it still needs a green CI run.
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding; all acceptance criteria Met. Open: R168-07 (Low, possible), the Figma visual check is done only by the tester's computed styles and eye (no screenshot), and @Trishan0 must approve again after the last push. Note: the same model wrote the code and this review, so it is not independent; the tester's run and the lead's approval are the independent evidence.
