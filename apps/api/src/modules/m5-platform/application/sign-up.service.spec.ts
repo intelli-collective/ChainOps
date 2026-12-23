@@ -101,6 +101,13 @@ describe("SignUpService", () => {
     expect(inserted).toHaveLength(0);
   });
 
+  it.each(["open", "invite", "closed"] as const)(
+    "[AC-P-65-01] signUpMode() reports the configured mode (%s)",
+    (mode) => {
+      expect(setup(mode).service.signUpMode()).toBe(mode);
+    },
+  );
+
   it("[ADR-019 r8.1] closed mode → M5_SIGNUP_CLOSED, nothing stored", async () => {
     const { service, inserted } = setup("closed");
     expect(await service.signUp(input)).toMatchObject({
