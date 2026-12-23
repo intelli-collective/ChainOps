@@ -11,9 +11,11 @@ import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { ChangesPanel, PolicyPanel } from "./scan-insight-panels";
 import {
   dateFormat,
   findingHref,
+  findingId,
   locationLabel,
   otherCountsLabel,
   revision,
@@ -23,8 +25,10 @@ import {
   severityOrder,
   type FindingSeverity,
   type ProjectScan,
+  type ScanComparison,
   type ScanFinding,
   type ScanFindingsPage,
+  type ScanPolicy,
 } from "./scans";
 import styles from "./scans.module.css";
 
@@ -35,6 +39,9 @@ type ViewProps = {
   projectId: string;
   scan: ProjectScan | undefined;
   findings: readonly ScanFinding[] | undefined;
+  /** `undefined` while loading, `null` when the run has no policy evaluation. */
+  policy: ScanPolicy | null | undefined;
+  comparison: ScanComparison | undefined;
   severity: SeverityFilter;
   onSeverity: (severity: SeverityFilter) => void;
   error: unknown;
@@ -48,6 +55,8 @@ export function ScanDetailView({
   projectId,
   scan,
   findings,
+  policy,
+  comparison,
   severity,
   onSeverity,
   error,
@@ -107,6 +116,14 @@ export function ScanDetailView({
           )}
         </ul>
       </div>
+    );
+    const insight = (
+      <>
+        <PolicyPanel policy={policy} />
+        {state.kind !== "running" && (
+          <ChangesPanel comparison={comparison} orgSlug={orgSlug} projectId={projectId} />
+        )}
+      </>
     );
     let details;
     if (state.kind === "running") {
@@ -183,7 +200,7 @@ export function ScanDetailView({
                         </Link>
                       ),
                     },
-                    { id: "detector", header: "Detector", cell: (row) => row.detector },
+                    { id: "identifier", header: "Identifier", cell: findingId },
                     {
                       id: "severity",
                       header: "Severity",
@@ -215,6 +232,7 @@ export function ScanDetailView({
           Findings are analyzer output; the release policy decides whether the run may continue.
         </p>
         {identity}
+        {insight}
         {details}
       </>
     );
@@ -254,6 +272,31 @@ export function ScanDetailScreen({
       return result.data.scan;
     },
   });
+  const policy = useQuery<ScanPolicy | null>({
+    queryKey: ["m4", projectId, "scan-policy", scanId],
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/projects/{projectId}/security/scans/{scanId}/policy", {
+        params: { path: { projectId, scanId } },
+        signal,
+      });
+      if (!result.response.ok || !result.data)
+        throw new ApiResponseError(result.error, result.response);
+      return result.data.policy;
+    },
+  });
+  const comparison = useQuery<ScanComparison>({
+    queryKey: ["m4", projectId, "scan-comparison", scanId],
+    enabled: scan.data !== undefined && scan.data.status !== "running",
+    queryFn: async ({ signal }) => {
+      const result = await api.GET(
+        "/api/v1/projects/{projectId}/security/scans/{scanId}/comparison",
+        { params: { path: { projectId, scanId } }, signal },
+      );
+      if (!result.response.ok || !result.data)
+        throw new ApiResponseError(result.error, result.response);
+      return result.data.comparison;
+    },
+  });
   const pages = useInfiniteQuery<
     ScanFindingsPage,
     Error,
@@ -291,11 +334,15 @@ export function ScanDetailScreen({
       projectId={projectId}
       scan={scan.data}
       findings={pages.data?.pages.flatMap((page) => page.items)}
+      policy={policy.data}
+      comparison={comparison.data}
       severity={severity}
       onSeverity={setSeverity}
-      error={scan.error ?? pages.error}
+      error={scan.error ?? policy.error ?? comparison.error ?? pages.error}
       retry={() => {
         void scan.refetch();
+        void policy.refetch();
+        void comparison.refetch();
         void pages.refetch();
       }}
       more={pages.hasNextPage ? () => void pages.fetchNextPage() : undefined}

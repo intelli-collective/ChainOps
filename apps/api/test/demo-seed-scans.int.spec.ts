@@ -88,6 +88,35 @@ describe("[#220] demo scans on PostgreSQL", () => {
     ).toEqual({ items: [], nextCursor: null });
   });
 
+  it("[#538] the seeded scans show the policy result and compare #131 with #128 on main", async () => {
+    await seed();
+    const headers = { cookie: await signIn(demoAccounts.pm.email) };
+    type Item = {
+      scanId: string;
+      runId: string;
+      policy: { decision: string } | null;
+      changes: { baselineScanId: string; added: number; persistent: number; fixed: number } | null;
+    };
+    const { items } = (await (await fetch(scansUrl(), { headers })).json()) as { items: Item[] };
+    const blocked = items.find((item) => item.runId === demoRunId(131));
+    const clean = items.find((item) => item.runId === demoRunId(128));
+    // The policy results are the ones the governance seed recorded, not inferred from findings.
+    expect(blocked?.policy?.decision).toBe("blocked");
+    expect(clean?.policy?.decision).toBe("allowed");
+    // #128 is the older scan and has nothing before it; #131 is compared with #128.
+    expect(clean?.changes).toBeNull();
+    expect(blocked?.changes).toEqual({
+      baselineScanId: clean?.scanId,
+      added: 8,
+      persistent: 0,
+      fixed: 0,
+    });
+    const panel = await fetch(`${scansUrl()}/${blocked?.scanId}/policy`, { headers });
+    expect(await panel.json()).toMatchObject({
+      policy: { current: { decision: "blocked", rules: expect.any(Array) as unknown } },
+    });
+  });
+
   it("[#220] an outsider gets not found", async () => {
     await seed();
     const headers = { cookie: await signIn(demoAccounts.outsider.email) };

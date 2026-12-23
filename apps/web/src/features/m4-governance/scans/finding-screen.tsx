@@ -8,7 +8,14 @@ import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { dateFormat, runLabel, scanHref, type ProjectScan, type ScanFinding } from "./scans";
+import {
+  dateFormat,
+  findingId,
+  runLabel,
+  scanHref,
+  type ProjectScan,
+  type ScanFinding,
+} from "./scans";
 import styles from "./scans.module.css";
 
 type FindingResponse = { scan: ProjectScan; finding: ScanFinding };
@@ -56,6 +63,7 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
     body = (
       <>
         {/* Scanner text is untrusted: rendered as text by React, never as markup. */}
+        <p className={styles.eyebrow}>{findingId(finding)}</p>
         <h1 id="finding-heading">{finding.title}</h1>
         <p className={styles.intro}>
           Detected by Slither ({finding.detector}) · Static analysis finding, not a verified
@@ -90,6 +98,12 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
             <div>
               <dt>Detector</dt>
               <dd>{finding.detector}</dd>
+            </div>
+            <div>
+              <dt>Fingerprint</dt>
+              <dd>
+                <code>{finding.fingerprint}</code>
+              </dd>
             </div>
           </dl>
           <p className={styles.note}>

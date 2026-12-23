@@ -10,6 +10,12 @@ export type ScanFindingsPage =
 export type ScanFinding = ScanFindingsPage["items"][number];
 export type FindingSeverity = ScanFinding["severity"];
 export type ScanStatus = ProjectScan["status"];
+export type ScanPolicy = NonNullable<
+  operations["ProjectScansController_policy"]["responses"][200]["content"]["application/json"]["policy"]
+>;
+export type ScanComparison =
+  operations["ProjectScansController_comparison"]["responses"][200]["content"]["application/json"]["comparison"];
+export type PolicyFilter = "all" | NonNullable<ProjectScan["policy"]>["decision"] | "not_evaluated";
 
 export { failureLabels, locationLabel, severityLabels, severityOrder };
 
@@ -64,3 +70,43 @@ export function scanBody(scan: ProjectScan): ScanBody {
   const count = total(scan);
   return count === 0 ? { kind: "clean" } : { kind: "findings", total: count };
 }
+
+export const policyFilters: readonly [PolicyFilter, string][] = [
+  ["all", "All results"],
+  ["blocked", "Blocked"],
+  ["review_required", "Review required"],
+  ["allowed", "Allowed"],
+  ["not_evaluated", "Not evaluated"],
+];
+
+/**
+ * Distinct findings added and fixed against the previous succeeded scan of the branch. A scan with
+ * no comparison says why it has none; it is never shown as "no changes".
+ */
+export function changesLabel(scan: ProjectScan): string {
+  if (scan.changes) return `${scan.changes.added} new · ${scan.changes.fixed} fixed`;
+  return scan.status === "succeeded" ? "Nothing to compare" : "—";
+}
+
+/** The identifier the finding page and lists show: detector and the start of its fingerprint. */
+export const findingId = (finding: { detector: string; fingerprint: string }) =>
+  `${finding.detector} · ${finding.fingerprint.slice(0, 8)}`;
+
+export const notComparableLabels = {
+  scan_not_succeeded: "This scan did not complete, so it cannot be compared.",
+  no_baseline: "There is no earlier succeeded scan on this branch to compare with.",
+  fingerprint_version_changed:
+    "The earlier scan identifies findings differently, so the two cannot be matched.",
+} as const;
+
+export const caveatLabels = {
+  slither_version_changed:
+    "Slither was updated between the two scans. A new or fixed finding may come from the tool, not the code.",
+} as const;
+
+export const triggerLabels = { stage: "Policy stage", reevaluation: "Re-evaluation" } as const;
+
+export const ruleLabel = (rule: NonNullable<ScanPolicy["current"]["rules"]>[number]) =>
+  rule.kind === "block"
+    ? `Block ${severityLabels[rule.severity].toLowerCase()} findings`
+    : `Require review for ${severityLabels[rule.severity].toLowerCase()} findings`;

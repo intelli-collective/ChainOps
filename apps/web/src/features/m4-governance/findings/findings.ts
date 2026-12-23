@@ -62,7 +62,7 @@ export function scanView(scan: RunScan): ScanView {
   return total === 0 ? { kind: "clean" } : { kind: "findings", total };
 }
 
-export function locationLabel(item: ScanFinding): string | null {
+export function locationLabel(item: Pick<ScanFinding, "file" | "line">): string | null {
   if (item.file === null) return null;
   const name = item.file.split("/").at(-1) ?? item.file;
   return item.line === null ? name : `${name}:${item.line}`;

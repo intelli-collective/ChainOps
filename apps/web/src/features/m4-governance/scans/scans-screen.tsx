@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
 import { useInfiniteQuery } from "@tanstack/react-query";
 import { api } from "#api/client";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
@@ -11,11 +11,14 @@ import { DataTable } from "#ui/data-table";
 import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import {
+  changesLabel,
   countsLabel,
   dateFormat,
+  policyFilters,
   revision,
   runLabel,
   scanHref,
+  type PolicyFilter,
   type ProjectScan,
   type ScanStatus,
   type ScansPage,
@@ -36,6 +39,11 @@ type ViewProps = {
   scans: readonly ProjectScan[] | undefined;
   filter: StatusFilter;
   onFilter: (filter: StatusFilter) => void;
+  policyFilter: PolicyFilter;
+  onPolicyFilter: (filter: PolicyFilter) => void;
+  /** The applied search (branch or commit). */
+  search: string;
+  onSearch: (search: string) => void;
   error: unknown;
   retry: () => void;
   more?: (() => void) | undefined;
@@ -48,11 +56,21 @@ export function ScansView({
   scans,
   filter,
   onFilter,
+  policyFilter,
+  onPolicyFilter,
+  search,
+  onSearch,
   error,
   retry,
   more,
   loadingMore,
 }: ViewProps) {
+  const [draft, setDraft] = useState(search);
+  const filtered = filter !== "all" || policyFilter !== "all" || search !== "";
+  const submit = (event: FormEvent) => {
+    event.preventDefault();
+    onSearch(draft.trim());
+  };
   const response = error instanceof ApiResponseError ? error : undefined;
   const retryButton = (
     <Button variant="secondary" onClick={retry}>
@@ -79,9 +97,9 @@ export function ScansView({
       <Empty
         title="No scans found"
         message={
-          filter === "all"
-            ? "Scans appear here after a run reaches the Slither stage."
-            : "Choose another status to see more scans."
+          filtered
+            ? "No scan matches these filters. Change or clear them to see more scans."
+            : "Scans appear here after a run reaches the Slither stage."
         }
       />
     );
@@ -107,8 +125,25 @@ export function ScansView({
               header: "Status",
               cell: (row) => <StatusBadge domain="scanStatus" value={row.status} />,
             },
+            {
+              id: "policy",
+              header: "Policy result",
+              cell: (row) =>
+                row.policy ? (
+                  <StatusBadge domain="policyDecision" value={row.policy.decision} />
+                ) : (
+                  <span className={styles.muted}>Not evaluated</span>
+                ),
+            },
             { id: "revision", header: "Revision", cell: revision },
             { id: "findings", header: "Findings", cell: countsLabel },
+            {
+              id: "changes",
+              header: "Since previous scan",
+              cell: (row) => (
+                <span className={row.changes ? undefined : styles.muted}>{changesLabel(row)}</span>
+              ),
+            },
             {
               id: "scanned",
               header: "Scanned (UTC)",
@@ -143,6 +178,45 @@ export function ScansView({
         Every Slither scan run by the pipeline, newest first. Open a scan to see its findings.
       </p>
       <div className={styles.toolbar}>
+        <form role="search" className={styles.search} onSubmit={submit}>
+          <label>
+            Search
+            <input
+              type="search"
+              value={draft}
+              maxLength={100}
+              placeholder="Branch or commit"
+              onChange={(event) => setDraft(event.target.value)}
+            />
+          </label>
+          <Button type="submit" variant="secondary">
+            Search
+          </Button>
+          {search !== "" && (
+            <Button
+              variant="secondary"
+              onClick={() => {
+                setDraft("");
+                onSearch("");
+              }}
+            >
+              Clear
+            </Button>
+          )}
+        </form>
+        <label>
+          Policy result
+          <select
+            value={policyFilter}
+            onChange={(event) => onPolicyFilter(event.target.value as PolicyFilter)}
+          >
+            {policyFilters.map(([value, label]) => (
+              <option key={value} value={value}>
+                {label}
+              </option>
+            ))}
+          </select>
+        </label>
         <label>
           Status
           <select value={filter} onChange={(event) => onFilter(event.target.value as StatusFilter)}>
@@ -165,6 +239,8 @@ export function ScansView({
 
 export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId: string }) {
   const [filter, setFilter] = useState<StatusFilter>("all");
+  const [policyFilter, setPolicyFilter] = useState<PolicyFilter>("all");
+  const [search, setSearch] = useState("");
   const query = useInfiniteQuery<
     ScansPage,
     Error,
@@ -172,7 +248,7 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
     readonly unknown[],
     string | undefined
   >({
-    queryKey: ["m4", projectId, "scans", filter],
+    queryKey: ["m4", projectId, "scans", filter, policyFilter, search],
     initialPageParam: undefined as string | undefined,
     getNextPageParam: (last) => last.nextCursor ?? undefined,
     // A running scan is looked at again until it ends.
@@ -187,6 +263,8 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
           query: {
             limit: 25,
             ...(filter === "all" ? {} : { status: filter }),
+            ...(policyFilter === "all" ? {} : { policy: policyFilter }),
+            ...(search === "" ? {} : { search }),
             ...(pageParam === undefined ? {} : { cursor: pageParam }),
           },
         },
@@ -204,6 +282,10 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
       scans={query.data?.pages.flatMap((page) => page.items)}
       filter={filter}
       onFilter={setFilter}
+      policyFilter={policyFilter}
+      onPolicyFilter={setPolicyFilter}
+      search={search}
+      onSearch={setSearch}
       error={query.error}
       retry={() => void query.refetch()}
       more={query.hasNextPage ? () => void query.fetchNextPage() : undefined}
