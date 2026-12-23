@@ -7,13 +7,12 @@ import { RunSandboxService } from "./application/run-sandbox.service.js";
 import { TestStageService } from "./application/test-stage.service.js";
 import { CheckoutStageService } from "./application/checkout-stage.service.js";
 import { StageCommandService } from "./application/stage-command.service.js";
-import { RunFinalizeService } from "./application/run-finalize.service.js";
 import { StageRunnerService } from "./application/stage-runner.service.js";
 import { WalletKeyEncryptionService } from "./infra/wallet-key-encryption.service.js";
 import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
-import { RunExecutionRepository } from "./infra/run-execution.repository.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
+import { CancelRunHandler } from "./jobs/cancel-run.handler.js";
 import { RunDockerClient } from "./infra/docker/run-docker.client.js";
 import {
   FetchSourceArchiveClient,
@@ -45,7 +44,6 @@ export class PipelineJobsModule {
               config.getOrThrow<string>("CHAINOPS_RUN_BUILD_NETWORK"),
             ),
         },
-        RunExecutionRepository,
         RunLogStore,
         { provide: SOURCE_ARCHIVE_CLIENT, useFactory: () => new FetchSourceArchiveClient() },
         { provide: BUILD_ENV, useValue: {} },
@@ -55,9 +53,9 @@ export class PipelineJobsModule {
         RunSandboxService,
         CheckoutStageService,
         StageRunnerService,
-        RunFinalizeService,
         ExecuteRunHandler,
         GenerateWalletHandler,
+        CancelRunHandler,
         WalletKeyEncryptionService,
       ],
     };

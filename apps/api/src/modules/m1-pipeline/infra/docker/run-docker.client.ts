@@ -283,6 +283,34 @@ export class RunDockerClient {
     }
   }
 
+  /**
+   * m1.cancel-run has no container ID (it is only ever held in the executor's in-memory
+   * closure, never persisted), so it finds the run's container by its ownership labels
+   * instead (ADR-015 r10.2). A run with no container running yet is a no-op: the executor's
+   * own cancellation check catches that case between stages.
+   */
+  async removeByRunId(runId: string): Promise<void> {
+    this.assertRunId(runId);
+    const filters = JSON.stringify({
+      label: [
+        "chainops.managed=true",
+        `chainops.install_id=${this.settings.installId}`,
+        `chainops.run_id=${runId}`,
+      ],
+    });
+    const found = this.decode(
+      z.array(z.object({ Id: z.string() })),
+      (await this.call(
+        "GET",
+        `/containers/json?all=true&filters=${encodeURIComponent(filters)}`,
+      )) ?? [],
+    );
+    for (const { Id } of found) {
+      this.assertId(Id);
+      await this.remove(Id, runId);
+    }
+  }
+
   private async inspectOwned(id: string, runId: string, missingOk = false) {
     this.assertRunId(runId);
     const response = await this.call(

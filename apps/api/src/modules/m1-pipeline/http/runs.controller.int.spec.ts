@@ -8,7 +8,7 @@ import { pipelineRuns } from "../infra/tables/pipeline-runs.table.js";
 import { pipelineStages } from "../infra/tables/pipeline-stages.table.js";
 import { Global, type INestApplication, Module } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
-import { m5, type ProjectId } from "@chainops/contracts";
+import { m4, m5, type ProjectId } from "@chainops/contracts";
 import { generateKeyPairSync } from "node:crypto";
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
@@ -20,15 +20,18 @@ import {
 } from "../../../../test/support/m5/permission-real.js";
 import { requestContextProviders } from "../../../../test/support/m5/request-context.providers.js";
 import { m1Ids } from "../../../../test/support/stand-ins/m1/index.js";
+import { GovernanceServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import {
   AuditStandIn,
   MembersDirectoryStandIn,
   PermissionStandIn,
   NotificationStandIn,
   ProjectLifecycleStandIn,
+  STAND_IN_CORRELATION_ID,
 } from "../../../../test/support/stand-ins/m5/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
 import {
   GITHUB_APP_TOKEN_CLIENT,
   type GitHubAppTokenClient,
@@ -79,6 +82,9 @@ const unusedReposClient: GitHubRepositoriesClient = {
     ...requestContextProviders(() => sessionUserId),
     { provide: m5.AUDIT_SERVICE, useValue: new AuditStandIn() },
     { provide: m5.NOTIFICATION_SERVICE, useValue: new NotificationStandIn() },
+    // RunFinalizeService now lives in the shared PipelineModule (#241), so a cancelled Queued
+    // run's direct finalize call needs M4's hook even in this HTTP-only test harness.
+    { provide: m4.GOVERNANCE_SERVICE, useValue: new GovernanceServiceStandIn() },
     { provide: GITHUB_APP_TOKEN_CLIENT, useValue: unusedTokenClient },
     { provide: GITHUB_REPOSITORIES_CLIENT, useValue: unusedReposClient },
     {
@@ -93,6 +99,7 @@ const unusedReposClient: GitHubRepositoriesClient = {
     m5.MEMBERS_DIRECTORY,
     m5.AUDIT_SERVICE,
     m5.NOTIFICATION_SERVICE,
+    m4.GOVERNANCE_SERVICE,
     GITHUB_APP_TOKEN_CLIENT,
     GITHUB_REPOSITORIES_CLIENT,
     INSTALL_SESSION_RESOLVER,
@@ -280,5 +287,137 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     expect((await get(`/${PROJECT_ID}/runs/abc`)).status).toBe(400);
     expect((await get(`/${PROJECT_ID}/runs/0`)).status).toBe(404);
     expect((await get(`/${PROJECT_ID}/runs/999`)).status).toBe(404);
+  });
+});
+
+describe("POST /api/v1/projects/{projectId}/runs/{runNumber}/cancel (#241)", () => {
+  let storageDir: string | undefined;
+  let database: Awaited<ReturnType<typeof startTestDatabase>> | undefined;
+  let app: INestApplication | undefined;
+  let origin: string;
+  let runningRunNumber = 200;
+
+  const cancel = (path: string) =>
+    fetch(`${origin}/api/v1/projects${path}/cancel`, { method: "POST" });
+  const get = (path: string) => fetch(`${origin}/api/v1/projects${path}`);
+
+  beforeAll(async () => {
+    database = await startTestDatabase();
+    process.env.DATABASE_URL = database.databaseUrl;
+    storageDir = await mkdtemp(join(tmpdir(), "chainops-runs-cancel-"));
+    process.env.CHAINOPS_STORAGE_DIR = storageDir;
+    process.env.CHAINOPS_PUBLIC_URL = "http://localhost:3000";
+    process.env.CHAINOPS_GITHUB_APP_ID = "12345";
+    process.env.CHAINOPS_GITHUB_APP_PRIVATE_KEY = privateKey;
+
+    app = await NestFactory.create(RunsHttpTestModule, { logger: false, abortOnError: false });
+    await app.get(QueueService).start();
+    await app.get(DatabaseService).withTransaction(async (tx) => {
+      await seedTenancy(tx);
+      await seedRun128(tx);
+      await seedRun129(tx);
+    });
+    app.setGlobalPrefix("api/v1");
+    await app.listen(0, "127.0.0.1");
+    origin = await app.getUrl();
+  });
+
+  beforeEach(() => {
+    permissions = new PermissionStandIn({ allow: ["project.view", "run.cancel"] });
+    sessionUserId = fx.user.developer.id;
+  });
+
+  afterAll(async () => {
+    try {
+      await app?.close();
+    } finally {
+      await database?.stop();
+      if (storageDir) await rm(storageDir, { recursive: true, force: true });
+    }
+  });
+
+  async function insertRunningRun(): Promise<number> {
+    const runNumber = ++runningRunNumber;
+    await app!.get(DatabaseService).withTransaction((tx) =>
+      tx.insert(pipelineRuns).values({
+        projectId: PROJECT_ID,
+        runNumber,
+        trigger: "manual",
+        triggeredByUserId: fx.user.developer.id,
+        branch: "main",
+        commitSha: "c".repeat(40),
+        configVersionId: m1Ids.configV1,
+        correlationId: STAND_IN_CORRELATION_ID,
+        status: "running",
+        startedAt: new Date(),
+      }),
+    );
+    return runNumber;
+  }
+
+  /** A fresh Queued run, isolated from other tests that cancel it. */
+  async function insertQueuedRun(): Promise<number> {
+    const runNumber = ++runningRunNumber;
+    await app!.get(DatabaseService).withTransaction((tx) =>
+      tx.insert(pipelineRuns).values({
+        projectId: PROJECT_ID,
+        runNumber,
+        trigger: "manual",
+        triggeredByUserId: fx.user.developer.id,
+        branch: "feature/queued",
+        configVersionId: m1Ids.configV1,
+        correlationId: STAND_IN_CORRELATION_ID,
+      }),
+    );
+    return runNumber;
+  }
+
+  it("[#241] cancelling a Queued run decides Cancelled at once, no job needed", async () => {
+    const runNumber = await insertQueuedRun();
+    const response = await cancel(`/${PROJECT_ID}/runs/${runNumber}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string; outcome: string | null };
+    expect(body).toMatchObject({ status: "finished", outcome: "cancelled" });
+
+    expect((await get(`/${PROJECT_ID}/runs/${runNumber}`)).status).toBe(200);
+  });
+
+  it("[#241] cancelling a Running run only records the request; outcome is decided by the worker", async () => {
+    const runNumber = await insertRunningRun();
+    const response = await cancel(`/${PROJECT_ID}/runs/${runNumber}`);
+    expect(response.status).toBe(200);
+    const body = (await response.json()) as { status: string; outcome: string | null };
+    expect(body).toMatchObject({ status: "running", outcome: null });
+
+    // Idempotent: cancelling again while still Running does not fail or re-decide anything.
+    const second = await cancel(`/${PROJECT_ID}/runs/${runNumber}`);
+    expect(second.status).toBe(200);
+  });
+
+  it("[#241] cancelling an already-Finished run is 409 M1_RUN_NOT_CANCELLABLE", async () => {
+    const response = await cancel(`/${PROJECT_ID}/runs/128`);
+    expect(response.status).toBe(409);
+    expect(await response.json()).toMatchObject({ code: "M1_RUN_NOT_CANCELLABLE" });
+  });
+
+  it("[TST-09] an insufficient role is 403, not a silent no-op (ADR-020 r2.4)", async () => {
+    permissions = new PermissionStandIn({
+      allow: ["project.view"],
+      deny: { "run.cancel": "ROLE_INSUFFICIENT" },
+    });
+    const runNumber = await insertQueuedRun();
+    const response = await cancel(`/${PROJECT_ID}/runs/${runNumber}`);
+    expect(response.status).toBe(403);
+    expect(await response.json()).toMatchObject({ code: "M5_FORBIDDEN" });
+    expect((await get(`/${PROJECT_ID}/runs/${runNumber}`)).status).toBe(200);
+  });
+
+  it("another project's run is 404, even with the run number of an existing run", async () => {
+    expect((await cancel(`/${OTHER_PROJECT_ID}/runs/128`)).status).toBe(404);
+  });
+
+  it("a missing run number is 404", async () => {
+    expect((await cancel(`/${PROJECT_ID}/runs/999999`)).status).toBe(404);
+    expect((await cancel(`/${PROJECT_ID}/runs/0`)).status).toBe(404);
   });
 });

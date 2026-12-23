@@ -1,6 +1,6 @@
 // Run, stage and artifact reads for C-007 and the runs API (T-M1-022). Every query is scoped by
 // project ID in the WHERE clause, never checked afterwards (API-05, ADR-007 rule 4).
-import type { CallContext, ProjectId, RunId } from "@chainops/contracts";
+import type { CallContext, ProjectId, RunId, UserId } from "@chainops/contracts";
 import { Injectable } from "@nestjs/common";
 import { and, asc, count, desc, eq, gte, inArray, lt, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
@@ -127,5 +127,68 @@ export class RunsRepository {
       .from(artifacts)
       .where(and(eq(artifacts.projectId, projectId), eq(artifacts.runId, runId)))
       .orderBy(asc(artifacts.sourceFile), asc(artifacts.contractName));
+  }
+
+  /**
+   * ADR-026 r1.5. A Queued run is cancelled directly (no job needed): outcome is decided and
+   * all stages skipped here. A Running run only records the request; the worker's stage loop
+   * and the m1.cancel-run job (killing the container) decide the outcome. Locks the run row
+   * so this can never race the worker's own CAS writes.
+   */
+  async cancelInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    runNumber: number,
+    byUserId: UserId,
+  ): Promise<
+    | { readonly kind: "not_found" }
+    | { readonly kind: "already_finished" }
+    | { readonly kind: "queued_cancelled"; readonly run: RunRow }
+    | {
+        readonly kind: "cancel_requested";
+        readonly run: RunRow;
+        readonly alreadyRequested: boolean;
+      }
+  > {
+    const now = new Date();
+    const [row] = await tx
+      .select()
+      .from(pipelineRuns)
+      .where(and(eq(pipelineRuns.projectId, projectId), eq(pipelineRuns.runNumber, runNumber)))
+      .for("update");
+    if (!row) return { kind: "not_found" };
+    if (row.status === "finished") return { kind: "already_finished" };
+
+    if (row.status === "queued") {
+      const [run] = await tx
+        .update(pipelineRuns)
+        .set({
+          status: "finished",
+          outcome: "cancelled",
+          outcomeAt: now,
+          outcomeReason: "Cancelled",
+          finishedAt: now,
+          cancelRequestedByUserId: byUserId,
+          cancelRequestedAt: now,
+          updatedAt: now,
+        })
+        .where(eq(pipelineRuns.id, row.id))
+        .returning();
+      await tx
+        .update(pipelineStages)
+        .set({ status: "skipped", finishedAt: now, updatedAt: now })
+        .where(and(eq(pipelineStages.runId, row.id), eq(pipelineStages.status, "pending")));
+      return { kind: "queued_cancelled", run: run! };
+    }
+
+    // status === "running"
+    if (row.cancelRequestedAt !== null)
+      return { kind: "cancel_requested", run: row, alreadyRequested: true };
+    const [run] = await tx
+      .update(pipelineRuns)
+      .set({ cancelRequestedByUserId: byUserId, cancelRequestedAt: now, updatedAt: now })
+      .where(eq(pipelineRuns.id, row.id))
+      .returning();
+    return { kind: "cancel_requested", run: run!, alreadyRequested: false };
   }
 }

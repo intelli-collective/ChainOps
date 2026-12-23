@@ -677,6 +677,86 @@ describe("m1.execute-run", () => {
     expect(m4Stages.calls).toEqual([]);
   });
 
+  it("[#241] a cancel requested before any stage starts skips every stage but Cleanup", async () => {
+    const payload = await newRun();
+    await db.withTransaction((tx) =>
+      tx
+        .update(pipelineRuns)
+        .set({ cancelRequestedByUserId: fx.user.developer.id, cancelRequestedAt: new Date() })
+        .where(eq(pipelineRuns.id, payload.runId)),
+    );
+    await worker().deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "cancelled" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:skipped",
+      "build:skipped",
+      "test:skipped",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+  });
+
+  it("[#241] a cancel requested between stages wins over starting the next one, outcome written once", async () => {
+    const payload = await newRun();
+    checkout.checkout.mockImplementationOnce(async () => {
+      await db.withTransaction((tx) =>
+        tx
+          .update(pipelineRuns)
+          .set({ cancelRequestedByUserId: fx.user.developer.id, cancelRequestedAt: new Date() })
+          .where(eq(pipelineRuns.id, payload.runId)),
+      );
+      return { status: "passed", containerId: "a1".repeat(32) };
+    });
+    governance.onRunFinalizedInTx.mockClear();
+    await worker().deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "cancelled" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:passed",
+      "build:skipped",
+      "test:skipped",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+      expect.anything(),
+      expect.anything(),
+      expect.objectContaining({ outcome: "cancelled" }),
+    );
+    // A second delivery (retry) must not hand the run on again or move it off Finished.
+    await worker().deliver(payload);
+    expect(governance.onRunFinalizedInTx).toHaveBeenCalledTimes(1);
+  });
+
+  it("[#241] a stage killed by m1.cancel-run reads as cancelled, not execution_error", async () => {
+    const payload = await newRun();
+    // The cancel request lands while the stage is in flight (its container is being killed),
+    // not before it starts: the loop-top check would otherwise skip it outright (ADR-026 r1.5).
+    checkout.checkout.mockImplementationOnce(async () => {
+      await db.withTransaction((tx) =>
+        tx
+          .update(pipelineRuns)
+          .set({ cancelRequestedByUserId: fx.user.developer.id, cancelRequestedAt: new Date() })
+          .where(eq(pipelineRuns.id, payload.runId)),
+      );
+      return { status: "failed", summary: "Stage unavailable", containerId: "c3".repeat(32) };
+    });
+    await worker().deliver(payload);
+    const { run, stages } = await state(payload.runId);
+    expect(run).toMatchObject({ status: "finished", outcome: "cancelled" });
+    expect(stages.map(({ name, status }) => `${name}:${status}`)).toEqual([
+      "checkout:cancelled",
+      "build:skipped",
+      "test:skipped",
+      "slither:skipped",
+      "policy:skipped",
+      "cleanup:passed",
+    ]);
+  });
+
   it("[AC-M1.7.F01] refuses to claim a run ID scoped to another project", async () => {
     const payload = await newRun();
     const { deliver, m4Stages } = worker();

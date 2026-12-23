@@ -3,10 +3,12 @@
 import {
   Controller,
   Get,
+  HttpCode,
   Inject,
   Param,
   ParseIntPipe,
   ParseUUIDPipe,
+  Post,
   Query,
   Req,
 } from "@nestjs/common";
@@ -15,6 +17,7 @@ import { type CallContext, m1, m5, type Page, type ProjectId } from "@chainops/c
 import { ValidationFailedError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { Requires } from "../../../platform/http/requires.decorator.js";
+import { CancelRunService } from "../application/cancel-run.service.js";
 import { decodeRunCursor, type RunDetail } from "../application/run-read.service.js";
 import { RunsQueryService } from "../application/runs-query.service.js";
 import {
@@ -33,6 +36,7 @@ const runNotFound = () =>
 export class RunsController {
   constructor(
     private readonly runs: RunsQueryService,
+    private readonly cancel: CancelRunService,
     @Inject(m5.CALL_CONTEXT_FACTORY) private readonly contexts: m5.CallContextFactory,
   ) {}
 
@@ -87,6 +91,22 @@ export class RunsController {
     const ctx = await this.projectContext(request, projectId);
     if (runNumber < 1) throw runNotFound();
     const result = await this.runs.getStageLog(ctx, projectId, runNumber, query.stage);
+    if (!result.ok) throw toProblem(result.error);
+    return result.value;
+  }
+
+  /** `POST .../{runNumber}/cancel` (#241). Returns the run as it stands right after cancelling. */
+  @Requires("run.cancel")
+  @Post(":runNumber/cancel")
+  @HttpCode(200)
+  async cancelRun(
+    @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
+    @Param("runNumber", ParseIntPipe) runNumber: number,
+    @Req() request: unknown,
+  ): Promise<RunDetail> {
+    const ctx = await this.projectContext(request, projectId);
+    if (runNumber < 1) throw runNotFound();
+    const result = await this.cancel.cancelRun(ctx, projectId, runNumber);
     if (!result.ok) throw toProblem(result.error);
     return result.value;
   }

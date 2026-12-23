@@ -106,12 +106,43 @@ export class RunExecutionRepository {
     return started ? now : null;
   }
 
+  /**
+   * Loop-top check between stages (ADR-026 r1.5): a pending cancel wins over starting the
+   * next stage. Writes outcome='cancelled' and skips remaining pending stages in the same
+   * transaction as completeStageInTx would, so the caller still owes the Cleanup stage + finalize.
+   */
+  async cancelIfRequestedInTx(tx: Tx, run: RunKey): Promise<"continue" | "cancelled" | "finished"> {
+    const now = new Date();
+    const [row] = await tx
+      .select({ outcome: pipelineRuns.outcome, cancelRequestedAt: pipelineRuns.cancelRequestedAt })
+      .from(pipelineRuns)
+      .where(and(runScope(run), eq(pipelineRuns.status, "running")))
+      .for("update");
+    if (!row || row.outcome !== null) return "finished";
+    if (row.cancelRequestedAt === null) return "continue";
+    await tx
+      .update(pipelineRuns)
+      .set({ outcome: "cancelled", outcomeAt: now, outcomeReason: "Cancelled", updatedAt: now })
+      .where(runScope(run));
+    await this.skipPendingInTx(tx, run, now);
+    return "cancelled";
+  }
+
+  /** Classifies an in-flight stage failure that may have been caused by m1.cancel-run killing the container. */
+  async isCancelRequestedInTx(tx: Tx, run: RunKey): Promise<boolean> {
+    const [row] = await tx
+      .select({ cancelRequestedAt: pipelineRuns.cancelRequestedAt })
+      .from(pipelineRuns)
+      .where(runScope(run));
+    return row !== undefined && row.cancelRequestedAt !== null;
+  }
+
   async completeStageInTx(
     tx: Tx,
     run: RunKey,
     stage: {
       name: StageName;
-      status: "passed" | "failed";
+      status: "passed" | "failed" | "cancelled";
       startedAt: Date;
       summary?: string;
       logStorageKey?: string;

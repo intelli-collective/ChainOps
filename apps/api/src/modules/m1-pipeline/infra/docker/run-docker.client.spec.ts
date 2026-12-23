@@ -106,4 +106,44 @@ describe("proxy-only runner client", () => {
     request.mockResolvedValue(new Response("private diagnostic", { status: 500 }));
     await expect(client.create(run)).rejects.toThrow("docker unavailable");
   });
+
+  describe("[#241] removeByRunId (m1.cancel-run's container lookup)", () => {
+    it("finds the run's container by its ownership labels, then removes it like remove()", async () => {
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(json([{ Id: id }]))
+        .mockResolvedValueOnce(json({ Config: { Labels: spec.body.Labels } }))
+        .mockResolvedValueOnce(noContent())
+        .mockResolvedValueOnce(noContent())
+        .mockResolvedValueOnce(new Response(null, { status: 404 }));
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      await client.removeByRunId(run.runId);
+      const [firstUrl] = request.mock.calls[0]!;
+      const href =
+        firstUrl instanceof URL
+          ? firstUrl.href
+          : firstUrl instanceof Request
+            ? firstUrl.url
+            : firstUrl;
+      expect(href).toContain("/v1.47/containers/json?all=true&filters=");
+      expect(decodeURIComponent(href)).toContain(`"chainops.run_id=${run.runId}"`);
+      expect(request.mock.calls.filter(([, options]) => options?.method === "DELETE")).toHaveLength(
+        1,
+      );
+    });
+
+    it("is a no-op when no container carries the run's labels (between-stage cancel)", async () => {
+      const request = vi.fn<typeof fetch>().mockResolvedValueOnce(json([]));
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      await client.removeByRunId(run.runId);
+      expect(request).toHaveBeenCalledTimes(1);
+    });
+
+    it("refuses a malformed run ID before any call", async () => {
+      const request = vi.fn<typeof fetch>();
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      await expect(client.removeByRunId("../../foreign")).rejects.toThrow("Invalid run ID");
+      expect(request).not.toHaveBeenCalled();
+    });
+  });
 });
