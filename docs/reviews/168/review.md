@@ -72,3 +72,23 @@ No auth, signer, sandbox, webhook or key surface. Checked: every new route has `
 - Re-run by reviewer: integration `project-members.int.spec.ts` PASS (8); `team.spec.mjs` PASS (4); `team-dom.spec.mjs` PASS (7). CI on PR #521: commit-hygiene, commitlint, contract-names, install, openapi-drift PASS; build, lint, test-integration and others still pending at review time (UNVERIFIED until they finish; the earlier `next-env.d.ts` lint warning may show up there).
 - New findings: none
 - Decision: **PASS WITH WARNINGS** - no open Critical or High; R168-03 (lead approval of partial delivery) is still open, and the non-author run of the test steps plus the Figma visual check are not done. The condition from round 1 still applies: without the lead's approval of partial delivery, treat as FAIL.
+
+---
+
+## Review round 3 - 2026-12-23
+- Previous reviewed SHA: e456aafb7a31bee11adf1b66768dfec14ce57075; new reviewed SHA: 9194c784 (fix commit "match the team page cards to the design frame"); branch head at review: eb80fcec48bd29edbfb7e34a08f431c6f43cb2a4.
+- Delta reviewed: the team page files changed by 9194c784 (team-screen.tsx, team.module.css, team-dom.spec.mjs). The branch now also carries two merges of `main` (799734fb, 584ebf46, eb80fcec). Those bring other tickets' code and are out of scope. The team API files (`project-members.*`, `project-member-list.repository.ts`) have no change since round 2 (`git diff e456aafb 9194c784` on them is empty).
+- Revision check: SHAs exist; `git diff origin/main...HEAD` (without docs/reviews/168) lists exactly the team files, `members.schema.ts`, the membership module, `apps/web/package.json`, `page.tsx`, `openapi.json` and `schema.ts`, so the merges added no unrelated change to this PR. The merge-base is now 9825ffd2 (main), not 201d242a as in handoff section 9. No AI trailers; no `.skip`/`.only`.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R168-01 | Fixed | Still fixed | IDs `F03-27` to `-37` are used only in the team tests |
+| R168-02 | Fixed | Still fixed | API files unchanged; CI test-integration pending (see below) |
+| R168-03 | Open | Not fixed (owner: lead) | The request is posted on PR #521; no answer recorded |
+| R168-04 | Fixed | Still fixed | `[AC-M5.5.F03-36]` passes |
+- Figma check (code against frame 6290:43464, not a browser run): card fill now `--co-bg-card` = #202020 (tokens.css) = Figma; Project roles card copy, 16px primary text and the "Pending ≠ Active" note match the frame; the PM/Developer rule list (unsupported business claims) is gone. Not drawn: the "Role permissions →" link (no target in any doc), the pending invitations table, the invitation intro line (partial delivery).
+- Re-run by reviewer: `team.spec.mjs` PASS (4); `team-dom.spec.mjs` PASS (8, incl. new `[AC-M5.5.F03-37]`); eslint on the team folder clean; prettier clean. Integration `project-members.int.spec.ts` not re-run (no API change); CI at review time: all checks pass except `test-integration` (pending). `pr-body` had failed because an edit dropped `Refs #168`; it was restored and passes.
+- New findings:
+  - R168-05 (Low, CONFIRMED): the side card says "Every invited member…" and "Pending ≠ Active… invitations", but the page draws no invitations. Copy is verbatim from Figma, so this is accepted by design until the invitations ticket lands. Owner: lead / designer.
+  - R168-06 (Low, CONFIRMED): handoff section 9 still gives base 201d242a and does not mention the three merges of `main`. Owner: Fazreen (note in the handoff, no code change).
+- Missing visual proof: no browser or screenshot comparison exists; the #202020 and copy fixes rest on the token value and the DOM test only.
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding. Open: R168-03 (lead), R168-05, R168-06, `test-integration` pending on the head, the non-author re-run on the new head (DoD A19) and a browser check against Figma. Note: the same model wrote the code and this review, so it is not independent.
