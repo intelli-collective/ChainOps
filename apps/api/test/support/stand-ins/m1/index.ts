@@ -3,6 +3,7 @@ export * from "./environment-read.stand-in.js";
 export * from "./github-status.stand-in.js";
 export * from "./ids.js";
 export * from "./lifecycle-hooks.stand-in.js";
+export * from "./pipeline-dashboard.stand-in.js";
 export * from "./project-setup.stand-in.js";
 export * from "./rpc-client-factory.stand-in.js";
 export * from "./run-read.stand-in.js";
