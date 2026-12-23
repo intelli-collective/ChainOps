@@ -18,6 +18,15 @@ const deploymentSummary = {
   latestDeploymentPerEnvironment: [],
   latestReleases: [],
 } satisfies m2.DeploymentDashboardSummary;
+const release = {
+  registryEntryId: "entry-1",
+  environmentId: "env-sepolia",
+  network: "sepolia",
+  contractName: "Escrow",
+  version: 3,
+  lifecycle: "active",
+  deployBlockNumber: 9_007_199_254_740_993n,
+} as unknown as m2.ReleaseEvidence;
 const monitoringSummary = { openAlertCount: 1 } as unknown as m3.MonitoringDashboardSummary;
 const activityItem = { id: "event-1", action: "m5.member.removed" } as unknown as AuditLogItem;
 
@@ -66,6 +75,44 @@ describe("DashboardService", () => {
       recentActivity: { status: "ok", data: [activityItem] },
     });
     expect(listForProject).toHaveBeenCalledWith(ctx, projectId, { limit: RECENT_ACTIVITY_LIMIT });
+  });
+
+  it("[AC-P-50] [C-034] the block number leaves as a decimal string, so the page can be serialized", async () => {
+    const { service } = build({
+      deployments: provider({
+        latestDeploymentPerEnvironment: [],
+        latestReleases: [
+          { environmentId: release.environmentId, release },
+          { environmentId: "env-local" as m2.LatestRelease["environmentId"], release: null },
+        ],
+      } satisfies m2.DeploymentDashboardSummary),
+    });
+    const dashboard = await service.getDashboard(ctx, projectId);
+    expect(() => JSON.stringify(dashboard)).not.toThrow();
+    expect(dashboard.deployments).toMatchObject({
+      status: "ok",
+      data: {
+        latestReleases: [
+          {
+            release: { contractName: "Escrow", version: 3, deployBlockNumber: "9007199254740993" },
+          },
+          { release: null },
+        ],
+      },
+    });
+  });
+
+  it("[AC-#294] a failing deployments summary makes only that section unavailable", async () => {
+    const { service } = build({ deployments: failingProvider(new Error("registry store down")) });
+    const dashboard = await service.getDashboard(ctx, projectId);
+    expect(dashboard.deployments).toEqual({
+      status: "unavailable",
+      code: "PLATFORM_INTERNAL_ERROR",
+      correlationId: ctx.correlationId,
+    });
+    expect(dashboard.pipeline.status).toBe("ok");
+    expect(dashboard.recentActivity.status).toBe("ok");
+    expect(JSON.stringify(dashboard)).not.toContain("registry store down");
   });
 
   it("[AC-P-50] checks project.view once, on this project, before reading anything", async () => {
