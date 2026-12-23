@@ -8,6 +8,9 @@ import { GovernanceModule } from "./governance.module.js";
 import { ApprovalDecisionController } from "./http/approval-decision.controller.js";
 import { ApprovalsController } from "./http/approvals.controller.js";
 import { ProjectScansQueryService } from "./application/project-scans-query.service.js";
+import { ScanComparisonQueryService } from "./application/scan-comparison-query.service.js";
+import { ScanPolicyQueryService } from "./application/scan-policy-query.service.js";
+import { ScanInsightRepository } from "./infra/scan-insight.repository.js";
 import { ProjectScansController } from "./http/project-scans.controller.js";
 import { RunScanController } from "./http/run-scan.controller.js";
 
@@ -24,6 +27,9 @@ import { RunScanController } from "./http/run-scan.controller.js";
     ApprovalsQueryService,
     RunScanQueryService,
     ProjectScansQueryService,
+    ScanPolicyQueryService,
+    ScanComparisonQueryService,
+    ScanInsightRepository,
     PolicyEvaluationRepository,
     RunPolicyQueryService,
   ],

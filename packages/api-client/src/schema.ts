@@ -932,6 +932,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/security/scans/{scanId}/policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_policy"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/security/scans/{scanId}/comparison": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectScansController_comparison"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/security/scans/{scanId}/findings": {
     parameters: {
       query?: never;
@@ -3819,6 +3851,8 @@ export interface operations {
       query?: {
         limit?: number;
         status?: "running" | "succeeded" | "failed";
+        policy?: "allowed" | "review_required" | "blocked" | "not_evaluated";
+        search?: string;
         cursor?: string;
       };
       header?: never;
@@ -3859,6 +3893,20 @@ export interface operations {
               commitSha: string;
               /** Format: date-time */
               startedAt: string;
+              policy: {
+                /** @enum {string} */
+                decision: "allowed" | "review_required" | "blocked";
+                policyVersion: number;
+                /** Format: date-time */
+                evaluatedAt: string;
+              } | null;
+              changes: {
+                /** Format: uuid */
+                baselineScanId: string;
+                added: number;
+                persistent: number;
+                fixed: number;
+              } | null;
             }[];
             nextCursor: string | null;
           };
@@ -3908,7 +3956,198 @@ export interface operations {
               commitSha: string;
               /** Format: date-time */
               startedAt: string;
+              policy: {
+                /** @enum {string} */
+                decision: "allowed" | "review_required" | "blocked";
+                policyVersion: number;
+                /** Format: date-time */
+                evaluatedAt: string;
+              } | null;
+              changes: {
+                /** Format: uuid */
+                baselineScanId: string;
+                added: number;
+                persistent: number;
+                fixed: number;
+              } | null;
             };
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_policy: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        scanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            policy: {
+              current: {
+                /** Format: uuid */
+                policyEvaluationId: string;
+                /** @enum {string} */
+                decision: "allowed" | "review_required" | "blocked";
+                reasons: string[];
+                /** @enum {string} */
+                trigger: "stage" | "reevaluation";
+                /** Format: date-time */
+                evaluatedAt: string;
+                policyVersion: number;
+                requireHumanApproval: boolean;
+                blockOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+                reviewOnSeverities: (
+                  "high" | "medium" | "low" | "informational" | "optimization"
+                )[];
+                /** Format: uuid */
+                supersedesEvaluationId: string | null;
+                rules:
+                  | {
+                      /** @enum {string} */
+                      kind: "block" | "review";
+                      /** @enum {string} */
+                      severity: "high" | "medium" | "low" | "informational" | "optimization";
+                      count: number;
+                      triggered: boolean;
+                    }[]
+                  | null;
+              };
+              earlier: {
+                /** Format: uuid */
+                policyEvaluationId: string;
+                /** @enum {string} */
+                decision: "allowed" | "review_required" | "blocked";
+                reasons: string[];
+                /** @enum {string} */
+                trigger: "stage" | "reevaluation";
+                /** Format: date-time */
+                evaluatedAt: string;
+                policyVersion: number;
+                requireHumanApproval: boolean;
+                blockOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+                reviewOnSeverities: (
+                  "high" | "medium" | "low" | "informational" | "optimization"
+                )[];
+                /** Format: uuid */
+                supersedesEvaluationId: string | null;
+              }[];
+              evidence: {
+                /** Format: uuid */
+                runId: string;
+                /** Format: uuid */
+                scanId: string;
+                commitSha: string;
+                branch: string;
+                /** @enum {string} */
+                scanStatus: "running" | "succeeded" | "failed";
+                findingCounts: {
+                  high: number;
+                  medium: number;
+                  low: number;
+                  informational: number;
+                  optimization: number;
+                };
+                slitherVersion: string | null;
+              };
+            } | null;
+          };
+        };
+      };
+    };
+  };
+  ProjectScansController_comparison: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        scanId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            comparison:
+              | {
+                  /** @enum {boolean} */
+                  comparable: false;
+                  /** @enum {string} */
+                  reason: "scan_not_succeeded" | "no_baseline" | "fingerprint_version_changed";
+                }
+              | {
+                  /** @enum {boolean} */
+                  comparable: true;
+                  caveats: "slither_version_changed"[];
+                  baseline: {
+                    /** Format: uuid */
+                    scanId: string;
+                    runNumber: number | null;
+                    branch: string;
+                    commitSha: string;
+                    /** Format: date-time */
+                    startedAt: string;
+                  };
+                  added: {
+                    /** Format: uuid */
+                    scanId: string;
+                    ordinal: number;
+                    fingerprint: string;
+                    detector: string;
+                    /** @enum {string} */
+                    severity: "high" | "medium" | "low" | "informational" | "optimization";
+                    title: string;
+                    file: string | null;
+                    line: number | null;
+                    contract: string | null;
+                    occurrences: number;
+                  }[];
+                  persistent: {
+                    /** Format: uuid */
+                    scanId: string;
+                    ordinal: number;
+                    fingerprint: string;
+                    detector: string;
+                    /** @enum {string} */
+                    severity: "high" | "medium" | "low" | "informational" | "optimization";
+                    title: string;
+                    file: string | null;
+                    line: number | null;
+                    contract: string | null;
+                    occurrences: number;
+                  }[];
+                  fixed: {
+                    /** Format: uuid */
+                    scanId: string;
+                    ordinal: number;
+                    fingerprint: string;
+                    detector: string;
+                    /** @enum {string} */
+                    severity: "high" | "medium" | "low" | "informational" | "optimization";
+                    title: string;
+                    file: string | null;
+                    line: number | null;
+                    contract: string | null;
+                    occurrences: number;
+                  }[];
+                };
           };
         };
       };
@@ -3951,6 +4190,7 @@ export interface operations {
               functionSignature: string | null;
               /** @enum {string} */
               origin: "project" | "dependency" | "mixed" | "unknown";
+              fingerprint: string;
             }[];
             nextCursor: string | null;
           };
@@ -4001,6 +4241,20 @@ export interface operations {
               commitSha: string;
               /** Format: date-time */
               startedAt: string;
+              policy: {
+                /** @enum {string} */
+                decision: "allowed" | "review_required" | "blocked";
+                policyVersion: number;
+                /** Format: date-time */
+                evaluatedAt: string;
+              } | null;
+              changes: {
+                /** Format: uuid */
+                baselineScanId: string;
+                added: number;
+                persistent: number;
+                fixed: number;
+              } | null;
             };
             finding: {
               ordinal: number;
@@ -4017,6 +4271,7 @@ export interface operations {
               functionSignature: string | null;
               /** @enum {string} */
               origin: "project" | "dependency" | "mixed" | "unknown";
+              fingerprint: string;
             };
           };
         };
