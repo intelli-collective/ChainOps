@@ -8,7 +8,10 @@ import { m1, m4 } from "@chainops/contracts";
 import { and, eq } from "drizzle-orm";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
-import { ProjectSetupServiceStandIn } from "../../../../test/support/stand-ins/m1/index.js";
+import {
+  PipelineDashboardStandIn,
+  ProjectSetupServiceStandIn,
+} from "../../../../test/support/stand-ins/m1/index.js";
 import { PolicyServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformModule } from "../../../platform/platform.module.js";
@@ -25,8 +28,10 @@ import { PlatformAccessHttpModule } from "../platform-access.http.module.js";
   providers: [
     { provide: m1.PROJECT_SETUP_SERVICE, useValue: new ProjectSetupServiceStandIn() },
     { provide: m4.POLICY_SERVICE, useValue: new PolicyServiceStandIn() },
+    // The dynamic M5 HTTP module also serves the dashboard (#294), which needs M1's section.
+    { provide: m1.PIPELINE_DASHBOARD, useValue: new PipelineDashboardStandIn() },
   ],
-  exports: [m1.PROJECT_SETUP_SERVICE, m4.POLICY_SERVICE],
+  exports: [m1.PROJECT_SETUP_SERVICE, m4.POLICY_SERVICE, m1.PIPELINE_DASHBOARD],
 })
 class StandInsModule {}
 

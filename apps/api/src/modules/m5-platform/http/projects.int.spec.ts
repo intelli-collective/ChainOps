@@ -23,6 +23,7 @@ import { fx } from "../../../../test/support/fixtures/index.js";
 import {
   defaultDraft,
   m1Ids,
+  PipelineDashboardStandIn,
   ProjectSetupServiceStandIn,
 } from "../../../../test/support/stand-ins/m1/index.js";
 import { PolicyServiceStandIn } from "../../../../test/support/stand-ins/m4/index.js";
@@ -93,8 +94,10 @@ const policies = new ScriptedPolicies();
   providers: [
     { provide: m1.PROJECT_SETUP_SERVICE, useValue: setup },
     { provide: m4.POLICY_SERVICE, useValue: policies },
+    // The dynamic M5 HTTP module also serves the dashboard (#294), which needs M1's section.
+    { provide: m1.PIPELINE_DASHBOARD, useValue: new PipelineDashboardStandIn() },
   ],
-  exports: [m1.PROJECT_SETUP_SERVICE, m4.POLICY_SERVICE],
+  exports: [m1.PROJECT_SETUP_SERVICE, m4.POLICY_SERVICE, m1.PIPELINE_DASHBOARD],
 })
 class WizardStandInsModule {}
 
