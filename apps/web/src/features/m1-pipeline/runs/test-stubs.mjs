@@ -16,6 +16,11 @@ export const api = {
     if (!handler) throw new Error("No test response configured");
     return handler(path, init);
   },
+  POST: async (path, init) => {
+    calls.push({ path, init });
+    if (!handler) throw new Error("No test response configured");
+    return handler(path, init);
+  },
 };
 export const reply = (status, body) => {
   const response = Response.json(body, { status });

@@ -5,7 +5,7 @@ import { afterEach, test } from "node:test";
 import assert from "node:assert/strict";
 import { createElement, act } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, fireEvent, within } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, within, waitFor } from "@testing-library/react";
 import { RUN_OUTCOME_VALUES } from "@chainops/contracts";
 
 const stubs = new URL("./test-stubs.mjs", import.meta.url).href;
@@ -29,6 +29,14 @@ registerHooks({
 });
 const { RunsScreen, RunScreen } = await import("./runs-screen.tsx");
 const { calls, respondWith, reply, run } = await import("./test-stubs.mjs");
+// jsdom has no real <dialog> behavior; the cancel-run dialog (#241) needs these to open/close.
+const dialogProto = globalThis.window.HTMLDialogElement.prototype;
+dialogProto.showModal ??= function () {
+  this.open = true;
+};
+dialogProto.close ??= function () {
+  this.open = false;
+};
 const scope = { orgSlug: "chainops-team", projectId: run().projectId };
 const clients = [];
 const { document, Event, Response } = globalThis;
@@ -371,6 +379,63 @@ test("[AC-M1.4.F02] [C-05] finished stage timing and compact summary retain all 
   assert.equal(evidence.open, true);
   assert.ok(within(summary).getByText("Build completed"));
   assert.ok(screen.getByRole("link", { name: "All pipeline runs" }));
+});
+
+test("[#241] a Running run can be cancelled; the dialog shows what cancelling does", async () => {
+  let cancelled = false;
+  respondWith((path, init) => {
+    if (path.endsWith("/cancel")) {
+      cancelled = true;
+      return reply(200, run({ status: "running", outcome: null }));
+    }
+    return reply(200, run());
+  });
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByText("Compiling contracts");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel run" }));
+  await screen.findByRole("heading", { name: "Cancel this run?" });
+  assert.ok(screen.getByText(/stop as soon as possible/));
+  // fireEvent doesn't await the mutation's async continuation, so wrap the click in act() to
+  // keep React's update on the fast path; otherwise it lands on a slow scheduler fallback (#241).
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+  });
+  await waitFor(() => assert.equal(screen.queryByRole("heading", { name: "Cancel this run?" }), null));
+  assert.equal(cancelled, true);
+  assert.equal(calls.at(-1).init.params.path.runNumber, 128);
+});
+
+test("[#241] cancelling a Queued run describes the direct outcome; Finished has no cancel button", async () => {
+  respondWith(() => reply(200, run({ status: "queued", outcome: null, stages: [] })));
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Waiting in queue" });
+  fireEvent.click(screen.getByRole("button", { name: "Cancel run" }));
+  await screen.findByRole("heading", { name: "Cancel this run?" });
+  assert.ok(screen.getByText(/marked Cancelled right away/));
+  fireEvent.click(screen.getByRole("button", { name: "Keep running" }));
+  assert.equal(screen.queryByRole("heading", { name: "Cancel this run?" }), null);
+  cleanup();
+  respondWith(() => reply(200, run({ status: "finished", outcome: "passed" })));
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Run summary" });
+  assert.equal(screen.queryByRole("button", { name: "Cancel run" }), null);
+});
+
+test("[#241] a 409 on cancel reports the run already finished and keeps the dialog open", async () => {
+  respondWith((path) =>
+    path.endsWith("/cancel")
+      ? reply(409, { status: 409, code: "M1_RUN_NOT_CANCELLABLE", detail: "Done", correlationId: "t" })
+      : reply(200, run()),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByText("Compiling contracts");
+  fireEvent.click(screen.getByRole("button", { name: "Cancel run" }));
+  await screen.findByRole("heading", { name: "Cancel this run?" });
+  await act(async () => {
+    fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
+  });
+  await screen.findByText("This run already finished.");
+  assert.ok(screen.getByRole("heading", { name: "Cancel this run?" }));
 });
 
 test("[AC-M1.4.F02] a finished stage shows its stored log as text; a running one does not ask", async () => {
