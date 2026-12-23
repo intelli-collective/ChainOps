@@ -77,3 +77,12 @@ See `git diff --name-status 9825ffd256e204ef1ed0e311d17cf208d83b6e72...e47d8796d
 - Re-run: eslint and `tsc --noEmit` in apps/web clean; `sign-up-dom.spec.mjs` 8 PASS; `auth-screens.spec.mjs` 8 PASS.
 - Still open: R152-02 (server hash time), R152-05, R152-07.
 
+## 13. Non-author test (DoD A19)
+- Tested by Dulmina03 on branch 152-invite-only-sign-up (local api, worker, web, Docker infra); report on PR #535.
+- Steps 1-5 PASS: no invitation (403 `M5_SIGNUP_INVITE_REQUIRED`, "Invitation needed", no form); with an invitation (form shows, account created, returns to the accept page, other e-mail refused); rate limit (11th request in a minute is 429); closed (also with an invitation link); open (regression). Step 6 (slow lookup, optional) not recorded.
+- Notes for the next tester:
+  - `pnpm db:seed:demo` refuses any mode except `open`: seed first, then set `invite` and restart the api.
+  - A direct API call to `POST /api/v1/auth/sign-up` needs the header `Sec-Fetch-Site: same-origin` (CSRF guard) and the body fields `fullName` and `termsAccepted`.
+- Still open: R152-02 (hash time on the hosted server), Kaveesha's Figma check of the two new states, R152-05, R152-07.
+- Note: the branch was rebased onto main after this review (head 84388199); the SHAs in sections 9-12 refer to the commits before the rebase. Use the PR diff.
+
