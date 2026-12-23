@@ -76,9 +76,9 @@ All at `96f0f2a7` unless noted. The web groups ran at `f371e3ec` (before squashi
 - Base commit SHA: c8f59f4dc9d4f42668ab11bec864dbf827fb55b3
 - Implementation branch: 294-project-dashboard
 - Reviewed implementation commit SHA: 96f0f2a7 (96f0f2a7 feat(m5): show runs and activity on the project dashboard; before it 6a6f2a9d, fca57466, 34b11b13)
-- Pushed to origin: no
+- Pushed to origin: yes (branch 294-project-dashboard)
 - Working tree at handoff: clean except this file
-- PR: UNAVAILABLE - not opened yet (nothing pushed)
+- PR: https://github.com/intelli-collective/ChainOps/pull/537 (draft)
 
 ## 10. Instructions for Claude's review
 - Review range: `c8f59f4d...96f0f2a7`
