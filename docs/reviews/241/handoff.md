@@ -131,3 +131,15 @@ M  apps/web/src/features/m1-pipeline/runs/runs-dom.spec.mjs
   minimal consequence of the module-wiring change in commit `7c89a0f9` (adding the same
   `GovernanceServiceStandIn` provider the real app already supplies) - review them, but don't
   expect new product behavior there.
+
+## Fix round 1 - 2026-12-24
+- Previous reviewed SHA: 58007eca8b99cc72c7235af12c45685b55aaa4d7; new reviewed SHA:
+  d540be461e8af77a4f5da1c9695940c7e6ca9802 (pushed to origin)
+- Review: `docs/reviews/241/review.md` - round 1, FAIL (R241-01 blocking, R241-02 Low)
+- Findings fixed:
+  | Finding | What changed | File paths | Test evidence |
+  |---|---|---|---|
+  | R241-01 (High) | `CancelRunService.cancelRun` now calls `m5.ProjectLifecycleService.assertProjectActiveInTx` inside the writing transaction, before `cancelInTx`, and maps an archived project to `fail("conflict", "M5_PROJECT_ARCHIVED", ...)`, matching `trigger-run.service.ts`'s pattern and Permission-Catalogue row 22's K6 requirement. | `apps/api/src/modules/m1-pipeline/application/cancel-run.service.ts` | New test `[TST-09] an archived project is 409 M5_PROJECT_ARCHIVED (Permission-Catalogue row 22, K6)` in `apps/api/src/modules/m1-pipeline/http/runs.controller.int.spec.ts`; full file re-run: 17/17 passed |
+  | R241-02 (Low) | The cancel dialog's footer no longer wraps its buttons in `<div className={styles.views}>` (a class built for the unrelated stage-tab toggle row); it now relies on `Dialog`'s own footer wrapper, matching `approval-review.tsx`'s pattern. | `apps/web/src/features/m1-pipeline/runs/runs-screen.tsx` | `apps/web` DOM suite re-run: 17/17 passed; `tsc --noEmit` clean |
+- Commands re-run after the fix: `pnpm --filter @chainops/api exec vitest run --project integration src/modules/m1-pipeline/http/runs.controller.int.spec.ts` (17 passed); `pnpm --filter @chainops/api exec vitest run --project unit src/modules/m1-pipeline` (335 passed, 1 pre-existing unrelated fail, 2 skipped); `pnpm --filter @chainops/api exec tsc --noEmit -p tsconfig.json` (clean); `node --test src/features/m1-pipeline/runs/*.spec.mjs` in `apps/web` (17 passed); `pnpm exec tsc --noEmit -p tsconfig.json` in `apps/web` (clean).
+- No findings skipped or accepted as-is.
