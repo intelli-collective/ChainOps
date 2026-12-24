@@ -33,3 +33,6 @@ AGENTS.override.md
 !.vscode/launch.json
 !.vscode/tasks.json
 .DS_Store
+
+# Throwaway E2E certificates and keys (infra/compose/e2e/setup.mjs)
+.e2e/
