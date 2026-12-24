@@ -105,8 +105,11 @@ describe("project scans routes", () => {
     const first = (await (await get("?limit=1")).json()) as {
       items: { scanId: string }[];
       nextCursor: string | null;
+      total: number;
     };
     expect(first.items).toHaveLength(1);
+    // The total counts every matching scan, not just the page, so the footer can say "of N".
+    expect(first.total).toBe(2);
     expect(first.nextCursor).not.toBeNull();
     const second = (await (
       await get(`?limit=1&cursor=${encodeURIComponent(first.nextCursor as string)}`)
@@ -114,8 +117,9 @@ describe("project scans routes", () => {
     expect(second.items).toHaveLength(1);
     expect(second.items[0]?.scanId).not.toBe(first.items[0]?.scanId);
     expect(second.nextCursor).toBeNull();
-    const failed = (await (await get("?status=failed")).json()) as Page;
+    const failed = (await (await get("?status=failed")).json()) as Page & { total: number };
     expect(failed.items).toEqual([]);
+    expect(failed.total).toBe(0);
     expect((await get("?status=nope")).status).toBe(400);
     expect((await get("?cursor=abc")).status).toBe(400);
   });

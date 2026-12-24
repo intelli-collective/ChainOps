@@ -1,8 +1,11 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
-import { useState, type FormEvent } from "react";
-import { useInfiniteQuery } from "@tanstack/react-query";
+import { useEffect, useState, type FormEvent } from "react";
+import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
+import { links, type ProjectId } from "@chainops/contracts";
 import { api } from "#api/client";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
@@ -46,9 +49,43 @@ type ViewProps = {
   onSearch: (search: string) => void;
   error: unknown;
   retry: () => void;
-  more?: (() => void) | undefined;
-  loadingMore?: boolean;
+  /** Every scan matching the filters, whatever the page. */
+  total?: number;
+  pageSize?: number;
+  onPageSize?: (size: number) => void;
+  /** 1-based. */
+  page?: number;
+  /** A move is undefined when there is nowhere to go. */
+  first?: (() => void) | undefined;
+  previous?: (() => void) | undefined;
+  next?: (() => void) | undefined;
+  last?: (() => void) | undefined;
+  busy?: boolean;
 };
+
+export const pageSizes = [15, 30, 50] as const;
+
+/** A native select with the Figma chevron; the label is the aria-label, not visible text. */
+function Dropdown({
+  label,
+  value,
+  onChange,
+  children,
+}: {
+  label: string;
+  value: string;
+  onChange: (value: string) => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <span className={styles.dropdown}>
+      <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)}>
+        {children}
+      </select>
+      <ChevronDown size={18} aria-hidden="true" />
+    </span>
+  );
+}
 
 export function ScansView({
   orgSlug,
@@ -62,8 +99,15 @@ export function ScansView({
   onSearch,
   error,
   retry,
-  more,
-  loadingMore,
+  total,
+  pageSize = pageSizes[0],
+  onPageSize,
+  page = 1,
+  first,
+  previous,
+  next,
+  last,
+  busy,
 }: ViewProps) {
   const [draft, setDraft] = useState(search);
   const filtered = filter !== "all" || policyFilter !== "all" || search !== "";
@@ -71,6 +115,12 @@ export function ScansView({
     event.preventDefault();
     onSearch(draft.trim());
   };
+  // There is no Search button: typing searches after a short pause, and Enter searches at once.
+  useEffect(() => {
+    if (draft.trim() === search) return;
+    const timer = setTimeout(() => onSearch(draft.trim()), 350);
+    return () => clearTimeout(timer);
+  }, [draft, search, onSearch]);
   const response = error instanceof ApiResponseError ? error : undefined;
   const retryButton = (
     <Button variant="secondary" onClick={retry}>
@@ -125,6 +175,8 @@ export function ScansView({
               header: "Status",
               cell: (row) => <StatusBadge domain="scanStatus" value={row.status} />,
             },
+            { id: "revision", header: "Revision", cell: revision },
+            { id: "findings", header: "Findings", cell: countsLabel },
             {
               id: "policy",
               header: "Policy result",
@@ -135,11 +187,9 @@ export function ScansView({
                   <span className={styles.muted}>Not evaluated</span>
                 ),
             },
-            { id: "revision", header: "Revision", cell: revision },
-            { id: "findings", header: "Findings", cell: countsLabel },
             {
               id: "changes",
-              header: "Since previous scan",
+              header: "vs previous scan",
               cell: (row) => (
                 <span className={row.changes ? undefined : styles.muted}>{changesLabel(row)}</span>
               ),
@@ -153,87 +203,132 @@ export function ScansView({
             },
           ]}
         />
-        <div className={styles.footer}>
-          <span>
-            Showing {scans.length} {scans.length === 1 ? "scan" : "scans"}
-          </span>
-          {more && (
-            <Button variant="secondary" onClick={more} disabled={loadingMore}>
-              {loadingMore ? "Loading…" : "Show more scans"}
-            </Button>
-          )}
-        </div>
       </>
     );
   }
+  const shown = scans?.length ?? 0;
+  const from = (page - 1) * pageSize + 1;
+  const pages = Math.max(1, Math.ceil((total ?? shown) / pageSize));
+  const parent = links.projectOverview(orgSlug, projectId as ProjectId);
   return (
     <section className={styles.screen} aria-labelledby="scans-heading">
-      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-        <span>Security</span>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">Scans</span>
+      <nav className={styles.pageNav} aria-label="Breadcrumb">
+        <Link className={styles.back} href={parent} aria-label="Back to the project">
+          <Image src="/pipeline/back.svg" width={30} height={30} alt="" />
+        </Link>
+        <span className={styles.breadcrumbs}>
+          <Link href={parent}>Security</Link>
+          <ChevronRight size={16} aria-hidden="true" />
+          <span aria-current="page">Scans</span>
+        </span>
       </nav>
       <h1 id="scans-heading">Security Scans</h1>
       <p className={styles.intro}>
-        Every Slither scan run by the pipeline, newest first. Open a scan to see its findings.
+        Every Slither scan run by the pipeline, newest first. Open a scan to see its findings and
+        policy result.
       </p>
       <div className={styles.toolbar}>
         <form role="search" className={styles.search} onSubmit={submit}>
-          <label>
-            Search
-            <input
-              type="search"
-              value={draft}
-              maxLength={100}
-              placeholder="Branch or commit"
-              onChange={(event) => setDraft(event.target.value)}
-            />
-          </label>
-          <Button type="submit" variant="secondary">
-            Search
-          </Button>
-          {search !== "" && (
-            <Button
-              variant="secondary"
-              onClick={() => {
-                setDraft("");
-                onSearch("");
-              }}
-            >
-              Clear
-            </Button>
-          )}
+          <Image src="/monitoring/search.svg" width={18} height={18} alt="" />
+          <input
+            type="search"
+            aria-label="Search runs or commits"
+            value={draft}
+            maxLength={100}
+            placeholder="Search runs or commits…"
+            onChange={(event) => setDraft(event.target.value)}
+          />
         </form>
-        <label>
-          Policy result
-          <select
-            value={policyFilter}
-            onChange={(event) => onPolicyFilter(event.target.value as PolicyFilter)}
-          >
-            {policyFilters.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Status
-          <select value={filter} onChange={(event) => onFilter(event.target.value as StatusFilter)}>
-            {filters.map(([value, label]) => (
-              <option key={value} value={value}>
-                {label}
-              </option>
-            ))}
-          </select>
-        </label>
+        <Dropdown
+          label="Status"
+          value={filter}
+          onChange={(value) => onFilter(value as StatusFilter)}
+        >
+          {filters.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Dropdown>
+        <Dropdown
+          label="Policy result"
+          value={policyFilter}
+          onChange={(value) => onPolicyFilter(value as PolicyFilter)}
+        >
+          {policyFilters.map(([value, label]) => (
+            <option key={value} value={value}>
+              {label}
+            </option>
+          ))}
+        </Dropdown>
       </div>
       {body}
-      <p className={styles.note}>
+      <p className={styles.tableNote}>
         Runs that stop before the Slither stage (compile or test failures, cancelled runs) have no
         scan.
       </p>
+      {scans !== undefined && scans.length > 0 && (
+        <nav className={styles.pagination} aria-label="Scan pages">
+          <span role="status" className={styles.count}>
+            Showing {from}–{from + shown - 1} of {total ?? shown}{" "}
+            {(total ?? shown) === 1 ? "scan" : "scans"}
+          </span>
+          <div className={styles.pager}>
+            <label className={styles.count}>
+              Results per page:
+              <Dropdown
+                label="Results per page"
+                value={String(pageSize)}
+                onChange={(value) => onPageSize?.(Number(value))}
+              >
+                {pageSizes.map((size) => (
+                  <option key={size} value={size}>
+                    {size}
+                  </option>
+                ))}
+              </Dropdown>
+            </label>
+            <PageButton label="First page" action={busy ? undefined : first}>
+              <ChevronsLeft size={20} aria-hidden="true" />
+            </PageButton>
+            <PageButton label="Previous page" action={busy ? undefined : previous}>
+              <ChevronLeft size={20} aria-hidden="true" />
+            </PageButton>
+            <span className={styles.count}>
+              Page {page} of {pages}
+            </span>
+            <PageButton label="Next page" action={busy ? undefined : next}>
+              <ChevronRight size={20} aria-hidden="true" />
+            </PageButton>
+            <PageButton label="Last page" action={busy ? undefined : last}>
+              <ChevronsRight size={20} aria-hidden="true" />
+            </PageButton>
+          </div>
+        </nav>
+      )}
     </section>
+  );
+}
+
+function PageButton({
+  label,
+  action,
+  children,
+}: {
+  label: string;
+  action: (() => void) | undefined;
+  children: React.ReactNode;
+}) {
+  return (
+    <Button
+      variant="secondary"
+      className={styles.pageButton}
+      aria-label={label}
+      onClick={action}
+      disabled={!action}
+    >
+      {children}
+    </Button>
   );
 }
 
@@ -241,55 +336,90 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
   const [filter, setFilter] = useState<StatusFilter>("all");
   const [policyFilter, setPolicyFilter] = useState<PolicyFilter>("all");
   const [search, setSearch] = useState("");
-  const query = useInfiniteQuery<
-    ScansPage,
-    Error,
-    { pages: ScansPage[] },
-    readonly unknown[],
-    string | undefined
-  >({
-    queryKey: ["m4", projectId, "scans", filter, policyFilter, search],
-    initialPageParam: undefined as string | undefined,
-    getNextPageParam: (last) => last.nextCursor ?? undefined,
+  const [pageSize, setPageSize] = useState<number>(pageSizes[0]);
+  // The cursor each page starts from; the first page has none. Pages are keyset-paged, so the
+  // screen walks forward and keeps the way back.
+  const [cursors, setCursors] = useState<(string | null)[]>([null]);
+  const client = useQueryClient();
+  const cursor = cursors[cursors.length - 1] ?? null;
+  const key = (from: string | null) =>
+    ["m4", projectId, "scans", filter, policyFilter, search, pageSize, from] as const;
+  const fetchPage = async (from: string | null, signal?: AbortSignal): Promise<ScansPage> => {
+    const result = await api.GET("/api/v1/projects/{projectId}/security/scans", {
+      params: {
+        path: { projectId },
+        query: {
+          limit: pageSize,
+          ...(filter === "all" ? {} : { status: filter }),
+          ...(policyFilter === "all" ? {} : { policy: policyFilter }),
+          ...(search === "" ? {} : { search }),
+          ...(from === null ? {} : { cursor: from }),
+        },
+        ...(signal ? { signal } : {}),
+      },
+    });
+    if (!result.response.ok || !result.data) {
+      throw new ApiResponseError(result.error, result.response);
+    }
+    return result.data;
+  };
+  const query = useQuery<ScansPage>({
+    queryKey: key(cursor),
     // A running scan is looked at again until it ends.
     refetchInterval: (q) =>
-      q.state.data?.pages.some((page) => page.items.some((scan) => scan.status === "running"))
-        ? 5_000
-        : false,
-    queryFn: async ({ pageParam, signal }) => {
-      const result = await api.GET("/api/v1/projects/{projectId}/security/scans", {
-        params: {
-          path: { projectId },
-          query: {
-            limit: 25,
-            ...(filter === "all" ? {} : { status: filter }),
-            ...(policyFilter === "all" ? {} : { policy: policyFilter }),
-            ...(search === "" ? {} : { search }),
-            ...(pageParam === undefined ? {} : { cursor: pageParam }),
-          },
-        },
-        signal,
-      });
-      if (!result.response.ok || !result.data)
-        throw new ApiResponseError(result.error, result.response);
-      return result.data;
-    },
+      q.state.data?.items.some((scan) => scan.status === "running") ? 5_000 : false,
+    queryFn: ({ signal }) => fetchPage(cursor, signal),
   });
+  const restart = () => setCursors([null]);
+  const nextCursor = query.data?.nextCursor ?? null;
+  const goLast = async () => {
+    // A cursor cannot be jumped to, so the last page is reached by walking the pages in between.
+    const walked = [...cursors];
+    let from = nextCursor;
+    while (from !== null) {
+      walked.push(from);
+      const fetched = await client.fetchQuery({
+        queryKey: key(from),
+        queryFn: () => fetchPage(from),
+      });
+      from = fetched.nextCursor;
+    }
+    setCursors(walked);
+  };
   return (
     <ScansView
       orgSlug={orgSlug}
       projectId={projectId}
-      scans={query.data?.pages.flatMap((page) => page.items)}
+      scans={query.data?.items}
+      total={query.data?.total}
       filter={filter}
-      onFilter={setFilter}
+      onFilter={(value) => {
+        setFilter(value);
+        restart();
+      }}
       policyFilter={policyFilter}
-      onPolicyFilter={setPolicyFilter}
+      onPolicyFilter={(value) => {
+        setPolicyFilter(value);
+        restart();
+      }}
       search={search}
-      onSearch={setSearch}
+      onSearch={(value) => {
+        setSearch(value);
+        restart();
+      }}
+      pageSize={pageSize}
+      onPageSize={(size) => {
+        setPageSize(size);
+        restart();
+      }}
+      page={cursors.length}
+      first={cursors.length > 1 ? restart : undefined}
+      previous={cursors.length > 1 ? () => setCursors(cursors.slice(0, -1)) : undefined}
+      next={nextCursor ? () => setCursors([...cursors, nextCursor]) : undefined}
+      last={nextCursor ? () => void goLast() : undefined}
+      busy={query.isFetching && query.data === undefined}
       error={query.error}
       retry={() => void query.refetch()}
-      more={query.hasNextPage ? () => void query.fetchNextPage() : undefined}
-      loadingMore={query.isFetchingNextPage}
     />
   );
 }

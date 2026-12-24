@@ -72,7 +72,7 @@ export function scanBody(scan: ProjectScan): ScanBody {
 }
 
 export const policyFilters: readonly [PolicyFilter, string][] = [
-  ["all", "All results"],
+  ["all", "All policy results"],
   ["blocked", "Blocked"],
   ["review_required", "Review required"],
   ["allowed", "Allowed"],

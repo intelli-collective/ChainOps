@@ -3909,6 +3909,7 @@ export interface operations {
               } | null;
             }[];
             nextCursor: string | null;
+            total: number;
           };
         };
       };
