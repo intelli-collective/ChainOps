@@ -18,6 +18,9 @@ changes panel on the scan detail, and a stable identifier on every finding.
 - `GET .../scans/:scanId/comparison`: matched by observation fingerprint against the previous
   succeeded scan on the same branch; "not comparable" with a reason (scan not succeeded, no baseline,
   fingerprint version changed); `slither_version_changed` caveat. Failed scans are never a baseline.
+- `GET .../scans` also returns `total`: the number of scans matching the status, policy and search
+  filters (not the page), so the footer can say "Showing 1-15 of N scans" and "Page 1 of M". Additive
+  field; the list is still keyset-paged.
 - Finding reads carry `fingerprint`; the UI shows `detector · first 8 hex`.
 - Seed: scans have explicit start times (#128 before #131); run #131 gets its `blocked` evaluation from
   the evaluator and its seeded counts (it ended `policy_blocked` but had no evaluation).
@@ -53,7 +56,7 @@ New in this ticket: `domain/{policy-outcomes,scan-comparison}.ts` (+ specs),
 | `pnpm lint`, `pnpm typecheck` | PASS |
 | `pnpm test` | PASS (web 127 + 277 + 66, contracts 634, api-client 2, api unit) |
 | `vitest --project unit src/modules/m4-governance/domain` | PASS 88 |
-| `vitest --project integration` for `project-scan-insight`, `project-scans`, `scan-read`, `run-policy-read` | PASS 28 |
+| `vitest --project integration` for `project-scan-insight`, `project-scans`, `scan-read`, `run-policy-read` | PASS 28 at `7a039e3d`; `project-scan-insight` PASS 14 after adding the `fingerprint_version_changed` and `total` cases |
 | seed specs, serially (5 files) + `test/demo-seed.spec.ts` | PASS 37 + 41 |
 | full integration suite, hardhat seed consumer, Playwright, browser/Figma run | Not run |
 
@@ -69,6 +72,13 @@ New in this ticket: `domain/{policy-outcomes,scan-comparison}.ts` (+ specs),
 - Seed: only #128 (clean) and #131 (8 findings) have scans, so the seeded comparison shows 8 new and
   nothing still present or fixed; those states are covered by tests. #131's evaluation is written in
   the scans seed step (ASSUMPTION comment in `demo-scans.ts`).
+- Deviation (changes decision 4): the list shows "Page N of M" and the four First/Previous/Next/Last
+  buttons, as Figma `6290:44645` does, instead of cursor-only "Load more". Paging is still by cursor;
+  "Last" walks the cursors (capped, one walk at a time, dropped if the filters change). Numbered page
+  jumps are not offered. The table controls (search icon, no labels, dropdown order, column order,
+  results-per-page 15/30/50, muted footnote under the table) follow the 22-point Figma list.
+- The Back button and breadcrumb (Security > Scans > Run #N > finding) are on all three scans pages. No
+  Security overview route exists, so "Security" links to the project overview.
 - Still not built (separate tickets): the `findings` lifecycle projection (P-23), acknowledge (P-24),
   source snippet, remediation guidance, SLT-style sequential ids. Null-location findings stay
   observation-only until P-23 (decision recorded in the plan).
