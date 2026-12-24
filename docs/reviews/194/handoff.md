@@ -29,7 +29,7 @@ From `git diff --name-status 3e417181...a068f85b`:
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| [#281] CI fails if a core facade is still bound to a stand-in | Needs lead decision | Guard fails on unlisted stubs; C-014 and C-031 are in #194's core set and are allow-listed |
+| [#281] CI fails if a core facade is still bound to a stand-in | Met, with lead acceptance | Guard fails on unlisted stubs; C-014 and C-031 are in #194's core set and are allow-listed |
 | [#281] Allow-list documented in the PR | Met | PR #543 table |
 
 ## 7. Verification
@@ -39,7 +39,6 @@ From `git diff --name-status 3e417181...a068f85b`:
 | CI on PR #543 at a8efa966 | all jobs | PASS | before the allow-list contract commit |
 
 ## 8. Open points
-- OPEN: lead to accept C-014 (`PolicyService.save`, #234) and C-031 (`createProject`) as allow-listed. No production caller was found for either stub.
-- OPEN: no ticket removes the `createProject` stub.
+- DECIDED (lead, 2026-12-24): C-014 (`PolicyService.save`, #234) and C-031 (`createProject`, #544) are accepted on the allow-list.
 - ASSUMPTION: ticket numbers are matched from titles and bodies.
 - Limit: an unmarked fake is not detected.
