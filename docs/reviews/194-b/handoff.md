@@ -23,7 +23,7 @@ From `git diff --name-status 3e417181...e72f4ba4`:
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| Test green in CI | Met | all checks on PR #545 passed |
+| Test green in CI | Met | all checks on PR #545 passed; commits since moved to PR #543 |
 | Same webhook delivered twice gives one run | Met | second push in the test: one run, duplicateCount 1 |
 | Signed push reaches a run outcome | Met | finished and passed, six stages, approval pending |
 
