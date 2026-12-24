@@ -23,7 +23,7 @@ From `git diff --name-status 3e417181...e72f4ba4`:
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
 |---|---|---|
-| Test green in CI | Pending | CI on this PR |
+| Test green in CI | Met | all checks on PR #545 passed |
 | Same webhook delivered twice gives one run | Met | second push in the test: one run, duplicateCount 1 |
 | Signed push reaches a run outcome | Met | finished and passed, six stages, approval pending |
 
@@ -36,4 +36,5 @@ From `git diff --name-status 3e417181...e72f4ba4`:
 ## 8. Open points
 - Faked: GitHub's HTTP answers (token, source archive) and `RunDockerClient`. So container isolation, real Hardhat and real Slither are not exercised here.
 - The fake Slither result is clean, so the policy-blocked path is not covered here.
-- Audit events are not asserted.
+- No audit event is asserted: Jobs-and-Events.md lists none for a push-triggered run that passes and waits for approval (`m1.run.started_manually` is manual only, `m4.run.auto_approved` needs human approval off).
+- Local replay of the push fixture is not documented yet.
