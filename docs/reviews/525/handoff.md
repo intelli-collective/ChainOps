@@ -53,3 +53,9 @@ Ticket #525; AGENTS.md sections 3, 6 and 7; `.github/CODEOWNERS`.
 ## 10. Instructions for Claude's review
 - Focus: the wizard split, the generated M3 types, the error screen (no stack or message shown), the shared UUID check.
 - Security surfaces touched: cursor id validation in M2 (same pattern, moved). No auth, permission, signer or sandbox change.
+
+## 11. Fix round 1 (after docs/reviews/525/review.md)
+- New reviewed SHA: de2737f5 (rebased with autosquash; range-diff 3e417181..c578da26 against 3e417181..de2737f5)
+- R525-03 fixed: `/setup` and `/dev/ui` use `title.absolute`.
+- R525-04 fixed: the four web `AGENTS.md` files match `main` again.
+- Re-run: `pnpm typecheck`, web tests and `pnpm exec turbo run lint --continue` PASS.
