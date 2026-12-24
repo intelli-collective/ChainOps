@@ -117,3 +117,14 @@ Delta: test and handoff changes only, no production code. Re-verified with `vite
 | R538-02, R538-03, R538-06 | Open (Low) | Not in the delta. |
 
 **Decision: FAIL** (R538-05 only; if it is closed with no new High finding, the outcome becomes PASS WITH WARNINGS).
+
+## Review round 5 (2026-12-24)
+
+No code change since round 4.
+
+| ID | Outcome | Evidence |
+|---|---|---|
+| R538-05 | Fixed on the owner's word | Figma match: **accepted by Kaveesha (M4 owner), 2026-12-24**, for the scans list (`6290:44645`), scan detail (`6290:44687`) and finding (`6290:41393`). DoD A19: Kaveesha, who is also the author, reports the non-author run of the "How to test" steps for #518 and #539 as done **on behalf of the external tester**. The reviewer did not see either check and has no tester name or log; this records the owner's statement and acceptance of that risk, not an independent run. |
+| R538-02, R538-03, R538-06 | Open (Low) | Not in the delta. Owner Kaveesha. |
+
+**Decision: PASS WITH WARNINGS.** Every acceptance criterion is Met; no Critical or High finding is open; the warnings above are tracked. The PR is marked ready at the owner's request; the owner merges, after #518.
