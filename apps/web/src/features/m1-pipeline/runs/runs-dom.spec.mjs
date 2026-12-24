@@ -383,7 +383,7 @@ test("[AC-M1.4.F02] [C-05] finished stage timing and compact summary retain all 
 
 test("[#241] a Running run can be cancelled; the dialog shows what cancelling does", async () => {
   let cancelled = false;
-  respondWith((path, init) => {
+  respondWith((path) => {
     if (path.endsWith("/cancel")) {
       cancelled = true;
       return reply(200, run({ status: "running", outcome: null }));
@@ -400,7 +400,9 @@ test("[#241] a Running run can be cancelled; the dialog shows what cancelling do
   await act(async () => {
     fireEvent.click(screen.getByRole("button", { name: "Confirm cancel" }));
   });
-  await waitFor(() => assert.equal(screen.queryByRole("heading", { name: "Cancel this run?" }), null));
+  await waitFor(() =>
+    assert.equal(screen.queryByRole("heading", { name: "Cancel this run?" }), null),
+  );
   assert.equal(cancelled, true);
   assert.equal(calls.at(-1).init.params.path.runNumber, 128);
 });
@@ -424,7 +426,12 @@ test("[#241] cancelling a Queued run describes the direct outcome; Finished has 
 test("[#241] a 409 on cancel reports the run already finished and keeps the dialog open", async () => {
   respondWith((path) =>
     path.endsWith("/cancel")
-      ? reply(409, { status: 409, code: "M1_RUN_NOT_CANCELLABLE", detail: "Done", correlationId: "t" })
+      ? reply(409, {
+          status: 409,
+          code: "M1_RUN_NOT_CANCELLABLE",
+          detail: "Done",
+          correlationId: "t",
+        })
       : reply(200, run()),
   );
   mount(RunScreen, { runNumber: 128 });
