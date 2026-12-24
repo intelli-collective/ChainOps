@@ -97,3 +97,8 @@ Surface touched: authorization on reads. Every route has `@Requires("project.vie
 | R220-04, R220-05 | Open (Low) | Not fixed (owner Kaveesha) | Not in the delta. |
 - New findings: none.
 - Decision: **PASS WITH WARNINGS** - unchanged. The PR stays draft until a non-author runs the test steps (DoD A19).
+
+## Review round 5 - 2026-12-24
+- No code change since round 4 (head `80b62046`, `ci` and `e2e` green).
+- DoD A19 (non-author run of the "How to test" steps): **reported by Kaveesha (M4 owner and author), 2026-12-24, on behalf of the external tester.** The reviewer did not see the run and has no tester name or log; this entry records the owner's statement, not an independent observation.
+- Decision: **PASS WITH WARNINGS** - unchanged (R220-04 and R220-05 Low, owner Kaveesha). The PR is marked ready for review at the owner's request; the owner merges.
