@@ -788,6 +788,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["OverviewController_summary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -3300,6 +3316,59 @@ export interface operations {
             recoveredAt: string | null;
             /** Format: date-time */
             createdAt: string;
+          };
+        };
+      };
+    };
+  };
+  OverviewController_summary: {
+    parameters: {
+      query?: {
+        chainId?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            networks: string[];
+            chainId: string | null;
+            watchers: {
+              healthy: number;
+              total: number;
+              lagging: number;
+              disconnected: number;
+              errors: number;
+            };
+            eventsIndexed24h: number;
+            lastIndexedBlock: string | null;
+            synced: boolean;
+            throughput: {
+              hour: string;
+              series: {
+                [key: string]: number;
+              };
+            }[];
+            monitoredContracts: {
+              watcherId: string;
+              contractName: string;
+              contractAddress: string;
+              chainId: string;
+              eventCount: number;
+              lastIndexedBlock: string | null;
+              /** @enum {string} */
+              state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
+            }[];
+            monitoredContractsTotal: number;
           };
         };
       };
