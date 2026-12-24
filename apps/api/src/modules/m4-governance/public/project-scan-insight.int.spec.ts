@@ -52,7 +52,8 @@ describe("scan policy, comparison and search reads", () => {
   let cookie: string;
   let outsider: string;
   let base: string;
-  // Scans by run number: 901 A, 902 B (re-evaluated), 903 failed, 904 D (no policy), 905 other branch.
+  // Scans by run number: 901 A, 902 B (re-evaluated), 903 failed, 904 D (no policy), 905 other branch,
+  // 906 newest on main with a newer fingerprint version (no policy).
   const scan: Record<number, string> = {};
   let stageEvaluationId: string;
   let reevaluationId: string;
@@ -80,6 +81,12 @@ describe("scan policy, comparison and search reads", () => {
         number: 905,
         branch: "feature/policy-panel",
         observations: observe(0, 2),
+        version: "0.11.7",
+      },
+      {
+        number: 906,
+        branch: "main",
+        observations: observe(1, 5).map((row) => ({ ...row, fingerprintVersion: 2 })),
         version: "0.11.7",
       },
     ] as const;
@@ -206,8 +213,24 @@ describe("scan policy, comparison and search reads", () => {
     expect(await runs("&policy=blocked")).toEqual([901, 903]);
     expect(await runs("&policy=review_required")).toEqual([902]);
     expect(await runs("&policy=allowed")).toEqual([905]);
-    expect(await runs("&policy=not_evaluated")).toEqual([904]);
+    expect(await runs("&policy=not_evaluated")).toEqual([904, 906]);
     expect((await get("?policy=approved")).status).toBe(400);
+  });
+
+  it("[#538] counts the matching scans, not the page, when searching and filtering", async () => {
+    const total = async (query: string) => {
+      const response = await get(`?limit=1${query}`);
+      expect(response.status).toBe(200);
+      const page = (await response.json()) as { items: unknown[]; total: number };
+      return { shown: page.items.length, total: page.total };
+    };
+    expect(await total("")).toEqual({ shown: 1, total: 6 });
+    expect(await total("&policy=blocked")).toEqual({ shown: 1, total: 2 });
+    expect(await total("&policy=not_evaluated")).toEqual({ shown: 1, total: 2 });
+    expect(await total("&search=feature")).toEqual({ shown: 1, total: 1 });
+    expect(await total("&search=main&policy=blocked")).toEqual({ shown: 1, total: 2 });
+    expect(await total("&status=failed")).toEqual({ shown: 1, total: 1 });
+    expect(await total("&search=%25")).toEqual({ shown: 0, total: 0 });
   });
 
   it("[#538] searches by branch and commit prefix, treating wildcards as plain text", async () => {
@@ -277,6 +300,16 @@ describe("scan policy, comparison and search reads", () => {
     };
     expect(next.comparison.baseline.scanId).toBe(scan[902]);
     expect(next.comparison.caveats).toEqual([]);
+  });
+
+  it("[#538] does not compare scans whose fingerprints were made by different versions", async () => {
+    // Scan 906 is the newest on main and carries version 2 fingerprints; its baseline carries version 1.
+    const body = await (await get(`/${scan[906]}/comparison`)).json();
+    expect(body).toEqual({
+      comparison: { comparable: false, reason: "fingerprint_version_changed" },
+    });
+    // The list agrees: no counts rather than counts that mix two identities.
+    expect(byRun(await list(), 906)?.changes).toBeNull();
   });
 
   it("[#538] says there is nothing to compare when no earlier scan exists on the branch", async () => {
