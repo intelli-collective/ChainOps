@@ -195,3 +195,31 @@ Status: PENDING - manual, non-author. `pnpm dev:infra`, `pnpm db:seed:demo`, sig
 - ASSUMPTION (new): a confirmed attempt that is `registered` but is not the Active release (superseded, or lost to a local network reset) shows no wait text and no "Latest attempt" row, as before; the Registry page explains it. Test: "a registered attempt with no Active release… adds no wait text". If the Registry page should be echoed on the card, that is a design decision.
 - Commands re-run at `0dd27179`: `node --import ./src/components/register-test-modules.mjs --test src/features/m5-platform/dashboard/dashboard.spec.mjs` in `apps/web`: PASS 28/28 (was 23). `pnpm --filter @chainops/web typecheck`: PASS. `pnpm --filter @chainops/web lint`: PASS. The pre-commit typecheck hook: PASS (7/7). API tests: NOT RUN, no API file changed (`git diff a7897fc4 0dd27179 --stat -- apps/api packages` is empty). CI for `0dd27179`: UNAVAILABLE until pushed.
 - Not fixed, with reason or owner: R294-01 and R294-02 (lead, Trishan); R294-05 and R294-06 (Fazreen; R294-06 needs a decided timeout value); R294-11 (Dulmina and Fazreen: needs an M2 per-environment query, and any index is a shared-table change, so ask first). None of them is in this fix round by design.
+
+## Rebase note (after fix round 1)
+The branch was rebased onto a newer `main` and the fixup was squashed (`GIT_SEQUENCE_EDITOR=: git rebase -i --autosquash origin/main`). Every SHA above (sections P2-7, P2-8 and Fix round 1) is the one before the rebase. Review the new series, not the old one.
+- Why: `main` moved to `86881c64` (#532, "show the real watcher status in the registry"). It edits `apps/api/src/modules/m2-deployment/deployment.module.ts`, next to my `m2.DEPLOYMENT_DASHBOARD` lines, so PR #542 was `CONFLICTING` and GitHub started no CI on `5bebb751`.
+- Old base on `main`: `c8f59f4d`. New base: `86881c64`. Old head: `5bebb751`. New head of the code and docs before this note: `088fd78b`.
+- Run: `git range-diff c8f59f4d..5bebb751 86881c64..088fd78b`. It shows `=` for every commit except three, as expected:
+  - `deployment.module.ts` (the `feat(m2)` commit): conflict resolved by keeping main's version, which no longer exports `m3.WATCHER_READ_SERVICE`, and keeping `m2.DEPLOYMENT_DASHBOARD` in the exports.
+  - `apps/web/package.json` (the part 1 `feat(m5)` commit): context lines only, from main's M3 test script change.
+  - The `fixup!` commit `0dd27179` is gone, squashed into the feature commit.
+- Old to new SHAs:
+
+| Commit | Old | New |
+|---|---|---|
+| feat(m1): add dashboard summary read | `34b11b13` | `72253e9d` |
+| feat(m5): add project dashboard endpoint | `fca57466` | `a6b53af7` |
+| chore(contracts): regenerate openapi and api client (part 1) | `6a6f2a9d` | `c1534919` |
+| feat(m5): show runs and activity on the project dashboard (part 1 reviewed SHA) | `96f0f2a7` | `2c8889a6` |
+| docs: part 1 handoff, PR link, review round 1 | `9c054a9b`, `a2960c65`, `b229f548` | `88b99fec`, `926a5105`, `543f73d8` |
+| feat(m2): add dashboard summary read | `1aaf0fc7` | `79da7efd` |
+| feat(m5): add deployments to the project dashboard | `4a1dc10d` | `7f394370` |
+| chore(contracts): regenerate openapi and api client (part 2) | `13d20077` | `e1b017d7` |
+| feat(m5): show deployed now on the project dashboard (part 2 reviewed SHA, with the fix) | `a7897fc4` + `0dd27179` | `5396074f` |
+| docs: part 2 handoff, PR link, review round 2, fix round 1 | `07aeecef`, `3f5eefb3`, `1e9c1b2f`, `5bebb751` | `c7a06851`, `6dcf3687`, `54398c60`, `088fd78b` |
+
+- Part 2 range, new: `543f73d8...5396074f` (was `b229f548...a7897fc4` plus the fix `a7897fc4..0dd27179`). The code is the same apart from the conflict resolution above.
+- Part 1 is not merged: #537 still has its own old SHAs. The part 1 commits here are the same patches with new SHAs. When #537 merges, `git rebase --onto origin/main <last part 1 commit here, 543f73d8> 294-deployed-now` drops them; regenerate `apps/api/openapi.json` and `packages/api-client/src/schema.ts` with `pnpm openapi:generate` if they conflict.
+- Re-run on the rebased code (2026-12-24, Windows): `pnpm typecheck` PASS 7/7; `pnpm openapi:generate` no drift; `pnpm --filter @chainops/api lint` and `@chainops/web lint` PASS; `vitest run --project integration` on the m2 dashboard, m5 dashboard, projects, governance, `app-wiring` and m1 dashboard specs PASS 47/47; `vitest run --project integration src/modules/m2-deployment` PASS 97 (4 `*.hardhat.int.spec.ts` files, 5 tests, skipped by their own conditions, none touched here); `dashboard.service.spec.ts` PASS 11/11; web `dashboard.spec.mjs`, `m1-pipeline/environments/*.spec.mjs` and `m5-platform/audit/*.spec.mjs` PASS 55/55. A trial merge with `origin/main` is clean.
+- CI on the rebased head: UNAVAILABLE until the branch is pushed with `git push --force-with-lease=294-deployed-now:5bebb751 origin 294-deployed-now` (ticket branch only). Last green CI: 14 of 14 on `3f5eefb3`, before the fix and the rebase.
