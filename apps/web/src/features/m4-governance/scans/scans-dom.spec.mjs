@@ -492,3 +492,22 @@ test("[#538] the finding page shows its identifier and fingerprint as text", () 
   assert.match(out, /<code>(ab12cd34ef567890){4}<\/code>/);
   assert.doesNotMatch(out, /<img src=x/);
 });
+
+test("[#538] the scan and finding pages have the back button and the full breadcrumb", () => {
+  const scanPage = detail({});
+  assert.match(scanPage, /aria-label="Back to security scans"/);
+  assert.match(scanPage, />Security<\/a>/);
+  assert.match(scanPage, />Scans<\/a>/);
+  assert.match(scanPage, /aria-current="page">Run #130</);
+  const findingPage = renderToStaticMarkup(
+    createElement(FindingView, {
+      ...base,
+      scanId: "s",
+      data: { scan: scan({}), finding: finding({ title: "Reentrancy" }) },
+      error: undefined,
+    }),
+  );
+  assert.match(findingPage, /aria-label="Back to the scan"/);
+  assert.match(findingPage, />Run #130<\/a>/);
+  assert.match(findingPage, /aria-current="page">Reentrancy</);
+});

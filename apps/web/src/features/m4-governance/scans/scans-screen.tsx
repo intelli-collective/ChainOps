@@ -13,6 +13,7 @@ import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { ScanBreadcrumb } from "./scan-breadcrumb";
 import {
   changesLabel,
   countsLabel,
@@ -212,16 +213,11 @@ export function ScansView({
   const parent = links.projectOverview(orgSlug, projectId as ProjectId);
   return (
     <section className={styles.screen} aria-labelledby="scans-heading">
-      <nav className={styles.pageNav} aria-label="Breadcrumb">
-        <Link className={styles.back} href={parent} aria-label="Back to the project">
-          <Image src="/pipeline/back.svg" width={30} height={30} alt="" />
-        </Link>
-        <span className={styles.breadcrumbs}>
-          <Link href={parent}>Security</Link>
-          <ChevronRight size={16} aria-hidden="true" />
-          <span aria-current="page">Scans</span>
-        </span>
-      </nav>
+      <ScanBreadcrumb
+        backHref={parent}
+        backLabel="Back to the project"
+        trail={[{ label: "Security", href: parent }, { label: "Scans" }]}
+      />
       <h1 id="scans-heading">Security Scans</h1>
       <p className={styles.intro}>
         Every Slither scan run by the pipeline, newest first. Open a scan to see its findings and
