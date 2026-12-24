@@ -772,6 +772,54 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/failures": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["FailuresController_list"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/failures/{failureId}": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["FailuresController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  "/api/v1/projects/{projectId}/overview": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["OverviewController_summary"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -3210,6 +3258,153 @@ export interface operations {
               at: string;
             }[];
             historyLimited: boolean;
+          };
+        };
+      };
+    };
+  };
+  FailuresController_list: {
+    parameters: {
+      query?: {
+        limit?: number;
+        cursor?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            items: {
+              /** Format: uuid */
+              id: string;
+              /** Format: uuid */
+              watcherId: string;
+              contractName: string | null;
+              contractAddress: string;
+              chainId: string;
+              type: string;
+              /** @enum {string} */
+              status: "error" | "retrying" | "recovered";
+              retryCount: string;
+              /** Format: date-time */
+              firstFailedAt: string;
+              /** Format: date-time */
+              lastFailedAt: string;
+              /** Format: date-time */
+              nextRetryAt: string | null;
+              /** Format: date-time */
+              recoveredAt: string | null;
+              /** Format: date-time */
+              createdAt: string;
+            }[];
+            /** Format: uuid */
+            nextCursor: string | null;
+          };
+        };
+      };
+    };
+  };
+  FailuresController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+        failureId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            id: string;
+            /** Format: uuid */
+            watcherId: string;
+            contractName: string | null;
+            contractAddress: string;
+            chainId: string;
+            type: string;
+            /** @enum {string} */
+            status: "error" | "retrying" | "recovered";
+            retryCount: string;
+            /** Format: date-time */
+            firstFailedAt: string;
+            /** Format: date-time */
+            lastFailedAt: string;
+            /** Format: date-time */
+            nextRetryAt: string | null;
+            /** Format: date-time */
+            recoveredAt: string | null;
+            /** Format: date-time */
+            createdAt: string;
+          };
+        };
+      };
+    };
+  };
+  OverviewController_summary: {
+    parameters: {
+      query?: {
+        chainId?: string;
+      };
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            networks: string[];
+            chainId: string | null;
+            watchers: {
+              healthy: number;
+              total: number;
+              lagging: number;
+              disconnected: number;
+              errors: number;
+            };
+            eventsIndexed24h: number;
+            lastIndexedBlock: string | null;
+            synced: boolean;
+            throughput: {
+              hour: string;
+              series: {
+                [key: string]: number;
+              };
+            }[];
+            monitoredContracts: {
+              watcherId: string;
+              contractName: string;
+              contractAddress: string;
+              chainId: string;
+              eventCount: number;
+              lastIndexedBlock: string | null;
+              /** @enum {string} */
+              state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
+            }[];
+            monitoredContractsTotal: number;
           };
         };
       };

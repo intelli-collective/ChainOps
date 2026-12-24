@@ -11,6 +11,7 @@ import type {
   ProjectId,
   RegistryEntryId,
   ScanId,
+  WatcherFailureId,
   WatcherId,
 } from "./common/brands.js";
 
@@ -69,6 +70,10 @@ export const links = {
     `${project(orgSlug, projectId)}/monitoring/watchers/${seg(watcherId)}/events/new`,
   events: (orgSlug: string, projectId: ProjectId) =>
     `${project(orgSlug, projectId)}/monitoring/events`,
+  failures: (orgSlug: string, projectId: ProjectId) =>
+    `${project(orgSlug, projectId)}/monitoring/failures`,
+  failure: (orgSlug: string, projectId: ProjectId, failureId: WatcherFailureId) =>
+    `${project(orgSlug, projectId)}/monitoring/failures/${seg(failureId)}`,
   alerts: (orgSlug: string, projectId: ProjectId) => `${project(orgSlug, projectId)}/alerts`,
   alertRules: (orgSlug: string, projectId: ProjectId) =>
     `${project(orgSlug, projectId)}/alerts/rules`,

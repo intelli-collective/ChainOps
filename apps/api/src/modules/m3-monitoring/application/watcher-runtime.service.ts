@@ -13,8 +13,13 @@ import {
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { PlatformError } from "../../../platform/errors/platform.error.js";
 import { WatchersRepository, type WatcherRow } from "../infra/watchers.repository.js";
+import { WatcherFailuresRepository } from "../infra/watcher-failures.repository.js";
 import { watcherHealth } from "../domain/watcher-health.js";
+import { backoffDelayMs } from "../domain/watcher-backoff.js";
 import { EventIndexerService } from "./event-indexer.service.js";
+
+/** Consecutive RPC failures at which a watcher becomes Disconnected (ADR-023 r2.2). */
+const DISCONNECT_THRESHOLD = 3;
 
 type Target = Awaited<ReturnType<WatchersRepository["recoverableInTx"]>>[number];
 type Loop = {
@@ -39,6 +44,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly lifecycle: m5.ProjectLifecycleService,
     private readonly indexer: EventIndexerService,
+    private readonly failures: WatcherFailuresRepository,
   ) {}
 
   get enabled() {
@@ -73,7 +79,13 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     loop.timer = setTimeout(() => {
       loop.running = this.poll(loop)
         .then(() => {
-          if (!loop.stopped) this.schedule(loop, loop.target.watcher.pollIntervalMs);
+          if (!loop.stopped) {
+            const next =
+              loop.failures >= DISCONNECT_THRESHOLD
+                ? backoffDelayMs(loop.failures - 2)
+                : loop.target.watcher.pollIntervalMs;
+            this.schedule(loop, next);
+          }
         })
         .catch(() => {
           // Recovery retries an interrupted loop; never log errors which may contain RPC URLs.
@@ -116,6 +128,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     let permanentError = false;
     let errorCode: string | null = null;
     let position = row.lastIndexedBlock ?? row.startBlock - 1n;
+    const hadPriorFailure = loop.failures > 0;
     try {
       const client = await this.rpc.clientFor(ctx, row.environmentId, "monitor");
       if (!client.ok) throw new Error("RPC unavailable");
@@ -127,10 +140,12 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
         position = await this.indexer.index(ctx, loop.target, row, client.value, head);
         loop.failures = 0;
         loop.successful = true;
+        if (hadPriorFailure) await this.recoverFailures(ctx, row);
       }
     } catch (error) {
       loop.failures++;
       errorCode = error instanceof PlatformError ? error.code : "M1_RPC_ERROR";
+      await this.recordFailure(ctx, row, errorCode, loop.failures);
     }
     const confirmed = head === null ? null : head - BigInt(row.confirmations) + 1n;
     const lag = confirmed === null ? null : confirmed > position ? confirmed - position : 0n;
@@ -152,6 +167,39 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
         await this.saveState(ctx, latest, state, errorCode);
     }
     if (state === "error") this.stop(row.id);
+  }
+  /** SM-11: a successful poll after a failure recovers every open incident for the watcher. */
+  private async recoverFailures(
+    ctx: Awaited<ReturnType<m5.PermissionService["forJob"]>>,
+    row: WatcherRow,
+  ) {
+    const now = new Date();
+    await this.database.withTransaction(async (tx) => {
+      const active = await this.lifecycle.assertProjectActiveInTx(tx, ctx, row.projectId);
+      if (!active.ok) return;
+      const open = await this.failures.openForWatcherInTx(tx, row.id);
+      for (const incident of open) await this.failures.recoverInTx(tx, incident, now);
+    });
+  }
+  /** SM-11: group a repeat failure onto its open incident, or open a new one (LATER-M3-002). */
+  private async recordFailure(
+    ctx: Awaited<ReturnType<m5.PermissionService["forJob"]>>,
+    row: WatcherRow,
+    type: string,
+    consecutiveFailures: number,
+  ) {
+    const now = new Date();
+    const nextRetryAt =
+      consecutiveFailures >= DISCONNECT_THRESHOLD
+        ? new Date(now.getTime() + backoffDelayMs(consecutiveFailures - 2))
+        : null;
+    await this.database.withTransaction(async (tx) => {
+      const active = await this.lifecycle.assertProjectActiveInTx(tx, ctx, row.projectId);
+      if (!active.ok) return;
+      const existing = await this.failures.openInTx(tx, row.id, type);
+      if (existing) await this.failures.groupInTx(tx, existing, now, nextRetryAt);
+      else await this.failures.createInTx(tx, row.projectId, row.id, type, now, nextRetryAt);
+    });
   }
   private async saveState(
     ctx: Awaited<ReturnType<m5.PermissionService["forJob"]>>,

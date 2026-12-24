@@ -3,6 +3,7 @@ import { CrossModuleWiringModule } from "./cross-module-wiring.module.js";
 import { PipelineHttpModule } from "./modules/m1-pipeline/pipeline.http.module.js";
 import { DeploymentHttpModule } from "./modules/m2-deployment/deployment.http.module.js";
 import { DeploymentModule } from "./modules/m2-deployment/deployment.module.js";
+import { MonitoringModule } from "./modules/m3-monitoring/monitoring.module.js";
 import { MonitoringHttpModule } from "./modules/m3-monitoring/monitoring.http.module.js";
 import { GovernanceHttpModule } from "./modules/m4-governance/governance.http.module.js";
 import { GovernanceModule } from "./modules/m4-governance/governance.module.js";
@@ -19,7 +20,7 @@ import { PlatformModule } from "./platform/platform.module.js";
     CrossModuleWiringModule,
     HealthHttpModule,
     PipelineHttpModule,
-    DeploymentHttpModule,
+    DeploymentHttpModule.withDependencies([MonitoringModule]),
     // PipelineModule added for FR-M3-003 Add Contract: needs M1's environment and artifact reads.
     MonitoringHttpModule.withDependencies([DeploymentModule, PipelineModule]),
     GovernanceHttpModule,

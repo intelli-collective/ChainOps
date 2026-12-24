@@ -22,6 +22,7 @@ registerHooks({
   },
 });
 const { EventsScreen, EventScreen } = await import("./events-screen.tsx");
+const { eventsToCsv } = await import("./events.ts");
 const { respondWith, reply, calls } = await import("../watchers/test-stubs.mjs");
 const { document } = globalThis;
 Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
@@ -133,6 +134,52 @@ test("[AC-M3.2.F01-01] detail shows raw evidence, ABI, exact parameters and inva
   assert.match(screen.getByRole("tabpanel", { name: "Raw Log" }).textContent, /0x1234/);
   fireEvent.click(screen.getByRole("tab", { name: "ABI" }));
   assert.match(screen.getByRole("tabpanel", { name: "ABI" }).textContent, /Released/);
+});
+test("[#277] Export CSV is disabled with no matching rows and downloads the filtered rows otherwise", async () => {
+  respondWith(() => reply(200, { items: [row], nextCursor: null }));
+  mount(EventsScreen);
+  await screen.findByText(row.blockNumber);
+  const exportButton = screen.getByRole("button", { name: "Export CSV" });
+  assert.equal(exportButton.disabled, false);
+  let downloaded;
+  const originalClick = globalThis.window.HTMLAnchorElement.prototype.click;
+  globalThis.window.HTMLAnchorElement.prototype.click = function click() {
+    downloaded = { href: this.href, download: this.download };
+  };
+  try {
+    fireEvent.click(exportButton);
+  } finally {
+    globalThis.window.HTMLAnchorElement.prototype.click = originalClick;
+  }
+  assert.match(downloaded.href, /^blob:/);
+  assert.equal(downloaded.download, `events-${scope.projectId}.csv`);
+  fireEvent.change(screen.getByLabelText("Search this page"), { target: { value: "absent" } });
+  assert.ok(screen.getByText("No events match these filters"));
+  assert.equal(screen.getByRole("button", { name: "Export CSV" }).disabled, true);
+});
+test("[#277] exported CSV cells are quoted and formula-prefixed cells are escaped", async () => {
+  const dangerousRow = { ...row, contractName: '=cmd|"calc"' };
+  respondWith(() => reply(200, { items: [dangerousRow], nextCursor: null }));
+  mount(EventsScreen);
+  await screen.findByText(row.blockNumber);
+  let csvContent;
+  const OriginalBlob = globalThis.Blob;
+  globalThis.Blob = class extends OriginalBlob {
+    constructor(parts, options) {
+      super(parts, options);
+      csvContent = parts[0];
+    }
+  };
+  const originalClick = globalThis.window.HTMLAnchorElement.prototype.click;
+  globalThis.window.HTMLAnchorElement.prototype.click = function click() {};
+  try {
+    fireEvent.click(screen.getByRole("button", { name: "Export CSV" }));
+  } finally {
+    globalThis.window.HTMLAnchorElement.prototype.click = originalClick;
+    globalThis.Blob = OriginalBlob;
+  }
+  assert.equal(csvContent, eventsToCsv([dangerousRow]));
+  assert.match(csvContent, /"'=cmd\|""calc"""/);
 });
 test("[AC-M3.2.F01-01] access denial never exposes fixture rows", async () => {
   respondWith(() =>

@@ -8,6 +8,7 @@ import {
   isConfirmed,
   REQUIRED_CONFIRMATIONS,
   sha256OfStoredBytes,
+  toCsvCell,
 } from "./helpers.js";
 import { sha256Portable } from "./sha256-portable.js";
 
@@ -107,5 +108,39 @@ describe("sha256OfStoredBytes and sha256Portable (ADR-026 rule 6.1)", () => {
     it("[AC-M1.5.F01-01] returns 64 lowercase hex characters", () => {
       expect(sha256(randomBytes(5))).toMatch(/^[0-9a-f]{64}$/);
     });
+  });
+});
+
+describe("toCsvCell (ADR-021 rule 5.1)", () => {
+  it("[#277] every field is quoted", () => {
+    expect(toCsvCell("Escrow")).toBe('"Escrow"');
+    expect(toCsvCell("")).toBe('""');
+  });
+
+  it("[#277] embedded quotes are doubled", () => {
+    expect(toCsvCell('say "hi"')).toBe('"say ""hi"""');
+  });
+
+  it.each([["=cmd"], ["+1"], ["-1"], ["@SUM(A1)"], ["\tcmd"], ["\rcmd"], ["\ncmd"]])(
+    "[#277] a cell starting with %s is escaped with a leading apostrophe",
+    (value) => {
+      expect(toCsvCell(value)).toBe(`"'${value}"`);
+    },
+  );
+
+  it("[#277] full-width formula prefixes are escaped too", () => {
+    expect(toCsvCell("＝cmd")).toBe('"\'＝cmd"');
+    expect(toCsvCell("＋cmd")).toBe('"\'＋cmd"');
+    expect(toCsvCell("－cmd")).toBe('"\'－cmd"');
+    expect(toCsvCell("＠cmd")).toBe('"\'＠cmd"');
+  });
+
+  it("[#277] a dangerous prefix with embedded quotes escapes both", () => {
+    expect(toCsvCell('=HYPERLINK("http://evil")')).toBe('"\'=HYPERLINK(""http://evil"")"');
+  });
+
+  it("[#277] a value with no dangerous prefix is left as-is, only quoted", () => {
+    expect(toCsvCell("0x1234")).toBe('"0x1234"');
+    expect(toCsvCell("7,842,311")).toBe('"7,842,311"');
   });
 });
