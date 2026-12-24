@@ -4,6 +4,7 @@ import { ThrottlerModule } from "@nestjs/throttler";
 import { AcceptInvitationService } from "./application/accept-invitation.service.js";
 import { AuditLogService } from "./application/audit-log.service.js";
 import { CreateProjectService } from "./application/create-project.service.js";
+import { DashboardService } from "./application/dashboard.service.js";
 import { EmailVerificationService } from "./application/email-verification.service.js";
 import { InvitationsService } from "./application/invitations.service.js";
 import { NotificationInboxService } from "./application/notification-inbox.service.js";
@@ -17,6 +18,7 @@ import { AuditController } from "./http/audit.controller.js";
 import { AcceptInvitationController } from "./http/accept-invitation.controller.js";
 import { AUTH_THROTTLER, AuthThrottlerGuard, SIGN_IN_LIMIT } from "./http/auth-throttler.guard.js";
 import { CsrfGuard } from "./http/csrf.guard.js";
+import { DashboardController } from "./http/dashboard.controller.js";
 import { EmailVerificationController } from "./http/email-verification.controller.js";
 import { GovernanceController } from "./http/governance.controller.js";
 import { IdempotencyInterceptor } from "./http/idempotency.interceptor.js";
@@ -103,8 +105,8 @@ export class PlatformAccessHttpModule {
     return {
       module: PlatformAccessHttpModule,
       imports,
-      controllers: [ProjectsController],
-      providers: [CreateProjectService, MembershipRepository],
+      controllers: [ProjectsController, DashboardController],
+      providers: [CreateProjectService, MembershipRepository, DashboardService],
     };
   }
 }

@@ -6509,6 +6509,526 @@
         "tags": ["Governance"]
       }
     },
+    "/api/v1/projects/{projectId}/dashboard": {
+      "get": {
+        "operationId": "DashboardController_get",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "projectId": {
+                      "type": "string"
+                    },
+                    "generatedAt": {
+                      "type": "string"
+                    },
+                    "pipeline": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok"]
+                            },
+                            "data": {
+                              "type": "object",
+                              "properties": {
+                                "latestRuns": {
+                                  "type": "array",
+                                  "items": {
+                                    "type": "object",
+                                    "properties": {
+                                      "runId": {
+                                        "type": "string"
+                                      },
+                                      "projectId": {
+                                        "type": "string"
+                                      },
+                                      "runNumber": {
+                                        "type": "integer",
+                                        "minimum": -9007199254740991,
+                                        "maximum": 9007199254740991
+                                      },
+                                      "status": {
+                                        "type": "string",
+                                        "enum": ["queued", "running", "finished"]
+                                      },
+                                      "outcome": {
+                                        "nullable": true,
+                                        "type": "string",
+                                        "enum": [
+                                          "passed",
+                                          "policy_blocked",
+                                          "compile_failed",
+                                          "test_failed",
+                                          "cancelled",
+                                          "execution_error"
+                                        ]
+                                      },
+                                      "branch": {
+                                        "type": "string"
+                                      },
+                                      "commitSha": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "trigger": {
+                                        "type": "string",
+                                        "enum": ["push", "manual", "rerun"]
+                                      },
+                                      "triggeredByUserId": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "createdAt": {
+                                        "type": "string"
+                                      },
+                                      "finishedAt": {
+                                        "nullable": true,
+                                        "type": "string"
+                                      },
+                                      "durationMs": {
+                                        "nullable": true,
+                                        "type": "number"
+                                      }
+                                    },
+                                    "required": [
+                                      "runId",
+                                      "projectId",
+                                      "runNumber",
+                                      "status",
+                                      "outcome",
+                                      "branch",
+                                      "commitSha",
+                                      "trigger",
+                                      "triggeredByUserId",
+                                      "createdAt",
+                                      "finishedAt",
+                                      "durationMs"
+                                    ],
+                                    "additionalProperties": false
+                                  }
+                                },
+                                "source": {
+                                  "nullable": true,
+                                  "type": "object",
+                                  "properties": {
+                                    "repositoryId": {
+                                      "type": "string"
+                                    },
+                                    "repoFullName": {
+                                      "type": "string"
+                                    },
+                                    "defaultBranch": {
+                                      "type": "string"
+                                    },
+                                    "releaseBranch": {
+                                      "type": "string",
+                                      "enum": ["main"]
+                                    },
+                                    "status": {
+                                      "type": "string",
+                                      "enum": ["connected", "disconnected"]
+                                    },
+                                    "lastError": {
+                                      "nullable": true,
+                                      "type": "string"
+                                    },
+                                    "installationStatus": {
+                                      "type": "string",
+                                      "enum": ["connected", "disconnected"]
+                                    }
+                                  },
+                                  "required": [
+                                    "repositoryId",
+                                    "repoFullName",
+                                    "defaultBranch",
+                                    "releaseBranch",
+                                    "status",
+                                    "lastError",
+                                    "installationStatus"
+                                  ],
+                                  "additionalProperties": false
+                                }
+                              },
+                              "required": ["latestRuns", "source"],
+                              "additionalProperties": false
+                            }
+                          },
+                          "required": ["status", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["unavailable"]
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "correlationId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "code", "correlationId"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    },
+                    "governance": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok"]
+                            },
+                            "data": {}
+                          },
+                          "required": ["status", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["unavailable"]
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "correlationId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "code", "correlationId"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    },
+                    "deployments": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok"]
+                            },
+                            "data": {}
+                          },
+                          "required": ["status", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["unavailable"]
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "correlationId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "code", "correlationId"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    },
+                    "monitoring": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok"]
+                            },
+                            "data": {}
+                          },
+                          "required": ["status", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["unavailable"]
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "correlationId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "code", "correlationId"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    },
+                    "recentActivity": {
+                      "oneOf": [
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["ok"]
+                            },
+                            "data": {
+                              "type": "array",
+                              "items": {
+                                "type": "object",
+                                "properties": {
+                                  "id": {
+                                    "type": "string"
+                                  },
+                                  "occurredAt": {
+                                    "type": "string"
+                                  },
+                                  "actor": {
+                                    "oneOf": [
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": ["user"]
+                                          },
+                                          "userId": {
+                                            "type": "string"
+                                          },
+                                          "displayName": {
+                                            "nullable": true,
+                                            "type": "string"
+                                          }
+                                        },
+                                        "required": ["kind", "userId", "displayName"],
+                                        "additionalProperties": false
+                                      },
+                                      {
+                                        "type": "object",
+                                        "properties": {
+                                          "kind": {
+                                            "type": "string",
+                                            "enum": ["system"]
+                                          },
+                                          "component": {
+                                            "type": "string",
+                                            "enum": [
+                                              "m1.github-webhook",
+                                              "m1.run-executor",
+                                              "m1.orphan-sweeper",
+                                              "m1.wallet-generator",
+                                              "m2.deployment-submitter",
+                                              "m2.deployment-confirmer",
+                                              "m2.registry-sync",
+                                              "m2.reconciler",
+                                              "m3.watcher",
+                                              "m3.watcher-recovery",
+                                              "m3.alert-evaluator",
+                                              "m4.auto-approval",
+                                              "m4.reevaluation",
+                                              "m5.archive",
+                                              "m5.org-delete",
+                                              "m5.member-removal",
+                                              "m5.notification-delivery",
+                                              "m5.email",
+                                              "platform.maintenance"
+                                            ]
+                                          },
+                                          "onBehalfOf": {
+                                            "nullable": true,
+                                            "type": "object",
+                                            "properties": {
+                                              "userId": {
+                                                "type": "string"
+                                              },
+                                              "displayName": {
+                                                "nullable": true,
+                                                "type": "string"
+                                              }
+                                            },
+                                            "required": ["userId", "displayName"],
+                                            "additionalProperties": false
+                                          }
+                                        },
+                                        "required": ["kind", "component", "onBehalfOf"],
+                                        "additionalProperties": false
+                                      }
+                                    ],
+                                    "type": "object"
+                                  },
+                                  "action": {
+                                    "type": "string",
+                                    "enum": [
+                                      "m1.github.connected",
+                                      "m1.github.disconnected",
+                                      "m1.pipeline_config.changed",
+                                      "m1.run.started_manually",
+                                      "m1.run.cancelled",
+                                      "m1.environment.created",
+                                      "m1.environment.changed",
+                                      "m1.wallet.key_replaced",
+                                      "m1.signer.transaction_signed",
+                                      "m1.signer.signing_refused",
+                                      "m2.deployment.requested",
+                                      "m2.deployment.submitted",
+                                      "m2.deployment.confirmed",
+                                      "m2.deployment.failed",
+                                      "m3.watcher.added",
+                                      "m3.watcher.removed",
+                                      "m3.watcher.settings_changed",
+                                      "m3.alert_rule.changed",
+                                      "m3.alert.acknowledged",
+                                      "m3.alert.resolved",
+                                      "m3.alert.reopened",
+                                      "m4.policy.changed",
+                                      "m4.policy.human_approval_changed",
+                                      "m4.policy.pending_reevaluated",
+                                      "m4.run.approved",
+                                      "m4.run.rejected",
+                                      "m4.run.self_approval_used",
+                                      "m4.run.auto_approved",
+                                      "m4.run.approval_refused",
+                                      "m4.finding.acknowledged",
+                                      "m4.finding.unacknowledged",
+                                      "m5.project.self_approval_changed",
+                                      "m5.project.approver_list_changed",
+                                      "m5.project.created",
+                                      "m5.project.deleted",
+                                      "m5.project.archived",
+                                      "m5.project.restored",
+                                      "m5.org.ownership_transferred",
+                                      "m5.org.deleted",
+                                      "m5.invitation.sent",
+                                      "m5.invitation.resent",
+                                      "m5.invitation.revoked",
+                                      "m5.invitation.accepted",
+                                      "m5.member.role_changed",
+                                      "m5.member.removed",
+                                      "m5.member.left"
+                                    ]
+                                  },
+                                  "resource": {
+                                    "type": "object",
+                                    "properties": {
+                                      "type": {
+                                        "type": "string",
+                                        "enum": [
+                                          "organization",
+                                          "project",
+                                          "member",
+                                          "invitation",
+                                          "github_installation",
+                                          "repository",
+                                          "pipeline_config",
+                                          "run",
+                                          "environment",
+                                          "wallet",
+                                          "deployment",
+                                          "registry_entry",
+                                          "watcher",
+                                          "alert_rule",
+                                          "alert",
+                                          "policy_version",
+                                          "finding"
+                                        ]
+                                      },
+                                      "id": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": ["type", "id"],
+                                    "additionalProperties": false
+                                  },
+                                  "correlationId": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "id",
+                                  "occurredAt",
+                                  "actor",
+                                  "action",
+                                  "resource",
+                                  "correlationId"
+                                ],
+                                "additionalProperties": false
+                              }
+                            }
+                          },
+                          "required": ["status", "data"],
+                          "additionalProperties": false
+                        },
+                        {
+                          "type": "object",
+                          "properties": {
+                            "status": {
+                              "type": "string",
+                              "enum": ["unavailable"]
+                            },
+                            "code": {
+                              "type": "string"
+                            },
+                            "correlationId": {
+                              "type": "string"
+                            }
+                          },
+                          "required": ["status", "code", "correlationId"],
+                          "additionalProperties": false
+                        }
+                      ],
+                      "type": "object"
+                    }
+                  },
+                  "required": [
+                    "projectId",
+                    "generatedAt",
+                    "pipeline",
+                    "governance",
+                    "deployments",
+                    "monitoring",
+                    "recentActivity"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["Dashboard"]
+      }
+    },
     "/api/v1/orgs/{slug}/members": {
       "get": {
         "operationId": "MembersController_list",
