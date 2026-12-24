@@ -5,13 +5,28 @@ seeded. `apps/web/e2e/flow.e2e.ts` runs the same flow in CI against a fake GitHu
 
 ## Before the demo
 
+Follow `docs/predev/02-Platform/Local-Setup-and-CI-Outline.md`, then add the runner image.
+
 1. `corepack enable && pnpm install && pnpm chainops:init`.
-2. Set up the GitHub App and the webhook relay (Local-Setup §3).
-3. Prepare the runner image and set `CHAINOPS_RUNNER_IMAGE` and `CHAINOPS_RUNNER_IMAGE_DIGEST`
-   (`infra/compose/Runner-Control.md`).
+2. Create the webhook tunnel (§3) and set `CHAINOPS_WEBHOOK_PROXY_URL` in `.env`. Team members
+   can use the shared test App instead (§3.1).
+3. Build the runner image and give it a digest. CI uses the same commands.
+
+   ```bash
+   docker run --detach --publish 127.0.0.1:5000:5000 registry:2
+   docker build --file docker/runner/node24/Dockerfile \
+     --tag localhost:5000/chainops-runner:e2e docker/runner
+   docker push localhost:5000/chainops-runner:e2e
+   docker image inspect localhost:5000/chainops-runner:e2e --format '{{index .RepoDigests 0}}'
+   ```
+
+   In `.env`, set `CHAINOPS_RUNNER_IMAGE=localhost:5000/chainops-runner` and
+   `CHAINOPS_RUNNER_IMAGE_DIGEST` to the `sha256:…` part of the last line.
 4. Make a demo repository from `apps/api/test/fixtures/chainvault`, using
-   `variants/fixed/Escrow.sol` as `contracts/Escrow.sol`, and grant it to the App.
-5. `pnpm dev`, then open `http://localhost:3000`.
+   `variants/fixed/Escrow.sol` as `contracts/Escrow.sol`. The default contract has a High
+   finding, so the policy blocks its runs.
+5. `pnpm dev`. Unless you use the shared App, open `http://localhost:3000/setup`, enter the setup
+   token from `.env` and create the GitHub App (§2 step 7).
 
 The person who pushes must not be the person who approves: self-approval is off by default.
 
@@ -19,7 +34,7 @@ The person who pushes must not be the person who approves: self-approval is off 
 
 | # | Do | Expect |
 |---|---|---|
-| 1 | Sign up. Open the verification link from `docker compose … logs worker`. | "Email address confirmed" |
+| 1 | At `http://localhost:3000`, sign up. Open the verification link from the worker log (below). | "Email address confirmed" |
 | 2 | Create an organization. | The organization's Projects page |
 | 3 | Integrations → Connect GitHub. | "Connected", with the granted repository |
 | 4 | Create a project on the demo repository. | The Build page with run #1 |
@@ -35,7 +50,14 @@ The person who pushes must not be the person who approves: self-approval is off 
 Run #1 ends in **Execution error** at Slither: the run made at project creation has no commit
 SHA. This is a known defect; continue with the pushed run.
 
-Steps 1–3 of "Before the demo" and steps 3 and 5 use real GitHub, which CI does not test.
+The App setup and steps 3 to 5 use real GitHub, which CI does not test.
+
+The verification link is in the worker log:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml \
+  logs worker | grep verify-email
+```
 
 ## Deposit and mine on Local
 
@@ -57,9 +79,8 @@ rpc '{"jsonrpc":"2.0","id":2,"method":"evm_mine","params":[]}'
 
 ## Sepolia (by hand only)
 
-CI does not test Sepolia, because it needs a funded key and an RPC URL. After step 7, add a
-Sepolia environment with your own RPC URL, fund the deployer address it shows, and repeat steps
-8 and 9. Use a test wallet only, and never paste the URL or a key into an issue or a log.
+Follow `docs/testing/sepolia-check.md` after step 7. CI does not test Sepolia, and it was not
+tried while writing this script.
 
 ## Replaying a push
 
@@ -69,11 +90,19 @@ Sepolia environment with your own RPC URL, fund the deployer address it shows, a
   twice (`signedPush` in `apps/web/e2e/support/stack.ts`):
 
   ```bash
-  node infra/compose/e2e/setup.mjs   # set E2E_RUNNER_IMAGE_DIGEST first
   export COMPOSE_PROJECT_NAME=chainops-e2e   # keeps your own database untouched
-  docker compose --env-file .env --env-file .e2e/e2e.env -f infra/compose/compose.yaml \
-    -f infra/compose/compose.dev.yaml -f infra/compose/compose.e2e.yaml up -d
+  # the runner image from "Before the demo" step 3
+  export E2E_RUNNER_IMAGE=localhost:5000/chainops-runner
+  export E2E_RUNNER_IMAGE_DIGEST=sha256:<digest>
+  node infra/compose/e2e/setup.mjs
+  compose() {
+    docker compose --env-file .env --env-file .e2e/e2e.env -f infra/compose/compose.yaml \
+      -f infra/compose/compose.dev.yaml -f infra/compose/compose.e2e.yaml "$@"
+  }
+  compose build deps hardhat-node
+  compose up -d --no-build
   pnpm test:e2e
+  compose down --volumes
   ```
 
   Stop your everyday stack first: both use ports 3000 and 3001.
