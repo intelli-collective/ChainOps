@@ -511,3 +511,23 @@ test("[#538] the scan and finding pages have the back button and the full breadc
   assert.match(findingPage, />Run #130<\/a>/);
   assert.match(findingPage, /aria-current="page">Reentrancy</);
 });
+
+test("[#538] the pager is disabled while the last page is being fetched", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [scan({})],
+      total: 40,
+      page: 1,
+      next() {},
+      last() {},
+      busy: true,
+      filter: "all",
+      onFilter() {},
+      error: undefined,
+    }),
+  );
+  for (const label of ["First page", "Previous page", "Next page", "Last page"]) {
+    assert.match(out, new RegExp(`aria-label="${label}" disabled`));
+  }
+});

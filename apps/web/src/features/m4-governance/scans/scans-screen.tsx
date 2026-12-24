@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { links, type ProjectId } from "@chainops/contracts";
@@ -366,21 +366,41 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
       q.state.data?.items.some((scan) => scan.status === "running") ? 5_000 : false,
     queryFn: ({ signal }) => fetchPage(cursor, signal),
   });
-  const restart = () => setCursors([null]);
+  // Bumped whenever the list is restarted, so a walk to the last page that began earlier is dropped.
+  const epoch = useRef(0);
+  const [walking, setWalking] = useState(false);
+  const [walkError, setWalkError] = useState<unknown>();
+  const restart = () => {
+    epoch.current += 1;
+    setWalkError(undefined);
+    setCursors([null]);
+  };
   const nextCursor = query.data?.nextCursor ?? null;
   const goLast = async () => {
+    if (walking) return;
     // A cursor cannot be jumped to, so the last page is reached by walking the pages in between.
+    const started = epoch.current;
     const walked = [...cursors];
-    let from = nextCursor;
-    while (from !== null) {
-      walked.push(from);
-      const fetched = await client.fetchQuery({
-        queryKey: key(from),
-        queryFn: () => fetchPage(from),
-      });
-      from = fetched.nextCursor;
+    // Enough steps to cover every scan once; a list that keeps growing cannot loop forever.
+    const limit = Math.ceil((query.data?.total ?? 0) / pageSize) + 1;
+    setWalking(true);
+    try {
+      let from = nextCursor;
+      while (from !== null && walked.length <= limit) {
+        walked.push(from);
+        const at = from;
+        const fetched = await client.fetchQuery({
+          queryKey: key(at),
+          queryFn: () => fetchPage(at),
+        });
+        from = fetched.nextCursor;
+      }
+      if (epoch.current === started) setCursors(walked);
+    } catch (caught) {
+      if (epoch.current === started) setWalkError(caught);
+    } finally {
+      setWalking(false);
     }
-    setCursors(walked);
   };
   return (
     <ScansView
@@ -413,9 +433,12 @@ export function ScansScreen({ orgSlug, projectId }: { orgSlug: string; projectId
       previous={cursors.length > 1 ? () => setCursors(cursors.slice(0, -1)) : undefined}
       next={nextCursor ? () => setCursors([...cursors, nextCursor]) : undefined}
       last={nextCursor ? () => void goLast() : undefined}
-      busy={query.isFetching && query.data === undefined}
-      error={query.error}
-      retry={() => void query.refetch()}
+      busy={walking || (query.isFetching && query.data === undefined)}
+      error={walkError ?? query.error}
+      retry={() => {
+        setWalkError(undefined);
+        void query.refetch();
+      }}
     />
   );
 }
