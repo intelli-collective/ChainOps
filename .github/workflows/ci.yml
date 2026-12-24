@@ -46,6 +46,7 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm lint
       - run: pnpm exec eslint scripts .github/scripts/test/ticket-contract-checks.test.mjs
+      - run: node .github/scripts/stand-in-guard.mjs
 
   # T-P-032: advisory until S3; never make new name heuristics a merge gate.
   contract-names:
