@@ -73,7 +73,9 @@ export class OverviewRepository {
   async throughputInTx(tx: Tx, projectId: ProjectId, chainId: bigint): Promise<ThroughputRow[]> {
     return tx
       .select({
-        hour: sql<Date>`date_trunc('hour', ${contractEvents.blockTime}, 'UTC')`,
+        hour: sql<Date>`date_trunc('hour', ${contractEvents.blockTime}, 'UTC')`.mapWith((value) =>
+          value instanceof Date ? value : new Date(String(value)),
+        ),
         eventName: contractEvents.eventName,
         count: sql<number>`count(*)::int`,
       })
