@@ -53,3 +53,13 @@ M2 cursor id check: the shared pattern is identical to the two removed ones, inc
 - The three manual test steps on `c578da26` (a non-author must run them, including the wizard's Review step).
 - The four titles added during the rebase are new wording; the M3 owner should confirm it.
 - The 93-file diff was reviewed by area; the repeated title-only page changes were checked by search, not read one by one.
+
+## Review round 2 - 2026-12-24
+- Previous reviewed SHA: c578da26; new reviewed SHA: de2737f5; delta: autosquashed title and `AGENTS.md` changes only (same base 3e417181).
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R525-03 | Open | Fixed and verified | Both pages set `title.absolute`; typecheck passes. |
+| R525-04 | Open | Fixed and verified | No `AGENTS.md` file in `git diff origin/main...de2737f5`. |
+- Still open: R525-01, R525-02 (Medium), R525-05, R525-06 (Low).
+- New findings: none
+- Decision: **PASS WITH WARNINGS** - unchanged; the non-author test is still to be done.
