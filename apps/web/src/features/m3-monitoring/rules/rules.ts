@@ -62,7 +62,7 @@ export function filterRules(rows: readonly Rule[], search: string, status: strin
   return rows.filter(
     (row) =>
       (status === "all" || row.enabled === (status === "enabled")) &&
-      [row.name, row.contractName, row.eventSignature].some((value) =>
+      [row.name, row.contractName, row.eventSignature ?? ""].some((value) =>
         value.toLowerCase().includes(query),
       ),
   );

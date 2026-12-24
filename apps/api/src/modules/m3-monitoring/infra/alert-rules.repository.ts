@@ -83,6 +83,26 @@ export class AlertRulesRepository {
       .orderBy(alertRules.id);
     return rows.map((row) => row.id);
   }
+  /** ADR-023 r6.1: transaction collection runs only for watchers with an enabled Transaction rule. */
+  async hasEnabledTransactionRuleInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    registryEntryId: RegistryEntryId,
+  ): Promise<boolean> {
+    const rows = await tx
+      .select({ id: alertRules.id })
+      .from(alertRules)
+      .where(
+        and(
+          eq(alertRules.projectId, projectId),
+          eq(alertRules.registryEntryId, registryEntryId),
+          eq(alertRules.enabled, true),
+          eq(alertRules.type, "transaction"),
+        ),
+      )
+      .limit(1);
+    return rows.length > 0;
+  }
   async recipientIdsInTx(tx: Tx, ruleId: AlertRuleId): Promise<UserId[]> {
     const rows = await tx
       .select({ id: alertRuleRecipients.userId })

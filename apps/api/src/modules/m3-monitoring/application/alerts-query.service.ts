@@ -24,6 +24,7 @@ function view(row: AlertRow): z.infer<typeof alertView> {
     ruleName: row.ruleName,
     contractName: row.contractName,
     contractAddress: row.contractAddress,
+    type: row.type,
     eventSignature: row.eventSignature,
     severity: row.severity,
     state: row.state,

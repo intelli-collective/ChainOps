@@ -2613,7 +2613,7 @@
                           },
                           "type": {
                             "type": "string",
-                            "enum": ["event"]
+                            "enum": ["event", "transaction"]
                           },
                           "severity": {
                             "type": "string",
@@ -2631,6 +2631,7 @@
                             "type": "string"
                           },
                           "eventSignature": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "threshold": {
@@ -2717,71 +2718,137 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": ["critical", "warning", "info"]
+                      },
+                      "registryEntryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "threshold": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "windowMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "recipientEmails": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["event"]
+                      },
+                      "eventSignature": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 2048
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "severity",
+                      "registryEntryId",
+                      "threshold",
+                      "windowMinutes",
+                      "enabled",
+                      "type",
+                      "eventSignature"
+                    ],
+                    "additionalProperties": false
                   },
-                  "description": {
-                    "default": "",
-                    "type": "string",
-                    "maxLength": 500
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": ["event"]
-                  },
-                  "severity": {
-                    "type": "string",
-                    "enum": ["critical", "warning", "info"]
-                  },
-                  "registryEntryId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-                  },
-                  "eventSignature": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 2048
-                  },
-                  "threshold": {
-                    "type": "string",
-                    "pattern": "^(0|[1-9][0-9]{0,18})$"
-                  },
-                  "windowMinutes": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "exclusiveMinimum": true,
-                    "maximum": 2147483647
-                  },
-                  "enabled": {
-                    "type": "boolean"
-                  },
-                  "recipientEmails": {
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "maxLength": 254,
-                      "format": "email",
-                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                    }
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": ["critical", "warning", "info"]
+                      },
+                      "registryEntryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "threshold": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "windowMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "recipientEmails": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["transaction"]
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "severity",
+                      "registryEntryId",
+                      "threshold",
+                      "windowMinutes",
+                      "enabled",
+                      "type"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "name",
-                  "type",
-                  "severity",
-                  "registryEntryId",
-                  "eventSignature",
-                  "threshold",
-                  "windowMinutes",
-                  "enabled"
                 ],
-                "additionalProperties": false
+                "type": "object"
               }
             }
           }
@@ -2807,7 +2874,7 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["event"]
+                      "enum": ["event", "transaction"]
                     },
                     "severity": {
                       "type": "string",
@@ -2825,6 +2892,7 @@
                       "type": "string"
                     },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "threshold": {
@@ -2980,7 +3048,7 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["event"]
+                      "enum": ["event", "transaction"]
                     },
                     "severity": {
                       "type": "string",
@@ -2998,6 +3066,7 @@
                       "type": "string"
                     },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "threshold": {
@@ -3095,78 +3164,151 @@
           "content": {
             "application/json": {
               "schema": {
-                "type": "object",
-                "properties": {
-                  "name": {
-                    "type": "string",
-                    "minLength": 1,
-                    "maxLength": 100
+                "oneOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": ["critical", "warning", "info"]
+                      },
+                      "registryEntryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "threshold": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "windowMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "recipientEmails": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["event"]
+                      },
+                      "eventSignature": {
+                        "type": "string",
+                        "minLength": 3,
+                        "maxLength": 2048
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "severity",
+                      "registryEntryId",
+                      "threshold",
+                      "windowMinutes",
+                      "enabled",
+                      "type",
+                      "eventSignature",
+                      "expectedVersion"
+                    ],
+                    "additionalProperties": false
                   },
-                  "description": {
-                    "default": "",
-                    "type": "string",
-                    "maxLength": 500
-                  },
-                  "type": {
-                    "type": "string",
-                    "enum": ["event"]
-                  },
-                  "severity": {
-                    "type": "string",
-                    "enum": ["critical", "warning", "info"]
-                  },
-                  "registryEntryId": {
-                    "type": "string",
-                    "format": "uuid",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
-                  },
-                  "eventSignature": {
-                    "type": "string",
-                    "minLength": 3,
-                    "maxLength": 2048
-                  },
-                  "threshold": {
-                    "type": "string",
-                    "pattern": "^(0|[1-9][0-9]{0,18})$"
-                  },
-                  "windowMinutes": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "exclusiveMinimum": true,
-                    "maximum": 2147483647
-                  },
-                  "enabled": {
-                    "type": "boolean"
-                  },
-                  "recipientEmails": {
-                    "maxItems": 100,
-                    "type": "array",
-                    "items": {
-                      "type": "string",
-                      "maxLength": 254,
-                      "format": "email",
-                      "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
-                    }
-                  },
-                  "expectedVersion": {
-                    "type": "integer",
-                    "minimum": 0,
-                    "exclusiveMinimum": true,
-                    "maximum": 2147483647
+                  {
+                    "type": "object",
+                    "properties": {
+                      "name": {
+                        "type": "string",
+                        "minLength": 1,
+                        "maxLength": 100
+                      },
+                      "description": {
+                        "default": "",
+                        "type": "string",
+                        "maxLength": 500
+                      },
+                      "severity": {
+                        "type": "string",
+                        "enum": ["critical", "warning", "info"]
+                      },
+                      "registryEntryId": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                      },
+                      "threshold": {
+                        "type": "string",
+                        "pattern": "^(0|[1-9][0-9]{0,18})$"
+                      },
+                      "windowMinutes": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      },
+                      "enabled": {
+                        "type": "boolean"
+                      },
+                      "recipientEmails": {
+                        "maxItems": 100,
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "maxLength": 254,
+                          "format": "email",
+                          "pattern": "^(?:[A-Za-z0-9_'+\\-]+\\.)*[A-Za-z0-9_'+\\-]*[A-Za-z0-9_+-]@(?:[A-Za-z0-9][A-Za-z0-9\\-]*\\.)+[A-Za-z]{2,}$"
+                        }
+                      },
+                      "type": {
+                        "type": "string",
+                        "enum": ["transaction"]
+                      },
+                      "expectedVersion": {
+                        "type": "integer",
+                        "minimum": 0,
+                        "exclusiveMinimum": true,
+                        "maximum": 2147483647
+                      }
+                    },
+                    "required": [
+                      "name",
+                      "severity",
+                      "registryEntryId",
+                      "threshold",
+                      "windowMinutes",
+                      "enabled",
+                      "type",
+                      "expectedVersion"
+                    ],
+                    "additionalProperties": false
                   }
-                },
-                "required": [
-                  "name",
-                  "type",
-                  "severity",
-                  "registryEntryId",
-                  "eventSignature",
-                  "threshold",
-                  "windowMinutes",
-                  "enabled",
-                  "expectedVersion"
                 ],
-                "additionalProperties": false
+                "type": "object"
               }
             }
           }
@@ -3192,7 +3334,7 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["event"]
+                      "enum": ["event", "transaction"]
                     },
                     "severity": {
                       "type": "string",
@@ -3210,6 +3352,7 @@
                       "type": "string"
                     },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "threshold": {
@@ -3327,7 +3470,7 @@
                     },
                     "type": {
                       "type": "string",
-                      "enum": ["event"]
+                      "enum": ["event", "transaction"]
                     },
                     "severity": {
                       "type": "string",
@@ -3345,6 +3488,7 @@
                       "type": "string"
                     },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "threshold": {
@@ -3763,7 +3907,12 @@
                           "contractAddress": {
                             "type": "string"
                           },
+                          "type": {
+                            "type": "string",
+                            "enum": ["event", "transaction"]
+                          },
                           "eventSignature": {
+                            "nullable": true,
                             "type": "string"
                           },
                           "severity": {
@@ -3801,6 +3950,7 @@
                           "ruleName",
                           "contractName",
                           "contractAddress",
+                          "type",
                           "eventSignature",
                           "severity",
                           "state",
@@ -3888,7 +4038,12 @@
                     "contractAddress": {
                       "type": "string"
                     },
+                    "type": {
+                      "type": "string",
+                      "enum": ["event", "transaction"]
+                    },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "severity": {
@@ -3999,6 +4154,7 @@
                     "ruleName",
                     "contractName",
                     "contractAddress",
+                    "type",
                     "eventSignature",
                     "severity",
                     "state",
@@ -4105,7 +4261,12 @@
                     "contractAddress": {
                       "type": "string"
                     },
+                    "type": {
+                      "type": "string",
+                      "enum": ["event", "transaction"]
+                    },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "severity": {
@@ -4216,6 +4377,7 @@
                     "ruleName",
                     "contractName",
                     "contractAddress",
+                    "type",
                     "eventSignature",
                     "severity",
                     "state",
@@ -4322,7 +4484,12 @@
                     "contractAddress": {
                       "type": "string"
                     },
+                    "type": {
+                      "type": "string",
+                      "enum": ["event", "transaction"]
+                    },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "severity": {
@@ -4433,6 +4600,7 @@
                     "ruleName",
                     "contractName",
                     "contractAddress",
+                    "type",
                     "eventSignature",
                     "severity",
                     "state",
@@ -4539,7 +4707,12 @@
                     "contractAddress": {
                       "type": "string"
                     },
+                    "type": {
+                      "type": "string",
+                      "enum": ["event", "transaction"]
+                    },
                     "eventSignature": {
+                      "nullable": true,
                       "type": "string"
                     },
                     "severity": {
@@ -4650,6 +4823,7 @@
                     "ruleName",
                     "contractName",
                     "contractAddress",
+                    "type",
                     "eventSignature",
                     "severity",
                     "state",

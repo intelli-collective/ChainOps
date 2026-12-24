@@ -1,5 +1,6 @@
 import type {
   AlertRuleId,
+  AlertRuleType,
   AlertSeverity,
   ArtifactId,
   ProjectId,
@@ -33,10 +34,12 @@ export const alertRules = monitor.table(
     artifactId: uuid().$type<ArtifactId>().notNull(),
     name: text().notNull(),
     description: text().notNull().default(""),
+    type: text().$type<AlertRuleType>().notNull().default("event"),
     severity: text().$type<AlertSeverity>().notNull(),
     contractName: text().notNull(),
     contractAddress: text().notNull(),
-    eventSignature: text().notNull(),
+    // Null for Transaction rules (ADR-023 r6: evidence is direct transactions, not an event log).
+    eventSignature: text(),
     threshold: bigint({ mode: "bigint" }).notNull(),
     windowMinutes: integer().notNull(),
     enabled: boolean().notNull(),
@@ -47,6 +50,11 @@ export const alertRules = monitor.table(
   },
   (table) => [
     index("alert_rules_project_id_id_idx").on(table.projectId, table.id),
+    check("alert_rules_type_check", sql`${table.type} in ('event', 'transaction')`),
+    check(
+      "alert_rules_event_signature_check",
+      sql`(${table.type} = 'event') = (${table.eventSignature} is not null)`,
+    ),
     check("alert_rules_severity_check", sql`${table.severity} in ('critical', 'warning', 'info')`),
     check("alert_rules_threshold_check", sql`${table.threshold} >= 0`),
     check("alert_rules_window_minutes_check", sql`${table.windowMinutes} > 0`),

@@ -238,6 +238,50 @@ test("[AC-M3.6.F01-01] edit prefills the form and saves a new version with the e
   assert.equal(put.options.body.expectedVersion, 1);
   assert.equal(put.options.params.path.ruleId, row.id);
 });
+test("[#252] selecting Transaction hides the Event field and omits eventSignature from the request", async () => {
+  render(createElement(CreateAlertRuleScreen, props));
+  await screen.findByRole("option", { name: /Escrow/ });
+  fireEvent.change(screen.getByLabelText(/Name/), {
+    target: { value: "Too many failed calls" },
+  });
+  fireEvent.change(screen.getByLabelText(/Contract/), {
+    target: { value: target.registryEntryId },
+  });
+  fireEvent.change(screen.getByLabelText(/Rule type/), { target: { value: "transaction" } });
+  assert.equal(screen.queryByLabelText(/^Event/), null);
+  fireEvent.click(screen.getByRole("button", { name: "Save rule" }));
+  await waitFor(() => assert.ok(calls.some((call) => call.method === "POST")));
+  const sent = calls.find((call) => call.method === "POST");
+  assert.equal(sent.options.body.type, "transaction");
+  assert.equal("eventSignature" in sent.options.body, false);
+});
+test("[#252] a Transaction rule shows its type and failed-transaction condition in the list", async () => {
+  const txRow = {
+    ...row,
+    id: "019ae000-0000-7000-8000-000000030002",
+    type: "transaction",
+    eventSignature: null,
+    threshold: "3",
+  };
+  handlers.GET = async (path) => ({
+    data: path.endsWith("targets")
+      ? { items: [target] }
+      : { items: [txRow], nextCursor: null, canManage: true },
+  });
+  render(createElement(AlertRulesScreen, props));
+  await screen.findByText(txRow.name);
+  assert.ok(screen.getByText("Transaction"));
+  assert.ok(screen.getByText(/3 failed transactions in 60 minutes/));
+});
+test("[#252] a Transaction rule's detail hides the Event row and discloses coverage", async () => {
+  const txDetail = { ...detail, type: "transaction", eventSignature: null, threshold: "3" };
+  handlers.GET = async () => ({ data: txDetail, response: { status: 200 } });
+  render(createElement(AlertRuleScreen, { ...props, ruleId: row.id }));
+  await screen.findByRole("heading", { name: row.name });
+  assert.equal(screen.queryByText(/^Event$/), null);
+  assert.ok(screen.getByText(/3 failed transactions in 60 minutes/));
+  assert.ok(screen.getByText(/Internal calls are not covered/));
+});
 test("[AC-M3.6.F01-01] create similar fills the form as a disabled copy and creates a new rule", async () => {
   handlers.GET = async (path) => ({
     data: path.endsWith("targets") ? { items: [target] } : detail,

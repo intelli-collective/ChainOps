@@ -9,8 +9,12 @@ import { watchers } from "./tables/watchers.table.js";
 
 export type AlertRow = typeof alerts.$inferSelect;
 export type AlertWindowRow = typeof alertWindows.$inferSelect;
-/** The event filter of a rule; enough to count a window again after a reorg. */
-export type VolumeFilter = Pick<EvaluationRule, "projectId" | "registryEntryId" | "eventSignature">;
+/** The event filter of a rule; enough to count a window again after a reorg. Event rules only:
+ * reconcileTargetInTx's affected windows always come from contract_events joins (ADR-023 r6.3). */
+export type VolumeFilter = Pick<
+  Extract<EvaluationRule, { type: "event" }>,
+  "projectId" | "registryEntryId" | "eventSignature"
+>;
 export type AlertHistoryRow = typeof alertStatusHistory.$inferSelect;
 @Injectable()
 export class AlertsRepository {
@@ -37,7 +41,7 @@ export class AlertsRepository {
   /** Distinct UTC window starts that hold matching, valid events in [since, through). */
   async windowStartsInTx(
     tx: Tx,
-    rule: EvaluationRule,
+    rule: VolumeFilter & Pick<EvaluationRule, "windowMinutes">,
     since: Date,
     through: Date,
   ): Promise<Date[]> {
@@ -134,6 +138,7 @@ export class AlertsRepository {
         ruleName: rule.name,
         contractName: rule.contractName,
         contractAddress: rule.contractAddress,
+        type: rule.type,
         eventSignature: rule.eventSignature,
         severity: rule.severity,
         firstTriggeredAt: last,
@@ -213,7 +218,7 @@ export class AlertsRepository {
     eventIds: readonly string[],
   ): Promise<(VolumeFilter & { window: AlertWindowRow })[]> {
     if (!eventIds.length) return [];
-    return tx
+    const rows = await tx
       .selectDistinct({
         window: alertWindows,
         projectId: alerts.projectId,
@@ -246,6 +251,9 @@ export class AlertsRepository {
         ),
       )
       .orderBy(alertWindows.windowStart);
+    // The join only matches a contract_events row, so alerts.eventSignature is never null here
+    // (Transaction alerts have no contract_events and are excluded by construction).
+    return rows as (VolumeFilter & { window: AlertWindowRow })[];
   }
   /** ADR-023 r5.3: the window no longer counts; the alert keeps its state and notifications. */
   async invalidateWindowInTx(tx: Tx, window: AlertWindowRow, count: bigint) {

@@ -323,6 +323,13 @@
       "when": 1798055230222,
       "tag": "0045_m3_add_watcher_failures",
       "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1798090524064,
+      "tag": "0046_m3_add_contract_transactions_and_rule_type",
+      "breakpoints": true
     }
   ]
 }
