@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 export const metadata: Metadata = {
-  title: "ChainOps UI foundation",
+  title: { absolute: "ChainOps UI foundation" },
   robots: { index: false, follow: false },
 };
 

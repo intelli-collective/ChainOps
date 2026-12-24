@@ -30,6 +30,7 @@ import {
   type RegistryEntryRow,
   RegistryRepository,
 } from "../infra/registry.repository.js";
+import { isUuid } from "../../../platform/validation/uuid.js";
 
 export interface LinkedReleaseSummary {
   readonly runNumber: number;
@@ -67,7 +68,6 @@ export interface RegistryEntryDetail extends RegistryListItem {
   readonly compilerVersion: string | null;
 }
 
-const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const CURSOR_TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{6}Z$/;
 
 export function encodeRegistryCursor(row: {
@@ -91,7 +91,7 @@ export function decodeRegistryCursor(raw: string): RegistryCursor | null {
       !CURSOR_TIMESTAMP.test(parsed.t) ||
       Number.isNaN(Date.parse(parsed.t)) ||
       typeof parsed.id !== "string" ||
-      !UUID_REGEX.test(parsed.id)
+      !isUuid(parsed.id)
     ) {
       return null;
     }

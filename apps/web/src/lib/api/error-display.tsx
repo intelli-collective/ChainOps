@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 import type { ErrorCode, ReasonCode } from "@chainops/contracts";
 import { Denied, ErrorPanel } from "#ui/screen-states";
+import { ApiResponseError } from "#api/response-error";
 
 // C-037 shapes are declared in contracts.d.ts but not exported by the runtime
 // package yet. Keep the web adapter local; no shared contract is changed here.
@@ -35,6 +36,13 @@ export const platformMessages: ErrorMessageTable = {
   PLATFORM_INTERNAL_ERROR: "Something went wrong.",
   PLATFORM_UNAVAILABLE: "ChainOps is temporarily unavailable. Try again shortly.",
 };
+
+/** The API problem behind a failed call, or undefined when the failure was not an API answer. */
+export function problemOf(error: unknown): ProblemDetails | undefined {
+  return error instanceof ApiResponseError
+    ? (error.problem as ProblemDetails | undefined)
+    : undefined;
+}
 
 /** Retry-After accepts delta seconds or an HTTP date (API-20). */
 export function retryAfterSeconds(value: string | null, now = Date.now()): number | null {

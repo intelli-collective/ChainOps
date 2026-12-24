@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { SignUpForm } from "#m5/auth";
+
+export const metadata: Metadata = { title: "Sign up" };
 
 export default async function SignUpPage({
   searchParams,

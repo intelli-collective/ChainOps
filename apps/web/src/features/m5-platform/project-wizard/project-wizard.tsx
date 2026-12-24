@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import { links, type ProjectId } from "@chainops/contracts";
 import { ApiResponseError } from "#api/response-error";
-import { ErrorDisplay, retryAfterSeconds, type ProblemDetails } from "#api/error-display";
+import { problemOf, ErrorDisplay, retryAfterSeconds } from "#api/error-display";
 import { Button } from "#ui/button";
 import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { canCreateProject, useOrgProjects } from "#m5/orgs";
@@ -67,12 +67,6 @@ const CONTINUE_LABEL: Readonly<Record<StepId, string>> = {
   team: "Continue to review →",
   review: "Create project →",
 };
-
-function problemOf(error: unknown): ProblemDetails | undefined {
-  return error instanceof ApiResponseError
-    ? (error.problem as ProblemDetails | undefined)
-    : undefined;
-}
 
 /** M5.4.F01: five steps, one create call (ADR-024 rule 6). Figma 6290:40083 … 6290:40172. */
 export function ProjectWizard({ orgSlug }: { readonly orgSlug: string }) {

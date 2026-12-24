@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import type { ProjectId } from "@chainops/contracts";
 import { RegistryListScreen } from "#m2/registry";
+
+export const metadata: Metadata = { title: "Contract registry" };
 
 export default async function ContractRegistryPage({
   params,

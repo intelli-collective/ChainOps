@@ -1,20 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { ApiResponseError } from "#api/response-error";
-import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
+import { problemOf, ErrorDisplay } from "#api/error-display";
 import { Button } from "#ui/button";
 import { ErrorPanel, Loading } from "#ui/screen-states";
 import { ToastProvider, useToast } from "#ui/toast";
 import { READ_ONLY_NOTE, SAVED_TOAST } from "./governance";
 import { useSaveSelfApproval, useSelfApproval, useSelfApprovalAccess } from "./use-governance";
 import styles from "./governance.module.css";
-
-function problemOf(error: unknown): ProblemDetails | undefined {
-  return error instanceof ApiResponseError
-    ? (error.problem as ProblemDetails | undefined)
-    : undefined;
-}
 
 function LoadError({ error, onRetry }: { error: unknown; onRetry: () => void }) {
   const retry = (

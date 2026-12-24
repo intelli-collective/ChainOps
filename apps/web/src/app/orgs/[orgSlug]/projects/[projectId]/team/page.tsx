@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { TeamScreen } from "#m5/team";
+
+export const metadata: Metadata = { title: "Team" };
 
 export default async function TeamInfoPage({
   params,

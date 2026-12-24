@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { RunPolicyScreen } from "#m4/policy";
+
+export const metadata: Metadata = { title: "Policy result" };
 
 export default async function RunPolicyPage({
   params,

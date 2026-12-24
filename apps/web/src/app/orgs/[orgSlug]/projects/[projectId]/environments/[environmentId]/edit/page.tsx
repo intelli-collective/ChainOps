@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { EditEnvironmentScreen } from "#m1/environments";
+
+export const metadata: Metadata = { title: "Edit environment" };
 
 export default async function EditEnvironmentPage({
   params,

@@ -1,4 +1,7 @@
+import type { Metadata } from "next";
 import { RunArtifactsScreen } from "#m1/artifacts";
+
+export const metadata: Metadata = { title: "Artifacts" };
 
 export default async function RunArtifactsPage({
   params,

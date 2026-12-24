@@ -1,5 +1,8 @@
+import type { Metadata } from "next";
 import type { ProjectId } from "@chainops/contracts";
 import { ApprovalReviewScreen, InvalidApprovalNumber } from "#m4/approval-review";
+
+export const metadata: Metadata = { title: "Approval" };
 
 export default async function ApprovalPage({
   params,
