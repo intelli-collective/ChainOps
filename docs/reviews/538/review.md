@@ -93,3 +93,13 @@ Not counted as requirements: P-23 lifecycle, P-24 acknowledge, source snippet, r
   - **R538-09 (Low, CONFIRMED, open, owner Kaveesha):** the handoff still says cursor paging replaced numbered pages (decision 4). The list now shows "Page N of M" and "of N scans" from a new `total` field, and it reaches the last page by walking cursors. The handoff does not mention the new field or the changed deviation. Recommended fix: update handoff sections 3 and 8. The reviewer does not edit the handoff.
 - Checked and fine: `total` is additive on an M4 internal route. It changes no contract, shared table or enum, and `openapi.json` and `schema.ts` are regenerated. The back button and breadcrumb use `links.*`, with no hard-coded routes. The "Security" crumb points to the project overview because no Security overview page exists (a product gap, not a defect here). The search runs after a pause and on Enter, and sends the same escaped parameter as before.
 - Decision: **FAIL** - R538-05 is still open: the Figma match and the non-author run are Not verified. Everything else is Medium or Low. Once the owner views the pages and accepts or lists differences, R538-05 can be closed, and the result becomes PASS WITH WARNINGS if R538-07 is fixed or accepted.
+
+## Review round 3 - 2026-12-24
+- Previous reviewed SHA: `7a039e3d`; new reviewed SHA: `32153ee0`; delta: `scans-screen.tsx` (the Last page walk) and `scans-dom.spec.mjs`.
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R538-07 | Open (Medium) | Fixed and verified (code and DOM test) | `goLast` returns if a walk is running, sets `walking` (which disables the pager through `busy`), stops after enough steps to cover `total`, drops its result if the list was restarted meanwhile, and shows a failure through the existing error state with a retry. A DOM test checks the disabled pager. The async walk itself has no automated test (UNVERIFIED beyond reading the code). |
+| R538-01, R538-02, R538-03, R538-06, R538-08, R538-09 | Open | Not fixed | Not in the delta. |
+| R538-05 | Open (High) | Not fixed | Browser check and non-author run still outstanding. |
+- New findings: none.
+- Decision: **FAIL** - R538-05 only. No open Critical or High finding apart from it.
