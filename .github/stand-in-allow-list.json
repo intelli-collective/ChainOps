@@ -1,51 +1,63 @@
 [
   {
     "stub": "M1 PipelineLifecycleHooks.cancelQueuedForArchiveInTx",
+    "contract": "C-027",
     "ticket": 169
   },
   {
     "stub": "M1 PipelineLifecycleHooks.destroyKeysForProjectInTx",
+    "contract": "C-028",
     "ticket": 190
   },
   {
     "stub": "M1 PipelineLifecycleHooks.unlinkOrgInstallationInTx",
+    "contract": "C-029",
     "ticket": 191
   },
   {
     "stub": "M2 DeploymentLifecycleHooks.hasPendingOrUnknownAttemptsInTx",
+    "contract": "C-027",
     "ticket": 169
   },
   {
     "stub": "M4 PolicyService.save",
+    "contract": "C-014",
     "ticket": 234
   },
   {
     "stub": "M5 MembershipCommands.setRunApprovers",
+    "contract": "C-030",
     "ticket": 151
   },
   {
     "stub": "M5 ProjectLifecycleCommands.createProject",
-    "ticket": 169,
-    "note": "Project creation is already real in CreateProjectService; only this unused contract method is left."
+    "contract": "C-031",
+    "ticket": null,
+    "note": "Project creation is already real in CreateProjectService; only this unused contract method is left. No open ticket removes it yet."
   },
   {
     "stub": "M5 ProjectLifecycleCommands.archiveProject",
+    "contract": "C-027",
     "ticket": 169
   },
   {
     "stub": "M5 ProjectLifecycleCommands.restoreProject",
+    "contract": "C-027",
     "ticket": 286
   },
   {
     "stub": "M5 ProjectLifecycleCommands.deleteProject",
+    "contract": "C-028",
     "ticket": 190
   },
   {
     "stub": "M5 ProjectLifecycleCommands.deleteOrganization",
+    "contract": "C-029",
     "ticket": 191
   },
   {
     "stub": "M5 ProjectLifecycleCommands.transferOwnership",
+    "contract": "C-029",
     "ticket": 191
   }
 ]
