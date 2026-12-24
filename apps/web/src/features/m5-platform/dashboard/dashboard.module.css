@@ -1,0 +1,220 @@
+/* Layout for the project dashboard (Figma 6290:40216). Tokens only; no raw colours. */
+.screen {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+}
+.header {
+  display: grid;
+  gap: 12px;
+}
+.header h1 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-heading-size);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.intro {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-body-size);
+}
+.identity {
+  display: flex;
+  align-items: flex-start;
+  gap: 20px;
+}
+.icon {
+  flex: none;
+  color: var(--co-text-link);
+}
+.identityText {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+}
+.muted {
+  margin: 0;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.chip,
+.chipOk,
+.chipWarn {
+  justify-self: start;
+  padding: 5px 9px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+  font-size: var(--co-type-small-size);
+  font-weight: 500;
+}
+.chip {
+  color: var(--co-text-secondary);
+}
+.chipOk {
+  color: var(--co-status-success-fg);
+}
+.chipWarn {
+  color: var(--co-status-warning-fg);
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(440px, 100%), 1fr));
+  gap: 20px;
+}
+.card {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.cardHeader {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+}
+.cardHeader h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 600;
+}
+.live {
+  padding: 3px 10px;
+  border-radius: 999px;
+  color: var(--co-status-success-fg);
+  background: var(--co-status-success-bg);
+  font-size: var(--co-type-small-size);
+  font-weight: 600;
+}
+.list {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  padding: 10px 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-small-size);
+}
+.row + .row {
+  border-top: 1px solid var(--co-border-divider);
+}
+.row > :last-child:is(a) {
+  margin-left: auto;
+}
+.healthText {
+  display: grid;
+  flex: 1 1 185px;
+  gap: 3px;
+  min-width: 0;
+}
+.dot {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--co-text-link);
+}
+.unavailable {
+  display: grid;
+  gap: 8px;
+  justify-items: start;
+  color: var(--co-status-error-fg);
+}
+.unavailable p {
+  margin: 0;
+}
+.link {
+  color: var(--co-text-link);
+  text-decoration: none;
+}
+.link:hover {
+  text-decoration: underline;
+}
+.link:focus-visible {
+  outline: var(--co-focus-width) solid var(--co-border-focus);
+  outline-offset: var(--co-focus-width);
+}
+
+/* Deployed now (Figma 6437:20698): a heading, then one card per environment. */
+.group {
+  display: grid;
+  gap: 13px;
+  min-width: 0;
+}
+.groupHeader {
+  display: grid;
+  gap: 3px;
+}
+.groupHeader h2 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 600;
+}
+.envCard {
+  display: grid;
+  align-content: start;
+  gap: 13px;
+  min-width: 0;
+  padding: 20px;
+  border-radius: var(--co-radius-md);
+  background: var(--co-bg-card);
+}
+.envCard .cardHeader h3 {
+  margin: 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-body-size);
+  font-weight: 600;
+}
+.contract {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+  color: var(--co-text-primary);
+}
+.details {
+  display: grid;
+  margin: 0;
+}
+.detail {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 4px 15px;
+  padding: 8px 0;
+  color: var(--co-text-primary);
+  font-size: var(--co-type-small-size);
+}
+.detail + .detail {
+  border-top: 1px solid var(--co-border-divider);
+}
+.detail dt,
+.detail dd {
+  margin: 0;
+}
+.inline {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 15px;
+}
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  font-size: var(--co-type-small-size);
+}

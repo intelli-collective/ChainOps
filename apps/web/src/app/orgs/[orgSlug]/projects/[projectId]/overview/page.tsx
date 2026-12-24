@@ -1,6 +1,10 @@
-import { PlaceholderPage } from "#shell/placeholder-page";
+import { DashboardScreen } from "#m5/dashboard";
 
-// Placeholder (ADR-003 rule 6). The owning module replaces it with a thin page that imports from features/.
-export default function DashboardPage() {
-  return <PlaceholderPage title="Dashboard" />;
+export default async function DashboardPage({
+  params,
+}: {
+  readonly params: Promise<{ orgSlug: string; projectId: string }>;
+}) {
+  const { orgSlug, projectId } = await params;
+  return <DashboardScreen orgSlug={orgSlug} projectId={projectId} />;
 }

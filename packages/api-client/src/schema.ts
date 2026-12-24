@@ -1252,6 +1252,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/dashboard": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["DashboardController_get"];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/orgs/{slug}/members": {
     parameters: {
       query?: never;
@@ -4210,6 +4226,279 @@ export interface operations {
         content: {
           "application/json": {
             allowSelfApproval: boolean;
+          };
+        };
+      };
+    };
+  };
+  DashboardController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            projectId: string;
+            generatedAt: string;
+            pipeline:
+              | {
+                  /** @enum {string} */
+                  status: "ok";
+                  data: {
+                    latestRuns: {
+                      runId: string;
+                      projectId: string;
+                      runNumber: number;
+                      /** @enum {string} */
+                      status: "queued" | "running" | "finished";
+                      /** @enum {string|null} */
+                      outcome:
+                        | "passed"
+                        | "policy_blocked"
+                        | "compile_failed"
+                        | "test_failed"
+                        | "cancelled"
+                        | "execution_error"
+                        | null;
+                      branch: string;
+                      commitSha: string | null;
+                      /** @enum {string} */
+                      trigger: "push" | "manual" | "rerun";
+                      triggeredByUserId: string | null;
+                      createdAt: string;
+                      finishedAt: string | null;
+                      durationMs: number | null;
+                    }[];
+                    source: {
+                      repositoryId: string;
+                      repoFullName: string;
+                      defaultBranch: string;
+                      /** @enum {string} */
+                      releaseBranch: "main";
+                      /** @enum {string} */
+                      status: "connected" | "disconnected";
+                      lastError: string | null;
+                      /** @enum {string} */
+                      installationStatus: "connected" | "disconnected";
+                    } | null;
+                  };
+                }
+              | {
+                  /** @enum {string} */
+                  status: "unavailable";
+                  code: string;
+                  correlationId: string;
+                };
+            governance:
+              | {
+                  /** @enum {string} */
+                  status: "ok";
+                  data: unknown;
+                }
+              | {
+                  /** @enum {string} */
+                  status: "unavailable";
+                  code: string;
+                  correlationId: string;
+                };
+            deployments:
+              | {
+                  /** @enum {string} */
+                  status: "ok";
+                  data: {
+                    latestDeploymentPerEnvironment: {
+                      deploymentAttemptId: string;
+                      environmentId: string;
+                      runId: string;
+                      contractName: string;
+                      /** @enum {string} */
+                      status: "pending" | "confirmed" | "failed" | "unknown";
+                      /** @enum {string|null} */
+                      stage: "queued" | "submitted" | "confirming" | null;
+                      /** @enum {string|null} */
+                      failureReason:
+                        | "reverted"
+                        | "blocked_before_signing"
+                        | "signing_failed"
+                        | "dropped_or_replaced"
+                        | null;
+                      /** @enum {string|null} */
+                      registrySyncStatus: "sync_pending" | "registered" | "sync_failed" | null;
+                      requestedAt: string;
+                    }[];
+                    latestReleases: {
+                      environmentId: string;
+                      release: {
+                        registryEntryId: string;
+                        deploymentAttemptId: string;
+                        runId: string;
+                        artifactId: string;
+                        environmentId: string;
+                        /** @enum {string} */
+                        network: "local_hardhat" | "sepolia";
+                        contractName: string;
+                        txHash: string;
+                        contractAddress: string;
+                        deployBlockNumber: string;
+                        confirmedAt: string;
+                        version: number;
+                        /** @enum {string} */
+                        lifecycle: "active" | "superseded" | "local_network_reset";
+                        requestedByUserId: string;
+                      } | null;
+                    }[];
+                  };
+                }
+              | {
+                  /** @enum {string} */
+                  status: "unavailable";
+                  code: string;
+                  correlationId: string;
+                };
+            monitoring:
+              | {
+                  /** @enum {string} */
+                  status: "ok";
+                  data: unknown;
+                }
+              | {
+                  /** @enum {string} */
+                  status: "unavailable";
+                  code: string;
+                  correlationId: string;
+                };
+            recentActivity:
+              | {
+                  /** @enum {string} */
+                  status: "ok";
+                  data: {
+                    id: string;
+                    occurredAt: string;
+                    actor:
+                      | {
+                          /** @enum {string} */
+                          kind: "user";
+                          userId: string;
+                          displayName: string | null;
+                        }
+                      | {
+                          /** @enum {string} */
+                          kind: "system";
+                          /** @enum {string} */
+                          component:
+                            | "m1.github-webhook"
+                            | "m1.run-executor"
+                            | "m1.orphan-sweeper"
+                            | "m1.wallet-generator"
+                            | "m2.deployment-submitter"
+                            | "m2.deployment-confirmer"
+                            | "m2.registry-sync"
+                            | "m2.reconciler"
+                            | "m3.watcher"
+                            | "m3.watcher-recovery"
+                            | "m3.alert-evaluator"
+                            | "m4.auto-approval"
+                            | "m4.reevaluation"
+                            | "m5.archive"
+                            | "m5.org-delete"
+                            | "m5.member-removal"
+                            | "m5.notification-delivery"
+                            | "m5.email"
+                            | "platform.maintenance";
+                          onBehalfOf: {
+                            userId: string;
+                            displayName: string | null;
+                          } | null;
+                        };
+                    /** @enum {string} */
+                    action:
+                      | "m1.github.connected"
+                      | "m1.github.disconnected"
+                      | "m1.pipeline_config.changed"
+                      | "m1.run.started_manually"
+                      | "m1.run.cancelled"
+                      | "m1.environment.created"
+                      | "m1.environment.changed"
+                      | "m1.wallet.key_replaced"
+                      | "m1.signer.transaction_signed"
+                      | "m1.signer.signing_refused"
+                      | "m2.deployment.requested"
+                      | "m2.deployment.submitted"
+                      | "m2.deployment.confirmed"
+                      | "m2.deployment.failed"
+                      | "m3.watcher.added"
+                      | "m3.watcher.removed"
+                      | "m3.watcher.settings_changed"
+                      | "m3.alert_rule.changed"
+                      | "m3.alert.acknowledged"
+                      | "m3.alert.resolved"
+                      | "m3.alert.reopened"
+                      | "m4.policy.changed"
+                      | "m4.policy.human_approval_changed"
+                      | "m4.policy.pending_reevaluated"
+                      | "m4.run.approved"
+                      | "m4.run.rejected"
+                      | "m4.run.self_approval_used"
+                      | "m4.run.auto_approved"
+                      | "m4.run.approval_refused"
+                      | "m4.finding.acknowledged"
+                      | "m4.finding.unacknowledged"
+                      | "m5.project.self_approval_changed"
+                      | "m5.project.approver_list_changed"
+                      | "m5.project.created"
+                      | "m5.project.deleted"
+                      | "m5.project.archived"
+                      | "m5.project.restored"
+                      | "m5.org.ownership_transferred"
+                      | "m5.org.deleted"
+                      | "m5.invitation.sent"
+                      | "m5.invitation.resent"
+                      | "m5.invitation.revoked"
+                      | "m5.invitation.accepted"
+                      | "m5.member.role_changed"
+                      | "m5.member.removed"
+                      | "m5.member.left";
+                    resource: {
+                      /** @enum {string} */
+                      type:
+                        | "organization"
+                        | "project"
+                        | "member"
+                        | "invitation"
+                        | "github_installation"
+                        | "repository"
+                        | "pipeline_config"
+                        | "run"
+                        | "environment"
+                        | "wallet"
+                        | "deployment"
+                        | "registry_entry"
+                        | "watcher"
+                        | "alert_rule"
+                        | "alert"
+                        | "policy_version"
+                        | "finding";
+                      id: string;
+                    };
+                    correlationId: string;
+                  }[];
+                }
+              | {
+                  /** @enum {string} */
+                  status: "unavailable";
+                  code: string;
+                  correlationId: string;
+                };
           };
         };
       };
