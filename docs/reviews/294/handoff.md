@@ -165,7 +165,7 @@ All at `a7897fc4` (the commit after `13d20077` changes only web files; the api r
 ## P2-7. Git
 - Base: part 1 head `b229f548` (branch `294-project-dashboard`, PR #537, draft, not merged). Base on `main`: c8f59f4d (part 1's base).
 - Branch: `294-deployed-now`. Reviewed implementation commit: `a7897fc4 feat(m5): show deployed now on the project dashboard`; before it `13d20077`, `4a1dc10d`, `1aaf0fc7`.
-- Pushed to origin: no. PR: none yet. Working tree at handoff: clean except this file.
+- Pushed to origin: yes (branch 294-deployed-now). PR: https://github.com/intelli-collective/ChainOps/pull/542 (draft, base main, stacked on #537). Working tree at handoff: clean except this file.
 - After #537 merges: `git fetch && git rebase --onto origin/main b229f548 294-deployed-now && git push --force-with-lease` (ticket branch only), then re-check the range.
 
 ## P2-8. Instructions for Claude's review
