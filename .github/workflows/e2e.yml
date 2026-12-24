@@ -29,8 +29,10 @@ jobs:
     timeout-minutes: 30
     env:
       COMPOSE: >-
-        docker compose --env-file .env -f infra/compose/compose.yaml
-        -f infra/compose/compose.dev.yaml
+        docker compose --env-file .env --env-file .e2e/e2e.env -f infra/compose/compose.yaml
+        -f infra/compose/compose.dev.yaml -f infra/compose/compose.e2e.yaml
+      # registry:2, pinned (ADR-011). It only gives the runner image built here a digest.
+      REGISTRY_IMAGE: registry@sha256:a3d8aaa63ed8681a604f1dea0aa03f100d5895b6a58ace528858a7b332415373
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { persist-credentials: false }
@@ -42,6 +44,20 @@ jobs:
       - run: pnpm --filter @chainops/web exec playwright install --with-deps chromium
       # Throwaway per-run secrets, generated the same way as on a laptop (Local-Setup §2).
       - run: pnpm chainops:init
+      # The worker starts run containers by digest only, so the runner image goes through a
+      # registry that lives for this job.
+      - name: Build the runner image
+        run: |
+          docker run --detach --publish 127.0.0.1:5000:5000 "$REGISTRY_IMAGE"
+          docker build --file docker/runner/node24/Dockerfile \
+            --tag localhost:5000/chainops-runner:e2e docker/runner
+          docker push localhost:5000/chainops-runner:e2e
+          ref=$(docker image inspect localhost:5000/chainops-runner:e2e \
+            --format '{{index .RepoDigests 0}}')
+          echo "E2E_RUNNER_IMAGE=${ref%@*}" >> "$GITHUB_ENV"
+          echo "E2E_RUNNER_IMAGE_DIGEST=${ref#*@}" >> "$GITHUB_ENV"
+      # Throwaway certificates and keys for the fake GitHub (compose.e2e.yaml).
+      - run: node infra/compose/e2e/setup.mjs
       # The dev containers run as uid 1000 and write dist/ and .next/ into the checkout,
       # which belongs to the runner user.
       - run: chmod -R a+rwX .
@@ -65,7 +81,7 @@ jobs:
       - name: Stack logs
         if: failure()
         # hardhat-node is left out: it prints the public test accounts.
-        run: $COMPOSE logs --no-color --tail 200 deps migrate api worker web postgres
+        run: $COMPOSE logs --no-color --tail 200 deps migrate api worker web postgres fake-github
       - name: Stop the stack
         if: always()
         run: $COMPOSE down --volumes --remove-orphans

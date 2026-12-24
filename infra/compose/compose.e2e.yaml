@@ -1,0 +1,36 @@
+# E2E overlay (#194): used only by the Playwright tests, after compose.yaml and compose.dev.yaml.
+# A fake GitHub takes over the three GitHub host names inside the Compose network, so the app
+# runs unchanged. Never add this file to a hosted or everyday stack.
+# Create .e2e/ first: node infra/compose/e2e/setup.mjs
+x-trust-fake-github: &trust
+  NODE_EXTRA_CA_CERTS: /repo/.e2e/ca.crt
+
+services:
+  fake-github:
+    image: chainops-dev:local
+    build: !reset null
+    working_dir: /repo
+    user: node
+    volumes:
+      - ../..:/repo:ro
+      - ./dev-empty.env:/repo/.env:ro
+    command: ["node", "infra/compose/e2e/fake-github.mjs"]
+    networks:
+      default:
+        aliases: [github.com, api.github.com, codeload.github.com]
+
+  api:
+    environment:
+      <<: *trust
+      CHAINOPS_SIGNUP_MODE: open
+      CHAINOPS_EMAIL_VERIFICATION: required
+      CHAINOPS_EMAIL_TRANSPORT: console
+    depends_on:
+      fake-github:
+        condition: service_started
+
+  worker:
+    environment:
+      <<: *trust
+      CHAINOPS_EMAIL_TRANSPORT: console
+      CHAINOPS_RUNS_ENABLED: "true"
