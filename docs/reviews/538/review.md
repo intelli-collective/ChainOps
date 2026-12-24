@@ -73,3 +73,23 @@ Not counted as requirements: P-23 lifecycle, P-24 acknowledge, source snippet, r
 - The full integration suite, the hardhat seed consumer and Playwright were not run in this review.
 - The 5 000-observation cap (R538-03). Checking the write path would verify it.
 - Review depth: the diff is large (about 3 189 lines). The domain, repository, services, controller, schema and web panels were read in full. The generated files, the seed edit and the test fixtures were read as diffs only.
+
+## Review round 2 - 2026-12-24
+- Previous reviewed SHA: `2305636c`; new reviewed SHA: `7a039e3d` (head of PR #539). Delta reviewed: `git diff 2305636c..7a039e3d -- . ':!docs'` (12 files, 555 insertions, 209 deletions): the Figma changes to the scans list, the `total` count on the list API, and the breadcrumb on the three pages. The branch was also rebased since round 1 (docs and #220 commits only).
+- Revision check: `git diff --stat` after the reviewed SHA shows the delta above plus docs. No `Co-authored-by` lines in the range. CI on `7a039e3d`: `ci` (`51515358745`) and `e2e` (`51515358722`) succeeded.
+- Tests re-run by the reviewer on `7a039e3d`: `pnpm lint` and `pnpm typecheck` pass. `pnpm test` exits 0. `openapi:generate` leaves no diff. M4 unit specs pass (96). The integration specs `project-scan-insight`, `project-scans`, `scan-read` and `run-policy-read` pass (28). `demo-seed.spec.ts` passes (41) and `demo-seed-scans.int.spec.ts` passes (3). The web DOM spec passes (20). Not run: the full integration suite, the hardhat seed consumer, Playwright.
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R538-01 | Open (Medium) | Not fixed | No API-level `fingerprint_version_changed` test was added. |
+| R538-02, R538-03 | Open (Low) | Not fixed | Not in the delta. |
+| R538-04 | Fixed | Fixed and verified | Handoff section 9 pins the SHAs. |
+| R538-05 | Open (High) | **Not fixed** | The list was changed to match Figma frame `6290:44645`, but nobody has viewed the new pages in a browser and recorded the result. The non-author run has not happened. |
+| R538-06 | Open (Low) | Not fixed | The branch is larger still (+555/-209). |
+
+- New findings:
+  - **R538-07 (Medium, CONFIRMED, open, owner Kaveesha):** the Last page button runs `void goLast()` (`apps/web/src/features/m4-governance/scans/scans-screen.tsx:371`, `:415`). It fetches every page in a loop, and nothing stops it or tells the user. `busy` is true only while the first page loads (`:416`), so the buttons stay enabled during the walk. A second click starts a second walk. A failed request becomes an unhandled promise rejection and the page silently stays where it was. Recommended fix: catch errors and show the existing error state, track a "walking" flag that disables the pager, and cap or abort the loop.
+  - **R538-08 (Low, CONFIRMED, open, owner Kaveesha):** `total` is covered only for a plain list and `status=failed` (`project-scans.int.spec.ts`). The count shares one `matching` expression with the page query (`project-scans-query.service.ts:82`), so a mismatch is unlikely, but no test checks `total` with `search` or `policy`. Recommended fix: assert `total` in the existing search and policy filter tests.
+  - **R538-09 (Low, CONFIRMED, open, owner Kaveesha):** the handoff still says cursor paging replaced numbered pages (decision 4). The list now shows "Page N of M" and "of N scans" from a new `total` field, and it reaches the last page by walking cursors. The handoff does not mention the new field or the changed deviation. Recommended fix: update handoff sections 3 and 8. The reviewer does not edit the handoff.
+- Checked and fine: `total` is additive on an M4 internal route. It changes no contract, shared table or enum, and `openapi.json` and `schema.ts` are regenerated. The back button and breadcrumb use `links.*`, with no hard-coded routes. The "Security" crumb points to the project overview because no Security overview page exists (a product gap, not a defect here). The search runs after a pause and on Enter, and sends the same escaped parameter as before.
+- Decision: **FAIL** - R538-05 is still open: the Figma match and the non-author run are Not verified. Everything else is Medium or Low. Once the owner views the pages and accepts or lists differences, R538-05 can be closed, and the result becomes PASS WITH WARNINGS if R538-07 is fixed or accepted.
