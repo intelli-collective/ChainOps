@@ -35,8 +35,8 @@ collect the transaction evidence it needs.
 
 ## 4. Changed files
 ```
-A  apps/api/db/migrations/0043_m3_add_contract_transactions_and_rule_type.sql
-A  apps/api/db/migrations/meta/0043_snapshot.json
+A  apps/api/db/migrations/0046_m3_add_contract_transactions_and_rule_type.sql
+A  apps/api/db/migrations/meta/0046_snapshot.json
 M  apps/api/db/migrations/meta/_journal.json
 M  apps/api/openapi.json
 M  apps/api/src/modules/m3-monitoring/application/alert-evaluation.int.spec.ts
@@ -144,3 +144,5 @@ M  packages/api-client/src/schema.ts
   test:m3` (apps/web); `pnpm turbo run lint typecheck` (root).
 - Out of scope, don't review: the unrelated `tokens.spec.mjs` Windows path failure (apps/web);
   pre-existing code untouched by this diff.
+
+Fix round: main moved again (migrations 0043 to 0045 landed). The branch was rebased onto the current `origin/main` and the migration regenerated as `0046_m3_add_contract_transactions_and_rule_type.sql` (DB-31); its SQL is identical to the earlier version. No implementation logic changed.
