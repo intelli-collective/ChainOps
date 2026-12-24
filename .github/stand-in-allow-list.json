@@ -32,8 +32,8 @@
   {
     "stub": "M5 ProjectLifecycleCommands.createProject",
     "contract": "C-031",
-    "ticket": null,
-    "note": "Project creation is already real in CreateProjectService; only this unused contract method is left. No open ticket removes it yet."
+    "ticket": 544,
+    "note": "Project creation is already real in CreateProjectService; only this unused contract method is left."
   },
   {
     "stub": "M5 ProjectLifecycleCommands.archiveProject",
