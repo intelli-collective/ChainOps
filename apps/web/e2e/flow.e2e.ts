@@ -148,7 +148,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
   await test.step("deploy to Local and see it in the registry", async () => {
     await page.goto(`${projectPath}/deployments/new`);
     await page.getByRole("radio", { name: "Run #2" }).check();
-    await page.getByRole("radio", { name: /Escrow/ }).check();
+    await page.getByRole("radio", { name: "Escrow", exact: true }).check();
     await page.getByRole("button", { name: /Continue to Network/ }).click();
     await page.getByRole("radio", { name: "Local" }).check();
     await page.getByRole("button", { name: "Continue to Parameters" }).click();
