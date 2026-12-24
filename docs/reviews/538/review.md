@@ -103,3 +103,17 @@ Not counted as requirements: P-23 lifecycle, P-24 acknowledge, source snippet, r
 | R538-05 | Open (High) | Not fixed | Browser check and non-author run still outstanding. |
 - New findings: none.
 - Decision: **FAIL** - R538-05 only. No open Critical or High finding apart from it.
+
+## Review round 4 (2026-12-24)
+
+Delta: test and handoff changes only, no production code. Re-verified with `vitest --project integration src/modules/m4-governance/public/project-scan-insight.int.spec.ts` (14 passed), `pnpm lint` and `pnpm typecheck` (passed).
+
+| ID | Outcome | Evidence |
+|---|---|---|
+| R538-01 | Fixed and verified | New test seeds scan 906 with version 2 fingerprints; `/comparison` returns `fingerprint_version_changed` and the list gives `changes: null`. (Observations are append-only by grant, so the fixture is seeded, not edited.) |
+| R538-08 | Fixed and verified | New test asserts `total` with the policy filter, `not_evaluated`, search, search plus policy, status and a no-match search, each on `limit=1`. |
+| R538-09 | Fixed and verified | Handoff sections 3, 7 and 8 now describe `total`, the changed paging deviation and the Figma control changes. |
+| R538-05 | Open (High) | Unchanged: browser check against Figma and a non-author run are still needed. |
+| R538-02, R538-03, R538-06 | Open (Low) | Not in the delta. |
+
+**Decision: FAIL** (R538-05 only; if it is closed with no new High finding, the outcome becomes PASS WITH WARNINGS).
