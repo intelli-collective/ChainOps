@@ -11,20 +11,6 @@
   font-weight: 700;
   line-height: 1.4;
 }
-.breadcrumbs {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  font-size: var(--co-type-small-size);
-  color: var(--co-text-link);
-}
-.breadcrumbs a {
-  color: inherit;
-  text-decoration: none;
-}
-.breadcrumbs [aria-current="page"] {
-  color: var(--co-text-secondary);
-}
 .intro,
 .note {
   margin: 0;
@@ -56,6 +42,15 @@
   font-size: var(--co-type-small-size);
   line-height: 1.4;
   color: var(--co-text-link);
+}
+.crumb {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+.breadcrumbs a {
+  color: inherit;
+  text-decoration: none;
 }
 .toolbar {
   display: flex;

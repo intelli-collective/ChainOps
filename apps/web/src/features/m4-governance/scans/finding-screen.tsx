@@ -8,6 +8,8 @@ import { ApiResponseError } from "#api/response-error";
 import { Button } from "#ui/button";
 import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { links, type ProjectId } from "@chainops/contracts";
+import { ScanBreadcrumb } from "./scan-breadcrumb";
 import {
   dateFormat,
   findingId,
@@ -124,11 +126,22 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
   }
   return (
     <section className={styles.screen} aria-labelledby="finding-heading">
-      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-        <Link href={scanHref(orgSlug, projectId, scanId)}>Scan</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{data?.finding.title ?? "Finding"}</span>
-      </nav>
+      <ScanBreadcrumb
+        backHref={scanHref(orgSlug, projectId, scanId)}
+        backLabel="Back to the scan"
+        trail={[
+          {
+            label: "Security",
+            href: links.projectOverview(orgSlug, projectId as ProjectId),
+          },
+          { label: "Scans", href: links.scans(orgSlug, projectId as ProjectId) },
+          {
+            label: data ? runLabel(data.scan) : "Scan",
+            href: scanHref(orgSlug, projectId, scanId),
+          },
+          { label: data?.finding.title ?? "Finding" },
+        ]}
+      />
       {body}
     </section>
   );

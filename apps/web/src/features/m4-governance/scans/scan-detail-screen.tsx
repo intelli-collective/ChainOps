@@ -11,6 +11,7 @@ import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { ScanBreadcrumb } from "./scan-breadcrumb";
 import { ChangesPanel, PolicyPanel } from "./scan-insight-panels";
 import {
   dateFormat,
@@ -239,11 +240,15 @@ export function ScanDetailView({
   }
   return (
     <section className={styles.screen} aria-labelledby="scan-heading">
-      <nav className={styles.breadcrumbs} aria-label="Breadcrumb">
-        <Link href={links.scans(orgSlug, project)}>Security Scans</Link>
-        <span aria-hidden="true">›</span>
-        <span aria-current="page">{scan ? `${runLabel(scan)} · Scan` : "Scan"}</span>
-      </nav>
+      <ScanBreadcrumb
+        backHref={links.scans(orgSlug, project)}
+        backLabel="Back to security scans"
+        trail={[
+          { label: "Security", href: links.projectOverview(orgSlug, project) },
+          { label: "Scans", href: links.scans(orgSlug, project) },
+          { label: scan ? runLabel(scan) : "Scan" },
+        ]}
+      />
       {body}
     </section>
   );
