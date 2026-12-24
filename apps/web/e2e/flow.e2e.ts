@@ -120,7 +120,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
     await reloadUntil(
       page,
       `${projectPath}/build/runs/2`,
-      () => expect(main).toContainText("Passed Triggered by push", { timeout: 3_000 }),
+      () => expect(main).toContainText(/Passed\s*Triggered by push/, { timeout: 3_000 }),
       5 * 60_000,
     );
     for (const stage of ["Checkout", "Build", "Test", "Slither", "Policy", "Cleanup"]) {
