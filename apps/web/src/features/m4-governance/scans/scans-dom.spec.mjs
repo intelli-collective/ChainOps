@@ -314,7 +314,7 @@ test("[#538] the list shows what changed, and never calls a missing comparison '
   assert.doesNotMatch(out, /0 new · 0 fixed/);
 });
 
-test("[#538] the list has a search box and a policy result filter", () => {
+test("[#538] the list has a search box and a policy result filter, without visible labels", () => {
   const out = renderToStaticMarkup(
     createElement(ScansView, {
       ...base,
@@ -326,10 +326,73 @@ test("[#538] the list has a search box and a policy result filter", () => {
     }),
   );
   assert.match(out, /role="search"/);
-  assert.match(out, /placeholder="Branch or commit"/);
-  assert.match(out, /Policy result/);
+  assert.match(out, /placeholder="Search runs or commits…"/);
+  assert.match(out, /aria-label="Policy result"/);
+  assert.match(out, /All policy results/);
   assert.match(out, /Not evaluated<\/option>/);
-  assert.match(out, />Clear</);
+  // The Figma controls describe themselves: no Search button, no Clear button, no text labels.
+  assert.doesNotMatch(out, /<button[^>]*>\s*Search/);
+  assert.doesNotMatch(out, />Clear</);
+  assert.doesNotMatch(out, /<label>\s*(Search|Policy result|Status)/);
+  // Status comes before policy result.
+  assert.ok(out.indexOf('aria-label="Status"') < out.indexOf('aria-label="Policy result"'));
+});
+
+test("[#538] the list follows the Figma layout: back button, column order, footnote, pagination", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [scan({}), scan({ scanId: "s2" })],
+      total: 40,
+      page: 2,
+      pageSize: 15,
+      previous() {},
+      first() {},
+      next() {},
+      last() {},
+      filter: "all",
+      onFilter() {},
+      error: undefined,
+    }),
+  );
+  assert.match(out, /aria-label="Back to the project"/);
+  const headers = [...out.matchAll(/<th scope="col">([^<]*)<\/th>/g)].map((match) => match[1]);
+  assert.deepEqual(headers, [
+    "Pipeline run",
+    "Status",
+    "Revision",
+    "Findings",
+    "Policy result",
+    "vs previous scan",
+    "Scanned (UTC)",
+  ]);
+  // The footnote follows the table; the count and the pager follow it.
+  assert.ok(out.indexOf("</table>") < out.indexOf("have no scan."));
+  assert.ok(out.indexOf("have no scan.") < out.indexOf("Showing 16–17 of 40 scans"));
+  assert.match(out, /Results per page:/);
+  assert.match(out, /Page 2 of 3/);
+  for (const label of ["First page", "Previous page", "Next page", "Last page"]) {
+    assert.match(out, new RegExp(`aria-label="${label}"`));
+  }
+  assert.doesNotMatch(out, /aria-label="Next page" disabled/);
+});
+
+test("[#538] on the only page the first, previous, next and last buttons are disabled", () => {
+  const out = renderToStaticMarkup(
+    createElement(ScansView, {
+      ...base,
+      scans: [scan({})],
+      total: 1,
+      filter: "all",
+      onFilter() {},
+      error: undefined,
+    }),
+  );
+  assert.match(out, /Showing 1–1 of 1 scan</);
+  assert.match(out, /Page 1 of 1/);
+  for (const label of ["First page", "Previous page", "Next page", "Last page"]) {
+    assert.match(out, new RegExp(`aria-label="${label}" disabled`));
+  }
 });
 
 test("[AC-M4.3.F02-04] the policy panel shows decision, version, reasons, rules and evidence", () => {

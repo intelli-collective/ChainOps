@@ -5,6 +5,7 @@ import { alias } from "drizzle-orm/pg-core";
 import {
   and,
   asc,
+  count,
   desc,
   eq,
   exists,
@@ -78,34 +79,41 @@ export class ProjectScansQueryService {
     // The cursor carries `started_at` as Postgres text (microseconds). A JS Date keeps only
     // milliseconds and would skip rows that share a millisecond with the boundary row.
     const startedAtText = sql<string>`${securityScans.startedAt}::text`;
-    const found = await this.query(() =>
-      this.database.db
-        .select({ scan: securityScans, startedAtText })
-        .from(securityScans)
-        .where(
-          and(
-            eq(securityScans.projectId, projectId),
-            query.status ? eq(securityScans.status, query.status) : undefined,
-            this.policyFilter(query.policy),
-            query.search
-              ? or(
-                  ilike(securityScans.branch, `%${escapeLike(query.search)}%`),
-                  like(securityScans.commitSha, `${escapeLike(query.search.toLowerCase())}%`),
-                )
-              : undefined,
-            after
-              ? or(
-                  sql`${securityScans.startedAt} < ${after.startedAt}::timestamptz`,
-                  and(
-                    sql`${securityScans.startedAt} = ${after.startedAt}::timestamptz`,
-                    lt(securityScans.id, after.id as ScanId),
-                  ),
-                )
-              : undefined,
-          ),
-        )
-        .orderBy(desc(securityScans.startedAt), desc(securityScans.id))
-        .limit(query.limit + 1),
+    // The filters without the cursor: the page and the total count the same scans.
+    const matching = and(
+      eq(securityScans.projectId, projectId),
+      query.status ? eq(securityScans.status, query.status) : undefined,
+      this.policyFilter(query.policy),
+      query.search
+        ? or(
+            ilike(securityScans.branch, `%${escapeLike(query.search)}%`),
+            like(securityScans.commitSha, `${escapeLike(query.search.toLowerCase())}%`),
+          )
+        : undefined,
+    );
+    const [found, [counted]] = await this.query(() =>
+      Promise.all([
+        this.database.db
+          .select({ scan: securityScans, startedAtText })
+          .from(securityScans)
+          .where(
+            and(
+              matching,
+              after
+                ? or(
+                    sql`${securityScans.startedAt} < ${after.startedAt}::timestamptz`,
+                    and(
+                      sql`${securityScans.startedAt} = ${after.startedAt}::timestamptz`,
+                      lt(securityScans.id, after.id as ScanId),
+                    ),
+                  )
+                : undefined,
+            ),
+          )
+          .orderBy(desc(securityScans.startedAt), desc(securityScans.id))
+          .limit(query.limit + 1),
+        this.database.db.select({ total: count() }).from(securityScans).where(matching),
+      ]),
     );
     const rows = found.map((entry) => entry.scan);
     const page = rows.slice(0, query.limit);
@@ -115,6 +123,7 @@ export class ProjectScansQueryService {
       items,
       nextCursor:
         rows.length > query.limit && last ? `${last.startedAtText}|${last.scan.id}` : null,
+      total: counted?.total ?? 0,
     };
   }
 

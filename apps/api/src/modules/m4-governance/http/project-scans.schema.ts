@@ -53,6 +53,8 @@ export const listProjectScansQuery = z.strictObject({
 export const projectScansPage = z.strictObject({
   items: z.array(projectScanItem),
   nextCursor: z.string().nullable(),
+  /** Scans matching the filters and search, whatever the page. */
+  total: z.number().int().nonnegative(),
 });
 
 export const projectScanResponse = z.strictObject({ scan: projectScanItem });
