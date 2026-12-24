@@ -158,3 +158,57 @@ Decisions needed: R294-01 and R294-02 (lead, Trishan); whether the C-034 DTO sho
 ### Decision
 **PASS WITH WARNINGS** for the scope the handoff declares (part 2: M2 provider, deployments section, "Deployed now" cards, Deployments row): no Critical or High finding, the in-scope criteria are met by tests I re-ran, and CI is green at the branch head. R294-07 and R294-08 from round 1 are fixed. This is **not** acceptance of ticket #294: visual match, the Figma blocks that need M3 and M4 data, the non-author run and the lead's approval of the split are still open, and none is waived. If the lead does not approve the split, the ticket-level result is FAIL.
 Blocking items: none. Fix before the non-author test: R294-09 (Medium, with R294-10). Needs a lead decision: R294-01, R294-02. Open with owners: R294-05, R294-06 (Fazreen), R294-11 (Dulmina, Fazreen).
+
+---
+
+## Review round 3 - 2026-12-24 (fix round 1 and the rebase, PR #542)
+- Handoff: docs/reviews/294/handoff.md, sections "Fix round 1" and "Rebase note". PR https://github.com/intelli-collective/ChainOps/pull/542 (marked ready for review; head `23f4ec9e`).
+- Previous reviewed SHA: `a7897fc4` (round 2). New reviewed SHA: `5396074f` (that commit with the fix `0dd27179` squashed in, rebased onto `main` `86881c64`). Branch head `23f4ec9e` adds only `docs/reviews/294/handoff.md` and `review.md` after it (`git diff --stat 5396074f 23f4ec9e`: 2 files, 202 insertions).
+- Delta reviewed: `git diff a7897fc4 0dd27179 -- apps` (3 web files, +171 / -12, as the handoff says) in the old series, plus the rebase checked by content: `git diff 0dd27179 5396074f` over the M5, M2 public, web feature folders and `app.module.ts` is empty except for the two files in which `main` itself changed (below). `git range-diff c8f59f4d..5bebb751 86881c64..088fd78b` shows `=` for every commit except three, as the Rebase note says (conflict file, `package.json` context lines, the squashed fixup).
+- Revision check: handoff matches the code. `merge-base 86881c64 23f4ec9e` = `86881c64`, the stated new base. `git diff --name-status 543f73d8...5396074f` gives the 15 files of handoff P2-3. The old-to-new SHA table in the Rebase note names the right commits (spot-checked by subject). Four code commits and five docs commits since `543f73d8`, all `Refs #294`, subjects 36-52 characters, no AI trailers.
+- Reviewer: Claude (Sonnet 5.5). **Not independent:** the same model wrote the code, the fix and every round of this review. The result rests on checks anyone can repeat and does not replace the non-author run (DoD A19).
+- Skills applied: code-review + documentation-consistency (the fix touches no security surface; see below)
+
+### Previous findings
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R294-09 | Open (Fazreen) | **Fixed and verified.** `parseDeployment` reads `registrySyncStatus` (null or a Shared-Enums #44 value). `attemptToShow` returns the newest attempt when it is not the release's attempt and either did not confirm or is confirmed without a Registry entry; `isWaitingForRegistry` is `confirmed` with `sync_pending` or `sync_failed`. The card then says "Confirmed on the network; the Registry entry is not written yet" (or "...the Registry write failed"), shows Confirmed and the sync badge in "Latest attempt", and offers Registry and Deployment history. With a release, the release stays and the row shows next to it. A confirmed attempt that is `registered` but not Active adds nothing (superseded or reset; the Registry page explains it), as the code comment and the handoff state | `dashboard.ts:347-371`, `dashboard-screen.tsx:225-231,248-250,269-276,293`. I re-ran my round 2 probe (a confirmed `sync_pending` attempt, no release) on `23f4ec9e`: the Sepolia card now reads "Confirmed on the network; the Registry entry is not written yet / Latest attempt Confirmed Sync Pending / Registry → Deployment history →", and Project health says "Latest: Sepolia · Escrow Confirmed", so the page agrees with itself. `dashboard.spec.mjs` 28/28 (re-run), 4 new `[R294-09]` tests |
+| R294-10 | Open (Fazreen) | **Fixed and verified.** The fixture uses `"registered"`, failed and pending attempts carry `null`, and a test asserts that the old value `"synced"` makes the section unavailable | `dashboard.spec.mjs:317-318` and the "[R294-09] the Registry sync status is read…" test |
+| R294-11 | Open (Dulmina, Fazreen) | Not fixed. Not in this round, as the handoff says. No change to `registry.repository.ts` | `git diff a7897fc4 0dd27179 -- apps/api` is empty |
+| R294-01, R294-02 | Open (lead) | Not fixed; need the lead | - |
+| R294-05, R294-06 | Open (Fazreen) | Not fixed; R294-06 needs a decided timeout value | - |
+
+### Rebase check
+- Conflict in `apps/api/src/modules/m2-deployment/deployment.module.ts`: `main` (#532, `86881c64`) dropped the `m3` import and the `m3.WATCHER_READ_SERVICE` export; the resolution keeps main's version and keeps `m2.DEPLOYMENT_DASHBOARD` in the exports and the provider. This is correct: the dashboard code never used the watcher token. `git diff 0dd27179 5396074f -- deployment.module.ts` shows exactly main's removal and nothing else.
+- `apps/api/src/app.module.ts` differs from the pre-rebase file by main's change only (`DeploymentHttpModule.withDependencies([MonitoringModule])`); `DeploymentModule` is still in `PlatformAccessHttpModule.withDependencies`, so the dashboard section stays bound. `app-wiring.int.spec.ts` passes (re-run, and in CI).
+- No other file changed by the rebase besides generated files and `apps/web/package.json` context lines (main's M3 test-script edit).
+
+### New findings
+None. Checked for new problems in the delta: the sync status is a field the API already sends (`DeploymentSummary.registrySyncStatus`, strict response schema, `REGISTRY_SYNC_STATUS_VALUES` from `@chainops/contracts`), so the fix adds no new data and no new request; the wait text and the badge come from enum values, never from free text; `links.deployment` gets the attempt ID the API sent. M2 sets `sync_pending` in the same update that sets `confirmed` (`deployments.repository.ts:241`), so a confirmed attempt with an empty sync status cannot occur and the one case `attemptToShow` would not explain is unreachable. A strict parse of the new field means an API that omits it makes only the deployments card unavailable, the same posture as every other field.
+
+### Security observations (round 3)
+No security surface is touched by the fix (web display of an existing response field). The rebase conflict file is wiring only (`deployment.module.ts`, `app.module.ts`) and keeps the section behind M5's `project.view` check and the two M2 reads' own check, as in round 2.
+
+### Testing assessment (round 3)
+| Command | Handoff result | Re-run by reviewer |
+|---|---|---|
+| `node --import ./src/components/register-test-modules.mjs --test src/features/m5-platform/dashboard/dashboard.spec.mjs` (apps/web) | PASS 28/28 | **PASS** 28/28 |
+| `pnpm exec vitest run src/modules/m5-platform/application/dashboard.service.spec.ts` | PASS 11/11 | **PASS** 11/11 |
+| `pnpm exec vitest run --project integration` on `m2-deployment/public/dashboard.int.spec.ts`, `m5-platform/http/dashboard.int.spec.ts`, `src/app-wiring.int.spec.ts` | PASS (part of 47/47 on 6 files) | **PASS** 3 files, 19 tests |
+| `pnpm typecheck`, api and web lint, `pnpm openapi:generate` no drift, all M2 integration specs (97 pass, 4 hardhat files skip), web environments and audit specs (55/55 with the dashboard spec) | PASS locally after the rebase | not re-run locally; **CI PASS 14 of 14** at head `23f4ec9e` (`gh pr checks 542`: build, commit-hygiene, commitlint, contract-names, e2e, install, lint, migrations-check, openapi-drift, pr-body, pr-title, test-integration, test-unit, typecheck). One earlier run on the same head was cancelled by the concurrency group (two events seconds apart); the later run is the one that counts |
+- Quality: the four new tests cover a first deployment waiting on the Registry, a failed Registry write, a live release with a newer confirmed attempt waiting, and a registered attempt with no Active release; plus the parser (a real sync status read, an unknown value makes the section unavailable). I did not run the new tests against the old code; the round 2 probe showed the old output ("No confirmed deployment yet") and today's probe shows the new one, and the tests assert the new output (`doesNotMatch /No confirmed deployment yet/`).
+- Missing tests (unchanged): a never-resolving provider (R294-06); the real M2 reads on an archived project.
+
+### Unverified items (round 3)
+- Visual match to Figma `6437:20698`, `6437:20701`, `6437:20679`, and the handoff manual steps: need a running stack and a non-author (DoD A19). The PR body now carries the seeded steps and expected values (the demo seed gives "Demo history (Sepolia)" with Escrow v1 `0xc0c0…c0c0` and an unknown latest attempt, and "Demo history (Local)" with a pending attempt).
+- `openapi-drift` and `build` against the newest `main`: `main` is now `89140909`, 7 commits ahead of the base this branch was rebased on, and it added 181 lines to `apps/api/openapi.json` and 69 to `packages/api-client/src/schema.ts` (the overview route and M3). A trial merge (`git merge-tree`) is textually clean, but I did not regenerate the merged result, so a drift in the merge is not excluded. Verify after the next rebase with `pnpm openapi:generate` (the PR is `BEHIND`).
+- R294-11 cost at scale: needs a project with many attempts.
+- Archived project through the real M2 reads: not tested (same permission service as the tested route).
+
+### Decisions and process notes
+- PR #542 was marked ready for review while the non-author run (DoD A19), #537 (part 1) and the lead's approval of the split are still pending. `PR-Template.md` says to mark ready only when the DoD is met; AGENTS.md section 7.8 says to mark ready at hand-over and treats "done" as after the non-author run. The owner chose to mark ready; the PR body lists what is open. Not a finding; the reviewers should not read "ready" as "tested".
+- Needs the lead: R294-01 and R294-02. CODEOWNERS requested Trishan0, Dulmina03, kaveesha-neth and achinthailusha.
+
+### Decision
+**PASS WITH WARNINGS** for the scope the handoff declares (part 2 with fix round 1): no Critical or High finding, R294-09 (Medium) and R294-10 (Low) are fixed and verified, the rebase kept the code and resolved its one conflict correctly, and CI is 14 of 14 at the branch head. This is **not** acceptance of ticket #294: the non-author run, the visual match, the Figma blocks that need M3 and M4 data (P-51), #537 merging first and the lead's approval of the split are still open and not waived. If the lead does not approve the split, the ticket-level result is FAIL.
+Blocking items: none. Open with owners: R294-01, R294-02 (lead); R294-05, R294-06 (Fazreen); R294-11 (Dulmina, Fazreen).
