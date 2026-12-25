@@ -135,6 +135,7 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
       if (BigInt(await client.value.getChainId()) !== row.chainId) {
         permanentError = true;
         errorCode = "M1_RPC_ERROR";
+        await this.recordFailure(ctx, row, errorCode, DISCONNECT_THRESHOLD);
       } else {
         head = await client.value.getBlockNumber();
         position = await this.indexer.index(ctx, loop.target, row, client.value, head);
