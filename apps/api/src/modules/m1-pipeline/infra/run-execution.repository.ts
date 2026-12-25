@@ -42,6 +42,14 @@ export class RunExecutionRepository {
     return true;
   }
 
+  /** Sets the commit of a run that had none. A recorded commit never changes. */
+  async recordCommitInTx(tx: Tx, run: RunKey, commitSha: string): Promise<void> {
+    await tx
+      .update(pipelineRuns)
+      .set({ commitSha, updatedAt: new Date() })
+      .where(and(runScope(run), isNull(pipelineRuns.commitSha)));
+  }
+
   /** The run's own facts for the approval handoff and the failure notice (C-010). */
   async findFinalizeFactsInTx(tx: Tx, run: RunKey): Promise<FinalizeFacts | undefined> {
     const [row] = await tx

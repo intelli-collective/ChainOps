@@ -63,6 +63,31 @@ describe("FetchSourceArchiveClient", () => {
     });
   });
 
+  const head = { token: "ghs_placeholder", fullName: "owner/repo", branch: "main" };
+  const signal = new AbortController().signal;
+
+  it("[AC-M1.4.F01] reads the head commit of a branch", async () => {
+    const calls = github(Response.json({ name: "main", commit: { sha: SHA } }));
+    await expect(new FetchSourceArchiveClient().resolveHead({ ...head, signal })).resolves.toBe(
+      SHA,
+    );
+    expect(calls[0]).toMatchObject({
+      url: "https://api.github.com/repos/owner/repo/branches/main",
+      authorization: "Bearer ghs_placeholder",
+    });
+  });
+
+  it.each([
+    ["a missing branch", new Response(null, { status: 404 }), "not_found"],
+    ["an answer with no commit", Response.json({ name: "main" }), "unreachable"],
+    ["a refused token", new Response(null, { status: 401 }), "unreachable"],
+  ])("[AC-M1.4.F01] resolves no commit from %s", async (_name, response, reason) => {
+    github(response);
+    await expect(
+      new FetchSourceArchiveClient().resolveHead({ ...head, signal }),
+    ).rejects.toMatchObject({ reason });
+  });
+
   it("[AC-M1.4.F01] never puts an address or the token in the error", async () => {
     vi.stubGlobal("fetch", () => Promise.reject(new Error(`failed: ${SIGNED}`)));
     const error = await new FetchSourceArchiveClient().download(request).catch((e: unknown) => e);
