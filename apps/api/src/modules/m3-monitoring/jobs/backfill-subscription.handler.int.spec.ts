@@ -1,4 +1,4 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { expect, it, vi } from "vitest";
 import { encodeAbiParameters, encodeEventTopics, parseAbi } from "viem";
 import type {
@@ -186,6 +186,21 @@ it("[AC-M3.1.F02-09] backfill inserts only the targeted signature and never touc
 
     // Re-running (as a repeated/duplicate toggle would) is a no-op: still exactly one row.
     await test.handler.run(test.payload("TimeoutExtended(uint256)"));
+    expect(await test.storedEvents()).toHaveLength(1);
+  }));
+
+it("[AC-M3.1.F02-09] backfill keeps Sepolia log requests within the Alchemy Free limit", () =>
+  withRollbackTx(async (tx) => {
+    const test = await setup(tx);
+    await tx.execute(
+      sql`update monitor.watchers set last_indexed_block=25 where id=${test.row.id}`,
+    );
+    await test.handler.run(test.payload("TimeoutExtended(uint256)"));
+    expect(test.getLogs.mock.calls.map(([filter]) => [filter.fromBlock, filter.toBlock])).toEqual([
+      [5n, 14n],
+      [15n, 24n],
+      [25n, 25n],
+    ]);
     expect(await test.storedEvents()).toHaveLength(1);
   }));
 

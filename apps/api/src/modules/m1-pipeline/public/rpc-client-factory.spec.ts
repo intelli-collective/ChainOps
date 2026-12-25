@@ -113,6 +113,86 @@ describe("RpcClientFactoryImpl (C-019)", () => {
     }
   });
 
+  it("[C-019] reads transaction details without requesting an oversized full block", async () => {
+    const firstHash = `0x${"ab".repeat(32)}`;
+    const secondHash = `0x${"cd".repeat(32)}`;
+    const calls: Array<{ method: string; params: unknown[] }> = [];
+    const server = createServer((req, res) => {
+      const chunks: Buffer[] = [];
+      req.on("data", (chunk: Buffer) => chunks.push(chunk));
+      req.on("end", () => {
+        const request = JSON.parse(Buffer.concat(chunks).toString()) as {
+          id: number;
+          method: string;
+          params: unknown[];
+        };
+        calls.push({ method: request.method, params: request.params });
+        const block = {
+          number: "0x5",
+          hash: `0x${"11".repeat(32)}`,
+          parentHash: `0x${"22".repeat(32)}`,
+          timestamp: "0x64",
+          transactions: [firstHash, secondHash],
+        };
+        const hash = request.params[0] as string;
+        const transaction = {
+          hash,
+          blockHash: block.hash,
+          blockNumber: block.number,
+          from: `0x${"33".repeat(20)}`,
+          to: `0x${"44".repeat(20)}`,
+          gas: "0x5208",
+          gasPrice: "0x1",
+          input: "0x",
+          nonce: hash === firstHash ? "0x0" : "0x1",
+          transactionIndex: hash === firstHash ? "0x0" : "0x1",
+          value: "0x0",
+          type: "0x0",
+          v: "0x1b",
+          r: `0x${"00".repeat(32)}`,
+          s: `0x${"00".repeat(32)}`,
+        };
+        res.writeHead(200, { "content-type": "application/json" });
+        res.end(
+          JSON.stringify({
+            jsonrpc: "2.0",
+            id: request.id,
+            result: request.method === "eth_getBlockByNumber" ? block : transaction,
+          }),
+        );
+      });
+    });
+    await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
+    const port = (server.address() as AddressInfo).port;
+    try {
+      const { factory } = makeFactory([makeEnvRow()], {
+        localUrl: `http://127.0.0.1:${port}`,
+      });
+      const client = await factory.clientFor(
+        { ...userCtx(fx.user.developer.id), projectId: PROJECT_ID },
+        ENV_ID,
+        "monitor",
+      );
+      expect(client.ok).toBe(true);
+      if (!client.ok) return;
+      const block = await client.value.getBlock(5n, true);
+      expect(block?.transactions.map((transaction) => transaction.hash)).toEqual([
+        firstHash,
+        secondHash,
+      ]);
+      expect(calls.map((call) => call.method)).toEqual([
+        "eth_getBlockByNumber",
+        "eth_getTransactionByHash",
+        "eth_getTransactionByHash",
+      ]);
+      expect(calls[0]?.params).toEqual(["0x5", false]);
+    } finally {
+      await new Promise<void>((resolve, reject) =>
+        server.close((error) => (error ? reject(error) : resolve())),
+      );
+    }
+  });
+
   it("[C-019] decrypts Sepolia URL in memory and enforces SSRF rules", async () => {
     const config = new ConfigService({
       CHAINOPS_INSTALL_ID: INSTALL_ID,

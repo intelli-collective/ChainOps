@@ -206,6 +206,19 @@ async function setup(tx: Tx) {
   };
 }
 
+async function indexThrough(
+  test: Awaited<ReturnType<typeof setup>>,
+  indexer: EventIndexerService,
+  head: bigint,
+) {
+  const confirmed = head - BigInt(test.row.confirmations) + 1n;
+  for (let attempt = 0; attempt < 30; attempt++) {
+    const position = await indexer.index(ctx, test.target, await test.fresh(), test.client, head);
+    if (position >= confirmed) return;
+  }
+  throw new Error("Watcher did not catch up within 30 polls");
+}
+
 it.skipIf(!process.env.CHAINOPS_LOCAL_RPC_URL)(
   "[AC-M3.2.F01-01] Local Hardhat events survive a watcher host restart without gaps or duplicates",
   async () =>
@@ -315,15 +328,16 @@ it("[AC-M3.2.F01-01] a crash after insertion rolls back events and checkpoint, t
     await indexer.index(ctx, t.target, await t.fresh(), t.client, 12n);
     expect((await t.query.list(ctx, t.row.projectId, 10)).items).toHaveLength(1);
   }));
-it("[AC-M3.2.F01-01] refuses unconfirmed blocks and caps each catch-up poll at 500 blocks", async () =>
+it("[AC-M3.2.F01-01] caps each Sepolia catch-up poll at 10 blocks", async () =>
   withRollbackTx(async (tx) => {
     const t = await setup(tx);
     const indexer = t.makeIndexer();
     await indexer.index(ctx, t.target, await t.fresh(), t.client, 10n);
     expect(t.getLogs).not.toHaveBeenCalled();
     await indexer.index(ctx, t.target, await t.fresh(), t.client, 5000n);
+    expect(t.getLogs).toHaveBeenCalledTimes(1);
     expect(t.getLogs).toHaveBeenCalledWith(
-      expect.objectContaining({ fromBlock: 10n, toBlock: 509n }),
+      expect.objectContaining({ fromBlock: 10n, toBlock: 19n }),
     );
   }));
 it("[AC-M3.2.F01-01] empty progress remains in memory and flushes at the configured deadline", async () =>
@@ -487,7 +501,7 @@ it("[AC-M3.7.F01-01] a confirmed matching event raises one alert and one notific
   withRollbackTx(async (tx) => {
     const t = await setup(tx);
     const rule = await t.addRule();
-    await t.makeIndexer().index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await indexThrough(t, t.makeIndexer(), 42n);
     const raised = await tx.select().from(alerts);
     expect(raised).toHaveLength(1);
     expect(raised[0]).toMatchObject({ ruleId: rule.id, state: "open", occurrences: 1n });
@@ -510,7 +524,7 @@ it("[AC-M3.7.F01-01] an open window raises its alert on a later empty poll, not 
     expect(await tx.select().from(alerts)).toHaveLength(0);
     expect(t.notifications.published).toHaveLength(0);
     // Later blocks carry no logs and the checkpoint is not flushed, yet the window closes.
-    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await indexThrough(t, indexer, 42n);
     expect((await t.fresh()).lastIndexedBlock).toBe(11n);
     expect(await tx.select().from(alerts)).toHaveLength(1);
     expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
@@ -658,7 +672,7 @@ it("[AC-M3.2.F03-01] a reorg takes back the alert window: occurrences drop, stat
     const t = await setup(tx);
     await t.addRule();
     const indexer = t.makeIndexer();
-    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await indexThrough(t, indexer, 42n);
     expect((await tx.select().from(alerts))[0]).toMatchObject({ occurrences: 1n });
     // The Released log moves to block 70, a later 1-minute window.
     fork(t, 10n, 70n);
@@ -668,7 +682,7 @@ it("[AC-M3.2.F03-01] a reorg takes back the alert window: occurrences drop, stat
     expect((await tx.select().from(alertWindows))[0]!.invalidatedAt).toBeInstanceOf(Date);
     expect(t.notifications.publishedOf("alert.triggered")).toHaveLength(1);
     // Re-indexing the new chain counts the new window on the same open alert, silently.
-    await indexer.index(ctx, t.target, await t.fresh(), t.client, 200n);
+    await indexThrough(t, indexer, 200n);
     expect(await tx.select().from(alerts)).toEqual([
       expect.objectContaining({ id: taken!.id, state: "open", occurrences: 1n }),
     ]);
@@ -681,11 +695,11 @@ it("[AC-M3.2.F03-01] the same window counts again when the replaced event is re-
     const t = await setup(tx);
     await t.addRule();
     const indexer = t.makeIndexer();
-    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await indexThrough(t, indexer, 42n);
     fork(t, 10n);
     await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
     expect((await tx.select().from(alerts))[0]).toMatchObject({ occurrences: 0n });
-    await indexer.index(ctx, t.target, await t.fresh(), t.client, 42n);
+    await indexThrough(t, indexer, 42n);
     expect((await tx.select().from(alerts))[0]).toMatchObject({ state: "open", occurrences: 1n });
     expect(await tx.select().from(alertWindows)).toEqual([
       expect.objectContaining({ invalidatedAt: null, observedCount: 1n }),

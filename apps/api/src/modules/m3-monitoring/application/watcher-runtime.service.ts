@@ -20,6 +20,14 @@ import { EventIndexerService } from "./event-indexer.service.js";
 
 /** Consecutive RPC failures at which a watcher becomes Disconnected (ADR-023 r2.2). */
 const DISCONNECT_THRESHOLD = 3;
+const SAFE_INDEXER_REASONS = new Set([
+  "RPC returned an out-of-range log",
+  "RPC block evidence changed",
+  "Log transaction missing from block",
+  "Transaction receipt unavailable",
+  "Checkpoint block unavailable",
+  "Checkpoint block changed",
+]);
 
 type Target = Awaited<ReturnType<WatchersRepository["recoverableInTx"]>>[number];
 type Loop = {
@@ -129,15 +137,19 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     let errorCode: string | null = null;
     let position = row.lastIndexedBlock ?? row.startBlock - 1n;
     const hadPriorFailure = loop.failures > 0;
+    let stage = "rpc_client";
     try {
       const client = await this.rpc.clientFor(ctx, row.environmentId, "monitor");
       if (!client.ok) throw new Error("RPC unavailable");
+      stage = "chain_id";
       if (BigInt(await client.value.getChainId()) !== row.chainId) {
         permanentError = true;
         errorCode = "M1_RPC_ERROR";
         await this.recordFailure(ctx, row, errorCode, DISCONNECT_THRESHOLD);
       } else {
+        stage = "latest_block";
         head = await client.value.getBlockNumber();
+        stage = "index_events";
         position = await this.indexer.index(ctx, loop.target, row, client.value, head);
         loop.failures = 0;
         loop.successful = true;
@@ -146,6 +158,15 @@ export class WatcherRuntimeService implements OnApplicationShutdown {
     } catch (error) {
       loop.failures++;
       errorCode = error instanceof PlatformError ? error.code : "M1_RPC_ERROR";
+      this.logger.warn({
+        code: errorCode,
+        stage,
+        reason:
+          error instanceof Error && SAFE_INDEXER_REASONS.has(error.message)
+            ? error.message
+            : undefined,
+        watcherId: row.id,
+      });
       await this.recordFailure(ctx, row, errorCode, loop.failures);
     }
     const confirmed = head === null ? null : head - BigInt(row.confirmations) + 1n;

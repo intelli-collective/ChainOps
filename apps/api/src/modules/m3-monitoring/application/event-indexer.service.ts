@@ -1,4 +1,4 @@
-import { Inject, Injectable } from "@nestjs/common";
+import { Inject, Injectable, Logger } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import {
   isConfirmed,
@@ -9,6 +9,7 @@ import {
   type WatcherId,
 } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { PlatformError } from "../../../platform/errors/platform.error.js";
 import { toProblem } from "../../../platform/errors/result.js";
 import { EventsRepository, type EventInsert } from "../infra/events.repository.js";
 import { WatchersRepository, type RecoverableWatcher } from "../infra/watchers.repository.js";
@@ -20,6 +21,7 @@ import {
 import { decodeLog } from "../domain/event-decode.js";
 import { decodeFunctionCall } from "../domain/tx-decode.js";
 import { findReorgAnchor, REORG_MAX_DEPTH } from "../domain/reorg.js";
+import { logRangeEnd } from "../domain/log-range.js";
 import { AlertEvaluationService } from "./alert-evaluation.service.js";
 
 type Progress = {
@@ -34,6 +36,7 @@ type Progress = {
 @Injectable()
 export class EventIndexerService {
   private readonly progress = new Map<WatcherId, Progress>();
+  private readonly logger = new Logger(EventIndexerService.name);
   constructor(
     private readonly database: DatabaseService,
     private readonly events: EventsRepository,
@@ -48,6 +51,23 @@ export class EventIndexerService {
 
   forget(id: WatcherId) {
     this.progress.delete(id);
+  }
+  private async readBlock(
+    client: m1.MonitorRpcClient,
+    number: bigint,
+    includeTransactions: boolean,
+    stage: string,
+  ) {
+    try {
+      return await client.getBlock(number, includeTransactions);
+    } catch (error) {
+      this.logger.warn({
+        code: error instanceof PlatformError ? error.code : "M1_RPC_ERROR",
+        stage,
+        blockNumber: number.toString(),
+      });
+      throw error;
+    }
   }
   async index(
     ctx: CallContext,
@@ -74,7 +94,7 @@ export class EventIndexerService {
     }
     // ADR-023 r5.1: the checkpoint block must still be on the chain before advancing.
     if (cursor.hash && cursor.block >= 0n) {
-      const checkpoint = await client.getBlock(cursor.block, false);
+      const checkpoint = await this.readBlock(client, cursor.block, false, "checkpoint_block");
       if (!checkpoint || checkpoint.hash !== cursor.hash)
         return this.reconcile(ctx, row, client, cursor);
     }
@@ -113,9 +133,22 @@ export class EventIndexerService {
       }
       return cursor.block;
     }
-    const to = confirmed < from + 499n ? confirmed : from + 499n;
-    const [logs, artifact, subscriptions, collectTransactions] = await Promise.all([
-      client.getLogs({ address: row.contractAddress, fromBlock: from, toBlock: to }),
+    // One bounded range per poll preserves progress when a later RPC call fails.
+    const to = logRangeEnd(from, confirmed, row.chainId);
+    let logs: ReadonlyArray<m1.RpcLog>;
+    try {
+      logs = await client.getLogs({ address: row.contractAddress, fromBlock: from, toBlock: to });
+    } catch (error) {
+      this.logger.warn({
+        code: error instanceof PlatformError ? error.code : "M1_RPC_ERROR",
+        stage: "get_logs",
+        fromBlock: from.toString(),
+        toBlock: to.toString(),
+        watcherId: row.id,
+      });
+      throw error;
+    }
+    const [artifact, subscriptions, collectTransactions] = await Promise.all([
       this.artifacts.get(ctx, target.context.artifactId),
       this.database.withTransaction((tx) => this.watchers.subscriptionsInTx(tx, row.id)),
       this.database.withTransaction((tx) =>
@@ -135,7 +168,7 @@ export class EventIndexerService {
         throw new Error("RPC returned an out-of-range log");
       let block = blocks.get(log.blockNumber);
       if (!block) {
-        block = (await client.getBlock(log.blockNumber, true)) ?? undefined;
+        block = (await this.readBlock(client, log.blockNumber, true, "event_block")) ?? undefined;
         if (!block || block.number !== log.blockNumber || block.hash !== log.blockHash)
           throw new Error("RPC block evidence changed");
         blocks.set(log.blockNumber, block);
@@ -178,7 +211,7 @@ export class EventIndexerService {
       for (let n = from; n <= to; n++) {
         let block = blocks.get(n);
         if (!block) {
-          block = (await client.getBlock(n, true)) ?? undefined;
+          block = (await this.readBlock(client, n, true, "transaction_block")) ?? undefined;
           if (!block || block.number !== n) throw new Error("RPC block evidence changed");
           blocks.set(n, block);
         }
@@ -206,7 +239,7 @@ export class EventIndexerService {
         }
       }
     }
-    const end = await client.getBlock(to, false);
+    const end = await this.readBlock(client, to, false, "end_block");
     if (!end || end.number !== to) throw new Error("Checkpoint block unavailable");
     if (blocks.get(to) && blocks.get(to)!.hash !== end.hash)
       throw new Error("Checkpoint block changed");
@@ -285,7 +318,7 @@ export class EventIndexerService {
     const savedHash = cursor.savedHash;
     if (saved === null || savedHash === null) return floor;
     // Only unsaved in-memory progress changed: restart from the saved checkpoint.
-    const current = await client.getBlock(saved, false);
+    const current = await this.readBlock(client, saved, false, "reorg_checkpoint");
     if (current && current.hash === savedHash) return saved;
     const lowest = saved - REORG_MAX_DEPTH;
     const stored = await this.database.withTransaction((tx) =>
@@ -293,13 +326,13 @@ export class EventIndexerService {
     );
     const chain = new Map<bigint, BlockHash | null>();
     for (const block of stored.keys())
-      chain.set(block, (await client.getBlock(block, false))?.hash ?? null);
+      chain.set(block, (await this.readBlock(client, block, false, "reorg_scan"))?.hash ?? null);
     // ASSUMPTION: a reorg deeper than 64 blocks is out of scope (ADR-023 r5.2); events below
     // the window stay valid and the checkpoint restarts at the window floor.
     const { anchor, invalidBlocks } = findReorgAnchor({ checkpoint: saved, floor, stored, chain });
     let to: { block: bigint; hash: BlockHash } | null = null;
     if (anchor > floor) {
-      const block = await client.getBlock(anchor, false);
+      const block = await this.readBlock(client, anchor, false, "reorg_anchor");
       if (!block || block.number !== anchor) throw new Error("Checkpoint block unavailable");
       to = { block: anchor, hash: block.hash };
     }
@@ -324,7 +357,7 @@ export class EventIndexerService {
   /** Chain time of the last saved checkpoint; earlier windows were evaluated before. */
   private async savedTime(client: m1.MonitorRpcClient, cursor: Progress): Promise<Date> {
     if (cursor.savedBlock === null || cursor.savedBlock < 0n) return new Date(0);
-    const block = await client.getBlock(cursor.savedBlock, false);
+    const block = await this.readBlock(client, cursor.savedBlock, false, "saved_time_block");
     if (!block || block.number !== cursor.savedBlock)
       throw new Error("Checkpoint block unavailable");
     return blockTime(block);
