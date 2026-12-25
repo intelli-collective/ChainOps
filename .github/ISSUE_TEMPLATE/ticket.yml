@@ -1,5 +1,5 @@
 name: Ticket
-description: One unit of work for one module (one ticket = one branch = one PR, ADR-030)
+description: One unit of work for one module (one ticket = one branch = one PR, ADR-030; labels and milestone per docs/predev/02-Platform/Project-Management-Conventions.md)
 title: "<type>(<scope>): <description>"
 body:
   - type: dropdown
