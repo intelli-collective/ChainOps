@@ -6,6 +6,7 @@ import {
   navigation,
   navigationExpansion,
   isCurrent,
+  isActiveNavigationItem,
   availableNavigation,
   settingsNavigation,
 } from "./navigation.ts";
@@ -103,4 +104,19 @@ test("[#103 R103-02] route entry and history reveal submenu without resetting ma
 
 test("[#244] Contract Registry is enabled in navigation by default", () => {
   assert.equal(featureAvailability(false, false).registry, true);
+});
+
+test("[#552] alert inbox is reachable and only the current alert submenu entry is selected", () => {
+  const alerts = availableNavigation(navigation(context), featureAvailability(false, false)).find(
+    (item) => item.id === "alerts",
+  );
+  assert.deepEqual(
+    alerts.children.map((item) => item.label),
+    ["Inbox", "Rules"],
+  );
+  const [inbox, rules] = alerts.children;
+  assert.equal(isActiveNavigationItem(inbox.href, inbox), true);
+  assert.equal(isActiveNavigationItem(rules.href, inbox), false);
+  assert.equal(isActiveNavigationItem(`${rules.href}/example`, inbox), false);
+  assert.equal(isActiveNavigationItem(rules.href, rules), true);
 });
