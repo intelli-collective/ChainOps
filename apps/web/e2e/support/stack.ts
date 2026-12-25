@@ -42,15 +42,6 @@ function dockerOutput(args: string[]): string {
   });
 }
 
-/** Holds back queued work, so a test can see a run before the worker takes it. */
-export function pauseWorker(): void {
-  docker(["pause", "worker"]);
-}
-
-export function resumeWorker(): void {
-  docker(["unpause", "worker"]);
-}
-
 /** Verification links the console e-mail transport has written so far (ADR-019 r7.1). */
 export function verificationLinks(): string[] {
   const logs = dockerOutput(["logs", "--no-color", "worker"]);

@@ -47,9 +47,6 @@ The person who pushes must not be the person who approves: self-approval is off 
 | 11 | Send a deposit (below), wait a minute, mine a block (below). | An Open alert |
 | 12 | Notifications, then the project's Audit Trail. | The alert; approval and deployment events |
 
-Run #1 ends in **Execution error** at Slither: the run made at project creation has no commit
-SHA. This is a known defect; continue with the pushed run.
-
 The App setup and steps 3 to 5 use real GitHub, which CI does not test.
 
 The verification link is in the worker log:
