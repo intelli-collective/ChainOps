@@ -14,6 +14,7 @@ const implemented = {
   "monitoring-events": true,
   "monitoring-failures": true,
   alerts: true,
+  "alert-inbox": true,
   "alert-rules": true,
   environments: true,
   variables: false,

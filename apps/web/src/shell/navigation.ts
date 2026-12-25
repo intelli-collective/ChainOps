@@ -88,6 +88,13 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
           ? {
               children: [
                 {
+                  id: "alert-inbox",
+                  label: "Inbox",
+                  section,
+                  icon: "alerts",
+                  href: links.alerts(org, project),
+                },
+                {
                   id: "alert-rules",
                   label: "Rules",
                   section,
@@ -103,6 +110,11 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
 export function isCurrent(pathname: string, href: string): boolean {
   const base = href.endsWith("/settings/general") ? href.slice(0, -8) : href;
   return pathname === base || pathname.startsWith(`${base}/`);
+}
+
+export function isActiveNavigationItem(pathname: string, item: NavigationItem): boolean {
+  if (item.id === "alert-inbox" && isCurrent(pathname, `${item.href}/rules`)) return false;
+  return isCurrent(pathname, item.href);
 }
 
 export function availableNavigation(

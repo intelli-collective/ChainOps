@@ -21,7 +21,11 @@ import {
   ChevronDown,
 } from "lucide-react";
 import { links } from "@chainops/contracts";
-import { isCurrent, type NavigationItem, type ProjectContext } from "#shell/navigation";
+import {
+  isActiveNavigationItem,
+  type NavigationItem,
+  type ProjectContext,
+} from "#shell/navigation";
 import { ContextSwitcher } from "#shell/context-switcher";
 import { ProfileMenu } from "#shell/profile-menu";
 import styles from "./shell.module.css";
@@ -59,7 +63,7 @@ function NavigationLink({
   readonly onExpanded: (id: string, open: boolean) => void;
 }) {
   const Icon = icons[item.icon as keyof typeof icons];
-  const current = isCurrent(pathname, item.href);
+  const current = isActiveNavigationItem(pathname, item);
   const link = (
     <Link
       href={item.href}
