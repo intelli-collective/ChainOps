@@ -52,6 +52,6 @@ Exception: module sign-off issues carry only `type:test` and their `TM` label, p
 |---|---|
 | `pool:*`, `bug`, `enhancement`, `documentation` labels | removed 25 Dec 2026 |
 | Planning scripts and ADR-031 decision 7 (pools) | updated 25 Dec 2026 |
-| Release milestone names; open `Sprint 2`–`4` milestones | rename and close (move #226 first) |
+| Release milestone names; `Sprint 2`–`4` milestones | renamed and closed 25 Dec 2026 |
 | `demo-path`, `post-demo`, `core`, `sprint:0`–`4` labels | retire after `AGENTS.md` §7 and the scripts stop relying on them |
-| Open issues without a milestone | assign one |
+| Open issues without a milestone | assigned 25 Dec 2026 |
