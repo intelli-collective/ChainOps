@@ -64,7 +64,6 @@ const LABELS = [
   ['blocked', '000000', 'Waiting on another ticket'], ['stand-in', 'd4c5f9', 'Codes against a fake until the provider merges'],
   ['size:S', 'c2e0c6', '≤ 2 h'], ['size:M', 'fef2c0', '≤ ½ day'], ['size:L', 'f9d0c4', '≤ 1 day'],
   ...Object.keys(SPRINTS).map((s) => [`sprint:${s.slice(1)}`, 'bfd4f2', SPRINTS[s].title]),
-  ...['claude-a', 'claude-b', 'codex', 'free-tool'].map((p) => [`pool:${p}`, 'c5def5', 'AI account for this ticket (ADR-031)']),
   ['lead-review', 'd93f0b', 'Touches lead paths; lead approval required (ADR-030 r5)'],
 ];
 const OWNER_ROLE = { m1: 'M1 owner (Trishan)', m2: 'M2 owner', m3: 'M3 owner', m4: 'M4 owner (Kaveesha)', m5: 'M5 owner', platform: 'team lead (M1 owner)' };
@@ -141,7 +140,6 @@ for (const t of tickets) {
   const labels = [t.module, t.type === 'spike' ? 'spike' : `type:${t.type}`, `size:${t.size}`, `sprint:${t.sprint.slice(1)}`];
   if (t.core) labels.push('core');
   if (t.stand_in) labels.push('stand-in');
-  if (t.pool) labels.push(`pool:${t.pool.toLowerCase().replace(/ /g, '-')}`);
   const a = ['issue', 'create', '--repo', REPO, '--title', t.title, '--body', body(t), '--milestone', msTitle[t.sprint]];
   for (const l of labels) a.push('--label', l);
   const who = OWNERS?.[t.suggested_assignee];
