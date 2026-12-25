@@ -57,7 +57,7 @@ createServer({ key: read("server.key"), cert: read("server.crt") }, (request, re
       });
     }
     if (route === `GET api.github.com/repos/${fullName}/branches/main`) {
-      return reply(response, 200, { name: "main" });
+      return reply(response, 200, { name: "main", commit: { sha: "f".repeat(40) } });
     }
     const tarball = `GET api.github.com/repos/${fullName}/tarball/`;
     if (route.startsWith(tarball)) {

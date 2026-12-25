@@ -5,9 +5,7 @@ import { expect, test, type Page } from "@playwright/test";
 import {
   chainRpc,
   hasFakeGitHub,
-  pauseWorker,
   resetChain,
-  resumeWorker,
   signedPush,
   verificationLinks,
 } from "./support/stack";
@@ -33,7 +31,7 @@ async function reloadUntil(page: Page, url: string, check: () => Promise<void>, 
 test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", async ({
   page,
 }) => {
-  test.setTimeout(10 * 60_000);
+  test.setTimeout(15 * 60_000);
   resetChain();
   const id = Date.now();
   const main = page.getByRole("main");
@@ -80,7 +78,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
   });
 
   let projectPath = "";
-  await test.step("create the project; its first run is queued", async () => {
+  await test.step("create the project; its first run passes", async () => {
     await page.goto(`${orgPath}/projects/new`);
     await page.getByLabel("Project name").fill("Escrow");
     await page.getByRole("button", { name: /Continue to repository/ }).click();
@@ -90,20 +88,17 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
     await page.getByRole("button", { name: /Connect repository →/ }).click();
     await page.getByRole("button", { name: /Invite team/ }).click();
     await page.getByRole("button", { name: /Continue to review/ }).click();
-    pauseWorker();
-    try {
-      await page.getByRole("button", { name: /Create project/ }).click();
-      await page.waitForURL("**/build");
-      await expect(page.getByRole("row", { name: /#1 .*Queued/ })).toBeVisible();
-      projectPath = new URL(page.url()).pathname.replace(/\/build$/, "");
-      // Run #1 has no commit SHA, so Slither refuses its evidence and it cannot pass. Cancel
-      // it while it is still queued, so it does not hold up the pushed run.
-      await page.goto(`${projectPath}/build/runs/1`);
-      await page.getByRole("button", { name: "Cancel run" }).click();
-      await page.getByRole("button", { name: "Confirm cancel" }).click();
-      await expect(main).toContainText("Cancelled");
-    } finally {
-      resumeWorker();
+    await page.getByRole("button", { name: /Create project/ }).click();
+    await page.waitForURL("**/build");
+    projectPath = new URL(page.url()).pathname.replace(/\/build$/, "");
+    await reloadUntil(
+      page,
+      `${projectPath}/build/runs/1`,
+      () => expect(main).toContainText(/Passed\s*Triggered/, { timeout: 3_000 }),
+      5 * 60_000,
+    );
+    for (const stage of ["Checkout", "Build", "Test", "Slither", "Policy", "Cleanup"]) {
+      await expect(page.getByRole("button", { name: `${stage} passed` })).toBeVisible();
     }
   });
 
