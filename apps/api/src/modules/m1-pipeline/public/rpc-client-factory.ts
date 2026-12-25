@@ -147,20 +147,26 @@ function buildMonitorClient(
     getBlock: (blockNumber, includeTransactions) =>
       callRpc(async () => {
         try {
-          const block = await client.getBlock({ blockNumber, includeTransactions });
+          // Full Sepolia blocks may exceed the safe transport's 1 MiB response cap.
+          // Read transaction hashes first, then fetch details in small bounded groups.
+          const block = await client.getBlock({ blockNumber, includeTransactions: false });
+          const transactions: m1.RpcTransaction[] = [];
+          if (includeTransactions) {
+            const hashes = block.transactions;
+            for (let offset = 0; offset < hashes.length; offset += 5) {
+              const group = hashes.slice(offset, offset + 5);
+              const fetched = await Promise.all(
+                group.map((hash) => client.getTransaction({ hash })),
+              );
+              transactions.push(...fetched.map(toTransaction));
+            }
+          }
           return {
             number: block.number,
             hash: block.hash as BlockHash,
             parentHash: block.parentHash as BlockHash,
             timestamp: block.timestamp,
-            transactions: includeTransactions
-              ? block.transactions.map((t) => {
-                  if (typeof t === "string") {
-                    throw new UnavailableError("rpc", { code: "M1_RPC_ERROR" });
-                  }
-                  return toTransaction(t);
-                })
-              : [],
+            transactions,
           };
         } catch (error) {
           if (isNotFoundRpcError(error, ["BlockNotFoundError"])) return null;

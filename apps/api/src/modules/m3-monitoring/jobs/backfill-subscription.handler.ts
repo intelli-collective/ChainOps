@@ -5,6 +5,7 @@ import { EventsRepository, type EventInsert } from "../infra/events.repository.j
 import { WatchersRepository } from "../infra/watchers.repository.js";
 import { WatcherRuntimeService } from "../application/watcher-runtime.service.js";
 import { decodeLog } from "../domain/event-decode.js";
+import { logRangeEnd } from "../domain/log-range.js";
 
 /**
  * One-time historical re-scan for a (re-)enabled subscription (LATER-M3-007). Never advances
@@ -55,7 +56,7 @@ export class BackfillSubscriptionHandler implements OnModuleInit {
     if (!artifact.ok || !client.ok) return;
     let cursor = row.startBlock;
     while (cursor <= to) {
-      const chunkTo = cursor + 499n < to ? cursor + 499n : to;
+      const chunkTo = logRangeEnd(cursor, to, row.chainId);
       const logs = await client.value.getLogs({
         address: row.contractAddress,
         fromBlock: cursor,
