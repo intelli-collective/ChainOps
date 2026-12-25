@@ -13,6 +13,7 @@ import {
   SourceUnavailableError,
 } from "../infra/github/source-archive.client.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import { RunExecutionRepository } from "../infra/run-execution.repository.js";
 import { InstallationTokenService } from "./installation-token.service.js";
 
 // ASSUMPTION: a project has no more source files than this.
@@ -21,7 +22,9 @@ const MAX_SOURCE_FILES = 20_000;
 export interface CheckoutRun {
   readonly projectId: ProjectId;
   readonly runId: RunId;
+  /** "" for a run that has no commit yet: a run a person starts (ADR-024 rule 6.3). */
   readonly commitSha: string;
+  readonly branch: string;
 }
 
 export interface CheckoutResult {
@@ -42,6 +45,7 @@ export class CheckoutStageService {
     @Inject(SOURCE_ARCHIVE_CLIENT) private readonly source: SourceArchiveClient,
     private readonly docker: RunDockerClient,
     private readonly config: ConfigService,
+    private readonly runs: RunExecutionRepository,
   ) {}
 
   async checkout(run: CheckoutRun, log: StageLog): Promise<CheckoutResult> {
@@ -62,7 +66,7 @@ export class CheckoutStageService {
       const signal = AbortSignal.timeout(
         this.config.getOrThrow<number>("CHAINOPS_STAGE_TIMEOUT_CHECKOUT_MINUTES") * 60_000,
       );
-      const { tar, fileCount } = await this.fetchSource(run, row, log, signal);
+      const { commitSha, tar, fileCount } = await this.fetchSource(run, row, log, signal);
 
       const deadline =
         Math.floor(Date.now() / 1000) +
@@ -71,7 +75,7 @@ export class CheckoutStageService {
       await this.docker.start(containerId, run.runId);
       await this.docker.putArchive(containerId, run.runId, tar, signal);
 
-      log.writeLine(`Checked out commit ${run.commitSha}: ${fileCount} files.`);
+      log.writeLine(`Checked out commit ${commitSha}: ${fileCount} files.`);
       return { status: "passed", containerId };
     } catch (err) {
       this.logger.warn({ event: "run.checkout_failed", runId: run.runId, err });
@@ -111,11 +115,24 @@ export class CheckoutStageService {
     );
     log.addSecret(token);
     let archive: Uint8Array;
+    let commitSha = run.commitSha;
     try {
+      if (commitSha === "") {
+        commitSha = await this.source.resolveHead({
+          token,
+          fullName: row.repository.fullName,
+          branch: run.branch,
+          signal,
+        });
+        // Recorded before the download, so the run and its evidence name what was built.
+        await this.database.withTransaction((tx) =>
+          this.runs.recordCommitInTx(tx, { projectId: run.projectId, runId: run.runId }, commitSha),
+        );
+      }
       archive = await this.source.download({
         token,
         fullName: row.repository.fullName,
-        commitSha: run.commitSha,
+        commitSha,
         maxBytes,
         signal,
       });
@@ -125,10 +142,11 @@ export class CheckoutStageService {
         this.logger.warn({ event: "run.token_not_revoked", runId: run.runId, err });
       });
     }
-    return repackSource(archive, {
+    const source = repackSource(archive, {
       maxTotalBytes: maxBytes,
       maxFileBytes: maxBytes,
       maxFiles: MAX_SOURCE_FILES,
     });
+    return { commitSha, ...source };
   }
 }

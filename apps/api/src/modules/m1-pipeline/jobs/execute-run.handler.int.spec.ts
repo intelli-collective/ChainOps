@@ -419,6 +419,22 @@ describe("m1.execute-run", () => {
     await expect(logStore.read(key)).rejects.toThrow(RunLogStoreError);
   });
 
+  it("[AC-M1.4.F01] records a commit only on a run that has none", async () => {
+    const payload = await newRun();
+    const execution = new RunExecutionRepository();
+    const record = (sha: string) =>
+      db.withTransaction((tx) => execution.recordCommitInTx(tx, payload, sha));
+
+    await record("c".repeat(40));
+    expect((await state(payload.runId)).run?.commitSha).toBe("a".repeat(40));
+
+    await db.withTransaction((tx) =>
+      tx.update(pipelineRuns).set({ commitSha: null }).where(eq(pipelineRuns.id, payload.runId)),
+    );
+    await record("c".repeat(40));
+    expect((await state(payload.runId)).run?.commitSha).toBe("c".repeat(40));
+  });
+
   it("[AC-M1.4.F01] a failed checkout ends as Execution error and removes the container", async () => {
     const payload = await newRun();
     checkout.checkout.mockResolvedValueOnce({

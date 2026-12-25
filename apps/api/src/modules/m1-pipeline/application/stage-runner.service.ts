@@ -111,8 +111,8 @@ export class StageRunnerService {
             log.writeLine("Run evidence unavailable");
             return this.failed("Run evidence unavailable");
           }
-          const { projectId, commitSha } = evidence.value;
-          const result = await this.checkout.checkout({ projectId, runId, commitSha }, log);
+          const { projectId, commitSha, branch } = evidence.value;
+          const result = await this.checkout.checkout({ projectId, runId, commitSha, branch }, log);
           containerId = result.containerId;
           return result.status === "passed"
             ? { status: "passed" }

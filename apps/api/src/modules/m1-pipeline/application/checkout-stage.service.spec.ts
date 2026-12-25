@@ -8,15 +8,18 @@ import { StageLog } from "../domain/stage-log.js";
 import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
 import { SourceUnavailableError } from "../infra/github/source-archive.client.js";
 import type { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import type { RunExecutionRepository } from "../infra/run-execution.repository.js";
 import { CheckoutStageService } from "./checkout-stage.service.js";
 import type { InstallationTokenService } from "./installation-token.service.js";
 
 const TOKEN = "ghs_placeholder_checkout_token";
 const SHA = "b".repeat(40);
+const HEAD = "e".repeat(40);
 const run = {
   projectId: "01900000-0000-7000-8000-000000000001" as ProjectId,
   runId: "01900000-0000-7000-8000-000000000002" as RunId,
   commitSha: SHA,
+  branch: "main",
 };
 
 /** One file under GitHub's top folder. */
@@ -38,7 +41,11 @@ function setup({ digest = `sha256:${"c".repeat(64)}`, status = "connected" } = {
     mintCheckoutToken: vi.fn(() => Promise.resolve({ token: TOKEN, expiresAt: "" })),
     revoke: vi.fn(() => Promise.resolve()),
   };
-  const source = { download: vi.fn(() => Promise.resolve<Uint8Array>(tarball())) };
+  const source = {
+    resolveHead: vi.fn(() => Promise.resolve(HEAD)),
+    download: vi.fn(() => Promise.resolve<Uint8Array>(tarball())),
+  };
+  const runs = { recordCommitInTx: vi.fn(() => Promise.resolve()) };
   const docker = {
     create: vi.fn(() => Promise.resolve("d".repeat(64))),
     start: vi.fn(() => Promise.resolve()),
@@ -68,8 +75,9 @@ function setup({ digest = `sha256:${"c".repeat(64)}`, status = "connected" } = {
     source,
     docker as unknown as RunDockerClient,
     config,
+    runs as unknown as RunExecutionRepository,
   );
-  return { service, tokens, source, docker };
+  return { service, tokens, source, docker, runs };
 }
 
 describe("CheckoutStageService", () => {
@@ -92,6 +100,31 @@ describe("CheckoutStageService", () => {
     );
     expect(docker.putArchive).toHaveBeenCalledOnce();
     expect(log.finish().text).toBe(`Checked out commit ${SHA}: 1 files.\n`);
+  });
+
+  it("[AC-M1.4.F01] a run with no commit takes the head of its branch and records it", async () => {
+    const { service, source, runs } = setup();
+    const log = new StageLog(10_000);
+    const result = await service.checkout({ ...run, commitSha: "" }, log);
+
+    expect(result.status).toBe("passed");
+    expect(source.resolveHead).toHaveBeenCalledWith(
+      expect.objectContaining({ fullName: "owner/repo", branch: "main", token: TOKEN }),
+    );
+    expect(runs.recordCommitInTx).toHaveBeenCalledWith(
+      expect.anything(),
+      { projectId: run.projectId, runId: run.runId },
+      HEAD,
+    );
+    expect(source.download).toHaveBeenCalledWith(expect.objectContaining({ commitSha: HEAD }));
+    expect(log.finish().text).toContain(`Checked out commit ${HEAD}`);
+  });
+
+  it("[AC-M1.4.F01] keeps the commit a run already has", async () => {
+    const { service, source, runs } = setup();
+    await service.checkout(run, new StageLog(10_000));
+    expect(source.resolveHead).not.toHaveBeenCalled();
+    expect(runs.recordCommitInTx).not.toHaveBeenCalled();
   });
 
   it("[AC-M1.4.F01] a deleted commit fails, revokes the token and creates no container", async () => {

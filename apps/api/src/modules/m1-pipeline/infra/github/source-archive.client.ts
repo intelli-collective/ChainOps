@@ -11,7 +11,15 @@ export interface SourceArchiveRequest {
   readonly signal: AbortSignal;
 }
 
+export interface BranchHeadRequest {
+  readonly token: string;
+  readonly fullName: string;
+  readonly branch: string;
+  readonly signal: AbortSignal;
+}
+
 export interface SourceArchiveClient {
+  resolveHead(request: BranchHeadRequest): Promise<string>;
   download(request: SourceArchiveRequest): Promise<Uint8Array>;
 }
 
@@ -22,7 +30,33 @@ export class SourceUnavailableError extends Error {
   }
 }
 
+const headers = (token: string) => ({
+  Accept: "application/vnd.github+json",
+  Authorization: `Bearer ${token}`,
+  "X-GitHub-Api-Version": "2022-11-28",
+});
+
 export class FetchSourceArchiveClient implements SourceArchiveClient {
+  async resolveHead({ token, fullName, branch, signal }: BranchHeadRequest): Promise<string> {
+    try {
+      const response = await fetch(
+        `https://api.github.com/repos/${fullName}/branches/${encodeURIComponent(branch)}`,
+        { headers: headers(token), redirect: "error", signal },
+      );
+      if (response.status === 404) throw new SourceUnavailableError("not_found");
+      if (!response.ok) throw new SourceUnavailableError("unreachable");
+      const body = (await response.json()) as { commit?: { sha?: unknown } };
+      const sha = body.commit?.sha;
+      if (typeof sha !== "string" || !/^[0-9a-f]{40}$/.test(sha)) {
+        throw new SourceUnavailableError("unreachable");
+      }
+      return sha;
+    } catch (error) {
+      if (error instanceof SourceUnavailableError) throw error;
+      throw new SourceUnavailableError("unreachable");
+    }
+  }
+
   async download({
     token,
     fullName,
@@ -32,11 +66,7 @@ export class FetchSourceArchiveClient implements SourceArchiveClient {
   }: SourceArchiveRequest): Promise<Uint8Array> {
     try {
       const first = await fetch(`https://api.github.com/repos/${fullName}/tarball/${commitSha}`, {
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${token}`,
-          "X-GitHub-Api-Version": "2022-11-28",
-        },
+        headers: headers(token),
         redirect: "manual",
         signal,
       });
