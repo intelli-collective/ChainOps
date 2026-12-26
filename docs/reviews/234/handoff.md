@@ -173,3 +173,17 @@ Remaining P-27 acceptance: recorded functional/non-author checks for saving a
 stricter policy and its next run, concurrent saves, Local-only automation/Sepolia
 human approval and Developer read-only access, plus required human GitHub review.
 #253 remains separately sequenced follow-up work. No merge or gate sign-off recorded.
+
+## 13. Sidebar follow-up
+
+The Security Scans group now links directly to the delivered Scans and Policies
+routes. Direct policy URLs open the group and select Policies. The route stays
+under the existing project shell.
+
+- Scope: M4 destinations in the M5-owned shell. M5 review is required.
+- ASSUMPTION: Policies stays beside Scans until a shared route helper is approved.
+- Verification: all 12 shell tests passed, including production availability,
+  route existence, direct policy entry and selection on a finding detail URL.
+- Running-app check: open Scans and Policies from the sidebar, then reload the
+  Policies URL to confirm its item stays selected. The earlier visual acceptance
+  applies to the policy page before this sidebar change.

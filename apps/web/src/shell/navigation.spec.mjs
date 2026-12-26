@@ -49,6 +49,7 @@ test("[#103] unfinished navigation is absent and preview cannot enable productio
       [
         "build",
         "artifacts",
+        "scans",
         "approvals",
         "deployments",
         "registry",
@@ -119,4 +120,25 @@ test("[#552] alert inbox is reachable and only the current alert submenu entry i
   assert.equal(isActiveNavigationItem(rules.href, inbox), false);
   assert.equal(isActiveNavigationItem(`${rules.href}/example`, inbox), false);
   assert.equal(isActiveNavigationItem(rules.href, rules), true);
+});
+
+test("[#234] security submenu links to delivered pages and expands on direct policy entry", async () => {
+  const menu = availableNavigation(navigation(context), featureAvailability(false, false));
+  const security = menu.find((item) => item.id === "scans");
+  assert.deepEqual(
+    security.children.map((item) => item.label),
+    ["Scans", "Policies"],
+  );
+  const [scans, policies] = security.children;
+  for (const item of security.children) {
+    const route = item.href.replace(
+      "/orgs/example/projects/project",
+      "../app/orgs/[orgSlug]/projects/[projectId]",
+    );
+    await access(new URL(`${route}/page.tsx`, import.meta.url));
+  }
+  assert.equal(navigationExpansion(undefined, policies.href, menu).expanded.scans, true);
+  assert.equal(isActiveNavigationItem(policies.href, policies), true);
+  assert.equal(isActiveNavigationItem(policies.href, scans), false);
+  assert.equal(isActiveNavigationItem(`${scans.href}/scan/findings/1`, scans), true);
 });
