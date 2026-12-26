@@ -1,7 +1,8 @@
 # Review Handoff - #234 / P-27 release policy editor
 
 ## 1. Phase
-- Ticket: #234 / P-27, TM13, size L; partial delivery pending manual acceptance and #253.
+- Ticket: #234 / P-27, TM13, size L; policy editing delivered for review, with original
+  manual/Figma acceptance pending. C-014's separate reevaluation capability is #253 / P-28.
 - Module: M4 Security & Governance. Developer: Kaveesha. Date: 2026-12-26.
 - Development tool: repository-standard implementation and independent review workflow.
 - Owner authorized autonomous implementation and reports other owners' permissions granted.
@@ -107,6 +108,9 @@ generated and test files. No unrelated module or migration changes.
 - #253 supplies synchronous pending-run reevaluation. `reevaluatePending: true`
   remains explicitly unavailable and rolls back; the editor sends false and explains
   that existing pending entries keep their policy. No silent no-op or fake reevaluation.
+- Scope clarification from the approved ticket split: #253 starts after #234 and #184.
+  It is follow-up work, not a prerequisite for accepting #234's own editor/save criteria.
+  Full C-014 support and P-27 acceptance are distinct; do not create a dependency cycle.
 - Compile/test success and audit recording are always-on safeguards; switches are fixed.
 - No Critical finding severity, voting/quorum or separate deployment approval:
   those Figma elements contradict existing ADR/Rule-0 decisions and are not invented.
