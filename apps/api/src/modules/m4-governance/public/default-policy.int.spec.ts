@@ -227,7 +227,7 @@ it("[C-015] concurrent callers share v1 and stricter isolation propagates a seri
   }
 }, 120_000);
 
-it("[C-014] the real provider fails closed", async () => {
+it("[C-014] the real provider requires a matching project scope", async () => {
   await expect(
     policies.save(ctx, {
       projectId,
@@ -236,5 +236,5 @@ it("[C-014] the real provider fails closed", async () => {
       reevaluatePending: false,
       requestKey: "019ae000-0000-7000-8000-000000470001" as RequestKey,
     }),
-  ).rejects.toThrow(/TEMP-STAND-IN: M4 PolicyService.save/);
+  ).resolves.toMatchObject({ ok: false, error: { code: "PLATFORM_NOT_FOUND" } });
 });

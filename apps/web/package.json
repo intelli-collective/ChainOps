@@ -98,6 +98,7 @@
     "#m4/policy": "./src/features/m4-governance/policy/run-policy-screen.tsx",
     "#m4/scans": "./src/features/m4-governance/scans/scans-screen.tsx",
     "#m4/scan-detail": "./src/features/m4-governance/scans/scan-detail-screen.tsx",
-    "#m4/finding": "./src/features/m4-governance/scans/finding-screen.tsx"
+    "#m4/finding": "./src/features/m4-governance/scans/finding-screen.tsx",
+    "#m4/policy-editor": "./src/features/m4-governance/policy/policy-editor-screen.tsx"
   }
 }

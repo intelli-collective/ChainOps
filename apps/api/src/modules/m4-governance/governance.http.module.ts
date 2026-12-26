@@ -13,10 +13,13 @@ import { ScanPolicyQueryService } from "./application/scan-policy-query.service.
 import { ScanInsightRepository } from "./infra/scan-insight.repository.js";
 import { ProjectScansController } from "./http/project-scans.controller.js";
 import { RunScanController } from "./http/run-scan.controller.js";
+import { ProjectPolicyController } from "./http/project-policy.controller.js";
+import { ProjectPolicyQueryService } from "./application/project-policy-query.service.js";
 
 @Module({
   imports: [GovernanceModule],
   controllers: [
+    ProjectPolicyController,
     ApprovalsController,
     ApprovalDecisionController,
     RunScanController,
@@ -24,6 +27,7 @@ import { RunScanController } from "./http/run-scan.controller.js";
     RunPolicyController,
   ],
   providers: [
+    ProjectPolicyQueryService,
     ApprovalsQueryService,
     RunScanQueryService,
     ProjectScansQueryService,
