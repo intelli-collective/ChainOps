@@ -219,6 +219,10 @@ export function ScansView({
         trail={[{ label: "Security", href: parent }, { label: "Scans" }]}
       />
       <h1 id="scans-heading">Security Scans</h1>
+      {/* ASSUMPTION: policy editor route is local until a shared link builder is coordinated. */}
+      <Link href={links.scans(orgSlug, projectId as ProjectId).replace(/\/scans$/, "/policies")}>
+        Release policies →
+      </Link>
       <p className={styles.intro}>
         Every Slither scan run by the pipeline, newest first. Open a scan to see its findings and
         policy result.

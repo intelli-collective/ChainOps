@@ -5278,6 +5278,232 @@
         "tags": ["Overview"]
       }
     },
+    "/api/v1/projects/{projectId}/security/policy": {
+      "get": {
+        "operationId": "ProjectPolicyController_get",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "policyVersionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "policy": {
+                      "type": "object",
+                      "properties": {
+                        "blockOnSeverities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["high", "medium", "low", "informational", "optimization"]
+                          }
+                        },
+                        "reviewOnSeverities": {
+                          "type": "array",
+                          "items": {
+                            "type": "string",
+                            "enum": ["high", "medium", "low", "informational", "optimization"]
+                          }
+                        },
+                        "extraRules": {
+                          "type": "array",
+                          "items": {
+                            "anyOf": []
+                          },
+                          "maxItems": 0
+                        },
+                        "requireHumanApproval": {
+                          "type": "boolean"
+                        }
+                      },
+                      "required": [
+                        "blockOnSeverities",
+                        "reviewOnSeverities",
+                        "extraRules",
+                        "requireHumanApproval"
+                      ],
+                      "additionalProperties": false
+                    },
+                    "createdAt": {
+                      "type": "string",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$"
+                    },
+                    "canEdit": {
+                      "type": "boolean"
+                    },
+                    "canChangeHumanApproval": {
+                      "type": "boolean"
+                    }
+                  },
+                  "required": [
+                    "policyVersionId",
+                    "policyVersion",
+                    "policy",
+                    "createdAt",
+                    "canEdit",
+                    "canChangeHumanApproval"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ProjectPolicy"]
+      },
+      "post": {
+        "operationId": "ProjectPolicyController_save",
+        "parameters": [
+          {
+            "name": "projectId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "name": "Idempotency-Key",
+            "in": "header",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "basePolicyVersionId": {
+                    "type": "string",
+                    "format": "uuid",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$"
+                  },
+                  "policy": {
+                    "type": "object",
+                    "properties": {
+                      "blockOnSeverities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["high", "medium", "low", "informational", "optimization"]
+                        }
+                      },
+                      "reviewOnSeverities": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "enum": ["high", "medium", "low", "informational", "optimization"]
+                        }
+                      },
+                      "extraRules": {
+                        "type": "array",
+                        "items": {
+                          "anyOf": []
+                        },
+                        "maxItems": 0
+                      },
+                      "requireHumanApproval": {
+                        "type": "boolean"
+                      }
+                    },
+                    "required": [
+                      "blockOnSeverities",
+                      "reviewOnSeverities",
+                      "extraRules",
+                      "requireHumanApproval"
+                    ],
+                    "additionalProperties": false
+                  },
+                  "reevaluatePending": {
+                    "type": "boolean"
+                  }
+                },
+                "required": ["basePolicyVersionId", "policy", "reevaluatePending"],
+                "additionalProperties": false
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "policyVersionId": {
+                      "type": "string",
+                      "format": "uuid",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                    },
+                    "policyVersion": {
+                      "type": "integer",
+                      "minimum": 0,
+                      "exclusiveMinimum": true,
+                      "maximum": 9007199254740991
+                    },
+                    "reevaluatedRunIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    },
+                    "newlyBlockedRunIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "format": "uuid",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-8][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}|00000000-0000-0000-0000-000000000000|ffffffff-ffff-ffff-ffff-ffffffffffff)$"
+                      }
+                    }
+                  },
+                  "required": [
+                    "policyVersionId",
+                    "policyVersion",
+                    "reevaluatedRunIds",
+                    "newlyBlockedRunIds"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            }
+          }
+        },
+        "tags": ["ProjectPolicy"]
+      }
+    },
     "/api/v1/projects/{projectId}/approvals": {
       "get": {
         "operationId": "ApprovalsController_list",
