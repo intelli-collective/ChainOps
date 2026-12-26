@@ -121,6 +121,7 @@ describe("real provider on PostgreSQL 18", () => {
     approvals = app.get(m4.APPROVAL_SERVICE);
     await app.get(QueueService).start();
     otherRunId = await db.withTransaction(async (tx) => (await seedGovernanceRuns(tx)).other.runId);
+    await app.listen(0, "127.0.0.1");
   });
   afterAll(async () => {
     await app?.close();
@@ -220,7 +221,12 @@ describe("real provider on PostgreSQL 18", () => {
         approvalSource: "system",
       }),
     );
-    expect(await effects(summary.runId)).toEqual({ entries: 1, decisions: 1, audits: 1, jobs: 0 });
+    expect(await effects(summary.runId)).toEqual({
+      entries: 1,
+      decisions: 1,
+      audits: 1,
+      jobs: 0,
+    });
     expect((await service.getRunGovernance(ctx, [summary.runId])).get(summary.runId)).toMatchObject(
       {
         approvalSource: "system",
@@ -437,7 +443,6 @@ describe("real provider on PostgreSQL 18", () => {
     const memberCookie = await db.withTransaction((tx) =>
       approvalFixtureCookie(app, tx, fx.user.member.id),
     );
-    await app.listen(0, "127.0.0.1");
     const url = `${await app.getUrl()}/api/v1/projects/${projectId}/approvals`;
     await db.withTransaction((tx) => setGovernanceFixtureArchived(tx, projectId, new Date()));
     try {
@@ -608,6 +613,41 @@ describe("real provider on PostgreSQL 18", () => {
     expect(await keyRows(requestKey)).toEqual([]);
     await expect(decide(summary.runId, { requestKey })).resolves.toMatchObject({ ok: true });
     expect(await keyRows(requestKey)).toMatchObject([{ state: "completed", method: "COMMAND" }]);
+  });
+
+  it("[C-012] rolls back the decision when its replay response cannot be stored", async () => {
+    const summary = await pendingRun();
+    const requestKey = newKey();
+    const complete = vi.spyOn(app.get<m5.IdempotencyStore>(m5.IDEMPOTENCY_STORE), "completeInTx");
+    complete.mockResolvedValueOnce(false);
+    try {
+      await expect(decide(summary.runId, { requestKey })).rejects.toBeInstanceOf(UnavailableError);
+    } finally {
+      complete.mockRestore();
+    }
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 0,
+      decisions: 0,
+      refused: 0,
+      jobs: 0,
+    });
+    const [entry] = await db.db
+      .select()
+      .from(runGovernance)
+      .where(eq(runGovernance.runId, summary.runId));
+    expect(entry).toMatchObject({ approvalStatus: "pending_approval", rowVersion: 1 });
+    expect(await keyRows(requestKey)).toEqual([]);
+
+    // A retry uses the same key because the failed transaction left no decision or claim behind.
+    const retry = await decide(summary.runId, { requestKey });
+    expect(retry).toMatchObject({ ok: true });
+    await expect(decide(summary.runId, { requestKey })).resolves.toEqual(retry);
+    expect(await approvalEffects(summary.runId)).toEqual({
+      human: 1,
+      decisions: 1,
+      refused: 0,
+      jobs: 1,
+    });
   });
 
   it("[C-012] replays the original success for a direct same-key retry and writes nothing twice", async () => {

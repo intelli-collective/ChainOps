@@ -307,7 +307,10 @@ export class DecideApprovalService implements m4.ApprovalService {
       decidedAt: decidedAt.toISOString() as IsoUtcString,
     };
     // Same transaction as the decision, audit and notification: all commit or none does.
-    await this.idempotency.completeInTx(tx, ctx, input.requestKey, record);
+    const completed = await this.idempotency.completeInTx(tx, ctx, input.requestKey, record);
+    // C-012 promises the original success on replay. If T-12 cannot retain it, the decision
+    // and its effects must roll back too, so the same request key can safely retry.
+    if (!completed) throw new UnavailableError("database");
     return ok(record);
   }
 }
