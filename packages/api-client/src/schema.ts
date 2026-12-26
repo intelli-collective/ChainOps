@@ -820,6 +820,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  "/api/v1/projects/{projectId}/security/policy": {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations["ProjectPolicyController_get"];
+    put?: never;
+    post: operations["ProjectPolicyController_save"];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   "/api/v1/projects/{projectId}/approvals": {
     parameters: {
       query?: never;
@@ -3608,6 +3624,84 @@ export interface operations {
               state: "starting" | "active" | "lagging" | "paused" | "disconnected" | "error";
             }[];
             monitoredContractsTotal: number;
+          };
+        };
+      };
+    };
+  };
+  ProjectPolicyController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            policyVersionId: string;
+            policyVersion: number;
+            policy: {
+              blockOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+              reviewOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+              extraRules: unknown[];
+              requireHumanApproval: boolean;
+            };
+            /** Format: date-time */
+            createdAt: string;
+            canEdit: boolean;
+            canChangeHumanApproval: boolean;
+          };
+        };
+      };
+    };
+  };
+  ProjectPolicyController_save: {
+    parameters: {
+      query?: never;
+      header: {
+        "Idempotency-Key": string;
+      };
+      path: {
+        projectId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        "application/json": {
+          /** Format: uuid */
+          basePolicyVersionId: string;
+          policy: {
+            blockOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+            reviewOnSeverities: ("high" | "medium" | "low" | "informational" | "optimization")[];
+            extraRules: unknown[];
+            requireHumanApproval: boolean;
+          };
+          reevaluatePending: boolean;
+        };
+      };
+    };
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          "application/json": {
+            /** Format: uuid */
+            policyVersionId: string;
+            policyVersion: number;
+            reevaluatedRunIds: string[];
+            newlyBlockedRunIds: string[];
           };
         };
       };
