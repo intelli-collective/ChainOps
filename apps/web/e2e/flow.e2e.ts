@@ -133,7 +133,15 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
   });
 
   await test.step("approve the run under default policy version 1", async () => {
-    await page.goto(`${projectPath}/approvals/2`);
+    await page.goto(`${projectPath}/approvals`);
+    await test.step("[AC-M4.4.F01-01] the passed main run appears in Pending", async () => {
+      await page.getByLabel("Status").selectOption("pending");
+      const run = page.getByRole("row").filter({
+        has: page.getByRole("link", { name: "Review run #2", exact: true }),
+      });
+      await expect(run.getByText("Pending Approval", { exact: true })).toBeVisible();
+      await run.getByRole("link", { name: "Review run #2", exact: true }).click();
+    });
     await expect(main).toContainText("Policy review required (v1)");
     await page.getByRole("button", { name: "Approve" }).click();
     await page.getByRole("button", { name: "Confirm approval" }).click();
