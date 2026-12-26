@@ -141,3 +141,13 @@ does exist; the earlier broad statement that no lead approval existed was stale.
 Main now has a real browser core-flow test from #546; historical smoke-only statements
 above describe the earlier revision, not today's main. This continuation has not run it.
 Keep the new PR draft pending review/CI; use `Refs #208`, never `Closes #208`.
+
+### Subsequent owner report and CI — 2026-12-26
+
+Kaveesha reports that the requested owners' permissions are granted and authorizes
+continuation with the existing C-039 contract. This is owner-reported permission,
+not a formal GitHub review by M5 or a non-author test record. It does not specify
+new dispositions for other open architecture questions.
+All 14 checks passed on `f906d43a`: CI run `51915503848`, browser E2E run
+`51915503885`. The recorded local timeout/M3 failures remain historical observations;
+no root-cause fix or manual acceptance is claimed. Original #208 acceptance stays open.
