@@ -142,3 +142,25 @@ Not run: full local suites, and F-06 in a running app. The demo database was not
 - Ordering hazard for #224/#219: the real provider throws `UnavailableError` for a Passed `main` run whose `policyEvaluationId` is null, which rolls back M1's outcome transaction. The stand-in returns Pending for the same input, so the shared suite does not show the difference. #224 must not call C-010 for such a run before a bound evaluation exists, unless the lead decides otherwise.
 - No policy-off demo-seed step or F-06 Playwright spec is committed. A live Auto-approved run needs #219 and #224 first, and the fixture must not turn off human approval for the Pending scenario.
 - A non-author still has to run the ticket's test steps (DoD A19).
+
+## Follow-up on F-06 acceptance
+
+- Base: `main` at `300fe8d592aa706d171c880315d036ee17e4c2ce`.
+  Branch: `184-verify-approvals-flow`.
+- #219 and #224 are closed. The existing Compose browser flow now opens the
+  Approvals list after a passing main push. It selects **Pending**, checks
+  **Pending Approval** on Run #2, and opens that same run from the list to
+  continue the existing approval and deployment flow.
+- Browser test: `apps/web/e2e/flow.e2e.ts`, step `[AC-M4.4.F01-01]`.
+  Local Playwright discovery passed. Runtime verification belongs to Compose CI.
+- Governance integration tests for C-010, C-011 and F-06 passed on this
+  workspace (13 passed, 21 filtered out).
+- Non-author running-app verification is still open. On a test project, submit a
+  passed main run and check **Pending**. Submit a policy-blocked main run and a
+  non-main run and confirm neither enters Approvals. On a project with a
+  reachable Local environment, switch off **Require human approval**, run an
+  Allowed main revision, and confirm **Auto-approved — Local only**. Check the
+  list against Figma frame `6290:41539` and check read-only behavior with an
+  unlisted Developer. Record the tester, revision, date, and each outcome.
+- This follow-up supplies one browser regression for R184-02. The full
+  acceptance record and TM6 sign-off (#421) stay open.
