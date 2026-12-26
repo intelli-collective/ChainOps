@@ -87,3 +87,31 @@ From `apps/api`, reran only `pnpm exec vitest run --project integration src/modu
 Unchanged UI's six tests, broad lint/typecheck and other suites were deliberately not rerun. Their round 1 results remain evidence for the original revision, not post-rebase executions. Latest branch CI and human approvals remain external gates; no claim is made that this focused run verifies the whole updated main.
 
 Decision: **FAIL for full ticket acceptance, unchanged; no blocking defect found in the bounded implemented save.** No new findings. The parent may commit this appended report; this reviewer changed only `docs/reviews/234/review.md`.
+
+## Review round 3 — 2026-12-26
+
+### Revision and scope correction
+- Audited head: `434c9d39ca9caa59c658a586273a69ebe34c8268`; implementation remains `4accabb219e36acdff23e4e37d6df6d08305bd36` on base `5d4b71d4eed87786a80aaefffb4cdf7635a80636`. Differences after implementation are handoff/review documents only. Application/package comparison to the pinned implementation is empty; original-to-rebased range-diff still reports an identical patch. No code or Git state changed by this review.
+- **Correction to rounds 1–2:** treating AC-M4.3.F01-R2 / unfinished #253 as an acceptance hold for #234 was incorrect. Live [#234 / P-27](https://github.com/intelli-collective/ChainOps/issues/234) requires the save editor, stricter next run, stale/concurrent conflict, human-approval toggle, developer read-only view and Figma frames. It starts after #219 and accepts after #219/#414. Reevaluation is not one of its listed acceptance steps.
+- Live [#253 / P-28](https://github.com/intelli-collective/ChainOps/issues/253) explicitly starts and accepts after #234 and #184. It owns the save-time re-check question, pending-run reevaluation and changed-run audit. Making #234 wait for #253 would introduce an erroneous dependency cycle. **P-27 can complete independently of P-28.** Full C-014 feature delivery remains partial until #253, and true remains honestly unavailable; neither fact alone prevents #234 acceptance. This clarification supersedes contrary implications in earlier rounds while preserving history.
+
+### R234-01 — High — required E2E CI fails before editor interactions
+- File: `apps/web/e2e/flow.e2e.ts:101`.
+- Status: **CONFIRMED — Open CI blocker; root cause unproven.**
+- Evidence: [E2E run 51949247518](https://github.com/intelli-collective/ChainOps/actions/runs/51949247518) reports failure for audited head `434c9d39ca9caa59c658a586273a69ebe34c8268`. Inspected `/tmp/chainops-audit-558-e2e.log`: initial execution and Playwright retry #1 both time out after 5,000 ms waiting for button `Cleanup passed` in the first-project-run step. Source lines 95–101 first wait for the Passed header, then assert each stage. Execution fails before policy-editor interactions; it provides no passing editor E2E evidence.
+- Impact: PR #558 is not fully green and cannot meet its CI/merge gate. This does not establish a defect caused by the policy patch, nor establish that the failure is unrelated to it.
+- Investigation lead, **POSSIBLE only**: `apps/web/src/features/m1-pipeline/runs/use-runs.ts:75` terminates detail polling via `isRunTerminal`; the run terminal check uses finished status. `apps/api/src/modules/m1-pipeline/jobs/execute-run.handler.ts:128` commits stage/outcome finalization before subsequently running cleanup at line 74. That ordering is compatible with a detail response becoming terminal before cleanup completes and then ceasing to refresh. Source compatibility is not proof of the observed CI cause.
+- Recommended action: M1 owner with the PR author should correlate the failed Playwright trace, run-detail responses and worker cleanup timestamps; establish the cause, apply a scoped fix if needed, and obtain a successful required E2E run on the final branch head. Do not weaken the assertion or mark the failure unrelated without evidence. No fix or regression attribution is asserted here.
+
+### CI, approvals and documentation evidence
+| Evidence inspected live | Result / limit |
+|---|---|
+| [CI 51949247538](https://github.com/intelli-collective/ChainOps/actions/runs/51949247538), audited head | **SUCCESS**, all 13 jobs: install, commit-hygiene, pr-body, build, typecheck, pr-title, lint, test-unit, migrations-check, contract-names, test-integration, commitlint, openapi-drift. This supersedes the earlier reported-only CI status for this head, not the failed E2E result. |
+| E2E 51949247518, same head | **FAILURE**, `e2e` job; initial execution and retry fail as R234-01 records. No local heavy rerun performed. |
+| [PR #558](https://github.com/intelli-collective/ChainOps/pull/558) and [PR #557](https://github.com/intelli-collective/ChainOps/pull/557) | Both draft, MERGEABLE and BEHIND; formal `reviews` arrays empty at inspection. Permission to work and review documents are not human GitHub approvals. PR #557's implementation was not reviewed in this pass. |
+| Current GitHub main | `eac8c37a69f63887c8e9518f4072816b72a98e8f`; this pass does not claim integration against that newer base. No fetch, rebase or branch mutation performed. |
+| Contract-Catalogue inventory | Summary at `docs/predev/04-Contracts/Contract-Catalogue.md:76` says 38 contracts while inventory rows number 39; same observation exists at original base `cc7f43fd`, and file is unchanged. Baseline documentation observation for the lead to reconcile; no normative contract edit or ticket regression inferred. |
+
+No new local tests, broad lint or heavy suites were run. Round 2's 12-test PostgreSQL pass and round 1's six DOM passes retain their recorded revision boundaries. Parent-authored handoff/PR/audit updates are outside this reviewer's writes and do not themselves establish acceptance.
+
+Decision: **FAIL for current #234 acceptance / CI readiness**, due to **R234-01** plus P-27's own pending manual/Figma/non-author criteria. **Do not hold #234 merely because #253 is open.** No new bounded-save code defect confirmed; the CI blocker requires investigation and successful verification. Human code-owner approval remains outstanding. Only this round was appended to `docs/reviews/234/review.md`.
