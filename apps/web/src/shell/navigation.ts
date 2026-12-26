@@ -33,12 +33,21 @@ export function navigation({ orgSlug: org, projectId: project }: ProjectContext)
       (org, project) => links.projectSettings(org, project, "general"),
     ],
   ];
+  const scansHref = links.scans(org, project);
+  // ASSUMPTION: The policy editor stays beside scans until a shared route helper is approved.
+  const policiesHref = scansHref.replace(/\/scans$/, "/policies");
   return rows.map(([id, label, section, href]) => ({
     id,
     label,
     section,
     icon: id,
     href: href(org, project),
+    ...(id === "scans" && {
+      children: [
+        { id: "security-scan-list", label: "Scans", section, icon: "scans", href: scansHref },
+        { id: "security-policies", label: "Policies", section, icon: "scans", href: policiesHref },
+      ],
+    }),
     ...(id === "build"
       ? {
           children: [
@@ -157,7 +166,11 @@ export function navigationExpansion(
   const visit = (entries: readonly NavigationItem[]) => {
     for (const item of entries)
       if (item.children?.length) {
-        expanded[item.id] = isCurrent(pathname, item.href) || expanded[item.id] || false;
+        expanded[item.id] =
+          isCurrent(pathname, item.href) ||
+          item.children.some((child) => isActiveNavigationItem(pathname, child)) ||
+          expanded[item.id] ||
+          false;
         visit(item.children);
       }
   };
