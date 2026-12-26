@@ -87,6 +87,7 @@ rounds remain intact. It is a bounded partial delivery of reopened #208, not clo
 - Base: `cc7f43fdae3082fbe0e70cccd382a96f27abcfd1` (latest fetched main).
 - Reviewed implementation: `fc64c0ca0d137964910be511900d1c0be760a469`.
 - Branch: `208-complete-decision-replay`; subsequent commits are handoff/review/status docs only.
+- Draft partial-delivery PR: [#557](https://github.com/intelli-collective/ChainOps/pull/557).
 - Changed implementation/test files: `apps/api/src/modules/m4-governance/application/decide-approval.service.ts`
   and `apps/api/src/modules/m4-governance/public/governance-service.int.spec.ts`.
 - Documentation addition: `docs/testing/m4-status-2026-12-26.md`, requested workspace
@@ -117,6 +118,7 @@ only; preserve existing authorization and lock order. No new architectural decis
 | Final isolated regression | PASS, 1 passed / 33 filtered out; `/tmp/chainops-208-final-target.log`. |
 | `pnpm lint` | PASS, eight tasks; `/tmp/chainops-208-lint.log`. |
 | `pnpm typecheck` | PASS, seven tasks; repeated by commit hook. |
+| `pnpm --filter @chainops/api test` after the fix | PASS, 120 files / 1,139 tests; `/tmp/chainops-208-api-unit.log`. |
 | `pnpm test` | FAIL twice in two M3 DOM cases; isolated serial rerun of those files passes 19 tests. Aggregate result remains red. |
 | Four relevant integration files, before fix | 117 passed / 2 failed: five-second test limits and HTTP connection-acquisition timeout. |
 | Same four files with new regression | 118 passed / 2 failed: reviewer-race timeout and HTTP connection-acquisition failure. No timeout increase retained. |
