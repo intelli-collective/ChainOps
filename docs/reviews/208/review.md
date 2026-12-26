@@ -88,3 +88,96 @@ New findings: none.
 **Partial integration readiness: yes, conditional.** The backend, C-039 contract and review screen are correct as reviewed and CI is green. They can be integrated as partial delivery under `Refs #208` once the M5 owner and lead confirm C-039 (R208-01) and the PR is updated from `main`. This is not final feature acceptance.
 
 **Final acceptance still needs** (not waived): #184, #219 and #224; a non-author run of the F-07 test steps with two eligible reviewers; Figma frames 6290:41579, 41659, 41693 and 6801:23125 checked in a running browser; the approval E2E scenario; lead disposition of D1 (C-011 closure ownership); the TM6 gate; and PR approval by the module owner, M5 owner and lead per CODEOWNERS. The PR stays draft.
+
+## Review round 3 — 2026-12-26 (bounded R208-03 follow-up)
+
+### Scope and revision
+
+Independent single review pass of handoff §12 only: base
+`cc7f43fdae3082fbe0e70cccd382a96f27abcfd1`, implementation
+`fc64c0ca0d137964910be511900d1c0be760a469`, branch
+`208-complete-decision-replay`. The merge-base with local `origin/main` equals the
+stated base. The implementation diff is exactly two files, 46 insertions and
+3 deletions. Observed HEAD `f826c64f5b164f924466b37e24e6e9afd805112d` adds only
+`docs/reviews/208/handoff.md` and `docs/testing/m4-status-2026-12-26.md`.
+Both scoped implementation/test files match the reviewed implementation in the
+working tree. The parent's concurrent status-document edit was left untouched.
+No Git mutations, implementation changes, external messages or secret-file reads.
+
+### Findings and bounded correctness
+
+**R208-03: Fixed and verified. No new findings in this delta.**
+
+- `apps/api/src/modules/m4-governance/application/decide-approval.service.ts:310–315`:
+  a false C-039 completion throws the existing `UnavailableError("database")`
+  before the transaction returns. `decideRun` preserves that PlatformError;
+  `DatabaseService.withTransaction` propagates rejection through the Drizzle
+  transaction and does not run its post-commit callbacks. T-27, T-26, decision
+  audit, notification job and T-12 claim therefore roll back together. A storage
+  failure does not become a business refusal or produce a refusal audit.
+- `apps/api/src/modules/m4-governance/public/governance-service.int.spec.ts:618`:
+  the regression asserts the error, zero human decisions/audits/jobs/refusals,
+  pending governance state with unchanged row version, and no retained key. It
+  then restores the real store, retries the same key successfully, compares the
+  replay with that original success and verifies exactly one set of effects.
+- The one-shot mock is legitimate fault injection at the public C-039 boundary:
+  it supplies the documented false result while all surrounding transaction and
+  database effects are real. It does not exercise M5's actual size measurement
+  or claim-release branch; inspection confirms that branch releases in the same
+  supplied transaction before returning false. Omitting that release in the mock
+  does not weaken the rollback assertion: the real claim insertion must still
+  disappear. The RED claim remains reported-only; this review did not mutate
+  production code to repeat it.
+- `governance-service.int.spec.ts:124`: the listener now starts once in
+  `beforeAll`, on an ephemeral loopback port, and closes in `afterAll`. Both HTTP
+  consumers can use `getUrl()` without a prior test having started the server.
+  This setup correction is verified by inspection; HTTP behavior was not rerun.
+
+Security scope: approval atomicity and retry/replay integrity (C1, K2), with the
+existing lifecycle/authorization and tenant checks traced through the affected
+transaction path. The delta preserves project-then-T-26-then-key lock order,
+current permission checks on replay, immutable evidence and facade boundaries.
+No new contract, permission rule, error code, schema or migration.
+
+### Verification and explicit limits
+
+| Command (from `apps/api`) | Result | Evidence |
+| --- | --- | --- |
+| `pnpm exec vitest run --project integration src/modules/m4-governance/public/governance-service.int.spec.ts -t 'replay response cannot be stored'` | **PASS**, exit 0 | 1 file passed; 1 test passed, 33 skipped by name filter; 45.83 seconds. Real Testcontainers PostgreSQL 18 harness. |
+
+The test ran on observed HEAD above, whose scoped code matches `fc64c0ca`.
+Coverage: UNAVAILABLE — no coverage requested or printed. No broad duplicate
+suite, lint/typecheck, HTTP diagnostic, browser/Figma or live acceptance rerun.
+Handoff lint/typecheck and RED results remain reported-only for this review.
+The isolated PASS establishes the bounded regression, not suite reliability.
+
+Known failures remain explicit and unresolved: handoff reports aggregate
+`pnpm test` failing twice in two M3 DOM cases despite an isolated 19-test PASS;
+relevant integration batches reported 117 passed / 2 failed before the change
+and 118 passed / 2 failed afterwards, including reviewer-race/test-limit and HTTP
+connection-acquisition timeouts. The isolated HTTP PASS used a diagnostic
+30-second limit and does not clear those observations. No timeout or pool
+configuration change is delivered; cause remains OPEN.
+
+### Prior findings and overall decision
+
+| Item | Round 3 disposition |
+| --- | --- |
+| R208-01 | Still open for human confirmation of C-039, particularly M5. Handoff §12 corrects the historical claim: formal Trishan0 approval on PR #467 exists. No fresh external approval verification in this bounded pass. |
+| R208-02 | Previously fixed and verified; current bounded revision/scope matches §12. |
+| R208-03 | **Fixed and verified** by code trace and independent PostgreSQL regression. |
+| R208-04 | Historical limitation retained as history; local bounded PostgreSQL verification now exists, but no full integration rerun is claimed. |
+
+**Bounded R208-03 fix: PASS. Overall #208 acceptance: FAIL / remains open.**
+Required live rejection/denial/race/audit evidence, Figma verification, recorded
+non-author acceptance, TM6 #421 and owner confirmation remain outstanding; none
+is waived. Historical dependency references (#184, #219, #224) are not newly
+reconciled by this pass. Today's main has the browser core-flow test from #546
+per the handoff; it was not run here, so historical smoke-only wording must not
+be applied to current main. This is partial delivery under `Refs #208`, not
+full issue DONE or authorization to close #208, mark ready, merge or push.
+
+Decisions needed: M5 owner confirmation of C-039; lead disposition of D1
+(C-011 closure ownership); required owner/backup and lead acceptance through
+the normal review process. The original live acceptance still needs recorded
+results from a non-author.
