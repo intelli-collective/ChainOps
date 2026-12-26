@@ -75,7 +75,7 @@ generated and test files. No unrelated module or migration changes.
 | Unauthorized writes refused, AC-M4.3.F01-04 | Partially met | Developer/owner/admin and toggle permission checks; archived and outsider cases. |
 | Concurrent second save shows conflict | Partially met | Real-PG race and interactive conflict/reload tests; running-app test pending. |
 | Human approval off: Local automated, Sepolia still human | Partially met | Targeted finalization and Local/System versus Sepolia gate cases PASS; non-author running-app confirmation pending. |
-| Figma policy frames | Not verified | Design inspected; browser comparison/non-author acceptance pending. |
+| Policy-page visuals, Figma 6290:41435 | Met — owner-reported visual acceptance | Kaveesha confirmed on 2026-12-26: "visual checks are completed and accepted. for policy page." Functional/non-author acceptance remains separate. |
 
 ## 7. Verification
 | Command | Scope | Result (PASS / FAIL / NOT RUN) | Key output |
@@ -155,3 +155,21 @@ spec against main's updated dependencies: 12/12 passed in 131.77 seconds. The
 post-rebase commit hook also passed all seven typecheck tasks (2m53.08s).
 Original review history is preserved. Latest branch CI must still pass; no human
 acceptance, gate sign-off or GitHub approval is inferred from this update.
+
+## 12. Policy-page visual acceptance — 2026-12-26
+
+Kaveesha confirmed: "visual checks are completed and accepted. for policy page."
+Record the policy page's visual comparison as accepted. The supporting Governance
+frames remain design references; no separate Governance-page acceptance is recorded.
+The exact tested commit, browser width and external tester identity were not supplied.
+Observed branch/PR head at confirmation was `1620bb41`; this identifies the working
+context, not an independently confirmed tested revision.
+
+All 14 GitHub checks, including E2E, were observed passing on `1620bb41`. This is
+subsequent passing CI evidence; it does not establish the cause or a fix for the
+earlier intermittent Cleanup failure documented in audit/review round 3.
+
+Remaining P-27 acceptance: recorded functional/non-author checks for saving a
+stricter policy and its next run, concurrent saves, Local-only automation/Sepolia
+human approval and Developer read-only access, plus required human GitHub review.
+#253 remains separately sequenced follow-up work. No merge or gate sign-off recorded.
