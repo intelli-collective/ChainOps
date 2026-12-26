@@ -209,4 +209,41 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
       await expect(page.getByRole("row", { name: new RegExp(event) })).toBeVisible();
     }
   });
+
+  await test.step("[#184/F-06] an Allowed run is auto-approved for Local after a policy save", async () => {
+    await page.goto(`${projectPath}/security/policies`);
+    const humanApproval = page.getByRole("switch", { name: "Require human approval" });
+    await expect(humanApproval).toHaveAttribute("aria-checked", "true");
+    await humanApproval.click();
+
+    // Run #2 reached Review required with this same source. Clear those rules
+    // so the next run can be Allowed while keeping the blocking rules in place.
+    for (const rule of await page.getByRole("switch", { name: /^Review .* findings$/ }).all()) {
+      if ((await rule.getAttribute("aria-checked")) === "true") await rule.click();
+    }
+    await page.getByRole("button", { name: "Save changes" }).click();
+    await expect(main).toContainText("Policy v2");
+
+    const push = signedPush(id, "developer@example.test");
+    const response = await page.request.post(`${API}/api/v1/github/webhook`, {
+      headers: push.headers,
+      data: push.body,
+    });
+    expect(response.ok()).toBe(true);
+
+    await reloadUntil(
+      page,
+      `${projectPath}/approvals`,
+      async () => {
+        await page.getByLabel("Status").selectOption("auto_approved_local_only");
+        const run = page.getByRole("row").filter({
+          has: page.getByRole("link", { name: "Review run #3", exact: true }),
+        });
+        await expect(run.getByText("Auto-approved — Local only", { exact: true })).toBeVisible({
+          timeout: 3_000,
+        });
+      },
+      5 * 60_000,
+    );
+  });
 });

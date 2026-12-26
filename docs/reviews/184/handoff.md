@@ -164,3 +164,12 @@ Not run: full local suites, and F-06 in a running app. The demo database was not
   unlisted Developer. Record the tester, revision, date, and each outcome.
 - This follow-up supplies one browser regression for R184-02. The full
   acceptance record and TM6 sign-off (#421) stay open.
+
+### Additional automated coverage
+
+- The Pending list check passed in [Compose CI](https://github.com/intelli-collective/ChainOps/actions/runs/51972126582)
+  at `942d5558`. All 14 checks passed on that revision.
+- The same browser flow now also saves policy v2 with human approval off, runs
+  the same source again, and checks that the new run appears under
+  **Auto-approved — Local only**. Blocking rules stay enabled. Browser execution
+  of this added scenario is pending CI on the new commit.
