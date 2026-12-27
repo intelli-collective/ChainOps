@@ -37,7 +37,7 @@ export interface StageView {
 
 export interface RunDetail extends RunSummary {
   readonly stages: ReadonlyArray<StageView>;
-  /** Why the run ended as it did, in the executor's own words; null while it is undecided. */
+  /** Why the run ended: a code such as `worker_interrupted`, or a stage summary. Null while undecided. */
   readonly outcomeReason: string | null;
 }
 

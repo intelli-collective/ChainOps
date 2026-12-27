@@ -113,6 +113,9 @@ export function formatRunDuration(ms: number | null): string {
   const seconds = Math.floor(ms / 1000);
   return seconds >= 60 ? `${Math.floor(seconds / 60)}m ${seconds % 60}s` : `${seconds}s`;
 }
+// Reason codes from Shared-Enums SM-1. Any other reason is a stage summary and is shown as it is.
+const outcomeReasonLabels = new Map([["worker_interrupted", "Worker interrupted"]]);
+export const outcomeReasonLabel = (reason: string) => outcomeReasonLabels.get(reason) ?? reason;
 export const stageLabels: Record<StageName, string> = {
   checkout: "Checkout",
   build: "Build",

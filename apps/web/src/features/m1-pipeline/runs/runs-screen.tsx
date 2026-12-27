@@ -15,7 +15,13 @@ import { Button } from "#ui/button";
 import { statusBadges } from "#ui/status-badge-map";
 import { RunTabs } from "../artifacts/run-tabs";
 import { useRuns, useRun, useCancelRun, useStageLog } from "./use-runs";
-import { type RunStage, type RunSummary, formatRunDuration, stageLabels } from "./runs";
+import {
+  type RunStage,
+  type RunSummary,
+  formatRunDuration,
+  outcomeReasonLabel,
+  stageLabels,
+} from "./runs";
 import styles from "./runs.module.css";
 
 type Scope = { readonly orgSlug: string; readonly projectId: string };
@@ -364,7 +370,7 @@ export function RunScreen({
       <div className={styles.runState} role="status" aria-live="polite">
         <RunBadge run={run} />
         {run.outcome === "execution_error" && run.outcomeReason && (
-          <strong className={styles.reason}>{run.outcomeReason}</strong>
+          <strong className={styles.reason}>{outcomeReasonLabel(run.outcomeReason)}</strong>
         )}
         <span>
           Triggered by {{ push: "push", manual: "manual run", rerun: "re-run" }[run.trigger]} to{" "}

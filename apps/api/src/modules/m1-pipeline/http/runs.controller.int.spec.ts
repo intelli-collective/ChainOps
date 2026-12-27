@@ -246,7 +246,7 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
         correlationId: STAND_IN_CORRELATION_ID,
         status: "finished",
         outcome: "execution_error",
-        outcomeReason: "Worker interrupted",
+        outcomeReason: "worker_interrupted",
         startedAt: endedAt,
         outcomeAt: endedAt,
         finishedAt: endedAt,
@@ -255,7 +255,7 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     try {
       expect(await (await get(`/${PROJECT_ID}/runs/${runNumber}`)).json()).toMatchObject({
         outcome: "execution_error",
-        outcomeReason: "Worker interrupted",
+        outcomeReason: "worker_interrupted",
       });
       expect(await (await get(`/${PROJECT_ID}/runs/128`)).json()).toMatchObject({
         outcomeReason: null,

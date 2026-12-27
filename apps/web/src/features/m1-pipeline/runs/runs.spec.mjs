@@ -1,7 +1,13 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 import { RUN_OUTCOME_VALUES } from "@chainops/contracts";
-import { parseRunsPage, parseRunDetail, isRunTerminal, formatRunDuration } from "./runs.ts";
+import {
+  parseRunsPage,
+  parseRunDetail,
+  isRunTerminal,
+  formatRunDuration,
+  outcomeReasonLabel,
+} from "./runs.ts";
 import { run } from "./test-stubs.mjs";
 
 test("[AC-M1.4.F02] [C-05] accepts every run outcome and rejects unreadable API data", () => {
@@ -34,4 +40,8 @@ test("[AC-M1.4.F02] [C-05] duration preserves missing values and formats actual 
   assert.equal(formatRunDuration(null), "\u2014");
   assert.equal(formatRunDuration(0), "0s");
   assert.equal(formatRunDuration(65000), "1m 5s");
+});
+test("[AC-M1.7.F02] [#240] a reason code gets a label and a stage summary is kept", () => {
+  assert.equal(outcomeReasonLabel("worker_interrupted"), "Worker interrupted");
+  assert.equal(outcomeReasonLabel("Checkout failed"), "Checkout failed");
 });
