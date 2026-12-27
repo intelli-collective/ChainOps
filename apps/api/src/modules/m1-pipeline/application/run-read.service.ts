@@ -37,6 +37,8 @@ export interface StageView {
 
 export interface RunDetail extends RunSummary {
   readonly stages: ReadonlyArray<StageView>;
+  /** Why the run ended as it did, in the executor's own words; null while it is undecided. */
+  readonly outcomeReason: string | null;
 }
 
 export const notFound = (): Result<never> =>
@@ -74,6 +76,14 @@ export function toStageView(stage: StageRow): StageView {
     durationMs: stage.durationMs ?? null,
     isLogTruncated: stage.isLogTruncated,
     summary: stage.summary ?? null,
+  };
+}
+
+export function toRunDetail(run: RunRow, stages: ReadonlyArray<StageRow>): RunDetail {
+  return {
+    ...toRunSummary(run),
+    outcomeReason: run.outcomeReason ?? null,
+    stages: stages.map(toStageView),
   };
 }
 

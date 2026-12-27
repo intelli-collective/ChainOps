@@ -228,6 +228,46 @@ describe("GET /api/v1/projects/{projectId}/runs (T-M1-022)", () => {
     expect((await get(`/${PROJECT_ID}/runs/128`)).status).toBe(404);
   });
 
+  it("[#240] returns why a run ended, only on the run detail", async () => {
+    const db = app!.get(DatabaseService);
+    const runNumber = 240;
+    const where = and(
+      eq(pipelineRuns.projectId, PROJECT_ID),
+      eq(pipelineRuns.runNumber, runNumber),
+    );
+    const endedAt = new Date();
+    await db.withTransaction((tx) =>
+      tx.insert(pipelineRuns).values({
+        projectId: PROJECT_ID,
+        runNumber,
+        trigger: "manual",
+        branch: "main",
+        configVersionId: m1Ids.configV1,
+        correlationId: STAND_IN_CORRELATION_ID,
+        status: "finished",
+        outcome: "execution_error",
+        outcomeReason: "Worker interrupted",
+        startedAt: endedAt,
+        outcomeAt: endedAt,
+        finishedAt: endedAt,
+      }),
+    );
+    try {
+      expect(await (await get(`/${PROJECT_ID}/runs/${runNumber}`)).json()).toMatchObject({
+        outcome: "execution_error",
+        outcomeReason: "Worker interrupted",
+      });
+      expect(await (await get(`/${PROJECT_ID}/runs/128`)).json()).toMatchObject({
+        outcomeReason: null,
+      });
+      const list = (await (await get(`/${PROJECT_ID}/runs`)).json()) as { items: object[] };
+      expect(list.items[0]).toMatchObject({ runNumber });
+      expect(list.items[0]).not.toHaveProperty("outcomeReason");
+    } finally {
+      await db.withTransaction((tx) => tx.delete(pipelineRuns).where(where));
+    }
+  });
+
   it("[AC-M1.4.F02] returns a stage's stored log, and an empty one before there is any", async () => {
     const empty = await get(`/${PROJECT_ID}/runs/128/log?stage=checkout`);
     expect(empty.status).toBe(200);

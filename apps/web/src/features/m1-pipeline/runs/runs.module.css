@@ -82,6 +82,9 @@
   gap: 12px;
   color: var(--co-text-secondary);
 }
+.reason {
+  color: var(--co-status-error-fg);
+}
 .commit {
   display: flex;
   flex-wrap: wrap;

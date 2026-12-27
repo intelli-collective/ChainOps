@@ -40,6 +40,7 @@ export const run = (changes = {}) => ({
   createdAt: "2026-12-12T10:00:00.000Z",
   finishedAt: null,
   durationMs: null,
+  outcomeReason: null,
   stages: [
     {
       name: "build",

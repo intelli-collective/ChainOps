@@ -22,7 +22,10 @@ export type RunStage = {
   readonly isLogTruncated: boolean;
   readonly summary: string | null;
 };
-export type RunDetail = RunSummary & { readonly stages: readonly RunStage[] };
+export type RunDetail = RunSummary & {
+  readonly stages: readonly RunStage[];
+  readonly outcomeReason: string | null;
+};
 export type RunsPage = {
   readonly items: readonly RunSummary[];
   readonly nextCursor: string | null;
@@ -71,6 +74,7 @@ export function parseRunsPage(value: unknown): RunsPage {
 export function parseRunDetail(value: unknown): RunDetail {
   if (
     !summary(value) ||
+    !nullableString(value["outcomeReason"]) ||
     !Array.isArray(value["stages"]) ||
     !value["stages"].every(
       (stage: unknown) =>
@@ -87,7 +91,11 @@ export function parseRunDetail(value: unknown): RunDetail {
   ) {
     throw new Error("Unreadable run response");
   }
-  return { ...value, stages: value["stages"] as RunStage[] };
+  return {
+    ...value,
+    outcomeReason: value["outcomeReason"],
+    stages: value["stages"] as RunStage[],
+  };
 }
 export function parseStageLog(value: unknown): { text: string; truncated: boolean } {
   if (

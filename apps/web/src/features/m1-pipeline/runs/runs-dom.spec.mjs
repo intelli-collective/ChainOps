@@ -227,6 +227,41 @@ test("[AC-M1.4.F02] [C-05] a decided outcome does not hide cleanup's running exe
   assert.match(screen.getByRole("status").textContent, /Running.*Test failed/);
 });
 
+test("[AC-M1.7.F02] [#240] a crashed run shows Execution error with its reason", async () => {
+  const [stage] = run().stages;
+  respondWith(() =>
+    reply(
+      200,
+      run({
+        status: "finished",
+        outcome: "execution_error",
+        outcomeReason: "Worker interrupted",
+        finishedAt: "2026-12-12T10:02:00.000Z",
+        stages: [
+          { ...stage, status: "failed", summary: "Worker interrupted" },
+          { ...stage, name: "cleanup", position: 6, status: "passed", summary: null },
+        ],
+      }),
+    ),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Build stage failed" });
+  // The log panel has a status region too; the run's own is the first on the page.
+  assert.match(screen.getAllByRole("status")[0].textContent, /Execution error.*Worker interrupted/);
+});
+
+test("[AC-M1.7.F02] [#240] the reason is shown only for an execution error", async () => {
+  respondWith(() =>
+    reply(
+      200,
+      run({ status: "finished", outcome: "cancelled", outcomeReason: "Cancelled by request" }),
+    ),
+  );
+  mount(RunScreen, { runNumber: 128 });
+  await screen.findByRole("heading", { name: "Pipeline Run #128" });
+  assert.equal(screen.queryByText("Cancelled by request"), null);
+});
+
 test("[AC-M1.4.F02] [C-05] conditional polls retain 304 data and hide it when access is revoked", async (t) => {
   t.mock.timers.enable({ apis: ["setInterval"] });
   let phase = 0;
