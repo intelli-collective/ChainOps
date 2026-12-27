@@ -9,7 +9,8 @@ import { RunFinalizeService } from "./run-finalize.service.js";
 
 type RunKey = Pick<ExecuteRunPayload, "projectId" | "runId">;
 
-const INTERRUPTED = "Worker interrupted";
+/** `code` is the stored outcome reason (Shared-Enums SM-1); `summary` is the stage's own text. */
+const INTERRUPTED = { code: "worker_interrupted", summary: "Worker interrupted" } as const;
 
 @Injectable()
 export class RunRecoveryService {

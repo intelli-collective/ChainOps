@@ -218,7 +218,11 @@ export class RunExecutionRepository {
    * none is recorded, and marks Cleanup as running. Locks the run, so a late result of the old
    * worker is dropped by `isCurrentInTx`. Safe to repeat until the run is finished.
    */
-  async interruptInTx(tx: Tx, run: RunKey, reason: string): Promise<InterruptedRun> {
+  async interruptInTx(
+    tx: Tx,
+    run: RunKey,
+    reason: { readonly code: string; readonly summary: string },
+  ): Promise<InterruptedRun> {
     const [row] = await tx
       .select({
         status: pipelineRuns.status,
@@ -240,7 +244,7 @@ export class RunExecutionRepository {
         .set({
           outcome: decided,
           outcomeAt: now,
-          outcomeReason: cancelled ? "Cancelled" : reason,
+          outcomeReason: cancelled ? "Cancelled" : reason.code,
           updatedAt: now,
         })
         .where(runScope(run));
@@ -253,7 +257,7 @@ export class RunExecutionRepository {
           .update(pipelineStages)
           .set({
             status: cancelled ? "cancelled" : "failed",
-            summary: reason,
+            summary: reason.summary,
             finishedAt: now,
             updatedAt: now,
             durationMs: stage.startedAt
