@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState, type FormEvent } from "react";
 import Link from "next/link";
@@ -13,7 +14,6 @@ import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { mapProblemFields } from "../../../components/forms/problem-fields";
 import {
   canManageInvitations,
-  expiryLabel,
   INVITATION_ROLES,
   linkAfterRevoke,
   looksLikeEmail,
@@ -202,7 +202,16 @@ function PendingInvitations({
             cell: (row) => <span className={styles.role}>{roleLabel(row.role)}</span>,
           },
           { id: "by", header: "Invited by", cell: (row) => row.invitedByName ?? "—" },
-          { id: "expires", header: "Expires", cell: (row) => expiryLabel(row) },
+          {
+            id: "expires",
+            header: "Expires",
+            cell: (row) => (
+              <>
+                {row.status === "expired" ? "Expired" : "Expires"}{" "}
+                <LocalTime value={row.expiresAt} display="date" />
+              </>
+            ),
+          },
           {
             id: "manage",
             header: "Status / manage",

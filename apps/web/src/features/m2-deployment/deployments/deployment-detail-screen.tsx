@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Link from "next/link";
 import { Check, ChevronRight, Minus, X } from "lucide-react";
@@ -10,7 +11,6 @@ import { Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import {
   formatGwei,
-  formatUtc,
   networkNames,
   outcome,
   progressSteps,
@@ -55,8 +55,7 @@ function Progress({ deployment }: { readonly deployment: DeploymentDetail }) {
   );
 }
 
-const time = (value: string | null) =>
-  value === null ? null : <time dateTime={value}>{formatUtc(value)}</time>;
+const time = (value: string | null) => (value === null ? null : <LocalTime value={value} />);
 
 const eth = (wei: string | null | undefined) => (wei == null ? null : formatEth(wei));
 
@@ -107,7 +106,7 @@ function Evidence({ deployment }: { readonly deployment: DeploymentDetail }) {
         ]}
       />
       <KeyValuePanel
-        title="Timeline (UTC)"
+        title="Timeline (local time)"
         items={timeline.map(({ id, label, at }) => ({ id, label, value: time(at) }))}
       />
     </div>

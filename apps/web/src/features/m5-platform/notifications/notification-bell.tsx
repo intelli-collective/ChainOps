@@ -16,6 +16,7 @@ import {
 } from "lucide-react";
 import { links, type NotificationType } from "@chainops/contracts";
 import { formatRelativeTime } from "#format/relative-time";
+import { useDisplayTimeZone } from "#ui/local-time";
 import { actionLabel, badgeText, isUnread, safeLink, type NotificationItem } from "./notifications";
 import { useMarkNotificationRead, useNotifications } from "./use-notifications";
 import styles from "./notifications.module.css";
@@ -48,7 +49,8 @@ function PopupRow({
   const Icon = icons[item.type];
   const unread = isUnread(item);
   const href = safeLink(item.link);
-  const when = formatRelativeTime(item.createdAt, { now });
+  const timeZone = useDisplayTimeZone();
+  const when = formatRelativeTime(item.createdAt, { now, timeZone });
   const content = (
     <>
       <Icon className={styles.rowIcon} size={22} aria-hidden="true" />

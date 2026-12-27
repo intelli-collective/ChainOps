@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { links } from "@chainops/contracts";
@@ -95,8 +96,10 @@ export function AlertRuleScreen({
                 <dd>{severityLabel[rule.severity]}</dd>
                 <dt>Version</dt>
                 <dd>{rule.version}</dd>
-                <dt>Created (UTC)</dt>
-                <dd>{rule.createdAt.replace("T", " ").slice(0, 16)}</dd>
+                <dt>Created (local)</dt>
+                <dd>
+                  <LocalTime value={rule.createdAt} />
+                </dd>
               </dl>
             </section>
             <section className={styles.card} aria-label="Condition">

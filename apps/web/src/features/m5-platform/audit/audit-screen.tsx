@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -10,15 +11,7 @@ import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
-import {
-  actionLabel,
-  actorLabel,
-  formatAuditTime,
-  formatAuditTimeFull,
-  resourceHref,
-  resourceLabel,
-  type AuditPage,
-} from "./audit";
+import { actionLabel, actorLabel, resourceHref, resourceLabel, type AuditPage } from "./audit";
 import { useAuditLog } from "./use-audit";
 import styles from "./audit.module.css";
 
@@ -104,12 +97,8 @@ export function AuditView({
             columns={[
               {
                 id: "time",
-                header: "Time (UTC)",
-                cell: (row) => (
-                  <time dateTime={row.occurredAt} title={formatAuditTimeFull(row.occurredAt)}>
-                    {formatAuditTime(row.occurredAt)}
-                  </time>
-                ),
+                header: "Time (local)",
+                cell: (row) => <LocalTime value={row.occurredAt} />,
               },
               { id: "actor", header: "Actor", cell: (row) => actorLabel(row.actor) },
               {

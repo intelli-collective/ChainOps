@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -697,9 +698,11 @@ export function WatcherScreen({
               {row.lastErrorCode && <p role="status">Last connection error: {row.lastErrorCode}</p>}
               <p className={styles.intro}>
                 Start block: {row.startBlock} · Checkpoint saved:{" "}
-                {row.checkpointSavedAt
-                  ? new Date(row.checkpointSavedAt).toLocaleString()
-                  : "Not indexed yet"}
+                {row.checkpointSavedAt ? (
+                  <LocalTime value={row.checkpointSavedAt} />
+                ) : (
+                  "Not indexed yet"
+                )}
               </p>
             </section>
             <Link className={styles.back} href={links.monitoring(orgSlug, projectId as ProjectId)}>

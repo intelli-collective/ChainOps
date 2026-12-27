@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -11,15 +12,13 @@ import { useOrgProjects, type OrgProject } from "#m5/orgs";
 import { Button } from "#ui/button";
 import { ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import { actionLabel, actorLabel, formatAuditTime, resourceHref } from "../audit/audit";
+import { actionLabel, actorLabel, resourceHref } from "../audit/audit";
 import { losesAccess } from "../audit/audit-screen";
 import {
   activeRuns,
   attemptToShow,
   contractLabel,
   environmentCards,
-  formatConfirmedDay,
-  formatRunDay,
   isForbiddenCode,
   isWaitingForRegistry,
   latestFinishedRun,
@@ -257,7 +256,7 @@ function EnvironmentCardView({
               <span title={release.contractAddress}>{shortAddress(release.contractAddress)}</span>
             </DetailRow>
             <DetailRow label="Confirmed">
-              <time dateTime={release.confirmedAt}>{formatConfirmedDay(release.confirmedAt)}</time>
+              <LocalTime value={release.confirmedAt} display="date" />
             </DetailRow>
           </>
         ) : card.network ? (
@@ -398,9 +397,7 @@ function RecentRuns({
               </Link>
               <span className={styles.muted}>{shortCommit(run.commitSha)}</span>
               <RunBadge run={run} />
-              <time className={styles.muted} dateTime={run.createdAt}>
-                {formatRunDay(run.createdAt)}
-              </time>
+              <LocalTime className={styles.muted} value={run.createdAt} display="date" />
               <Link
                 className={styles.link}
                 href={links.run(orgSlug, projectId, run.runNumber)}
@@ -457,7 +454,7 @@ function RecentActivity({
                 <div className={styles.healthText}>
                   <strong>{actionLabel(item.action)}</strong>
                   <span className={styles.muted}>
-                    {actorLabel(item.actor)} · {formatAuditTime(item.occurredAt)}
+                    {actorLabel(item.actor)} · {<LocalTime value={item.occurredAt} />}
                   </span>
                 </div>
                 {href ? (

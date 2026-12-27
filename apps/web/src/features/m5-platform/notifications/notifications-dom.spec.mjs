@@ -174,7 +174,9 @@ test("[AC-M5.7.F02] the inbox lists notifications with their action and read sta
   assert.equal(screen.getAllByRole("listitem").length, 4);
   assert.equal(screen.getAllByRole("img", { name: "Unread" }).length, 3);
   assert.equal(screen.getAllByRole("img", { name: "Read" }).length, 1);
-  assert.equal(screen.getAllByText("Oct 26, 14:20 UTC", { selector: "time" }).length, 4);
+  const times = document.querySelectorAll('time[datetime="2026-10-26T14:20:00.000Z"]');
+  assert.equal(times.length, 4);
+  for (const time of times) assert.match(time.textContent, /GMT/);
   assert.ok(screen.getByRole("link", { name: /Review run: Approval requested/ }));
   assert.ok(screen.getByRole("link", { name: /View run: Tests failed/ }));
 });

@@ -1,10 +1,10 @@
+import { LocalTime } from "#ui/local-time";
 import Link from "next/link";
 import { DataTable } from "#ui/data-table";
 import { Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import {
   caveatLabels,
-  dateFormat,
   findingHref,
   findingId,
   locationLabel,
@@ -15,8 +15,6 @@ import {
   type ScanPolicy,
 } from "./scans";
 import styles from "./scans.module.css";
-
-const when = (value: string) => `${dateFormat.format(new Date(value))} UTC`;
 
 type Evaluation = ScanPolicy["current"] | ScanPolicy["earlier"][number];
 
@@ -53,7 +51,7 @@ export function PolicyPanel({ policy }: { policy: ScanPolicy | null | undefined 
         <StatusBadge domain="policyDecision" value={current.decision} />
         <span>
           Policy version {current.policyVersion} · {triggerLabels[current.trigger]} ·{" "}
-          <time dateTime={current.evaluatedAt}>{when(current.evaluatedAt)}</time>
+          <LocalTime value={current.evaluatedAt} />
         </span>
       </div>
       <Reasons evaluation={current} />
@@ -93,7 +91,7 @@ export function PolicyPanel({ policy }: { policy: ScanPolicy | null | undefined 
               <li key={evaluation.policyEvaluationId}>
                 <StatusBadge domain="policyDecision" value={evaluation.decision} /> Policy version{" "}
                 {evaluation.policyVersion} · {triggerLabels[evaluation.trigger]} ·{" "}
-                <time dateTime={evaluation.evaluatedAt}>{when(evaluation.evaluatedAt)}</time>
+                <LocalTime value={evaluation.evaluatedAt} />
                 <Reasons evaluation={evaluation} />
               </li>
             ))}
@@ -176,7 +174,7 @@ export function ChangesPanel({
       <h2>Changes since the previous scan</h2>
       <p className={styles.intro}>
         Compared with {base} · {baseline.commitSha.slice(0, 7)} · {baseline.branch} ·{" "}
-        {when(baseline.startedAt)}
+        {<LocalTime value={baseline.startedAt} />}
       </p>
       {comparison.caveats.map((caveat) => (
         <p key={caveat} className={styles.note} role="note">

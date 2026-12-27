@@ -286,11 +286,18 @@ test("[AC-M3.7.F03-03] status history lists changes newest first with names and 
   assert.deepEqual(items.slice(-2), ["Acknowledged → Resolved", "Open → Acknowledged"]);
   assert.ok(screen.getByText("<img src=x onerror=alert(1)> fixed signer"));
   assert.equal(globalThis.document.querySelector("img[src='x']"), null);
-  assert.ok(screen.getByText("Unknown user · 2026-12-20 11:30:00 UTC"));
+  assert.equal(
+    screen
+      .getByText(/Unknown user/)
+      .querySelector("time")
+      .getAttribute("datetime"),
+    "2026-12-20T11:30:00.000Z",
+  );
   assert.ok(screen.getByText("Showing the latest 50 status changes."));
   const status = screen.getByText("Alert resolved").closest("[role='status']");
   assert.match(status.textContent, /Alert resolved/);
-  assert.match(status.textContent, /Dev User · 2026-12-20 12:00:00 UTC/);
+  assert.match(status.textContent, /Dev User/);
+  assert.equal(status.querySelector("time").getAttribute("datetime"), "2026-12-20T12:00:00.000Z");
 });
 test("[AC-M3.7.F03-03] an alert without changes shows an empty history and no resolved banner", async () => {
   respondWith(() => reply(200, detail()));

@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Link from "next/link";
 import { links, type ProjectId } from "@chainops/contracts";
@@ -14,7 +15,6 @@ import { StatusBadge } from "#ui/status-badge";
 import { ScanBreadcrumb } from "./scan-breadcrumb";
 import { ChangesPanel, PolicyPanel } from "./scan-insight-panels";
 import {
-  dateFormat,
   findingHref,
   findingId,
   locationLabel,
@@ -105,8 +105,7 @@ export function ScanDetailView({
             <StatusBadge domain="scanStatus" value={scan.status} />
           </li>
           <li>
-            Scanned{" "}
-            <time dateTime={scan.startedAt}>{dateFormat.format(new Date(scan.startedAt))} UTC</time>
+            Scanned <LocalTime value={scan.startedAt} />
           </li>
           {scan.runNumber !== null && (
             <li>

@@ -124,7 +124,9 @@ test("[AC-M3.5.F01] a retrying failure shows its next retry time and watcher lin
   mount(FailureScreen, { failureId: failure().id });
   await screen.findByText("RPC connection failed");
   assert.ok(screen.getByText("Sepolia"));
-  assert.ok(screen.getByText(/Next automatic retry: 2026-12-20 10:05:00 UTC/));
+  const retryTime = globalThis.document.querySelector('time[datetime="2026-12-20T10:05:00.000Z"]');
+  assert.ok(retryTime);
+  assert.match(retryTime.parentElement.textContent, /Next automatic retry:/);
   assert.ok(
     screen
       .getByRole("link", { name: "View watcher settings" })
@@ -140,7 +142,11 @@ test("[AC-M3.5.F01] a recovered failure needs no action", async () => {
   );
   mount(FailureScreen, { failureId: failure().id });
   await screen.findByText("Recovered");
-  assert.ok(screen.getByText(/Recovered 2026-12-20 10:10:00 UTC\. No action needed\./));
+  const recoveredTime = globalThis.document.querySelector(
+    'time[datetime="2026-12-20T10:10:00.000Z"]',
+  );
+  assert.ok(recoveredTime);
+  assert.match(recoveredTime.parentElement.textContent, /Recovered .*No action needed\./);
 });
 test("[AC-M3.5.F01] an inaccessible failure shows denial without fixture fallback", async () => {
   respondWith(() =>

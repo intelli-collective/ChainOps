@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState } from "react";
 import { ErrorDisplay, problemOf } from "#api/error-display";
@@ -6,7 +7,7 @@ import { Button } from "#ui/button";
 import { DataTable } from "#ui/data-table";
 import { ErrorPanel, Loading } from "#ui/screen-states";
 import { ManageDialog, RemoveDialog } from "./team-dialogs";
-import { joinedLabel, rowActions, ROLE_LABELS, summaryLine, type TeamMember } from "./team";
+import { rowActions, ROLE_LABELS, summaryLine, type TeamMember } from "./team";
 import { useManageAccess, useTeam } from "./use-team";
 import styles from "./team.module.css";
 
@@ -85,7 +86,11 @@ export function TeamScreen({
               header: "Project role",
               cell: (row) => <span className={styles.role}>{ROLE_LABELS[row.role]}</span>,
             },
-            { id: "joined", header: "Joined", cell: (row) => joinedLabel(row.joinedAt) },
+            {
+              id: "joined",
+              header: "Joined",
+              cell: (row) => <LocalTime value={row.joinedAt} display="date" />,
+            },
             {
               id: "status",
               header: "Status / manage",

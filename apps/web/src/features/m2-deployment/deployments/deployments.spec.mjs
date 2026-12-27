@@ -106,6 +106,8 @@ test("[AC-M2.3.F01-01] the list shows every status, a link to each attempt and n
   assert.match(html, /href="\/orgs\/acme\/projects\/p1\/deployments\/d4"/);
   assert.match(html, /0x8f3a…8f3a/);
   assert.doesNotMatch(html, new RegExp(hash));
+  assert.doesNotMatch(html, /\[object Object\]/);
+  assert.match(html, /aria-label="View [^"]* deployment of [^"]*GMT/);
 });
 
 test("[AC-M2.3.F01-02] an empty project shows the empty state", () => {

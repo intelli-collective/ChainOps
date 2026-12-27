@@ -1,4 +1,6 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
+import { localDateTimeToUtcInput } from "#format/date-time";
 import { useState } from "react";
 import Link from "next/link";
 import { links, type ProjectId, type RegistryEntryId } from "@chainops/contracts";
@@ -11,7 +13,7 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { Select, TextInput } from "../../../components/forms/fields";
 import { useEvents, useEvent } from "./use-events";
-import { eventsToCsv, filterEvents, shortHash, utcTime, type EventRow } from "./events";
+import { eventsToCsv, filterEvents, shortHash, type EventRow } from "./events";
 import styles from "./events.module.css";
 
 function downloadCsv(filename: string, content: string) {
@@ -77,11 +79,18 @@ export function EventsScreen({ orgSlug, projectId }: Scope) {
   const [to, setTo] = useState("");
   const result = useEvents(orgSlug, projectId, cursor, limit, live);
   const rows = result.data?.items ?? [];
-  const visible = filterEvents(rows, search, contract, event, from, to);
+  const visible = filterEvents(
+    rows,
+    search,
+    contract,
+    event,
+    localDateTimeToUtcInput(from),
+    localDateTimeToUtcInput(to),
+  );
   const detailHref = (id: string) =>
     `${links.events(orgSlug, projectId as ProjectId)}/${encodeURIComponent(id)}`;
   const columns: [TableColumn<EventRow>, ...TableColumn<EventRow>[]] = [
-    { id: "time", header: "Time (UTC)", cell: (row) => utcTime(row.blockTime) },
+    { id: "time", header: "Time (local)", cell: (row) => <LocalTime value={row.blockTime} /> },
     {
       id: "event",
       header: "Event",
@@ -184,13 +193,13 @@ export function EventsScreen({ orgSlug, projectId }: Scope) {
           ))}
         </Select>
         <TextInput
-          label="From (UTC)"
+          label="From (local time)"
           type="datetime-local"
           value={from}
           onChange={(e) => setFrom(e.target.value)}
         />
         <TextInput
-          label="To (UTC)"
+          label="To (local time)"
           type="datetime-local"
           value={to}
           onChange={(e) => setTo(e.target.value)}
@@ -307,23 +316,25 @@ export function EventScreen({ orgSlug, projectId, eventId }: Scope & { eventId: 
             <section className={styles.card}>
               <h2>Overview</h2>
               <dl>
-                {[
-                  ["Contract", row.contractName],
-                  ["Address", row.contractAddress],
-                  ["Event", row.eventSignature ?? "Unable to decode"],
-                  ["Transaction Hash", row.txHash],
-                  ["Block Number", row.blockNumber],
-                  ["Block Timestamp", utcTime(row.blockTime)],
-                  ["Log Index", row.logIndex],
-                  ["Transaction Index", row.transactionIndex],
-                  ["Chain ID", row.chainId],
-                ].map(([label, value]) => (
+                {(
+                  [
+                    ["Contract", row.contractName],
+                    ["Address", row.contractAddress],
+                    ["Event", row.eventSignature ?? "Unable to decode"],
+                    ["Transaction Hash", row.txHash],
+                    ["Block Number", row.blockNumber],
+                    ["Block Timestamp", <LocalTime key="block-time" value={row.blockTime} />],
+                    ["Log Index", row.logIndex],
+                    ["Transaction Index", row.transactionIndex],
+                    ["Chain ID", row.chainId],
+                  ] as const
+                ).map(([label, value]) => (
                   <div key={label}>
                     <dt>{label}</dt>
                     <dd>
                       {value}
                       {(label === "Address" || label === "Transaction Hash") && (
-                        <CopyButton value={value!} label={`Copy ${label.toLowerCase()}`} />
+                        <CopyButton value={value} label={`Copy ${label.toLowerCase()}`} />
                       )}
                     </dd>
                   </div>

@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import {
@@ -10,7 +11,7 @@ import {
 } from "@chainops/contracts";
 import { Pagination } from "#ui/pagination";
 import { Empty, Loading } from "#ui/screen-states";
-import { compiledFileName, countLabel, formatGenerated, kindLabels } from "./artifacts";
+import { compiledFileName, countLabel, kindLabels } from "./artifacts";
 import { groupByRun, runState, shortCommit } from "./project-artifacts";
 import { Problem } from "./problem";
 import { useProjectArtifacts } from "./use-project-artifacts";
@@ -153,7 +154,7 @@ export function ProjectArtifactsScreen({
                         <span className={styles.groupLine}>
                           <span>
                             Run #{first.run.runNumber} · Commit {shortCommit(first.run.commitSha)} ·{" "}
-                            {formatGenerated(first.createdAt)}
+                            {<LocalTime value={first.createdAt} display="date" />}
                           </span>
                           <span className={styles.groupState}>
                             {countLabel(first.run.artifactCount)} · Run #{first.run.runNumber}{" "}
@@ -187,7 +188,7 @@ export function ProjectArtifactsScreen({
                             {kindLabels[item.kind]}
                           </span>
                         </td>
-                        <td>{formatGenerated(item.createdAt)}</td>
+                        <td>{<LocalTime value={item.createdAt} display="date" />}</td>
                         <td>
                           <Link
                             className={styles.record}

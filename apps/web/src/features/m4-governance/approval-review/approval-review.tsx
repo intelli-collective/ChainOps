@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { type ApprovalSource, type ApprovalStatus, type PolicyDecision } from "@chainops/contracts";
 import Link from "next/link";
@@ -46,12 +47,6 @@ const policyLabels = {
   review_required: "Review required",
   blocked: "Blocked",
 } satisfies Record<PolicyDecision, string>;
-
-const utcDateTime = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "medium",
-  timeZone: "UTC",
-});
 
 export function ApprovalReview({
   data,
@@ -169,7 +164,14 @@ export function ApprovalReview({
           </p>
           <p>
             {data.decidedBy ?? "Reviewer"}
-            {data.decidedAt ? ` · ${utcDateTime.format(new Date(data.decidedAt))} UTC` : ""}
+            {data.decidedAt ? (
+              <>
+                {" "}
+                · <LocalTime value={data.decidedAt} />
+              </>
+            ) : (
+              ""
+            )}
           </p>
           {data.note && <p className={styles.note}>{data.note}</p>}
           <Link href={approvalsHref}>Back to Approvals</Link>
@@ -191,9 +193,8 @@ export function ApprovalReview({
               columns={[
                 {
                   id: "time",
-                  header: "Time (UTC)",
-                  cell: (row) =>
-                    row.finishedAt ? utcDateTime.format(new Date(row.finishedAt)) : "—",
+                  header: "Time (local)",
+                  cell: (row) => (row.finishedAt ? <LocalTime value={row.finishedAt} /> : "—"),
                 },
                 { id: "check", header: "Check", cell: (row) => row.name },
                 { id: "result", header: "Result", cell: (row) => row.status },

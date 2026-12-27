@@ -103,13 +103,19 @@ test("[F-07] renders the decision attribution and displays reviewer text as text
         canDecide: false,
         source: "human",
         status: "approved",
+        decidedAt: "2026-12-20T12:00:00.000Z",
         decidedBy: "Project Manager",
         note: "<reviewer-note>",
       },
     }),
   );
   assert.ok(screen.getByRole("heading", { name: "Approval complete" }));
-  assert.ok(screen.getByText("Project Manager"));
+  assert.ok(screen.getByText(/^Project Manager/));
+  assert.equal(
+    container.querySelector("time").getAttribute("datetime"),
+    "2026-12-20T12:00:00.000Z",
+  );
+  assert.doesNotMatch(container.textContent, /\[object Object\]/);
   assert.ok(screen.getByText("<reviewer-note>"));
   assert.equal(container.querySelector("reviewer-note"), null);
 });

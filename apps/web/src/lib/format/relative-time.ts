@@ -11,7 +11,11 @@ type RelativeTime = { text: string; dateTime: string };
 
 export function formatRelativeTime(
   timestamp: string | Date,
-  { now, locale = "en" }: { now: number | Date; locale?: string },
+  {
+    now,
+    locale = "en",
+    timeZone = "UTC",
+  }: { now: number | Date; locale?: string; timeZone?: string },
 ): RelativeTime | null {
   const time =
     typeof timestamp === "string"
@@ -27,7 +31,7 @@ export function formatRelativeTime(
   const distance = Math.abs(elapsed);
   if (distance >= 7 * thresholds[0][1]) {
     return {
-      text: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone: "UTC" }).format(time),
+      text: new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeZone }).format(time),
       dateTime,
     };
   }

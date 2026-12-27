@@ -148,7 +148,11 @@ test("[AC-#244] contract page shows overview metadata and ABI tab, and handles u
   assert.ok(screen.getByText(ADDRESS));
   assert.ok(screen.getByText("11155111"));
   assert.ok(screen.getByText("7842311"));
-  assert.ok(screen.getByText("Oct 26, 2026 · 14:31 UTC"));
+  const confirmedTime = globalThis.document.querySelector(
+    'time[datetime="2026-10-26T14:31:00.000Z"]',
+  );
+  assert.ok(confirmedTime);
+  assert.match(confirmedTime.textContent, /GMT/);
   assert.ok(screen.getByText("0.8.28"));
 
   await user.click(screen.getByRole("tab", { name: "ABI" }));

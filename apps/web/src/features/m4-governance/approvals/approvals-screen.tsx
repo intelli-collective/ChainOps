@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { links, type ApprovalFilter, type ProjectId } from "@chainops/contracts";
 import type { operations } from "@chainops/api-client";
@@ -33,12 +34,6 @@ const pageSizes = [15, 30, 50] as const;
 type PageSize = (typeof pageSizes)[number];
 type Filters = { search: string; reviewer: string; decidedFrom: string; decidedThrough: string };
 const emptyFilters: Filters = { search: "", reviewer: "", decidedFrom: "", decidedThrough: "" };
-
-const dateFormat = new Intl.DateTimeFormat("en", {
-  dateStyle: "medium",
-  timeStyle: "short",
-  timeZone: "UTC",
-});
 
 type ViewProps = {
   orgSlug: string;
@@ -284,14 +279,7 @@ export function ApprovalsView({
                     {
                       id: "date",
                       header: "Decided at",
-                      cell: (row) =>
-                        row.decidedAt ? (
-                          <time dateTime={row.decidedAt}>
-                            {dateFormat.format(new Date(row.decidedAt))} UTC
-                          </time>
-                        ) : (
-                          "—"
-                        ),
+                      cell: (row) => (row.decidedAt ? <LocalTime value={row.decidedAt} /> : "—"),
                     },
                     { id: "note", header: "Note", cell: (row) => row.note ?? "—" },
                     {

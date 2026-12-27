@@ -1,3 +1,4 @@
+import { LocalTime } from "#ui/local-time";
 import Link from "next/link";
 import { links } from "@chainops/contracts";
 import { ArrowLeft, CircleX } from "lucide-react";
@@ -9,7 +10,6 @@ import type { WizardState } from "./use-wizard-state";
 import {
   WIZARD_ERROR_MESSAGES,
   artifactRowState,
-  formatUtcTimestamp,
   runRowState,
   shortDigest,
   shortSha,
@@ -69,7 +69,7 @@ export function ChooseArtifactStep({ w }: { readonly w: WizardState }) {
                     <th>Commit</th>
                     <th>Approval</th>
                     <th>Policy</th>
-                    <th>Approved (UTC)</th>
+                    <th>Approved (local)</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -131,7 +131,7 @@ export function ChooseArtifactStep({ w }: { readonly w: WizardState }) {
                             "—"
                           )}
                         </td>
-                        <td>{formatUtcTimestamp(elig?.approvedAt ?? null)}</td>
+                        <td>{<LocalTime value={elig?.approvedAt ?? null} />}</td>
                       </tr>
                     );
                   })}

@@ -87,6 +87,21 @@ test("[AC-M3.2.F01-01] current-page filters and Live toggle are functional", asy
     "false",
   );
 });
+test("[#566] event range fields interpret browser-local time and retain UTC CSV evidence", async () => {
+  respondWith(() => reply(200, { items: [row], nextCursor: null }));
+  mount(EventsScreen);
+  await screen.findByText(row.blockNumber);
+  const inputAt = (milliseconds) => {
+    const date = new Date(milliseconds);
+    return new Date(milliseconds - date.getTimezoneOffset() * 60_000).toISOString().slice(0, 16);
+  };
+  const from = screen.getByLabelText("From (local time)");
+  fireEvent.change(from, { target: { value: inputAt(Date.parse(row.blockTime) + 60_000) } });
+  assert.ok(screen.getByText("No events match these filters"));
+  fireEvent.change(from, { target: { value: inputAt(Date.parse(row.blockTime) - 60_000) } });
+  assert.ok(screen.getByText(row.blockNumber));
+  assert.match(eventsToCsv([row]), /2026-12-18 10:00:00 UTC/);
+});
 test("[AC-M3.2.F01-01] paging keeps an unavailable selected contract filter visible", async () => {
   respondWith((_path, init) =>
     reply(200, {

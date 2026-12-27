@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import type { ReactNode } from "react";
 import Link from "next/link";
@@ -9,13 +10,7 @@ import { useOrgProjects } from "#m5/orgs";
 import { Button } from "#ui/button";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
-import {
-  formatChecked,
-  shortAddress,
-  type EditAccess,
-  type EnvironmentView,
-  networkLabels,
-} from "./environments";
+import { shortAddress, type EditAccess, type EnvironmentView, networkLabels } from "./environments";
 import { EnvironmentActions } from "./environment-actions";
 import { useEditAccess, useEnvironments } from "./use-environments";
 import styles from "./environments.module.css";
@@ -48,9 +43,9 @@ function EnvironmentCard({
         <span className={styles.checked}>
           <StatusBadge domain="environmentConnectionStatus" value={environment.connectionStatus} />
           {environment.connectionCheckedAt ? (
-            <time dateTime={environment.connectionCheckedAt}>
-              checked {formatChecked(environment.connectionCheckedAt)}
-            </time>
+            <span>
+              checked <LocalTime value={environment.connectionCheckedAt} />
+            </span>
           ) : null}
         </span>
       </div>

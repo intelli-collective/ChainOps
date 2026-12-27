@@ -1,5 +1,7 @@
 "use client";
 import { useState } from "react";
+import { LocalTime, LocalTimeZone, useDisplayTimeZone } from "#ui/local-time";
+import { formatDateTime } from "#format/date-time";
 import Link from "next/link";
 import { links, type ProjectId, type WatcherId } from "@chainops/contracts";
 import { Loading, Empty, ErrorPanel } from "#ui/screen-states";
@@ -11,8 +13,6 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { ApiResponseError } from "#api/response-error";
 import { useOverview } from "./use-overview";
 import {
-  hourLabel,
-  lastSeenLabel,
   networkName,
   shortAddress,
   throughputMax,
@@ -66,6 +66,7 @@ function OverviewError({ error, retry }: { readonly error: unknown; readonly ret
 }
 
 export function OverviewScreen({ orgSlug, projectId }: Scope) {
+  const timeZone = useDisplayTimeZone();
   const [chainId, setChainId] = useState<string | null>(null);
   const result = useOverview(orgSlug, projectId, chainId, true);
   const data = result.data;
@@ -170,7 +171,9 @@ export function OverviewScreen({ orgSlug, projectId }: Scope) {
                 <span className={styles.chartTotal}>
                   {total} <small>events</small>
                 </span>
-                <span>Last 24 hours · UTC</span>
+                <span>
+                  Last 24 hours · <LocalTimeZone />
+                </span>
               </div>
             </div>
             {series.length > 0 && (
@@ -193,7 +196,7 @@ export function OverviewScreen({ orgSlug, projectId }: Scope) {
                   <div
                     key={bucket.hour}
                     className={styles.bucket}
-                    title={lastSeenLabel(bucket.hour)}
+                    title={formatDateTime(bucket.hour, timeZone)?.text ?? "—"}
                   >
                     <div className={styles.bars}>
                       {series.map((name, index) => {
@@ -212,7 +215,9 @@ export function OverviewScreen({ orgSlug, projectId }: Scope) {
                         );
                       })}
                     </div>
-                    <span className={styles.bucketLabel}>{hourLabel(bucket.hour)}</span>
+                    <span className={styles.bucketLabel}>
+                      <LocalTime value={bucket.hour} display="hour" />
+                    </span>
                   </div>
                 ))}
               </div>

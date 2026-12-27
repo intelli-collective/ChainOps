@@ -91,11 +91,11 @@ test("[#167] pending invitations list the e-mail, role, inviter, expiry, Resend 
   assert.match(html, /Pending invitations \(2\)/);
   assert.match(html, /priya@example\.test/);
   assert.match(html, /Raj Kapoor/);
-  assert.match(html, /Expires Dec 22, 2026/);
+  assert.match(html, /Expires <time[^>]*>22 Dec 2026/);
   assert.match(html, /aria-label="Resend invitation to priya@example\.test"/);
   assert.match(html, /aria-label="Revoke invitation to priya@example\.test"/);
   // An expired invitation still has Resend, so it can be brought back.
-  assert.match(html, /Expired Dec 22, 2026/);
+  assert.match(html, /Expired <time[^>]*>22 Dec 2026/);
   assert.match(html, /aria-label="Resend invitation to late@example\.test"/);
 });
 

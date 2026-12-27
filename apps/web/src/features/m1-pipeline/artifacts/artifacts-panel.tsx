@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import Link from "next/link";
 import { type ArtifactId, links, type ProjectId } from "@chainops/contracts";
 import { Check, TriangleAlert } from "lucide-react";
@@ -9,7 +10,6 @@ import {
   type ArtifactItem,
   compiledFileName,
   countLabel,
-  formatGenerated,
   kindLabels,
   shortSha256,
 } from "./artifacts";
@@ -60,7 +60,11 @@ const columns: readonly [TableColumn<ArtifactItem>, ...TableColumn<ArtifactItem>
       </span>
     ),
   },
-  { id: "generated", header: "Generated", cell: (row) => formatGenerated(row.createdAt) },
+  {
+    id: "generated",
+    header: "Generated",
+    cell: (row) => <LocalTime value={row.createdAt} display="date" />,
+  },
 ];
 
 /** The Artifacts tab of a run: every contract the build produced, with its SHA-256 and Kind. */

@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState, type ReactNode } from "react";
 import type { OrgRole } from "@chainops/contracts";
@@ -11,7 +12,6 @@ import { ErrorPanel, Loading } from "#ui/screen-states";
 import { problemOf } from "#api/error-display";
 import { LeaveDialog, ManageDialog, RemoveDialog } from "./member-dialogs";
 import {
-  joinedLabel,
   memberCount,
   ORG_ROLE_LABELS,
   projectsLabel,
@@ -178,7 +178,11 @@ export function MembersSection({
                   header: viewer === "member" ? "Shared projects" : "Projects",
                   cell: (row) => projectsLabel(row.projects),
                 },
-                { id: "joined", header: "Joined", cell: (row) => joinedLabel(row.joinedAt) },
+                {
+                  id: "joined",
+                  header: "Joined",
+                  cell: (row) => <LocalTime value={row.joinedAt} display="date" />,
+                },
                 {
                   id: "manage",
                   header: "Status / manage",
