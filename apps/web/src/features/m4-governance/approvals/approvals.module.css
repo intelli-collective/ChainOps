@@ -3,6 +3,13 @@
   gap: 18px;
   min-width: 0;
 }
+.header {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: var(--co-space-sm);
+}
 .screen h1 {
   margin: 0;
   color: var(--co-text-primary);
@@ -18,8 +25,13 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 12px;
+  padding: 12px;
+  border-radius: var(--co-radius-md);
+  border: 1px solid var(--co-border-divider);
+  background: var(--co-bg-card);
 }
-.toolbar select {
+.toolbar select,
+.pageSize select {
   max-width: 100%;
   padding: 8px 12px;
   border-radius: var(--co-radius-md);
@@ -36,12 +48,67 @@
   color: var(--co-text-secondary);
   overflow-wrap: anywhere;
 }
-.link {
+.intro a {
   color: var(--co-text-link);
-  white-space: nowrap;
 }
-.link:focus-visible,
+.policyLink,
+.reviewLink,
+.viewLink {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  padding: 6px 12px;
+  border: 1px solid transparent;
+  border-radius: var(--co-radius-md);
+  font-size: var(--co-type-small-size);
+  font-weight: 600;
+  white-space: nowrap;
+  text-decoration: none;
+}
+.policyLink {
+  color: var(--co-action-secondary-fg);
+  background: var(--co-action-secondary-bg);
+}
+.reviewLink,
+.viewLink {
+  min-width: 88px;
+}
+.reviewLink {
+  color: var(--co-action-primary-fg);
+  background: var(--co-action-primary-bg);
+}
+.viewLink {
+  color: var(--co-text-primary);
+  border-color: var(--co-border-divider);
+}
+.policyLink:hover,
+.reviewLink:hover,
+.viewLink:hover {
+  text-decoration: underline;
+}
+.policyLink:focus-visible,
+.reviewLink:focus-visible,
+.viewLink:focus-visible,
+.pageSize select:focus-visible,
 .toolbar select:focus-visible {
   outline: var(--co-focus-width) solid var(--co-border-focus);
   outline-offset: var(--co-focus-width);
+}
+.footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--co-space-sm);
+}
+.range {
+  margin-inline-end: auto;
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-secondary);
+}
+.pageSize {
+  display: flex;
+  align-items: center;
+  gap: var(--co-space-sm);
+  font-size: var(--co-type-small-size);
+  color: var(--co-text-secondary);
 }

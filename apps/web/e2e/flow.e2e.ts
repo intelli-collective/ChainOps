@@ -237,7 +237,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
       async () => {
         await page.getByLabel("Status").selectOption("auto_approved_local_only");
         const run = page.getByRole("row").filter({
-          has: page.getByRole("link", { name: "Review run #3", exact: true }),
+          has: page.getByRole("link", { name: "View run #3", exact: true }),
         });
         await expect(run.getByText("Auto-approved — Local only", { exact: true })).toBeVisible({
           timeout: 3_000,

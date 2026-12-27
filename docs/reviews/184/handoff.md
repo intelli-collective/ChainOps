@@ -173,3 +173,22 @@ Not run: full local suites, and F-06 in a running app. The demo database was not
   the same source again, and checks that the new run appears under
   **Auto-approved — Local only**. Blocking rules stay enabled. Browser execution
   of this added scenario is pending CI on the new commit.
+
+### Approvals visual follow-up
+
+[Trishan's running-app report](https://github.com/intelli-collective/ChainOps/pull/559#issuecomment-8101732667)
+records four functional passes at `1f22ddfc`, a non-main push that did not trigger
+a run, and differences from Figma `6290:41539`. The integration suite verifies that
+a finalized non-main run does not enter Approvals.
+
+- Updated the M4 list with breadcrumb navigation, a Release Policies link,
+  status pills, and Review or View links based on the recorded status. The
+  self-approval note appears only when the project setting was read and is off.
+- Added page size, the current range and page number using existing cursor
+  paging. Recheck the list against the frame after the update.
+- OPEN: search across run/commit/person, reviewer and date filters, total
+  count, and first/last-page controls. The list API offers status, limit and
+  next cursor only. C-007 can hydrate known run IDs but does not offer a search
+  across runs. Global filtering and totals need a separate read design.
+- ASSUMPTION: the breadcrumb back link opens the delivered project run list.
+  The Figma quorum counter is obsolete under ADR-022's one-decision rule.

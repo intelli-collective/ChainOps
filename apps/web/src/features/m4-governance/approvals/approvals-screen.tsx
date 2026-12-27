@@ -2,6 +2,7 @@
 
 import { links, type ApprovalFilter, type ProjectId } from "@chainops/contracts";
 import type { operations } from "@chainops/api-client";
+import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
 import { useState } from "react";
 import { api } from "#api/client";
@@ -13,6 +14,7 @@ import { DataTable } from "#ui/data-table";
 import { Pagination } from "#ui/pagination";
 import { Denied, Empty, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
+import { ScanBreadcrumb } from "../scans/scan-breadcrumb";
 import styles from "./approvals.module.css";
 
 type Filter = ApprovalFilter | "all";
@@ -25,6 +27,9 @@ const filterLabels: Record<Filter, string> = {
   rejected: "Rejected",
   auto_approved_local_only: "Auto-approved — Local only",
 };
+
+const pageSizes = [15, 30, 50] as const;
+type PageSize = (typeof pageSizes)[number];
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -40,6 +45,10 @@ type ViewProps = {
   data: ApprovalsPage | undefined;
   error: unknown;
   retry: () => void;
+  allowSelfApproval?: boolean;
+  page: number;
+  pageSize: PageSize;
+  changePageSize: (size: PageSize) => void;
   previous?: () => void;
   next?: () => void;
 };
@@ -52,11 +61,18 @@ export function ApprovalsView({
   data,
   error,
   retry,
+  allowSelfApproval,
+  page,
+  pageSize,
+  changePageSize,
   previous,
   next,
 }: ViewProps) {
   const responseError = error instanceof ApiResponseError ? error : undefined;
   const inaccessible = responseError && [401, 403, 404].includes(responseError.response.status);
+  const project = projectId as ProjectId;
+  const rangeStart = (page - 1) * pageSize + 1;
+  const rangeEnd = rangeStart + (data?.items.length ?? 0) - 1;
   const retryButton = (
     <Button variant="secondary" onClick={retry}>
       Try again
@@ -64,7 +80,23 @@ export function ApprovalsView({
   );
   return (
     <section className={styles.screen} aria-labelledby="approvals-heading">
-      <h1 id="approvals-heading">Approvals</h1>
+      <ScanBreadcrumb
+        backHref={links.builds(orgSlug, project)}
+        backLabel="Back to pipeline runs"
+        trail={[{ label: "Approvals" }]}
+      />
+      <header className={styles.header}>
+        <h1 id="approvals-heading">Approvals</h1>
+        {!inaccessible && (
+          // ASSUMPTION: Policies stays beside Scans until a shared link helper is approved.
+          <Link
+            className={styles.policyLink}
+            href={links.scans(orgSlug, project).replace(/\/scans$/, "/policies")}
+          >
+            Release Policies
+          </Link>
+        )}
+      </header>
       {inaccessible ? (
         <Denied
           title="Approvals are unavailable"
@@ -74,6 +106,16 @@ export function ApprovalsView({
         <>
           <p className={styles.intro}>
             Review approval status for main-branch runs that passed policy.
+            {allowSelfApproval === false && (
+              <>
+                {" "}
+                Self-approval is off for this project. See{" "}
+                <Link href={links.projectSettings(orgSlug, project, "governance")}>
+                  Project Settings → Governance
+                </Link>
+                .
+              </>
+            )}
           </p>
           <div className={styles.toolbar}>
             <label htmlFor="approval-filter">Status</label>
@@ -140,6 +182,7 @@ export function ApprovalsView({
                       header: "Status",
                       cell: (row) => (
                         <StatusBadge
+                          variant="pill"
                           domain="approvalStatus"
                           value={row.status}
                           approvalSource={row.source}
@@ -169,18 +212,45 @@ export function ApprovalsView({
                       header: "Action",
                       cell: (row) => (
                         <Link
-                          className={styles.link}
-                          href={links.approval(orgSlug, projectId as ProjectId, row.runNumber)}
-                          aria-label={`Review run #${row.runNumber}`}
+                          className={
+                            row.status === "pending_approval" ? styles.reviewLink : styles.viewLink
+                          }
+                          href={links.approval(orgSlug, project, row.runNumber)}
+                          aria-label={`${row.status === "pending_approval" ? "Review" : "View"} run #${row.runNumber}`}
                         >
-                          Review →
+                          {row.status === "pending_approval" ? "Review" : "View →"}
                         </Link>
                       ),
                     },
                   ]}
                 />
               )}
-              <Pagination label="Approval pages" previous={previous} next={next} />
+              <footer className={styles.footer}>
+                <span className={styles.range} role="status">
+                  {data.items.length ? `Showing ${rangeStart}–${rangeEnd} approvals` : null}
+                </span>
+                <label className={styles.pageSize}>
+                  Results per page
+                  <select
+                    value={pageSize}
+                    onChange={(event) =>
+                      changePageSize(Number(event.currentTarget.value) as PageSize)
+                    }
+                  >
+                    {pageSizes.map((size) => (
+                      <option key={size} value={size}>
+                        {size}
+                      </option>
+                    ))}
+                  </select>
+                </label>
+                <Pagination
+                  label="Approval pages"
+                  previous={previous}
+                  next={next}
+                  positionLabel={`Page ${page}`}
+                />
+              </footer>
             </>
           )}
         </>
@@ -191,15 +261,34 @@ export function ApprovalsView({
 
 export function ApprovalsScreen({ orgSlug, projectId }: Pick<ViewProps, "orgSlug" | "projectId">) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [pageSize, setPageSize] = useState<PageSize>(15);
+  const { data: allowSelfApproval } = useQuery({
+    queryKey: ["m4", "project-self-approval", projectId],
+    queryFn: async ({ signal }) => {
+      const result = await api.GET("/api/v1/projects/{projectId}/governance", {
+        params: { path: { projectId } },
+        signal,
+      });
+      if (!result.response.ok) throw new ApiResponseError(result.error, result.response);
+      const settings: unknown = result.data;
+      return settings &&
+        typeof settings === "object" &&
+        "allowSelfApproval" in settings &&
+        typeof settings.allowSelfApproval === "boolean"
+        ? settings.allowSelfApproval
+        : null;
+    },
+  });
   const [cursors, setCursors] = useState<readonly string[]>([]);
   const cursor = cursors.at(-1);
   const { data, error, refetch } = usePolling<ApprovalsPage>({
-    queryKey: ["m4", "approvals", orgSlug, projectId, filter, cursor ?? null],
+    queryKey: ["m4", "approvals", orgSlug, projectId, filter, pageSize, cursor ?? null],
     queryFn: async ({ signal }) => {
       const result = await api.GET("/api/v1/projects/{projectId}/approvals", {
         params: {
           path: { projectId },
           query: {
+            limit: pageSize,
             ...(filter === "all" ? {} : { filter }),
             ...(cursor === undefined ? {} : { cursor }),
           },
@@ -220,6 +309,13 @@ export function ApprovalsScreen({ orgSlug, projectId }: Pick<ViewProps, "orgSlug
       filter={filter}
       changeFilter={(value) => {
         setFilter(value);
+        setCursors([]);
+      }}
+      allowSelfApproval={allowSelfApproval ?? undefined}
+      page={cursors.length + 1}
+      pageSize={pageSize}
+      changePageSize={(size) => {
+        setPageSize(size);
         setCursors([]);
       }}
       data={data}
