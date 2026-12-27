@@ -3,6 +3,10 @@
 The Git workflow is [ADR-030](docs/predev/01-Decisions/ADR/ADR-030-git-workflow-main-only.md).
 AI coding agents also follow [AGENTS.md](AGENTS.md).
 
+If you're new to ChainOps, browse the
+[good first issues](https://github.com/intelli-collective/ChainOps/issues?q=is%3Aissue+is%3Aopen+label%3A%22good+first+issue%22).
+Choose an unassigned issue and tell the team there before you start so a maintainer can assign it.
+
 ## Workflow
 
 1. `main` is the only long-lived branch. Never push to it directly.

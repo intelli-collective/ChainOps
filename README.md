@@ -28,9 +28,15 @@ A GitHub push starts a pipeline run (build, test, Slither, policy); after one ap
 contract is deployed (local Hardhat or Sepolia), registered, watched and audited.
 Accounts, organizations, projects, roles and permissions sit underneath.
 
-> [!NOTE]
-> **Early development.** The pipeline, deployment, monitoring, governance and platform modules are
-> being built module by module. See the [Pre-Development Pack](docs/predev/00-README.md) for the plan.
+### Project status
+
+You can explore ChainOps locally on `main` with the offline demo data, or follow the
+[first pipeline tutorial](https://github.com/intelli-collective/ChainOps/wiki/Run-Your-First-Pipeline-and-Deploy-Locally)
+with your own GitHub test repository and Local Hardhat. The web interface is in early development.
+
+The [first public preview milestone](https://github.com/intelli-collective/ChainOps/milestone/8)
+tracks the full local workflow from a GitHub push through approval, deployment, and a contract
+alert with an audit trail. Sepolia and hosted installation are outside the scope of this preview.
 
 ## How it works
 
