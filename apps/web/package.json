@@ -60,6 +60,8 @@
     "#ui/copy-button": "./src/components/copy-button.tsx",
     "#ui/button": "./src/lib/ui/button.tsx",
     "#format/relative-time": "./src/lib/format/relative-time.ts",
+    "#format/date-time": "./src/lib/format/date-time.ts",
+    "#ui/local-time": "./src/components/local-time.tsx",
     "#format/eth-wei": "./src/lib/format/eth-wei.ts",
     "#m1/github": "./src/features/m1-pipeline/github/index.ts",
     "#m1/artifacts": "./src/features/m1-pipeline/artifacts/index.ts",
