@@ -86,3 +86,30 @@ A run never stays Running forever. After a worker crash the run ends as Executio
 - Documentation consistency check needed: yes, on the `m1.execute-run` row of Jobs-and-Events and LATER-M1-009
 - Commands to re-run: the two M1 `jobs/` integration specs and `run-docker.client.int.spec.ts`
 - Out of scope, don't review: `docs/reviews/`, `infra/compose/`
+
+## Fix round 1
+- Date: 2026-12-28. Review: `docs/reviews/240/review.md` (round 1, PASS WITH WARNINGS).
+- Previous reviewed SHA: 2036aa3d289df4e4d4b8cd91731562d6936aecb5
+- New reviewed SHA: 8d2c48dcd526ff6a8fbf18bd00582c20b6b7e2cf. Base unchanged (0ddbf319).
+- Delta to review: `98315355..8d2c48dc` (14 files, 288 insertions, 35 deletions), three `fixup!` commits. Not squashed yet, so the delta stays readable. `git rebase -i --autosquash` before merge changes the SHAs; compare with `git range-diff` then.
+
+| Finding | What changed | Files | Test evidence |
+|---|---|---|---|
+| R240-01 | Reseed and advance accept run #130 after the sweeper ended it at any step, including Passed at the Cleanup step. The setup guide says to stop the worker before this check. | `apps/api/test/support/m1/demo-runs.ts`, `docs/predev/02-Platform/Local-Setup-and-CI-Outline.md` §2.2 (lead path) | `demo-runs.int.spec.ts`: "accepts run #130 after a worker's sweeper ended it at step 0 / 1 / 2" |
+| R240-02 | The stored reason is the code `worker_interrupted` (Shared-Enums SM-1). The run page shows the label "Worker interrupted"; other reasons are shown as they are. The stage summary keeps its text. | `run-recovery.service.ts`, `run-execution.repository.ts`, `run-read.service.ts` (comment), web `runs.ts`, `runs-screen.tsx` | handler, sweeper and runs controller specs; `runs.spec.mjs`, `runs-dom.spec.mjs` |
+| R240-03 | New spec on the real pg-boss: a job with a lost heartbeat is redelivered and ends the run; a job that fails after the claim ends it through its dead letter. | `jobs/execute-run.recovery.int.spec.ts` | the spec itself, 2 tests |
+
+| Command | Scope | Result |
+|---|---|---|
+| `vitest run --project integration` (apps/api) | recovery and demo-runs specs | PASS, 12 tests |
+| `vitest run --project integration` | execute-run handler, sweeper, runs controller specs | PASS, 69 tests |
+| `vitest run --project unit src/modules/m1-pipeline` | M1 unit tests | PASS, 355 tests |
+| `node --test` with the repo loader (apps/web) | run page specs | PASS, 20 tests |
+| `pnpm lint`; `pnpm typecheck` | repo | PASS. Lint first failed on two errors in the new spec; after the fix only the API package was linted again |
+
+- The tests ran on the working tree just before the commits, with the same content.
+- Not run: the full unit, integration and e2e suites (CI, after the push).
+- Test limitation: the lost-heartbeat test sets the job's state in `pgboss.job` as a killed worker leaves it, and pg-boss supervises every second instead of every minute. No process is killed.
+- Not fixed, still open for Trishan (M1, lead): R240-04, R240-05, R240-06, R240-07 (all Low). The other older reasons ("Cancelled", stage summaries) are still stored as text.
+- Still pending: the non-author run of the test steps (DoD A19) and the Figma comparison.
+- A running worker still ends demo run #130; that is the intended sweeper behaviour.
