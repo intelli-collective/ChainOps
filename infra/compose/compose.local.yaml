@@ -21,5 +21,11 @@ services:
 
   # Only needed when a pipeline run starts a runner container: `pnpm dev:infra:runs`.
   run-docker-proxy:
+    # Docker does not activate published ports for an internal-only network.
+    # Keep runner-control internal; this separate local network only hosts the proxy.
+    networks: [runner-control, runner-local-host]
     ports:
       - "127.0.0.1:2375:2375"
+
+networks:
+  runner-local-host: {}
