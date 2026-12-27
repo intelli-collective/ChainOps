@@ -178,19 +178,35 @@ describe("[C-05] demo run fixtures on PostgreSQL and the real API", () => {
     expect(await snapshot()).toEqual(modified);
   });
 
-  it("[#240] accepts the seeded Running run after a worker's sweeper ended it", async () => {
-    await seed();
-    const execution = new RunExecutionRepository();
-    const key = { projectId: fx.project.chainVault.id, runId: demoRunId(130) };
-    await db.withTransaction(async (tx) => {
-      await execution.interruptInTx(tx, key, "Worker interrupted");
-      await execution.finishInterruptedInTx(tx, key, true);
-    });
-    const ended = await snapshot();
-    expect(await seed()).toBe("already seeded");
-    expect(await advance()).toBe("already seeded");
-    expect(await snapshot()).toEqual(ended);
-  });
+  it.each([
+    [0, "execution_error"],
+    [1, "execution_error"],
+    [2, "passed"],
+  ] as const)(
+    "[#240] accepts run #130 after a worker's sweeper ended it at step %i",
+    async (steps, outcome) => {
+      await seed();
+      for (let step = 0; step < steps; step++) expect(await advance()).toBe("seeded");
+      const execution = new RunExecutionRepository();
+      const key = { projectId: fx.project.chainVault.id, runId: demoRunId(130) };
+      await db.withTransaction(async (tx) => {
+        await execution.interruptInTx(tx, key, {
+          code: "worker_interrupted",
+          summary: "Worker interrupted",
+        });
+        await execution.finishInterruptedInTx(tx, key, true);
+      });
+      const ended = await snapshot();
+      expect(ended[1].find(({ id }) => id === key.runId)).toMatchObject({
+        status: "finished",
+        outcome,
+      });
+      expect(await seed()).toBe("already seeded");
+      expect(await advance()).toBe("already seeded");
+      expect(await snapshot()).toEqual(ended);
+    },
+    30_000,
+  );
 
   it("[C-05] serializes concurrent seeds and advances through the existing shared lock", async () => {
     expect((await Promise.all([seed(), seed()])).sort()).toEqual(["already seeded", "seeded"]);
