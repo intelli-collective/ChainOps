@@ -14,6 +14,7 @@ import { RunLogStore } from "./infra/logs/run-log-store.fs.js";
 import { ExecuteRunHandler } from "./jobs/execute-run.handler.js";
 import { GenerateWalletHandler } from "./jobs/generate-wallet.handler.js";
 import { CancelRunHandler } from "./jobs/cancel-run.handler.js";
+import { SweepOrphanContainersHandler } from "./jobs/sweep-orphan-containers.handler.js";
 import { RunDockerClient } from "./infra/docker/run-docker.client.js";
 import {
   FetchSourceArchiveClient,
@@ -58,6 +59,7 @@ export class PipelineJobsModule {
         ExecuteRunHandler,
         GenerateWalletHandler,
         CancelRunHandler,
+        SweepOrphanContainersHandler,
         WalletKeyEncryptionService,
       ],
     };

@@ -144,6 +144,19 @@ async function snapshot(tx: Tx) {
   return { configs, runs, stages };
 }
 
+/**
+ * #130 is seeded as Running with an old start time and no worker behind it, so a real worker's
+ * sweeper ends it as Execution error (#240). That is expected, not a conflict.
+ */
+function isEndedBySweeper(stored: typeof pipelineRuns.$inferSelect): boolean {
+  const { id, runNumber, branch, configVersionId, startedAt } = fixture(130).run;
+  return (
+    stored.status === "finished" &&
+    stored.outcome === "execution_error" &&
+    matches(stored, { id, projectId, runNumber, branch, configVersionId, startedAt })
+  );
+}
+
 async function inspect(tx: Tx): Promise<"empty" | "complete" | "conflict"> {
   const { configs, runs, stages } = await snapshot(tx);
   if (configs.length === 0 && runs.length === 0 && stages.length === 0) return "empty";
@@ -167,6 +180,7 @@ async function inspect(tx: Tx): Promise<"empty" | "complete" | "conflict"> {
   for (const number of demoRunNumbers) {
     const stored = runs.find((run) => run.id === demoRunId(number));
     const storedStages = stages.filter((stage) => stage.runId === demoRunId(number));
+    if (number === 130 && stored && isEndedBySweeper(stored)) continue;
     const phases = number === 130 ? [0, 1, 2, 3] : [0];
     if (
       !stored ||
@@ -241,7 +255,9 @@ export function advanceDemoRunStep(): DemoSeedStep {
   }
   return {
     async inspect(tx) {
+      const stored = (await snapshot(tx)).runs.find((run) => run.id === demoRunId(130));
       if ((await inspect(tx)) !== "complete") return "conflict";
+      if (stored && isEndedBySweeper(stored)) return "complete";
       const current = await phase(tx);
       if (targetPhase !== undefined) return current === targetPhase ? "complete" : "conflict";
       return current === 3 ? "complete" : "empty";
