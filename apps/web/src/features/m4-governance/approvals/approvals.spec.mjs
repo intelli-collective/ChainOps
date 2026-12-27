@@ -4,9 +4,12 @@ import { URL } from "node:url";
 import { test } from "node:test";
 import { createElement } from "react";
 import { renderToStaticMarkup } from "react-dom/server";
+const testImage = new URL("../../m1-pipeline/runs/test-image-stub.mjs", import.meta.url).href;
 const testLink = new URL("./test-link.mjs", import.meta.url).href;
 registerHooks({
   resolve(specifier, context, nextResolve) {
+    if (specifier === "next/image") return { url: testImage, shortCircuit: true };
+    if (specifier === "../scans/scan-breadcrumb") return nextResolve(`${specifier}.tsx`, context);
     return specifier === "next/link"
       ? { url: testLink, shortCircuit: true }
       : nextResolve(specifier, context);
@@ -21,6 +24,9 @@ const props = {
   filter: "all",
   changeFilter() {},
   retry() {},
+  page: 1,
+  pageSize: 15,
+  changePageSize() {},
 };
 const row = {
   runId: "example-run",
@@ -46,6 +52,13 @@ test("[#221] renders the six Approvals columns and accessible status options and
     assert.match(markup, new RegExp(`>${label}</`));
   }
   assert.match(markup, /Auto-approved — Local only/);
+  assert.match(markup, /data-variant="pill"/);
+  assert.match(markup, /aria-label="View run #128"/);
+  assert.match(markup, /aria-label="Breadcrumb"/);
+  assert.match(markup, /href="[^"]+\/security\/policies"/);
+  assert.match(markup, /Showing 1–1 approvals/);
+  assert.match(markup, /Results per page/);
+  assert.doesNotMatch(markup, /Self-approval is off/);
   assert.match(markup, /for="approval-filter"/);
   assert.match(markup, /href="\/orgs\/chainops-team\/projects\/project\/approvals\/128"/);
   assert.match(markup, /&lt;unsafe markup&gt;/);
@@ -62,4 +75,16 @@ test("[F-06] distinguishes loading, empty, unavailable and inaccessible data", (
   });
   assert.match(forbidden, /Approvals are unavailable/);
   assert.doesNotMatch(forbidden, /Run #128/);
+});
+
+test("[#221] labels pending review and shows project settings only when self-approval is off", () => {
+  const markup = view({
+    allowSelfApproval: false,
+    page: 2,
+    data: { items: [{ ...row, status: "pending_approval", source: null }], nextCursor: null },
+  });
+  assert.match(markup, /aria-label="Review run #128"/);
+  assert.match(markup, /Self-approval is off/);
+  assert.match(markup, /Showing 16–16 approvals/);
+  assert.match(markup, /Page 2/);
 });
