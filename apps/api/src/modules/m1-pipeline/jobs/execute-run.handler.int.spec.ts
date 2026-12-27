@@ -29,6 +29,7 @@ import type { RunDockerClient } from "../infra/docker/run-docker.client.js";
 import { PipelineConfigRepository } from "../infra/pipeline-config.repository.js";
 import type { CheckoutStageService } from "../application/checkout-stage.service.js";
 import { RunFinalizeService } from "../application/run-finalize.service.js";
+import { RunRecoveryService } from "../application/run-recovery.service.js";
 import { RunReadServiceImpl } from "../application/run-read.service.js";
 import type { RunSandboxService } from "../application/run-sandbox.service.js";
 import { StageRunnerService } from "../application/stage-runner.service.js";
@@ -147,6 +148,8 @@ describe("m1.execute-run", () => {
     ),
   };
 
+  const docker = { removeLeftovers: vi.fn(() => Promise.resolve()) };
+
   function worker(
     m4Stages = new StageServiceStandIn(),
     permissions: m5.PermissionService = new PermissionStandIn({ allow: ["system.run.execute"] }),
@@ -157,13 +160,16 @@ describe("m1.execute-run", () => {
     testStageService: TestStageService = testStage as unknown as TestStageService,
   ) {
     const register = vi.fn<m1.QueueService["register"]>();
+    const onDeadLetter = vi.fn<m1.QueueService["onDeadLetter"]>();
+    const execution = new RunExecutionRepository();
+    const finalize = new RunFinalizeService(execution, governance, notifications);
     const handler = new ExecuteRunHandler(
       {
         register,
         sendInTx: vi.fn(),
         every: vi.fn(),
         providePeriodicPayloads: vi.fn(),
-        onDeadLetter: vi.fn(),
+        onDeadLetter,
         deleteJob: vi.fn(),
       },
       permissions,
@@ -177,18 +183,30 @@ describe("m1.execute-run", () => {
         testStageService,
         sandboxes as unknown as RunSandboxService,
       ),
-      new RunFinalizeService(new RunExecutionRepository(), governance, notifications),
+      finalize,
       logs,
       new ConfigService(config),
+      new RunRecoveryService(db, execution, finalize, docker as unknown as RunDockerClient),
     );
     handler.onModuleInit();
     expect(register).toHaveBeenCalledExactlyOnceWith("m1.execute-run", expect.any(Function));
     const callback = register.mock.calls[0]?.[1];
     if (!callback) throw new Error("execute-run handler was not registered");
+    expect(onDeadLetter).toHaveBeenCalledExactlyOnceWith("m1.execute-run", expect.any(Function));
+    const deadLetter = onDeadLetter.mock.calls[0]?.[1];
+    if (!deadLetter) throw new Error("execute-run dead-letter handler was not registered");
     return {
       m4Stages,
-      deliver: (payload: ExecuteRunPayload) =>
-        callback({ id: jobId, queue: "m1.execute-run", data: payload, retryCount: 0 }),
+      deliver: (payload: ExecuteRunPayload, retryCount = 0) =>
+        callback({ id: jobId, queue: "m1.execute-run", data: payload, retryCount }),
+      deadLetter: (payload: ExecuteRunPayload) =>
+        deadLetter({
+          id: jobId,
+          queue: "m1.execute-run",
+          data: payload,
+          retryCount: 0,
+          sourceJobId: jobId,
+        }),
     };
   }
 
@@ -780,5 +798,203 @@ describe("m1.execute-run", () => {
     await deliver({ ...payload, projectId: otherProject });
     expect(await state(payload.runId)).toMatchObject({ run: { status: "queued" }, stages: [] });
     expect(m4Stages.calls).toEqual([]);
+  });
+
+  describe("[#240] a run whose worker is gone", () => {
+    /** Leaves the run as a killed worker does: `passed` stages done, the next one Running. */
+    async function crashedRun(passed: number): Promise<ExecuteRunPayload> {
+      const payload = await newRun();
+      const execution = new RunExecutionRepository();
+      await db.withTransaction(async (tx) => {
+        await execution.claimInTx(tx, payload);
+        for (const [index, name] of STAGE_ORDER.slice(0, passed + 1).entries()) {
+          const startedAt = await execution.startStageInTx(tx, payload, name, null);
+          if (index === passed || !startedAt) continue;
+          await execution.completeStageInTx(
+            tx,
+            payload,
+            { name, status: "passed", startedAt },
+            null,
+          );
+        }
+      });
+      governance.onRunFinalizedInTx.mockClear();
+      notifications.publishInTx.mockClear();
+      docker.removeLeftovers.mockClear();
+      return payload;
+    }
+
+    const stageStates = async (runId: RunId) =>
+      (await state(runId)).stages.map(({ name, status }) => `${name}:${status}`);
+
+    it("[AC-M1.7.F02] a redelivered job ends the run and never runs a stage again", async () => {
+      const payload = await crashedRun(1);
+      const { deliver, m4Stages } = worker();
+      checkout.checkout.mockClear();
+      await deliver(payload, 1);
+      const { run, stages } = await state(payload.runId);
+      expect(run).toMatchObject({
+        status: "finished",
+        outcome: "execution_error",
+        outcomeReason: "Worker interrupted",
+      });
+      expect(run?.finishedAt).toBeInstanceOf(Date);
+      expect(await stageStates(payload.runId)).toEqual([
+        "checkout:passed",
+        "build:failed",
+        "test:skipped",
+        "slither:skipped",
+        "policy:skipped",
+        "cleanup:passed",
+      ]);
+      expect(stages[1]?.summary).toBe("Worker interrupted");
+      expect(checkout.checkout).not.toHaveBeenCalled();
+      expect(m4Stages.calls).toEqual([]);
+      expect(docker.removeLeftovers).toHaveBeenCalledExactlyOnceWith(payload.runId);
+    });
+
+    it("[AC-M1.7.F02] recovering twice announces the failed run once", async () => {
+      const payload = await crashedRun(1);
+      const { deliver, deadLetter } = worker();
+      await deliver(payload, 1);
+      const ended = await state(payload.runId);
+      await deliver(payload, 2);
+      await deadLetter(payload);
+      expect(await state(payload.runId)).toEqual(ended);
+      expect(notifications.publishInTx).toHaveBeenCalledTimes(1);
+      expect(governance.onRunFinalizedInTx).toHaveBeenCalledExactlyOnceWith(
+        expect.anything(),
+        expect.objectContaining({ projectId }),
+        expect.objectContaining({ runId: payload.runId, outcome: "execution_error" }),
+      );
+    });
+
+    it("[AC-M1.7.F01] a duplicate delivery does not touch a run that is still working", async () => {
+      const payload = await crashedRun(1);
+      const before = await state(payload.runId);
+      await worker().deliver(payload, 0);
+      expect(await state(payload.runId)).toEqual(before);
+      expect(docker.removeLeftovers).not.toHaveBeenCalled();
+    });
+
+    it("[AC-M1.7.F02] an error after the claim ends the run through the dead letter", async () => {
+      const payload = await newRun();
+      const { deliver, deadLetter } = worker();
+      const start = vi
+        .spyOn(RunExecutionRepository.prototype, "startStageInTx")
+        .mockRejectedValueOnce(new UnavailableError("database"));
+      await expect(deliver(payload)).rejects.toThrow("Run interrupted after claim");
+      start.mockRestore();
+      expect((await state(payload.runId)).run).toMatchObject({ status: "running", outcome: null });
+      await deadLetter(payload);
+      expect((await state(payload.runId)).run).toMatchObject({
+        status: "finished",
+        outcome: "execution_error",
+        outcomeReason: "Worker interrupted",
+      });
+      // No stage had started, so none is shown as failed.
+      expect(await stageStates(payload.runId)).toEqual([
+        "checkout:skipped",
+        "build:skipped",
+        "test:skipped",
+        "slither:skipped",
+        "policy:skipped",
+        "cleanup:passed",
+      ]);
+    });
+
+    it("[AC-M1.7.F01] the dead letter of a run that never started stays visible", async () => {
+      const payload = await newRun();
+      await expect(worker().deadLetter(payload)).rejects.toThrow("Run never started");
+      expect(await state(payload.runId)).toMatchObject({ run: { status: "queued" }, stages: [] });
+    });
+
+    it.each(["pending", "running"] as const)(
+      "[AC-M1.7.F02] keeps a decided outcome when the worker died with Cleanup %s",
+      async (cleanup) => {
+        const payload = await crashedRun(4);
+        const execution = new RunExecutionRepository();
+        await db.withTransaction(async (tx) => {
+          const stage = { name: "policy", status: "passed", startedAt: new Date() } as const;
+          await execution.completeStageInTx(tx, payload, stage, null, "passed");
+          if (cleanup === "running")
+            await execution.startStageInTx(tx, payload, "cleanup", "passed");
+        });
+        const decidedAt = (await state(payload.runId)).run?.outcomeAt;
+        await worker().deliver(payload, 1);
+        expect((await state(payload.runId)).run).toMatchObject({
+          status: "finished",
+          outcome: "passed",
+          outcomeAt: decidedAt,
+        });
+        expect(await stageStates(payload.runId)).toEqual(
+          STAGE_ORDER.map((name) => `${name}:passed`),
+        );
+        expect(governance.onRunFinalizedInTx).not.toHaveBeenCalled();
+        expect(notifications.publishInTx).not.toHaveBeenCalled();
+      },
+    );
+
+    it("[AC-M1.7.F02] a cancel requested before the crash ends as Cancelled", async () => {
+      const payload = await crashedRun(1);
+      await db.withTransaction((tx) =>
+        tx
+          .update(pipelineRuns)
+          .set({ cancelRequestedByUserId: fx.user.developer.id, cancelRequestedAt: new Date() })
+          .where(eq(pipelineRuns.id, payload.runId)),
+      );
+      await worker().deliver(payload, 1);
+      expect((await state(payload.runId)).run).toMatchObject({
+        status: "finished",
+        outcome: "cancelled",
+        outcomeReason: "Cancelled",
+      });
+      expect((await stageStates(payload.runId))[1]).toBe("build:cancelled");
+      expect(notifications.publishInTx).not.toHaveBeenCalled();
+    });
+
+    it("[AC-M1.7.F02] a container that stays fails Cleanup only, and the run still ends", async () => {
+      const payload = await crashedRun(1);
+      docker.removeLeftovers.mockRejectedValueOnce(new UnavailableError("docker"));
+      await worker().deliver(payload, 1);
+      const { run, stages } = await state(payload.runId);
+      expect(run).toMatchObject({ status: "finished", outcome: "execution_error" });
+      expect(stages.at(-1)).toMatchObject({ status: "failed", summary: "Cleanup failed" });
+    });
+
+    it("[AC-M1.7.F02] a recovery that stopped half-way is completed by the next one", async () => {
+      const payload = await crashedRun(1);
+      const finish = vi
+        .spyOn(RunExecutionRepository.prototype, "finishInterruptedInTx")
+        .mockRejectedValueOnce(new UnavailableError("database"));
+      const { deliver } = worker();
+      await expect(deliver(payload, 1)).rejects.toThrow("database");
+      finish.mockRestore();
+      expect((await state(payload.runId)).run).toMatchObject({
+        status: "running",
+        outcome: "execution_error",
+      });
+      await deliver(payload, 2);
+      expect((await state(payload.runId)).run).toMatchObject({ status: "finished" });
+      expect(notifications.publishInTx).toHaveBeenCalledTimes(1);
+    });
+
+    it("[AC-M1.7.F02] drops the late stage result of the old worker", async () => {
+      const payload = await newRun();
+      const m4Stages = new StageServiceStandIn();
+      const other = worker();
+      vi.spyOn(m4Stages, "runSlither").mockImplementation(async () => {
+        await other.deliver(payload, 1);
+        return cleanSlitherResult;
+      });
+      await worker(m4Stages).deliver(payload);
+      const { run } = await state(payload.runId);
+      expect(run).toMatchObject({ status: "finished", outcome: "execution_error" });
+      expect((await stageStates(payload.runId)).slice(3)).toEqual([
+        "slither:failed",
+        "policy:skipped",
+        "cleanup:passed",
+      ]);
+    });
   });
 });

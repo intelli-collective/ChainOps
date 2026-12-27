@@ -1,16 +1,22 @@
 import { Injectable } from "@nestjs/common";
 import type {
   ExecuteRunPayload,
+  OrganizationId,
+  ProjectId,
+  RunId,
   RunOutcome,
+  RunStatus,
   RunTrigger,
   StageName,
   UserId,
 } from "@chainops/contracts";
-import { and, eq, isNull, ne } from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, lt, ne } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { STAGE_ORDER } from "../domain/run-status.js";
+import { githubInstallations } from "./tables/github-installations.table.js";
 import { pipelineRuns } from "./tables/pipeline-runs.table.js";
 import { pipelineStages } from "./tables/pipeline-stages.table.js";
+import { repositories } from "./tables/repositories.table.js";
 
 type RunKey = Pick<ExecuteRunPayload, "projectId" | "runId">;
 
@@ -27,6 +33,14 @@ export interface FinalizeFacts {
   readonly commitSha: string | null;
   readonly trigger: RunTrigger;
 }
+
+export type InterruptedRun =
+  | { readonly status: Exclude<RunStatus, "running"> | undefined }
+  | {
+      readonly status: "running";
+      /** Set only when this call decided the outcome, so the caller hands the run on once. */
+      readonly decided: Extract<RunOutcome, "cancelled" | "execution_error"> | null;
+    };
 
 @Injectable()
 export class RunExecutionRepository {
@@ -197,5 +211,151 @@ export class RunExecutionRepository {
         .where(runScope(run));
     }
     return true;
+  }
+
+  /**
+   * First half of ending a run whose worker is gone (ADR-026 r8.1). Writes the outcome only when
+   * none is recorded, and marks Cleanup as running. Locks the run, so a late result of the old
+   * worker is dropped by `isCurrentInTx`. Safe to repeat until the run is finished.
+   */
+  async interruptInTx(tx: Tx, run: RunKey, reason: string): Promise<InterruptedRun> {
+    const [row] = await tx
+      .select({
+        status: pipelineRuns.status,
+        outcome: pipelineRuns.outcome,
+        cancelRequestedAt: pipelineRuns.cancelRequestedAt,
+      })
+      .from(pipelineRuns)
+      .where(runScope(run))
+      .for("update");
+    if (row?.status !== "running") return { status: row?.status };
+
+    const now = new Date();
+    let decided: Extract<InterruptedRun, { status: "running" }>["decided"] = null;
+    if (row.outcome === null) {
+      const cancelled = row.cancelRequestedAt !== null;
+      decided = cancelled ? "cancelled" : "execution_error";
+      await tx
+        .update(pipelineRuns)
+        .set({
+          outcome: decided,
+          outcomeAt: now,
+          outcomeReason: cancelled ? "Cancelled" : reason,
+          updatedAt: now,
+        })
+        .where(runScope(run));
+      const [stage] = await tx
+        .select({ id: pipelineStages.id, startedAt: pipelineStages.startedAt })
+        .from(pipelineStages)
+        .where(and(stageScope(run), eq(pipelineStages.status, "running")));
+      if (stage) {
+        await tx
+          .update(pipelineStages)
+          .set({
+            status: cancelled ? "cancelled" : "failed",
+            summary: reason,
+            finishedAt: now,
+            updatedAt: now,
+            durationMs: stage.startedAt
+              ? Math.max(0, now.getTime() - stage.startedAt.getTime())
+              : null,
+          })
+          .where(eq(pipelineStages.id, stage.id));
+      }
+      await this.skipPendingInTx(tx, run, now);
+    }
+    await tx
+      .update(pipelineStages)
+      .set({ status: "running", startedAt: now, updatedAt: now })
+      .where(
+        and(
+          stageScope(run),
+          eq(pipelineStages.name, "cleanup"),
+          eq(pipelineStages.status, "pending"),
+        ),
+      );
+    return { status: "running", decided };
+  }
+
+  /** Second half: records the Cleanup attempt and finishes the run. False when it already ended. */
+  async finishInterruptedInTx(tx: Tx, run: RunKey, isRemoved: boolean): Promise<boolean> {
+    const now = new Date();
+    const [row] = await tx
+      .select({ outcome: pipelineRuns.outcome })
+      .from(pipelineRuns)
+      .where(and(runScope(run), eq(pipelineRuns.status, "running")))
+      .for("update");
+    if (!row || row.outcome === null) return false;
+    await tx
+      .update(pipelineStages)
+      .set({
+        status: isRemoved ? "passed" : "failed",
+        summary: isRemoved ? null : "Cleanup failed",
+        finishedAt: now,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          stageScope(run),
+          eq(pipelineStages.name, "cleanup"),
+          eq(pipelineStages.status, "running"),
+        ),
+      );
+    await tx
+      .update(pipelineRuns)
+      .set({ status: "finished", finishedAt: now, updatedAt: now })
+      .where(runScope(run));
+    return true;
+  }
+
+  /**
+   * Runs of one organization that are still Running and started before `startedBefore`, oldest
+   * first. A disconnected repository still counts: its run must end too (FR-M1-046).
+   */
+  async findRunningStartedBeforeInTx(
+    tx: Tx,
+    organizationId: OrganizationId,
+    startedBefore: Date,
+  ): Promise<{ projectId: ProjectId; runId: RunId }[]> {
+    return tx
+      .select({ projectId: pipelineRuns.projectId, runId: pipelineRuns.id })
+      .from(pipelineRuns)
+      .innerJoin(repositories, eq(repositories.projectId, pipelineRuns.projectId))
+      .innerJoin(githubInstallations, eq(githubInstallations.id, repositories.installationId))
+      .where(
+        and(
+          eq(githubInstallations.organizationId, organizationId),
+          eq(pipelineRuns.status, "running"),
+          lt(pipelineRuns.startedAt, startedBefore),
+        ),
+      )
+      .orderBy(asc(pipelineRuns.startedAt));
+  }
+
+  /**
+   * Every organization that can have runs. Not organization-scoped on purpose: the sweeper needs
+   * one payload per organization (C-006). IDs only; never expose it through a route.
+   */
+  async listOrganizationIdsInTx(tx: Tx): Promise<OrganizationId[]> {
+    const rows = await tx
+      .selectDistinct({ id: githubInstallations.organizationId })
+      .from(githubInstallations);
+    return rows.map(({ id }) => id);
+  }
+
+  /**
+   * Status by run ID across projects, for the sweeper only: run containers belong to the install,
+   * not to an organization, and carry nothing but the run ID.
+   */
+  async findStatusesInTx(
+    tx: Tx,
+    runIds: ReadonlyArray<string>,
+  ): Promise<ReadonlyMap<string, RunStatus>> {
+    if (runIds.length === 0) return new Map();
+    const rows = await tx
+      .select({ id: pipelineRuns.id, status: pipelineRuns.status })
+      .from(pipelineRuns)
+      .where(inArray(pipelineRuns.id, runIds as RunId[]));
+    return new Map(rows.map(({ id, status }) => [id, status]));
   }
 }
