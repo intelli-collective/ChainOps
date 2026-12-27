@@ -235,7 +235,7 @@ test("[AC-M1.7.F02] [#240] a crashed run shows Execution error with its reason",
       run({
         status: "finished",
         outcome: "execution_error",
-        outcomeReason: "Worker interrupted",
+        outcomeReason: "worker_interrupted",
         finishedAt: "2026-12-12T10:02:00.000Z",
         stages: [
           { ...stage, status: "failed", summary: "Worker interrupted" },
