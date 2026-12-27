@@ -23,6 +23,7 @@ test("[AC-M1.4.F02] [C-05] accepts every run outcome and rejects unreadable API 
     { runNumber: 0 },
     { createdAt: "invalid" },
     { durationMs: -1 },
+    { outcomeReason: 7 },
     { stages: [{ name: "shell", status: "running" }] },
   ]) {
     assert.throws(() => parseRunDetail(run(changes)), /Unreadable/);

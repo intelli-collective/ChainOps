@@ -363,6 +363,9 @@ export function RunScreen({
       />
       <div className={styles.runState} role="status" aria-live="polite">
         <RunBadge run={run} />
+        {run.outcome === "execution_error" && run.outcomeReason && (
+          <strong className={styles.reason}>{run.outcomeReason}</strong>
+        )}
         <span>
           Triggered by {{ push: "push", manual: "manual run", rerun: "re-run" }[run.trigger]} to{" "}
           {run.branch}

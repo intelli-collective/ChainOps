@@ -19,8 +19,8 @@ import {
   encodeRunCursor,
   notFound,
   type RunDetail,
+  toRunDetail,
   toRunSummary,
-  toStageView,
 } from "./run-read.service.js";
 
 @Injectable()
@@ -62,7 +62,7 @@ export class RunsQueryService {
       const run = await this.runs.findByNumberInTx(tx, projectId, runNumber);
       if (!run) return notFound();
       const stages = await this.runs.stagesInTx(tx, projectId, run.id);
-      return ok({ ...toRunSummary(run), stages: stages.map(toStageView) });
+      return ok(toRunDetail(run, stages));
     });
   }
 

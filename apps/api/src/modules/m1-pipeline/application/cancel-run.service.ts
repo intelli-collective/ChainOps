@@ -8,7 +8,7 @@ import { ForbiddenError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
 import { RunsRepository } from "../infra/runs.repository.js";
 import { RunFinalizeService } from "./run-finalize.service.js";
-import { notFound, toRunSummary, toStageView, type RunDetail } from "./run-read.service.js";
+import { notFound, toRunDetail, type RunDetail } from "./run-read.service.js";
 
 @Injectable()
 export class CancelRunService {
@@ -102,6 +102,6 @@ export class CancelRunService {
     const stages = await this.database.withTransaction((tx) =>
       this.runs.stagesInTx(tx, projectId, outcome.run.id),
     );
-    return ok({ ...toRunSummary(outcome.run), stages: stages.map(toStageView) });
+    return ok(toRunDetail(outcome.run, stages));
   }
 }
