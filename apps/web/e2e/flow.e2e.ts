@@ -28,6 +28,23 @@ async function reloadUntil(page: Page, url: string, check: () => Promise<void>, 
   }).toPass({ timeout, intervals: [5_000] });
 }
 
+async function waitForPassedRun(page: Page, url: string, outcome: RegExp) {
+  await reloadUntil(
+    page,
+    url,
+    async () => {
+      await expect(page.getByRole("main")).toContainText(outcome, { timeout: 3_000 });
+      // The outcome may be published before Cleanup finishes.
+      for (const stage of ["Checkout", "Build", "Test", "Slither", "Policy", "Cleanup"]) {
+        await expect(page.getByRole("button", { name: `${stage} passed` })).toBeVisible({
+          timeout: 5_000,
+        });
+      }
+    },
+    5 * 60_000,
+  );
+}
+
 test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", async ({
   page,
 }) => {
@@ -91,15 +108,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
     await page.getByRole("button", { name: /Create project/ }).click();
     await page.waitForURL("**/build");
     projectPath = new URL(page.url()).pathname.replace(/\/build$/, "");
-    await reloadUntil(
-      page,
-      `${projectPath}/build/runs/1`,
-      () => expect(main).toContainText(/Passed\s*Triggered/, { timeout: 3_000 }),
-      5 * 60_000,
-    );
-    for (const stage of ["Checkout", "Build", "Test", "Slither", "Policy", "Cleanup"]) {
-      await expect(page.getByRole("button", { name: `${stage} passed` })).toBeVisible();
-    }
+    await waitForPassedRun(page, `${projectPath}/build/runs/1`, /Passed\s*Triggered/);
   });
 
   await test.step("a push delivered twice makes one run, which passes every stage", async () => {
@@ -112,15 +121,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
       });
       expect(response.ok()).toBe(true);
     }
-    await reloadUntil(
-      page,
-      `${projectPath}/build/runs/2`,
-      () => expect(main).toContainText(/Passed\s*Triggered by push/, { timeout: 3_000 }),
-      5 * 60_000,
-    );
-    for (const stage of ["Checkout", "Build", "Test", "Slither", "Policy", "Cleanup"]) {
-      await expect(page.getByRole("button", { name: `${stage} passed` })).toBeVisible();
-    }
+    await waitForPassedRun(page, `${projectPath}/build/runs/2`, /Passed\s*Triggered by push/);
     await page.goto(`${projectPath}/build`);
     await expect(page.getByRole("row", { name: /^#\d/ })).toHaveCount(2);
   });
