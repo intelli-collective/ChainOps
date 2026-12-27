@@ -192,3 +192,19 @@ a finalized non-main run does not enter Approvals.
   across runs. Global filtering and totals need a separate read design.
 - ASSUMPTION: the breadcrumb back link opens the delivered project run list.
   The Figma quorum counter is obsolete under ADR-022's one-decision rule.
+
+### Search, reviewer and time filters
+
+- Approvals accepts project-scoped search by run number, commit, or displayed
+  person, a reviewer choice drawn from recorded decisions, and an inclusive
+  UTC decision date range. These filters apply before the results are paged.
+- Search resolves candidate runs and names through C-007 and C-003. A request
+  searches up to 150 candidates; Next page continues from the cursor when more
+  candidates remain, including when a batch contains no matches. This avoids
+  an unbounded request and makes the sparse-results behavior visible.
+- The date filter applies to the decision timestamp. Pending runs have no
+  decision date and are excluded while a date bound is active. Existing status
+  filters can be combined with the new controls.
+- Only the M4 HTTP response and generated client change. Shared provider
+  contracts and tables stay fixed. Project-wide totals and last-page
+  navigation remain open.

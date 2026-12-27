@@ -25,6 +25,10 @@ export class ApprovalsController {
   @ApiQuery({ name: "filter", enum: [...APPROVAL_FILTER_VALUES], required: false })
   @ApiQuery({ name: "cursor", type: String, required: false })
   @ApiQuery({ name: "limit", type: Number, required: false })
+  @ApiQuery({ name: "search", type: String, required: false })
+  @ApiQuery({ name: "reviewer", type: String, required: false })
+  @ApiQuery({ name: "decidedFrom", type: String, required: false })
+  @ApiQuery({ name: "decidedThrough", type: String, required: false })
   async list(
     @Param("projectId", new ParseUUIDPipe({ version: "7" })) projectId: ProjectId,
     @Query({ schema: listApprovalsQuery }) query: ListApprovalsQuery,

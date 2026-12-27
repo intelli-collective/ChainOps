@@ -115,16 +115,24 @@ export class ApprovalsQueryService {
   private async page(
     ctx: CallContext,
     projectId: ProjectId,
-    { limit, filter, cursor }: ListApprovalsQuery,
+    { limit, filter, cursor, search, reviewer, decidedFrom, decidedThrough }: ListApprovalsQuery,
   ): Promise<ApprovalsPage> {
-    const rows = await this.governance.list(
-      projectId,
-      limit + 1,
-      filter,
-      cursor as RunId | undefined,
-    );
-    const page = rows.slice(0, limit);
-    if (page.length === 0) return { items: [], nextCursor: null };
+    const from = decidedFrom ? new Date(decidedFrom) : undefined;
+    const until = decidedThrough ? new Date(decidedThrough) : undefined;
+    if (until) until.setUTCDate(until.getUTCDate() + 1);
+
+    // Bound each search request. The cursor lets the caller continue through
+    // candidates even when this batch contains few or no matches.
+    const scanLimit = search ? 150 : limit;
+    const [rows, reviewerIds] = await Promise.all([
+      this.governance.list(projectId, scanLimit + 1, filter, cursor as RunId | undefined, {
+        reviewer,
+        from,
+        until,
+      }),
+      this.governance.listReviewers(projectId),
+    ]);
+    const page = rows.slice(0, scanLimit);
     const runs = await this.runs.getRunSummaries(
       ctx,
       page.map((row) => row.entry.runId),
@@ -136,17 +144,39 @@ export class ApprovalsQueryService {
       }
       return { run, row, ...governanceView(run, row) };
     });
-    const users = await this.findUsers(
-      ctx,
-      visible.flatMap(({ run, view }) => [run.triggeredByUserId, view.decidedByUserId]),
-    );
+    const users = await this.findUsers(ctx, [
+      ...reviewerIds,
+      ...visible.flatMap(({ run, view }) => [run.triggeredByUserId, view.decidedByUserId]),
+    ]);
+    const needle = search?.toLowerCase();
+    const runNumber = needle?.match(/^(?:run\s+#?|#)(\d+)$/)?.[1];
+    const matches = visible
+      .map(({ run, row, view, decisionRecord }) => this.item(run, row, view, decisionRecord, users))
+      .filter((item) => {
+        if (!needle) return true;
+        if (runNumber) return String(item.runNumber) === runNumber;
+        return [
+          String(item.runNumber),
+          item.commitSha,
+          item.startedBy,
+          item.source === "system" ? "System" : item.decidedBy,
+        ].some((value) => value?.toLowerCase().includes(needle));
+      });
+    const items = matches.slice(0, limit);
+    const nextCursor =
+      matches.length > limit
+        ? (items.at(-1)?.runId ?? null)
+        : rows.length > scanLimit
+          ? (page.at(-1)?.entry.runId ?? null)
+          : null;
+    const reviewers = reviewerIds
+      .flatMap((id) => {
+        const user = users.get(id);
+        return user ? [{ id, name: user.displayName }] : [];
+      })
+      .sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
 
-    return {
-      items: visible.map(({ run, row, view, decisionRecord }) =>
-        this.item(run, row, view, decisionRecord, users),
-      ),
-      nextCursor: rows.length > limit ? (page.at(-1)?.entry.runId ?? null) : null,
-    };
+    return { items, nextCursor, reviewers };
   }
 
   private findUsers(ctx: CallContext, ids: readonly (UserId | null)[]) {

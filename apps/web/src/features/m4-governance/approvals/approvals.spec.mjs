@@ -23,6 +23,8 @@ const props = {
   projectId: "project",
   filter: "all",
   changeFilter() {},
+  filters: { search: "", reviewer: "", decidedFrom: "", decidedThrough: "" },
+  applyFilters() {},
   retry() {},
   page: 1,
   pageSize: 15,
@@ -47,7 +49,7 @@ const view = (overrides) =>
   renderToStaticMarkup(createElement(ApprovalsView, { ...props, ...overrides }));
 
 test("[#221] renders the six Approvals columns and accessible status options and evidence navigation", () => {
-  const markup = view({ data: { items: [row], nextCursor: null } });
+  const markup = view({ data: { items: [row], nextCursor: null, reviewers: [] } });
   for (const label of ["Pipeline run", "Status", "Decided by", "Decided at", "Note", "Action"]) {
     assert.match(markup, new RegExp(`>${label}</`));
   }
@@ -58,6 +60,10 @@ test("[#221] renders the six Approvals columns and accessible status options and
   assert.match(markup, /href="[^"]+\/security\/policies"/);
   assert.match(markup, /Showing 1–1 approvals/);
   assert.match(markup, /Results per page/);
+  assert.match(markup, /aria-label="Search runs, commits or people"/);
+  assert.match(markup, /aria-label="Reviewer"/);
+  assert.match(markup, /Decided from \(UTC\)/);
+  assert.match(markup, /Decided through \(UTC\)/);
   assert.doesNotMatch(markup, /Self-approval is off/);
   assert.match(markup, /for="approval-filter"/);
   assert.match(markup, /href="\/orgs\/chainops-team\/projects\/project\/approvals\/128"/);
@@ -67,7 +73,10 @@ test("[#221] renders the six Approvals columns and accessible status options and
 
 test("[F-06] distinguishes loading, empty, unavailable and inaccessible data", () => {
   assert.match(view(), /Loading approvals/);
-  assert.match(view({ data: { items: [], nextCursor: null } }), /No approvals found/);
+  assert.match(
+    view({ data: { items: [], nextCursor: null, reviewers: [] } }),
+    /No approvals found/,
+  );
   assert.match(view({ error: new Error("network error") }), /Approvals could not be loaded/);
   const forbidden = view({
     data: { items: [row] },
@@ -81,7 +90,11 @@ test("[#221] labels pending review and shows project settings only when self-app
   const markup = view({
     allowSelfApproval: false,
     page: 2,
-    data: { items: [{ ...row, status: "pending_approval", source: null }], nextCursor: null },
+    data: {
+      items: [{ ...row, status: "pending_approval", source: null }],
+      nextCursor: null,
+      reviewers: [],
+    },
   });
   assert.match(markup, /aria-label="Review run #128"/);
   assert.match(markup, /Self-approval is off/);

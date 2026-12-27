@@ -3729,6 +3729,10 @@ export interface operations {
         limit?: number;
         cursor?: string;
         filter?: "pending" | "auto_approved_local_only" | "approved" | "rejected";
+        search?: string;
+        reviewer?: string;
+        decidedFrom?: string;
+        decidedThrough?: string;
       };
       header?: never;
       path: {
@@ -3765,6 +3769,11 @@ export interface operations {
               note: string | null;
             }[];
             nextCursor: string | null;
+            reviewers: {
+              /** Format: uuid */
+              id: string;
+              name: string;
+            }[];
           };
         };
       };

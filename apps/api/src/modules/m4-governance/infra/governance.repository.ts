@@ -8,8 +8,9 @@ import type {
   PolicyVersionId,
   ProjectId,
   RunId,
+  UserId,
 } from "@chainops/contracts";
-import { and, desc, eq, inArray, isNull, lt } from "drizzle-orm";
+import { and, desc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ConsistencyError } from "../../../platform/errors/platform.error.js";
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
@@ -143,6 +144,7 @@ export class GovernanceRepository {
     limit: number,
     filter?: ApprovalFilter,
     before?: RunId,
+    options: { reviewer?: string; from?: Date; until?: Date } = {},
   ): Promise<GovernanceEvidence[]> {
     return this.entries(this.database.db)
       .where(
@@ -150,11 +152,29 @@ export class GovernanceRepository {
           eq(runGovernance.projectId, projectId),
           isNull(runGovernance.closedByReevaluationAt),
           forFilter(filter),
+          options.reviewer === "system"
+            ? eq(runGovernance.approvalSource, "system")
+            : options.reviewer
+              ? and(
+                  eq(runGovernance.approvalSource, "human"),
+                  eq(humanDecision.reviewerUserId, options.reviewer as UserId),
+                )
+              : undefined,
+          options.from ? gte(runGovernance.decidedAt, options.from) : undefined,
+          options.until ? lt(runGovernance.decidedAt, options.until) : undefined,
           before === undefined ? undefined : lt(runGovernance.runId, before),
         ),
       )
       .orderBy(desc(runGovernance.runId))
       .limit(limit);
+  }
+
+  async listReviewers(projectId: ProjectId): Promise<UserId[]> {
+    const rows = await this.database.db
+      .selectDistinct({ id: runApprovals.reviewerUserId })
+      .from(runApprovals)
+      .where(and(eq(runApprovals.projectId, projectId), isNotNull(runApprovals.reviewerUserId)));
+    return rows.flatMap(({ id }) => (id === null ? [] : [id]));
   }
 
   async stageEvidence(

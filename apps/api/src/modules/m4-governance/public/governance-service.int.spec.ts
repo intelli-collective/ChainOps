@@ -466,6 +466,40 @@ describe("real provider on PostgreSQL 18", () => {
     }
   });
 
+  it("[#184] filters decisions by reviewer, UTC date, and run search before paging", async () => {
+    const { summary: human } = await fixture();
+    const { summary: auto } = await fixture("allowed", false);
+    for (const summary of [human, auto]) {
+      await db.withTransaction((tx) => service.onRunFinalizedInTx(tx, ctx, summary));
+    }
+    expect((await decide(human.runId)).ok).toBe(true);
+    const cookie = await db.withTransaction((tx) => approvalFixtureCookie(app, tx, fx.user.pm.id));
+    const url = `${await app.getUrl()}/api/v1/projects/${projectId}/approvals`;
+    const get = (params: Record<string, string>) =>
+      fetch(`${url}?${new URLSearchParams(params).toString()}`, { headers: { cookie } });
+    const date = new Date().toISOString().slice(0, 10);
+    const result = await get({ reviewer: fx.user.pm.id, decidedFrom: date, decidedThrough: date });
+    expect(result.status).toBe(200);
+    const page = (await result.json()) as {
+      items: { runId: string; runNumber: number; commitSha: string; decidedBy: string }[];
+      reviewers: { id: string; name: string }[];
+    };
+    const item = page.items.find(({ runId }) => runId === human.runId);
+    expect(item).toBeDefined();
+    expect(page.items.some(({ runId }) => runId === auto.runId)).toBe(false);
+    if (!item) throw new Error("Human decision fixture is missing");
+    expect(page.reviewers).toContainEqual({ id: fx.user.pm.id, name: item.decidedBy });
+
+    const search = await get({ search: `Run #${item.runNumber}`, limit: "1" });
+    expect(search.status).toBe(200);
+    expect(await search.json()).toMatchObject({ items: [{ runId: human.runId }] });
+    const system = await get({ reviewer: "system", limit: "1" });
+    expect(await system.json()).toMatchObject({ items: [{ runId: auto.runId, source: "system" }] });
+    const older = await get({ decidedThrough: "2000-01-01" });
+    expect(await older.json()).toMatchObject({ items: [], nextCursor: null });
+    expect((await get({ decidedFrom: date, decidedThrough: "2000-01-01" })).status).toBe(400);
+  });
+
   function decide(
     runId: RunId,
     overrides: Partial<m4.DecideRunInput> = {},
