@@ -70,13 +70,14 @@ Without VS Code, use one terminal per process: `pnpm dev:build:watch` (optional)
 | `.env not found` from `pnpm chainops:init:local` | Run `pnpm chainops:init` first. |
 | `password authentication failed` | The `postgres-data` volume was created with different passwords (the passwords are set only on the first start of an empty volume). Run `pnpm dev:infra:down`, `docker volume rm chainops_postgres-data` (this deletes the local database) and start again. |
 | api, worker or web cannot reach the database after changing the port | `.env.local-*` still has the old port. Regenerate them as in the first row. |
-| A pipeline run stays queued or fails at Checkout | The proxy is not running. Use `pnpm dev:infra:runs`, and make sure the runner image exists locally (`CHAINOPS_RUNNER_IMAGE`). |
+| A pipeline run stays queued or fails at Checkout | Use `pnpm dev:infra:runs`; verify `http://127.0.0.1:2375/v1.47/containers/json` responds and the configured runner image exists locally. Docker does not activate the published port when the proxy is attached only to an internal network, so the local overlay also attaches it to `runner-local-host`. |
 | `--env-file= is not allowed in NODE_OPTIONS` | Do not start Next.js with `node --env-file`. Use `pnpm dev:web` or the **Web (next dev)** configuration. |
 | `ECONNREFUSED 127.0.0.1:8545` when deploying to Local Hardhat | `hardhat-node` is not running. `pnpm dev:infra`. |
 
 Ports used on the host: 3000 web, 3001 api, 3002 worker health, `CHAINOPS_POSTGRES_PORT` (5432) Postgres, 8545 local chain, 2375 docker proxy (only with `dev:infra:runs`). All bind to `127.0.0.1` (SET-01).
 
 PROPOSED, lead decision pending (ADR-011 rule 17, ADR-015 rule 3): `compose.local.yaml` publishes `hardhat-node` and, with `dev:infra:runs`, `run-docker-proxy` on loopback. While the proxy port is open, any local process can start containers through it. Use this flow on a developer laptop only, never on a shared host or hosted install.
+The proxy alone joins the additional `runner-local-host` network so Docker can activate its loopback port; `runner-control` stays internal and the hosted overlay is unchanged.
 
 ## 2. First run (target: under 30 minutes)
 
