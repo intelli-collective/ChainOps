@@ -146,4 +146,64 @@ describe("proxy-only runner client", () => {
       expect(request).not.toHaveBeenCalled();
     });
   });
+
+  describe("[#240] leftovers of a dead worker", () => {
+    const hrefs = (request: ReturnType<typeof vi.fn<typeof fetch>>) =>
+      request.mock.calls.map(([url]) => decodeURIComponent((url as URL).href));
+
+    it("lists the runs of this install that have a container or only a volume", async () => {
+      const other = "019ae000-0000-7000-8000-000000000b01";
+      const labels = spec.body.Labels;
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(json([{ Labels: labels }, { Labels: { foreign: "label" } }]))
+        .mockResolvedValueOnce(
+          json({
+            Volumes: [{ Labels: labels }, { Labels: { ...labels, "chainops.run_id": other } }],
+          }),
+        );
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      const deadlineAt = new Date(run.deadline * 1_000);
+      expect(await client.listLeftovers()).toEqual([
+        { runId: run.runId, deadlineAt },
+        { runId: other, deadlineAt },
+      ]);
+      for (const href of hrefs(request)) {
+        expect(href).toContain('"chainops.managed=true"');
+        expect(href).toContain(`"chainops.install_id=${settings.installId}"`);
+      }
+    });
+
+    it("reads an empty install", async () => {
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(json([]))
+        .mockResolvedValueOnce(json({ Volumes: null }));
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      expect(await client.listLeftovers()).toEqual([]);
+    });
+
+    it("removes the volume of a run that has no container", async () => {
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(json([]))
+        .mockResolvedValueOnce(json({ Name: spec.workspace, Labels: spec.body.Labels }))
+        .mockResolvedValueOnce(noContent());
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      await client.removeLeftovers(run.runId);
+      expect(request.mock.calls.at(-1)?.[1]?.method).toBe("DELETE");
+      expect(hrefs(request).at(-1)).toContain(`/volumes/${spec.workspace}`);
+    });
+
+    it("refuses a volume of another install", async () => {
+      const foreign = { ...spec.body.Labels, "chainops.install_id": "foreign" };
+      const request = vi
+        .fn<typeof fetch>()
+        .mockResolvedValueOnce(json([]))
+        .mockResolvedValueOnce(json({ Name: spec.workspace, Labels: foreign }));
+      const client = new RunDockerClient("http://proxy:2375", settings, request);
+      await expect(client.removeLeftovers(run.runId)).rejects.toThrow("ownership mismatch");
+      expect(request).toHaveBeenCalledTimes(2);
+    });
+  });
 });

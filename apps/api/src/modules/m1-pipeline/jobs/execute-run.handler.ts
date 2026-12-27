@@ -18,8 +18,11 @@ import {
 import { STAGE_ORDER } from "../domain/run-status.js";
 import { StageLog } from "../domain/stage-log.js";
 import { RunFinalizeService } from "../application/run-finalize.service.js";
+import { RunRecoveryService } from "../application/run-recovery.service.js";
 import { RunLogStore } from "../infra/logs/run-log-store.fs.js";
 import { RunExecutionRepository } from "../infra/run-execution.repository.js";
+
+type ExecuteRunJob = Pick<m1.JobContext<"m1.execute-run">, "data" | "retryCount">;
 
 @Injectable()
 export class ExecuteRunHandler implements OnModuleInit {
@@ -34,13 +37,25 @@ export class ExecuteRunHandler implements OnModuleInit {
     private readonly finalize: RunFinalizeService,
     private readonly logs: RunLogStore,
     private readonly config: ConfigService,
+    private readonly recovery: RunRecoveryService,
   ) {}
 
   onModuleInit(): void {
-    this.queue.register("m1.execute-run", (job) => this.execute(job.data));
+    this.queue.register("m1.execute-run", (job) => this.execute(job));
+    this.queue.onDeadLetter("m1.execute-run", (job) => this.recover(job.data));
   }
 
-  async execute(payload: ExecuteRunPayload): Promise<void> {
+  /** The job failed for good: a run it had started must not stay Running (FR-M1-046). */
+  async recover(payload: ExecuteRunPayload): Promise<void> {
+    const ctx = await this.permissions.forJob(payload, "system.run.execute");
+    if ((await this.recovery.recover(ctx, payload)) === "queued") {
+      // OPEN (M1, Jobs-and-Events `m1.execute-run`): a run that never started is not ended here.
+      // Failing keeps the dead letter visible (JOB-13).
+      throw new NonRetryableJobError("PLATFORM_UNAVAILABLE", "Run never started");
+    }
+  }
+
+  async execute({ data: payload, retryCount }: ExecuteRunJob): Promise<void> {
     // The archive transaction owns cancellation and its audit. A refused job never
     // claims the run or writes stage rows (ADR-024 r2.1, ADR-020 r6.3).
     const ctx = await this.permissions.forJob(payload, "system.run.execute");
@@ -48,7 +63,12 @@ export class ExecuteRunHandler implements OnModuleInit {
     const claimed = await this.database.withTransaction((tx) =>
       this.execution.claimInTx(tx, payload),
     );
-    if (!claimed) return;
+    if (!claimed) {
+      // The queue retries a started job only after its worker stopped responding, so the run lost
+      // its worker (ADR-026 r8.1). A plain duplicate has retryCount 0 and changes nothing.
+      if (retryCount > 0) await this.recovery.recover(ctx, payload);
+      return;
+    }
 
     const stages = this.runner.forRun(ctx, payload.runId);
     try {
@@ -76,8 +96,8 @@ export class ExecuteRunHandler implements OnModuleInit {
         }
       }
     } catch (error) {
-      // An interrupted Running run is reconciled by the recovery ticket. A retry must
-      // never re-execute a stage after the claim committed.
+      // The dead letter ends the interrupted run (`recover`). A retry must never re-execute
+      // a stage after the claim committed.
       throw new NonRetryableJobError(
         error instanceof PlatformError ? error.code : "PLATFORM_UNAVAILABLE",
         "Run interrupted after claim",

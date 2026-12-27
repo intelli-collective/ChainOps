@@ -39,6 +39,11 @@ export class ArchiveTooLargeError extends Error {
   }
 }
 
+export interface LeftoverRun {
+  readonly runId: string;
+  readonly deadlineAt: Date;
+}
+
 export class RunDockerClient {
   private readonly endpoint: URL;
 
@@ -273,6 +278,10 @@ export class RunDockerClient {
       await this.call("POST", `/containers/${id}/stop?t=0`, undefined, [204, 304, 404]);
       await this.call("DELETE", `/containers/${id}?v=true`, undefined, [204, 404]);
     }
+    await this.removeWorkspace(runId);
+  }
+
+  private async removeWorkspace(runId: string): Promise<void> {
     const name = `chainops-${this.settings.installId}-${runId}-workspace`;
     const volume = await this.call("GET", `/volumes/${name}`, undefined, [200, 404]);
     if (volume !== undefined) {
@@ -309,6 +318,41 @@ export class RunDockerClient {
       this.assertId(Id);
       await this.remove(Id, runId);
     }
+  }
+
+  /**
+   * Removes everything a dead worker can leave for one run. Unlike `removeByRunId`, it also takes
+   * the volume of a run that has no container, so call it only when no worker still runs the run.
+   */
+  async removeLeftovers(runId: string): Promise<void> {
+    await this.removeByRunId(runId);
+    await this.removeWorkspace(runId);
+  }
+
+  /** The runs of this install that still have a container or a workspace volume (ADR-015 r10.3). */
+  async listLeftovers(): Promise<LeftoverRun[]> {
+    const filters = encodeURIComponent(
+      JSON.stringify({
+        label: ["chainops.managed=true", `chainops.install_id=${this.settings.installId}`],
+      }),
+    );
+    const containers = this.decode(
+      z.array(z.object({ Labels: labelsSchema })),
+      (await this.call("GET", `/containers/json?all=true&filters=${filters}`)) ?? [],
+    );
+    const volumes = this.decode(
+      z.object({ Volumes: z.array(z.object({ Labels: labelsSchema })).nullable() }),
+      await this.call("GET", `/volumes?filters=${filters}`),
+    );
+    const found = new Map<string, LeftoverRun>();
+    for (const { Labels } of [...containers, ...(volumes.Volumes ?? [])]) {
+      const runId = z.uuid().safeParse(Labels["chainops.run_id"]);
+      const deadline = z.coerce.number().int().positive().safeParse(Labels["chainops.deadline"]);
+      // Only containerSpec writes these labels; anything else is not ours to remove.
+      if (!runId.success || !deadline.success) continue;
+      found.set(runId.data, { runId: runId.data, deadlineAt: new Date(deadline.data * 1_000) });
+    }
+    return [...found.values()];
   }
 
   private async inspectOwned(id: string, runId: string, missingOk = false) {

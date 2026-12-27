@@ -515,6 +515,34 @@ describe("Docker runner control plane", () => {
     }
   }, 60_000);
 
+  it("[#240] finds and removes what a dead worker left: a container, or only its volume", async () => {
+    const withContainer = randomUUID() as RunId;
+    const volumeOnly = randomUUID() as RunId;
+    const leftovers = async () => (await client.listLeftovers()).map(({ runId }) => runId);
+    try {
+      await client.start(await client.create({ ...run, runId: withContainer }), withContainer);
+      const orphan = await client.create({ ...run, runId: volumeOnly });
+      await docker("rm", "-f", orphan);
+
+      expect((await leftovers()).sort()).toEqual(
+        expect.arrayContaining([withContainer, volumeOnly].sort()),
+      );
+      expect(
+        (await client.listLeftovers()).find(({ runId }) => runId === volumeOnly)?.deadlineAt,
+      ).toEqual(new Date(run.deadline * 1_000));
+
+      for (const runId of [withContainer, volumeOnly]) {
+        await client.removeLeftovers(runId);
+        // Safe to repeat (ADR-026 r8.2).
+        await client.removeLeftovers(runId);
+        expect(await leftovers()).not.toContain(runId);
+      }
+    } finally {
+      for (const runId of [withContainer, volumeOnly])
+        await client.removeLeftovers(runId).catch(() => undefined);
+    }
+  }, 60_000);
+
   it("[AC-T-M1-014] proxy refuses build and image writes; client refuses foreign containers", async () => {
     for (const path of [
       "/build",
