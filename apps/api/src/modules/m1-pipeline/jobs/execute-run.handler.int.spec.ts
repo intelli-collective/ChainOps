@@ -836,7 +836,7 @@ describe("m1.execute-run", () => {
       expect(run).toMatchObject({
         status: "finished",
         outcome: "execution_error",
-        outcomeReason: "Worker interrupted",
+        outcomeReason: "worker_interrupted",
       });
       expect(run?.finishedAt).toBeInstanceOf(Date);
       expect(await stageStates(payload.runId)).toEqual([
@@ -890,7 +890,7 @@ describe("m1.execute-run", () => {
       expect((await state(payload.runId)).run).toMatchObject({
         status: "finished",
         outcome: "execution_error",
-        outcomeReason: "Worker interrupted",
+        outcomeReason: "worker_interrupted",
       });
       // No stage had started, so none is shown as failed.
       expect(await stageStates(payload.runId)).toEqual([
