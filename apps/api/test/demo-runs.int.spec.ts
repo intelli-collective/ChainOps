@@ -7,6 +7,7 @@ import { seedDemoDatabase } from "../scripts/demo-seed/provision.js";
 import { createApi } from "../src/main.js";
 import type { RunDetail } from "../src/modules/m1-pipeline/application/run-read.service.js";
 import { canTransitionRun } from "../src/modules/m1-pipeline/domain/run-status.js";
+import { RunExecutionRepository } from "../src/modules/m1-pipeline/infra/run-execution.repository.js";
 import { pipelineConfigs } from "../src/modules/m1-pipeline/infra/tables/pipeline-configs.table.js";
 import { pipelineRuns } from "../src/modules/m1-pipeline/infra/tables/pipeline-runs.table.js";
 import { pipelineStages } from "../src/modules/m1-pipeline/infra/tables/pipeline-stages.table.js";
@@ -175,6 +176,20 @@ describe("[C-05] demo run fixtures on PostgreSQL and the real API", () => {
     const modified = await snapshot();
     await expect(advance()).rejects.toThrow("Partial or conflicting demo data");
     expect(await snapshot()).toEqual(modified);
+  });
+
+  it("[#240] accepts the seeded Running run after a worker's sweeper ended it", async () => {
+    await seed();
+    const execution = new RunExecutionRepository();
+    const key = { projectId: fx.project.chainVault.id, runId: demoRunId(130) };
+    await db.withTransaction(async (tx) => {
+      await execution.interruptInTx(tx, key, "Worker interrupted");
+      await execution.finishInterruptedInTx(tx, key, true);
+    });
+    const ended = await snapshot();
+    expect(await seed()).toBe("already seeded");
+    expect(await advance()).toBe("already seeded");
+    expect(await snapshot()).toEqual(ended);
   });
 
   it("[C-05] serializes concurrent seeds and advances through the existing shared lock", async () => {
