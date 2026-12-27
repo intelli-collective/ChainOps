@@ -4,6 +4,7 @@ import { links, type ApprovalFilter, type ProjectId } from "@chainops/contracts"
 import type { operations } from "@chainops/api-client";
 import { useQuery } from "@tanstack/react-query";
 import Link from "next/link";
+import Image from "next/image";
 import { useState } from "react";
 import { api } from "#api/client";
 import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
@@ -30,6 +31,8 @@ const filterLabels: Record<Filter, string> = {
 
 const pageSizes = [15, 30, 50] as const;
 type PageSize = (typeof pageSizes)[number];
+type Filters = { search: string; reviewer: string; decidedFrom: string; decidedThrough: string };
+const emptyFilters: Filters = { search: "", reviewer: "", decidedFrom: "", decidedThrough: "" };
 
 const dateFormat = new Intl.DateTimeFormat("en", {
   dateStyle: "medium",
@@ -42,6 +45,9 @@ type ViewProps = {
   projectId: string;
   filter: Filter;
   changeFilter: (filter: Filter) => void;
+  filters: Filters;
+  applyFilters: (filters: Filters) => void;
+  searchActive?: boolean;
   data: ApprovalsPage | undefined;
   error: unknown;
   retry: () => void;
@@ -58,6 +64,9 @@ export function ApprovalsView({
   projectId,
   filter,
   changeFilter,
+  filters,
+  applyFilters,
+  searchActive,
   data,
   error,
   retry,
@@ -68,6 +77,10 @@ export function ApprovalsView({
   previous,
   next,
 }: ViewProps) {
+  const [draft, setDraft] = useState(filters);
+  const invalidDates = Boolean(
+    draft.decidedFrom && draft.decidedThrough && draft.decidedFrom > draft.decidedThrough,
+  );
   const responseError = error instanceof ApiResponseError ? error : undefined;
   const inaccessible = responseError && [401, 403, 404].includes(responseError.response.status);
   const project = projectId as ProjectId;
@@ -117,7 +130,25 @@ export function ApprovalsView({
               </>
             )}
           </p>
-          <div className={styles.toolbar}>
+          <form
+            className={styles.toolbar}
+            aria-label="Filter approvals"
+            onSubmit={(event) => {
+              event.preventDefault();
+              if (!invalidDates) applyFilters({ ...draft, search: draft.search.trim() });
+            }}
+          >
+            <label className={styles.search}>
+              <Image src="/monitoring/search.svg" width={20} height={20} alt="" />
+              <input
+                type="search"
+                aria-label="Search runs, commits or people"
+                placeholder="Search runs, commits or people…"
+                maxLength={120}
+                value={draft.search}
+                onChange={(event) => setDraft({ ...draft, search: event.currentTarget.value })}
+              />
+            </label>
             <label htmlFor="approval-filter">Status</label>
             <select
               id="approval-filter"
@@ -130,7 +161,57 @@ export function ApprovalsView({
                 </option>
               ))}
             </select>
-          </div>
+            <select
+              aria-label="Reviewer"
+              value={draft.reviewer}
+              onChange={(event) => setDraft({ ...draft, reviewer: event.currentTarget.value })}
+            >
+              <option value="">All reviewers</option>
+              <option value="system">System</option>
+              {data?.reviewers.map(({ id, name }) => (
+                <option key={id} value={id}>
+                  {name}
+                </option>
+              ))}
+            </select>
+            <label className={styles.date}>
+              Decided from (UTC)
+              <input
+                type="date"
+                value={draft.decidedFrom}
+                onChange={(event) => setDraft({ ...draft, decidedFrom: event.currentTarget.value })}
+              />
+            </label>
+            <label className={styles.date}>
+              Decided through (UTC)
+              <input
+                type="date"
+                min={draft.decidedFrom || undefined}
+                value={draft.decidedThrough}
+                onChange={(event) =>
+                  setDraft({ ...draft, decidedThrough: event.currentTarget.value })
+                }
+              />
+            </label>
+            <Button type="submit" variant="secondary" disabled={invalidDates}>
+              Apply
+            </Button>
+            {(searchActive ||
+              filters.reviewer ||
+              filters.decidedFrom ||
+              filters.decidedThrough) && (
+              <Button
+                variant="secondary"
+                onClick={() => {
+                  setDraft(emptyFilters);
+                  applyFilters(emptyFilters);
+                }}
+              >
+                Clear filters
+              </Button>
+            )}
+            {invalidDates && <p role="alert">End date must be on or after start date.</p>}
+          </form>
           {error && !data ? (
             responseError?.problem ? (
               <ErrorDisplay
@@ -149,9 +230,15 @@ export function ApprovalsView({
                 <Empty
                   title="No approvals found"
                   message={
-                    filter === "all"
-                      ? "Runs that enter approval will appear here."
-                      : "Choose another status to see more runs."
+                    searchActive && next
+                      ? "No matches in this batch. Choose Next page to continue searching."
+                      : filter !== "all" ||
+                          searchActive ||
+                          filters.reviewer ||
+                          filters.decidedFrom ||
+                          filters.decidedThrough
+                        ? "No approvals match these filters."
+                        : "Runs that enter approval will appear here."
                   }
                 />
               ) : (
@@ -227,7 +314,11 @@ export function ApprovalsView({
               )}
               <footer className={styles.footer}>
                 <span className={styles.range} role="status">
-                  {data.items.length ? `Showing ${rangeStart}–${rangeEnd} approvals` : null}
+                  {data.items.length
+                    ? searchActive
+                      ? `${data.items.length} matching approvals on this page`
+                      : `Showing ${rangeStart}–${rangeEnd} approvals`
+                    : null}
                 </span>
                 <label className={styles.pageSize}>
                   Results per page
@@ -261,6 +352,7 @@ export function ApprovalsView({
 
 export function ApprovalsScreen({ orgSlug, projectId }: Pick<ViewProps, "orgSlug" | "projectId">) {
   const [filter, setFilter] = useState<Filter>("all");
+  const [filters, setFilters] = useState(emptyFilters);
   const [pageSize, setPageSize] = useState<PageSize>(15);
   const { data: allowSelfApproval } = useQuery({
     queryKey: ["m4", "project-self-approval", projectId],
@@ -282,13 +374,17 @@ export function ApprovalsScreen({ orgSlug, projectId }: Pick<ViewProps, "orgSlug
   const [cursors, setCursors] = useState<readonly string[]>([]);
   const cursor = cursors.at(-1);
   const { data, error, refetch } = usePolling<ApprovalsPage>({
-    queryKey: ["m4", "approvals", orgSlug, projectId, filter, pageSize, cursor ?? null],
+    queryKey: ["m4", "approvals", orgSlug, projectId, filter, filters, pageSize, cursor ?? null],
     queryFn: async ({ signal }) => {
       const result = await api.GET("/api/v1/projects/{projectId}/approvals", {
         params: {
           path: { projectId },
           query: {
             limit: pageSize,
+            search: filters.search || undefined,
+            reviewer: filters.reviewer || undefined,
+            decidedFrom: filters.decidedFrom || undefined,
+            decidedThrough: filters.decidedThrough || undefined,
             ...(filter === "all" ? {} : { filter }),
             ...(cursor === undefined ? {} : { cursor }),
           },
@@ -309,6 +405,12 @@ export function ApprovalsScreen({ orgSlug, projectId }: Pick<ViewProps, "orgSlug
       filter={filter}
       changeFilter={(value) => {
         setFilter(value);
+        setCursors([]);
+      }}
+      filters={filters}
+      searchActive={Boolean(filters.search)}
+      applyFilters={(value) => {
+        setFilters(value);
         setCursors([]);
       }}
       allowSelfApproval={allowSelfApproval ?? undefined}

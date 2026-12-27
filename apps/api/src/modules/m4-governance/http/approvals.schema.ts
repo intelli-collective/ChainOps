@@ -6,11 +6,27 @@ import {
 } from "@chainops/contracts";
 import { z } from "zod";
 
-export const listApprovalsQuery = z.strictObject({
-  limit: z.coerce.number().int().min(1).max(100).default(25),
-  cursor: z.uuidv7().optional(),
-  filter: z.enum(APPROVAL_FILTER_VALUES).optional(),
-});
+export const listApprovalsQuery = z
+  .strictObject({
+    limit: z.coerce.number().int().min(1).max(100).default(25),
+    cursor: z.uuidv7().optional(),
+    filter: z.enum(APPROVAL_FILTER_VALUES).optional(),
+    search: z.string().trim().min(1).max(120).optional(),
+    reviewer: z
+      .string()
+      .refine(
+        (value) => value === "system" || z.uuid().safeParse(value).success,
+        "Reviewer must be a user ID or system.",
+      )
+      .optional(),
+    decidedFrom: z.iso.date().optional(),
+    decidedThrough: z.iso.date().optional(),
+  })
+  .refine(
+    ({ decidedFrom, decidedThrough }) =>
+      !decidedFrom || !decidedThrough || decidedFrom <= decidedThrough,
+    { path: ["decidedThrough"], message: "End date must be on or after start date." },
+  );
 
 export const approvalItem = z.strictObject({
   runId: z.uuid(),
@@ -57,6 +73,7 @@ export const approvalDecisionRecord = z.strictObject({
 export const approvalsPage = z.strictObject({
   items: z.array(approvalItem),
   nextCursor: z.string().nullable(),
+  reviewers: z.array(z.strictObject({ id: z.uuid(), name: z.string() })),
 });
 export type ApprovalReview = z.output<typeof approvalReview>;
 export type ApprovalItem = z.output<typeof approvalItem>;

@@ -112,3 +112,37 @@
   font-size: var(--co-type-small-size);
   color: var(--co-text-secondary);
 }
+.search {
+  display: flex;
+  align-items: center;
+  flex: 1 1 250px;
+  gap: var(--co-space-sm);
+  padding: 0 10px;
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  background: var(--co-shell-content-bg);
+}
+.search input,
+.date input {
+  min-width: 0;
+  color: var(--co-text-primary);
+  font: inherit;
+}
+.search input {
+  flex: 1;
+  padding: 8px 0;
+  border: 0;
+  background: transparent;
+}
+.date {
+  display: grid;
+  gap: 4px;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}
+.date input {
+  background: var(--co-shell-content-bg);
+  border: 1px solid var(--co-border-divider);
+  border-radius: var(--co-radius-md);
+  padding: 5px 8px;
+}
