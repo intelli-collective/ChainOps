@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -12,7 +13,6 @@ import { StatusBadge } from "#ui/status-badge";
 import {
   REGISTRY_ERROR_MESSAGES,
   familyVersions,
-  formatUtcTimestamp,
   latestVersionId,
   networkLabel,
   shortHex,
@@ -158,7 +158,7 @@ export function RegistryEntryScreen({
               </div>
               <div>
                 <dt>Deployed</dt>
-                <dd>{formatUtcTimestamp(data.confirmedAt)}</dd>
+                <dd>{<LocalTime value={data.confirmedAt} />}</dd>
               </div>
               <div>
                 <dt>Watcher</dt>

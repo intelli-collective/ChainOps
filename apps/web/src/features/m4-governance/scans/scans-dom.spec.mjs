@@ -364,7 +364,7 @@ test("[#538] the list follows the Figma layout: back button, column order, footn
     "Findings",
     "Policy result",
     "vs previous scan",
-    "Scanned (UTC)",
+    "Scanned (local)",
   ]);
   // The footnote follows the table; the count and the pager follow it.
   assert.ok(out.indexOf("</table>") < out.indexOf("have no scan."));

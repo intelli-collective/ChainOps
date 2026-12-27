@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -233,13 +234,7 @@ export function PolicyEditorView({
         <footer className={styles.footer}>
           <div>
             <strong>Policy v{document.policyVersion}</strong>
-            <p>
-              Saved{" "}
-              {new Date(document.createdAt)
-                .toISOString()
-                .replace("T", " ")
-                .replace(".000Z", " UTC")}
-            </p>
+            <p>Saved {<LocalTime value={document.createdAt} />}</p>
           </div>
           {document.canEdit && (
             <div className={styles.actions}>

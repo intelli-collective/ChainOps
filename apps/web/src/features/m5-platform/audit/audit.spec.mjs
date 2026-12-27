@@ -75,8 +75,8 @@ test("[AC-M5.8.F01-01] approval and deployment entries show who, what, which res
   assert.match(html, /Priya Perera/);
   assert.match(html, /Run approved/);
   assert.match(html, /Deployment requested/);
-  assert.match(html, />Dec 10, 14:32</);
-  assert.match(html, /title="Dec 10, 2026, 14:32:01 UTC"/);
+  assert.match(html, />10 Dec 2026, 14:32:01 GMT(?:\+0)?</);
+  assert.match(html, /title="2026-12-10T14:32:01\.000Z · UTC"/);
   assert.match(html, new RegExp(`href="/orgs/acme/projects/p1/deployments/${DEPLOYMENT}"`));
 });
 
@@ -103,7 +103,7 @@ test("#147 the header and columns follow the frame, with the project and a View 
     data: page([item({ resource: { type: "deployment", id: DEPLOYMENT } })]),
   });
   assert.match(html, />Audit Trail<\/h1>/);
-  for (const header of ["Time (UTC)", "Actor", "Event", "Resource", "Project", "View"]) {
+  for (const header of ["Time (local)", "Actor", "Event", "Resource", "Project", "View"]) {
     assert.ok(html.includes(`>${header}<`), header);
   }
   assert.match(html, /ChainVault/);

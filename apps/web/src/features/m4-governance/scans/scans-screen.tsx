@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Image from "next/image";
 import Link from "next/link";
@@ -17,7 +18,6 @@ import { ScanBreadcrumb } from "./scan-breadcrumb";
 import {
   changesLabel,
   countsLabel,
-  dateFormat,
   policyFilters,
   revision,
   runLabel,
@@ -197,10 +197,8 @@ export function ScansView({
             },
             {
               id: "scanned",
-              header: "Scanned (UTC)",
-              cell: (row) => (
-                <time dateTime={row.startedAt}>{dateFormat.format(new Date(row.startedAt))}</time>
-              ),
+              header: "Scanned (local)",
+              cell: (row) => <LocalTime value={row.startedAt} />,
             },
           ]}
         />

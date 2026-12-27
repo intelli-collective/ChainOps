@@ -234,7 +234,11 @@ test("[AC-M1.5.F02-01] the project list groups every artifact under the run that
   const table = await screen.findByRole("table");
   const groups = within(table).getAllByRole("rowgroup").slice(1);
   assert.equal(groups.length, 2);
-  assert.match(groups[0].textContent, /Run #130 · Commit a3f9c2e · Oct 26/);
+  assert.match(groups[0].textContent, /Run #130 · Commit a3f9c2e/);
+  assert.equal(
+    groups[0].querySelector("time").getAttribute("datetime"),
+    new Date(page().items.find((item) => item.run.runNumber === 130).createdAt).toISOString(),
+  );
   assert.match(groups[0].textContent, /1 contract artifact · Run #130 test failed/);
   assert.match(groups[1].textContent, /2 contract artifacts · Run #128 passed/);
   assert.equal(

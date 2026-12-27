@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -24,7 +25,6 @@ import {
   filterFailures,
   networkName,
   shortAddress,
-  utc,
   type FailureRow,
 } from "./failures";
 import styles from "./failures.module.css";
@@ -81,7 +81,11 @@ export function FailuresScreen({ orgSlug, projectId }: Scope) {
       header: "Status",
       cell: (row) => <StatusBadge domain="watcherFailureStatus" value={row.status} />,
     },
-    { id: "lastSeen", header: "Last seen (UTC)", cell: (row) => utc(row.lastFailedAt) },
+    {
+      id: "lastSeen",
+      header: "Last seen (local)",
+      cell: (row) => <LocalTime value={row.lastFailedAt} />,
+    },
     {
       id: "action",
       header: "Action",
@@ -240,11 +244,11 @@ export function FailureScreen({
                 </div>
                 <div>
                   <dt>First failed</dt>
-                  <dd>{utc(row.firstFailedAt)}</dd>
+                  <dd>{<LocalTime value={row.firstFailedAt} />}</dd>
                 </div>
                 <div>
                   <dt>Last seen</dt>
-                  <dd>{utc(row.lastFailedAt)}</dd>
+                  <dd>{<LocalTime value={row.lastFailedAt} />}</dd>
                 </div>
                 <div>
                   <dt>Retries</dt>
@@ -255,11 +259,16 @@ export function FailureScreen({
                 <p>Cause</p>
                 <p>{failureCauseText(row.type)}</p>
                 {row.status === "recovered" && row.recoveredAt ? (
-                  <p>Recovered {utc(row.recoveredAt)}. No action needed.</p>
+                  <p>Recovered {<LocalTime value={row.recoveredAt} />}. No action needed.</p>
                 ) : (
                   <p>
                     Check the watcher&rsquo;s RPC connectivity and the network before retrying.
-                    {row.nextRetryAt && ` Next automatic retry: ${utc(row.nextRetryAt)}.`}
+                    {row.nextRetryAt && (
+                      <>
+                        {" "}
+                        Next automatic retry: <LocalTime value={row.nextRetryAt} />.
+                      </>
+                    )}
                   </p>
                 )}
               </div>

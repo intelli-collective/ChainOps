@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Link from "next/link";
 import { links, type ProjectId } from "@chainops/contracts";
@@ -43,7 +44,7 @@ function Decision({
     findings: `${runHref}/findings`,
     approvals: links.approvals(orgSlug, project),
   };
-  const evaluated = new Date(evaluation.evaluatedAt).toLocaleString();
+  const evaluated = <LocalTime value={evaluation.evaluatedAt} />;
   return (
     <>
       <div className={styles.summary}>

@@ -94,7 +94,7 @@ test("[AC-177-01] the list shows each environment with its connection state", ()
   assert.match(html, /Reachable/);
   assert.match(html, /Unreachable/);
   assert.match(html, /Chain ID 31337/);
-  assert.match(html, /checked Oct 27, 10:05 UTC/);
+  assert.match(html, /checked <time[^>]*>27 Oct 2026, 10:05:00 GMT/);
   assert.match(html, /0xf39F…2266/);
 });
 

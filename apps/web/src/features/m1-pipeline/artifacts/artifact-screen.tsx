@@ -1,11 +1,12 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import Link from "next/link";
 import Image from "next/image";
 import { links, type ProjectId } from "@chainops/contracts";
 import { CopyButton } from "#ui/copy-button";
 import { Loading } from "#ui/screen-states";
 import { compiledFileName, kindLabels } from "./artifacts";
-import { fileName, formatBuilt, formatBytes, runState, shortCommit } from "./project-artifacts";
+import { fileName, formatBytes, runState, shortCommit } from "./project-artifacts";
 import { Problem } from "./problem";
 import { useArtifact } from "./use-project-artifacts";
 import styles from "./artifacts.module.css";
@@ -66,7 +67,8 @@ export function ArtifactScreen({
       <div className={styles.card}>
         <h2>Artifact identity &amp; integrity</h2>
         <p className={styles.muted}>
-          {compiledFileName(artifact.contractName)} • Built {formatBuilt(artifact.createdAt)}
+          {compiledFileName(artifact.contractName)} • Built{" "}
+          {<LocalTime value={artifact.createdAt} display="date" />}
         </p>
         <dl className={styles.facts}>
           <div>

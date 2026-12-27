@@ -1,10 +1,10 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Link from "next/link";
 import { Button } from "#ui/button";
 import {
   checkErrorMessage,
-  formatChecked,
   formatEth,
   type CheckLine,
   type ConnectionTestView,
@@ -43,7 +43,7 @@ export function ConnectionTestResult({ result }: { readonly result: ConnectionTe
           </li>
         );
       })}
-      <li className={styles.checkSkipped}>Checked {formatChecked(result.checkedAt)}</li>
+      <li className={styles.checkSkipped}>Checked {<LocalTime value={result.checkedAt} />}</li>
     </ul>
   );
 }

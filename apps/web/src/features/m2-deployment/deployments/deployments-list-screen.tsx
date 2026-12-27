@@ -1,4 +1,6 @@
 "use client";
+import { LocalTime, useDisplayTimeZone } from "#ui/local-time";
+import { formatDateTime } from "#format/date-time";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -12,8 +14,6 @@ import { StatusBadge } from "#ui/status-badge";
 import {
   defaultFilters,
   firstPageOf,
-  formatDate,
-  formatUtc,
   hasActiveFilters,
   networkNames,
   shortHex,
@@ -101,6 +101,7 @@ export function DeploymentsView({
   readonly filters?: DeploymentFilters;
   readonly onFilters?: (filters: DeploymentFilters) => void;
 }) {
+  const timeZone = useDisplayTimeZone();
   if (error && (!data || losesAccess(error))) return <LoadError error={error} onRetry={onRetry} />;
   const bar = onFilters ? <DeploymentFiltersBar filters={filters} onChange={onFilters} /> : null;
 
@@ -167,7 +168,7 @@ export function DeploymentsView({
               {
                 id: "date",
                 header: "Date & time",
-                cell: (row) => <time dateTime={row.createdAt}>{formatDate(row.createdAt)}</time>,
+                cell: (row) => <LocalTime value={row.createdAt} display="date" />,
               },
               {
                 id: "actions",
@@ -176,7 +177,7 @@ export function DeploymentsView({
                   <Link
                     className={styles.link}
                     href={href(row.id)}
-                    aria-label={`View ${row.contractName} deployment of ${formatUtc(row.createdAt)}`}
+                    aria-label={`View ${row.contractName} deployment of ${formatDateTime(row.createdAt, timeZone)?.text ?? "unknown time"}`}
                   >
                     View →
                   </Link>

@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import Link from "next/link";
 import { useQuery } from "@tanstack/react-query";
@@ -10,14 +11,7 @@ import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import { links, type ProjectId } from "@chainops/contracts";
 import { ScanBreadcrumb } from "./scan-breadcrumb";
-import {
-  dateFormat,
-  findingId,
-  runLabel,
-  scanHref,
-  type ProjectScan,
-  type ScanFinding,
-} from "./scans";
+import { findingId, runLabel, scanHref, type ProjectScan, type ScanFinding } from "./scans";
 import styles from "./scans.module.css";
 
 type FindingResponse = { scan: ProjectScan; finding: ScanFinding };
@@ -113,8 +107,7 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
             <Link className={styles.link} href={scanHref(orgSlug, projectId, scanId)}>
               {runLabel(scan)}
             </Link>{" "}
-            · commit {scan.commitSha.slice(0, 7)} · {dateFormat.format(new Date(scan.startedAt))}{" "}
-            UTC
+            · commit {scan.commitSha.slice(0, 7)} · {<LocalTime value={scan.startedAt} />}
           </p>
         </div>
         <div className={styles.panel}>

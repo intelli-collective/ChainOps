@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useRef, useState } from "react";
 import { useQueryClient } from "@tanstack/react-query";
 import Link from "next/link";
@@ -18,7 +19,6 @@ import {
   commandAction,
   nextStep,
   stateLabels,
-  utc,
   type AlertCommand,
   type AlertDetail,
   type AlertRow,
@@ -201,7 +201,7 @@ function StatusHistory({ row }: { row: AlertDetail }) {
                   {stateLabels[entry.fromState]} → {stateLabels[entry.toState]}
                 </strong>
                 <p>
-                  {entry.actorDisplayName ?? "Unknown user"} · {utc(entry.at)}
+                  {entry.actorDisplayName ?? "Unknown user"} · {<LocalTime value={entry.at} />}
                 </p>
                 {entry.note && <p className={styles.note}>{entry.note}</p>}
               </div>
@@ -222,7 +222,7 @@ function ResolvedConfirmation({ row }: { row: AlertDetail }) {
       <div>
         <strong>Alert resolved</strong>
         <p className={styles.muted}>
-          {last.actorDisplayName ?? "Unknown user"} · {utc(last.at)}
+          {last.actorDisplayName ?? "Unknown user"} · {<LocalTime value={last.at} />}
         </p>
       </div>
     </div>
@@ -275,7 +275,11 @@ export function AlertsScreen({ orgSlug, projectId }: Scope) {
         </div>
       ),
     },
-    { id: "last", header: "Last triggered", cell: (row) => utc(row.lastTriggeredAt) },
+    {
+      id: "last",
+      header: "Last triggered",
+      cell: (row) => <LocalTime value={row.lastTriggeredAt} />,
+    },
     { id: "status", header: "Status", cell: (row) => <State value={row.state} /> },
   ];
   return (
@@ -404,7 +408,8 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
             Rule version {row.ruleVersion} · {row.contractName}
           </p>
           <span>
-            First triggered {utc(row.firstTriggeredAt)} · Last triggered {utc(row.lastTriggeredAt)}
+            First triggered {<LocalTime value={row.firstTriggeredAt} />} · Last triggered{" "}
+            {<LocalTime value={row.lastTriggeredAt} />}
           </span>
         </div>
         <div className={styles.tabs}>
@@ -448,7 +453,7 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
           </p>
         </article>
         <article className={styles.panel}>
-          <h2>Matched UTC windows</h2>
+          <h2>Matched windows (local time)</h2>
           {row.windows.some((window) => window.invalidatedAt) && (
             <p role="status" className={styles.invalidated}>
               Some evidence was invalidated by a chain reorganization. Those windows no longer
@@ -468,7 +473,7 @@ export function AlertScreen({ orgSlug, projectId, alertId }: Scope & { alertId: 
                       {window.invalidatedAt && " · Invalidated"}
                     </strong>
                     <p>
-                      {utc(window.start)} → {utc(window.end)}
+                      {<LocalTime value={window.start} />} → {<LocalTime value={window.end} />}
                     </p>
                   </div>
                 </li>

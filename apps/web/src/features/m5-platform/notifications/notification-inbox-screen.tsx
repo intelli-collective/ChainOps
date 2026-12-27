@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 
 import { useState } from "react";
 import Link from "next/link";
@@ -8,13 +9,7 @@ import { ErrorDisplay, type ProblemDetails } from "#api/error-display";
 import { Button } from "#ui/button";
 import { Pagination } from "#ui/pagination";
 import { Empty, ErrorPanel, Loading } from "#ui/screen-states";
-import {
-  actionLabel,
-  formatInboxTime,
-  isUnread,
-  safeLink,
-  type NotificationItem,
-} from "./notifications";
+import { actionLabel, isUnread, safeLink, type NotificationItem } from "./notifications";
 import {
   useInboxNotifications,
   useMarkAllNotificationsRead,
@@ -33,7 +28,6 @@ function InboxRow({
 }) {
   const unread = isUnread(item);
   const href = safeLink(item.link);
-  const time = formatInboxTime(item.createdAt);
   return (
     <li className={styles.inboxRow} data-unread={unread || undefined}>
       <span
@@ -47,7 +41,7 @@ function InboxRow({
         <p>{item.body}</p>
       </div>
       <div className={styles.inboxMeta}>
-        {time && <time dateTime={item.createdAt}>{time}</time>}
+        <LocalTime value={item.createdAt} />
         {href && (
           // The whole card is the hit area (stretched by CSS); opening marks the row read.
           <Link

@@ -1,4 +1,5 @@
 "use client";
+import { LocalTime } from "#ui/local-time";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -97,9 +98,7 @@ export function RunsScreen({ orgSlug, projectId }: Scope) {
     {
       id: "started",
       header: "Created",
-      cell: (run) => (
-        <time dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time>
-      ),
+      cell: (run) => <LocalTime value={run.createdAt} />,
     },
   ];
   const rows =
@@ -382,7 +381,7 @@ export function RunScreen({
         </div>
         <div className={styles.runContext}>
           <strong>Run #{run.runNumber}</strong>
-          <time dateTime={run.createdAt}>{new Date(run.createdAt).toLocaleString()}</time>
+          <LocalTime value={run.createdAt} />
         </div>
       </div>
       <div className={run.status === "finished" ? styles.finished : styles.panel}>
@@ -481,18 +480,14 @@ export function RunScreen({
                   <div>
                     <dt>Created</dt>
                     <dd>
-                      <time dateTime={run.createdAt}>
-                        {new Date(run.createdAt).toLocaleString()}
-                      </time>
+                      <LocalTime value={run.createdAt} />
                     </dd>
                   </div>
                   {run.finishedAt && (
                     <div>
                       <dt>Finished</dt>
                       <dd>
-                        <time dateTime={run.finishedAt}>
-                          {new Date(run.finishedAt).toLocaleString()}
-                        </time>
+                        <LocalTime value={run.finishedAt} />
                       </dd>
                     </div>
                   )}

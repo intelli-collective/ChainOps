@@ -130,7 +130,7 @@ test("[AC-P-50] the numbers match the runs list: one row per run, newest first, 
     assert.ok(recent.includes(label), label);
   }
   assert.match(recent, /href="\/orgs\/acme\/projects\/p1\/build\/runs\/132"/);
-  assert.match(recent, />Oct 26</);
+  assert.match(recent, />26 Oct 2026</);
   assert.match(html, /1 running · 1 queued/);
   assert.deepEqual(
     runCounts(
@@ -358,7 +358,7 @@ test("[AC-P-50] every environment gets a card, joined to M2 by environment ID", 
   assert.match(sepolia, /Escrow v3/);
   assert.match(sepolia, /0x7b6e…2d44/);
   assert.match(sepolia, new RegExp(`title="${ADDRESS}"`));
-  assert.match(sepolia, /Oct 22, 2026/);
+  assert.match(sepolia, /22 Oct 2026/);
   assert.match(sepolia, /Confirmed/);
   assert.match(sepolia, /href="\/orgs\/acme\/projects\/p1\/registry"/);
   assert.match(sepolia, /href="\/orgs\/acme\/projects\/p1\/deployments"/);
