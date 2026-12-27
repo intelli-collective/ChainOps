@@ -146,15 +146,23 @@ async function snapshot(tx: Tx) {
 
 /**
  * #130 is seeded as Running with an old start time and no worker behind it, so a real worker's
- * sweeper ends it as Execution error (#240). That is expected, not a conflict.
+ * sweeper ends it (#240). That is expected, not a conflict. Before phase 2 the sweeper writes
+ * Execution error; in phase 2 it keeps the decided Passed. Only the end time is its own then.
  */
 function isEndedBySweeper(stored: typeof pipelineRuns.$inferSelect): boolean {
-  const { id, runNumber, branch, configVersionId, startedAt } = fixture(130).run;
-  return (
-    stored.status === "finished" &&
-    stored.outcome === "execution_error" &&
-    matches(stored, { id, projectId, runNumber, branch, configVersionId, startedAt })
-  );
+  const { finishedAt, outcomeAt, outcomeReason } = stored;
+  const ended = { status: "finished", finishedAt };
+  const undecided = {
+    ...fixture(130, 0).run,
+    ...ended,
+    outcome: "execution_error",
+    outcomeAt,
+    outcomeReason,
+  };
+  if (matches(stored, undecided)) return true;
+  // Phase 3 has a fixed end time; its stages are still checked in full.
+  const isPhase3 = isDeepStrictEqual(finishedAt, fixture(130, 3).run.finishedAt);
+  return !isPhase3 && matches(stored, { ...fixture(130, 2).run, ...ended });
 }
 
 async function inspect(tx: Tx): Promise<"empty" | "complete" | "conflict"> {

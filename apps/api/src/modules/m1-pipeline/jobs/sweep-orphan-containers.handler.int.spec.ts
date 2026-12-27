@@ -199,7 +199,7 @@ describe("m1.sweep-orphan-containers", () => {
     expect(ended).toMatchObject({
       status: "finished",
       outcome: "execution_error",
-      outcomeReason: "Worker interrupted",
+      outcomeReason: "worker_interrupted",
     });
     expect(docker.removeLeftovers).toHaveBeenCalledExactlyOnceWith(runId);
     // The payload has no project; the handoff to M4 and M5 must still name the run's own.

@@ -123,6 +123,14 @@ The development CLI extends the S-02 baseline with one pipeline configuration an
 - #131–#135: Policy blocked, Compile failed, Test failed, Cancelled and Execution error.
 - Each run has six ordered stage rows. Stage summaries explicitly identify development fixture data; raw logs and artifacts are not provisioned by this extension.
 
+**Stop the worker first, before you seed.** Run #130 has an old start time and no worker behind it, so a running worker's sweeper ends it at worker start or at the next 10-minute check (#240): as Execution error, or as Passed when step 2 below was already done. Its author may then get a "Run failed" notification. For the full Compose stack, stop it with:
+
+```bash
+docker compose --env-file .env -f infra/compose/compose.yaml -f infra/compose/compose.dev.yaml stop worker
+```
+
+For native processes, stop the `pnpm dev:worker` terminal or the VS Code worker.
+
 Open the Build (CI) Pipeline page, then open run #130. Keep the browser tab visible. In a second terminal run:
 
 ```bash
@@ -135,7 +143,7 @@ Enter the same demo password at the hidden prompt. Each invocation advances only
 2. Test running → Cleanup running, with outcome Passed already decided. The screen must keep polling.
 3. Cleanup running → Finished / Passed. Detail polling must stop.
 
-Wait for the screen's three-second polling interval after each command; do not refresh the browser. Running the advance command again after Finished reports `already seeded` and preserves the terminal evidence. Normal reseeding also preserves the current phase. Another tester can start from the initial phase on their own freshly seeded development install.
+Wait for the screen's three-second polling interval after each command; do not refresh the browser. Running the advance command again after Finished reports `already seeded` and preserves the terminal evidence. Normal reseeding also preserves the current phase. A run that the sweeper ended is also kept, and both commands report `already seeded`; to repeat the check, use a freshly seeded development install. Another tester can start from the initial phase on their own freshly seeded development install.
 
 These commands use the existing local/development/standard-Postgres guards, password verification, shared lock and transaction. No seed helper is included in the hosted application build. This is a controlled **UI polling fixture**, with fixed sample timestamps: it does not run builds, jobs, governance handoffs, notifications or chain transactions and cannot establish executor or deployment acceptance.
 
