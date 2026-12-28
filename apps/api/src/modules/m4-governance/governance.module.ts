@@ -4,12 +4,16 @@ import { DecideApprovalService } from "./application/decide-approval.service.js"
 import { GovernanceService } from "./application/governance.service.js";
 import { GovernanceRepository } from "./infra/governance.repository.js";
 import { DeploymentGateService } from "./application/deployment-gate.service.js";
+import { PolicyEvaluationRepository } from "./infra/policy-evaluation.repository.js";
+import { ReevaluatePendingService } from "./application/reevaluate-pending.service.js";
 import { PolicyService } from "./application/policy.service.js";
 import { ScanReadService } from "./application/scan-read.service.js";
 
 @Module({
   providers: [
     GovernanceRepository,
+    PolicyEvaluationRepository,
+    ReevaluatePendingService,
     { provide: m4.APPROVAL_SERVICE, useClass: DecideApprovalService },
     { provide: m4.GOVERNANCE_SERVICE, useClass: GovernanceService },
     { provide: m4.POLICY_SERVICE, useClass: PolicyService },

@@ -1,19 +1,29 @@
 import { randomUUID } from "node:crypto";
-import { m1, m4, m5, type PolicyVersionId, type RequestKey } from "@chainops/contracts";
+import { m1, m4, m5, type PolicyVersionId, type RequestKey, type RunId } from "@chainops/contracts";
 import type { INestApplication } from "@nestjs/common";
 import { desc, eq, sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/node-postgres";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { startTestDatabase } from "../../../../test/support/db/global-setup.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import {
+  seedApprovalFixtureRun,
   seedGovernanceRuns,
   setGovernanceFixtureArchived,
 } from "../../../../test/support/m1/governance-runs.js";
 import { approvalFixtureCookie } from "../../../../test/support/m5/approval-session.js";
+import { run128Evidence } from "../../../../test/support/stand-ins/m1/index.js";
 import { userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import { createApi } from "../../../main.js";
+import { createDatabasePool } from "../../../platform/db/database.pool.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
+import { QueueService } from "../../../platform/queue/queue.service.js";
+import { GovernanceRepository } from "../infra/governance.repository.js";
+import { ApprovalsQueryService } from "../application/approvals-query.service.js";
+import { runApprovals } from "../infra/tables/run-approvals.table.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
+import { runGovernance } from "../infra/tables/run-governance.table.js";
+import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
 import { policyVersions } from "../infra/tables/policy-versions.table.js";
 import type { ProjectPolicy } from "../http/project-policy.schema.js";
 import { PolicyStageService } from "../application/policy-stage.service.js";
@@ -34,6 +44,7 @@ describe("project policy save", () => {
   let developer: string;
   let outsider: string;
   let seededRunId: m1.RunEvidence["runId"];
+  const finishedFixtures = new Set<RunId>();
   const projectId = fx.project.chainVault.id;
   const ctx = userCtx(fx.user.pm.id);
   const key = () => randomUUID() as RequestKey;
@@ -94,6 +105,22 @@ describe("project policy save", () => {
     app = await createApi();
     db = app.get(DatabaseService);
     service = app.get(m4.POLICY_SERVICE);
+    const reader = app.get<m1.RunReadService>(m1.RUN_READ_SERVICE);
+    const read = reader.getEvidence.bind(reader);
+    vi.spyOn(reader, "getEvidence").mockImplementation(async (scope, runId) => {
+      const result = await read(scope, runId);
+      // The M1 approval fixture seeds finished runs without stage rows.
+      return result.ok && finishedFixtures.has(runId)
+        ? {
+            ok: true,
+            value: {
+              ...result.value,
+              build: run128Evidence.build,
+              tests: run128Evidence.tests,
+            },
+          }
+        : result;
+    });
     await db.withTransaction(async (tx) => {
       seededRunId = (await seedGovernanceRuns(tx)).first.runId;
       await service.createDefaultInTx(tx, ctx, projectId);
@@ -101,12 +128,14 @@ describe("project policy save", () => {
       developer = await approvalFixtureCookie(app, tx, fx.user.developer.id);
       outsider = await approvalFixtureCookie(app, tx, fx.user.member.id);
     });
+    await app.get(QueueService).start();
     await app.listen(0, "127.0.0.1");
     base = `${await app.getUrl()}/api/v1/projects/${projectId}/security/policy`;
   });
   afterAll(async () => {
     await app?.close();
     await database?.stop();
+    vi.restoreAllMocks();
     vi.unstubAllEnvs();
   });
 
@@ -312,7 +341,7 @@ describe("project policy save", () => {
     expect(await service.save(ctx, command)).toMatchObject({ ok: true });
   });
 
-  it("[#234] HTTP save exposes the new version; reevaluation remains explicitly unavailable", async () => {
+  it("[#234] HTTP save exposes the new version", async () => {
     const read = await request();
     const row = (await read.json()) as ProjectPolicy;
     const command = {
@@ -324,10 +353,458 @@ describe("project policy save", () => {
     expect(response.status).toBe(200);
     expect(await response.json()).toMatchObject({ policyVersion: row.policyVersion + 1 });
     expect((await request("", pm, command)).status).toBe(409);
-    const before = await current();
-    await expect(
-      service.save(ctx, { ...(await input()), reevaluatePending: true }),
-    ).rejects.toMatchObject({ code: "PLATFORM_UNAVAILABLE" });
-    expect(await current()).toEqual(before);
   });
+
+  const system = {
+    ...ctx,
+    actor: { kind: "system" as const, component: "m1.run-executor" as const },
+  };
+  let runNumber = 13_000;
+  const strict = async () => ({
+    ...(await input({ blockOnSeverities: ["high", "low"] })),
+    reevaluatePending: true,
+  });
+  async function loose(requireHumanApproval = true) {
+    expect(
+      await service.save(
+        ctx,
+        await input({
+          blockOnSeverities: ["high"],
+          reviewOnSeverities: ["medium"],
+          requireHumanApproval,
+        }),
+      ),
+    ).toMatchObject({ ok: true });
+  }
+
+  async function stageRun(severity: "low" | "medium" = "low") {
+    const run = await db.withTransaction((tx) => seedApprovalFixtureRun(tx, ++runNumber));
+    finishedFixtures.add(run.runId);
+    const reader = app.get<m1.RunReadService>(m1.RUN_READ_SERVICE);
+    const evidence = await reader.getEvidence(system, run.runId);
+    if (!evidence.ok) throw new Error("Expected run evidence");
+    const [scan] = await db.db
+      .insert(securityScans)
+      .values({
+        projectId,
+        runId: run.runId,
+        commitSha: evidence.value.commitSha,
+        branch: evidence.value.branch,
+      })
+      .returning();
+    if (!scan) throw new Error("Expected scan");
+    const observations = normalizeDetectors(golden.results.detectors)?.filter(
+      (item) => item.severity === severity,
+    );
+    if (!observations?.length) throw new Error("Expected findings");
+    await db.withTransaction((tx) => finishSucceededScanInTx(tx, scan, observations, "0.11.6"));
+    const stage = new PolicyStageService(
+      app.get(m5.PERMISSION_SERVICE),
+      reader,
+      db,
+      new PolicyEvaluationRepository(db),
+    );
+    const evaluate = () => stage.evaluate(system, { evidence: evidence.value, scanId: scan.id });
+    const original = await evaluate();
+    if (!original.ok) throw new Error("Expected stage evaluation");
+    return {
+      runId: run.runId,
+      evaluate,
+      original,
+      finalize: () =>
+        db.withTransaction((tx) =>
+          app.get<m4.GovernanceService>(m4.GOVERNANCE_SERVICE).onRunFinalizedInTx(tx, system, {
+            ...run,
+            policyEvaluationId: original.value.policyEvaluationId,
+          }),
+        ),
+    };
+  }
+
+  async function waitingRun(severity?: "low" | "medium") {
+    const run = await stageRun(severity);
+    expect(await run.finalize()).toMatchObject({ approvalStatus: "pending_approval" });
+    return run;
+  }
+  const history = (runId: RunId) =>
+    db.db
+      .select()
+      .from(policyEvaluations)
+      .where(eq(policyEvaluations.runId, runId))
+      .orderBy(policyEvaluations.id);
+  const entry = async (runId: RunId) =>
+    (await db.db.select().from(runGovernance).where(eq(runGovernance.runId, runId)))[0];
+  const approvals = () => app.get<m4.ApprovalService>(m4.APPROVAL_SERVICE);
+  const decide = (runId: RunId, decision: "approve" | "reject" = "approve") =>
+    approvals().decideRun(ctx, {
+      runId,
+      decision,
+      requestKey: key(),
+      ...(decision === "reject" ? { reason: "Needs fixes" } : {}),
+    });
+  const audit = (policyVersionId: PolicyVersionId) =>
+    db.db.execute(sql`
+      select action, details, actor_component, on_behalf_of_user_id from platform.audit_events
+      where resource_id = ${policyVersionId} order by action
+    `);
+  const keyState = (requestKey: RequestKey) =>
+    db.db.execute(sql`select state from platform.idempotency_keys where key = ${requestKey}`);
+  const pending = () =>
+    app.get(ApprovalsQueryService).list(ctx, projectId, {
+      filter: "pending",
+      limit: 100,
+    });
+
+  it("[AC-M4.3.F01-R2] saves both choices, closes only newly blocked runs, and replays through prefetch failure", async () => {
+    await loose(false);
+    const automatic = await stageRun();
+    expect(await automatic.finalize()).toMatchObject({
+      approvalStatus: "approved",
+      approvalSource: "system",
+    });
+    await loose();
+    const blocked = await waitingRun();
+    const review = await waitingRun("medium");
+    const human = await waitingRun();
+    const rejected = await waitingRun();
+    expect(await decide(human.runId)).toMatchObject({ ok: true });
+    expect(await decide(rejected.runId, "reject")).toMatchObject({ ok: true });
+    const excluded = [automatic.runId, human.runId, rejected.runId];
+    const previous = await Promise.all(excluded.map(entry));
+    const beforeBlocked = await entry(blocked.runId);
+    const without = await service.save(ctx, { ...(await strict()), reevaluatePending: false });
+    if (!without.ok) throw new Error("Expected save without re-check");
+    expect(without.value.reevaluatedRunIds).toEqual([]);
+    expect(await entry(blocked.runId)).toEqual(beforeBlocked);
+    expect((await audit(without.value.policyVersionId)).rows.map((row) => row.action)).toEqual([
+      "m4.policy.changed",
+    ]);
+    expect((await pending()).items.map(({ runId }) => runId)).toContain(blocked.runId);
+
+    const command = await strict();
+    const notifications = vi.spyOn(
+      app.get<m5.NotificationService>(m5.NOTIFICATION_SERVICE),
+      "publishInTx",
+    );
+    const response = await request("", pm, bodyOf(command), command.requestKey);
+    expect(response.status).toBe(200);
+    const saved = (await response.json()) as m4.PolicySaveResult;
+    expect(saved.reevaluatedRunIds).toEqual([blocked.runId, review.runId].sort());
+    expect(saved.newlyBlockedRunIds).toEqual([blocked.runId]);
+    expect(notifications).not.toHaveBeenCalled();
+    notifications.mockRestore();
+    const closed = await entry(blocked.runId);
+    expect(closed?.closedByReevaluationAt).toBeInstanceOf(Date);
+    expect(closed).toMatchObject({
+      approvalStatus: "pending_approval",
+      closedByEvaluationId: closed?.currentPolicyEvaluationId,
+    });
+    expect(await history(blocked.runId)).toMatchObject([
+      { trigger: "stage", id: blocked.original.value.policyEvaluationId, decision: "allowed" },
+      {
+        trigger: "reevaluation",
+        decision: "blocked",
+        supersedesEvaluationId: blocked.original.value.policyEvaluationId,
+      },
+    ]);
+    expect(await blocked.evaluate()).toEqual(blocked.original);
+    expect(await history(review.runId)).toMatchObject([
+      { trigger: "stage" },
+      {
+        trigger: "reevaluation",
+        decision: "review_required",
+        policyVersionId: saved.policyVersionId,
+      },
+    ]);
+    expect(await entry(review.runId)).toMatchObject({ closedByReevaluationAt: null });
+    expect(await Promise.all(excluded.map(entry))).toEqual(previous);
+    for (const runId of excluded) expect(await history(runId)).toHaveLength(1);
+    const pendingIds = (await pending()).items.map(({ runId }) => runId);
+    expect(pendingIds).not.toContain(blocked.runId);
+    expect(pendingIds).toContain(review.runId);
+    expect(await decide(blocked.runId)).toMatchObject({
+      ok: false,
+      error: { code: "M4_POLICY_BLOCKED" },
+    });
+    for (const targetNetwork of ["local_hardhat", "sepolia"] as const) {
+      const gate = await app.get<m4.DeploymentGate>(m4.DEPLOYMENT_GATE).checkRunForTarget(ctx, {
+        runId: blocked.runId,
+        targetNetwork,
+      });
+      if (!gate.ok) throw new Error("Expected a deployment gate answer");
+      expect(gate.value.allowed).toBe(false);
+      expect(gate.value.denialReasons.map(({ code }) => code)).toContain("POLICY_BLOCKED");
+    }
+    expect(
+      (
+        await app.get<m1.RunReadService>(m1.RUN_READ_SERVICE).getRunSummaries(ctx, [blocked.runId])
+      ).get(blocked.runId)?.outcome,
+    ).toBe("passed");
+    const events = await audit(saved.policyVersionId);
+    expect(events.rows).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          action: "m4.policy.pending_reevaluated",
+          details: saved,
+          actor_component: "m4.reevaluation",
+          on_behalf_of_user_id: fx.user.pm.id,
+        }),
+      ]),
+    );
+    const prefetch = vi
+      .spyOn(app.get(GovernanceRepository), "findOpenPendingRunIds")
+      .mockRejectedValueOnce(new UnavailableError("database"));
+    try {
+      expect(await service.save(ctx, command)).toEqual({ ok: true, value: saved });
+      expect(prefetch).toHaveBeenCalledOnce();
+    } finally {
+      prefetch.mockRestore();
+    }
+    expect((await audit(saved.policyVersionId)).rows).toEqual(events.rows);
+    expect(await history(blocked.runId)).toHaveLength(2);
+    expect(await history(review.runId)).toHaveLength(2);
+    const next = await service.save(ctx, await strict());
+    expect(next).toMatchObject({
+      ok: true,
+      value: { reevaluatedRunIds: [review.runId], newlyBlockedRunIds: [] },
+    });
+    expect(await entry(blocked.runId)).toEqual(closed);
+  }, 30_000);
+
+  it("[#253] rolls back reevaluation, audit, version and key when completion fails", async () => {
+    await loose();
+    const run = await waitingRun();
+    const before = await current();
+    const previous = await entry(run.runId);
+    const command = await strict();
+    const complete = vi
+      .spyOn(app.get<m5.IdempotencyStore>(m5.IDEMPOTENCY_STORE), "completeInTx")
+      .mockResolvedValueOnce(false);
+    const writes = vi.spyOn(app.get<m5.AuditService>(m5.AUDIT_SERVICE), "recordInTx");
+    try {
+      await expect(service.save(ctx, command)).rejects.toBeInstanceOf(UnavailableError);
+      const event = writes.mock.calls.find(
+        ([, , event]) => event.action === "m4.policy.pending_reevaluated",
+      )?.[2];
+      expect(event).toBeDefined();
+      expect((await audit(event!.resource.id as PolicyVersionId)).rows).toEqual([]);
+    } finally {
+      complete.mockRestore();
+      writes.mockRestore();
+    }
+    expect(await current()).toEqual(before);
+    expect(await entry(run.runId)).toEqual(previous);
+    expect(await history(run.runId)).toHaveLength(1);
+    expect((await keyState(command.requestKey)).rows).toEqual([]);
+    const retried = await service.save(ctx, command);
+    if (!retried.ok) throw new Error("Expected retry to save");
+    expect(retried.value.newlyBlockedRunIds).toContain(run.runId);
+  }, 30_000);
+
+  it("[#253] locks the actual pending set and retries when a run enters after prefetch", async () => {
+    await loose();
+    const late = await stageRun();
+    const repository = app.get(GovernanceRepository);
+    const read = repository.findOpenPendingRunIds.bind(repository);
+    const prefetch = vi
+      .spyOn(repository, "findOpenPendingRunIds")
+      .mockImplementationOnce(async (id) => {
+        const ids = await read(id);
+        await late.finalize();
+        return ids;
+      });
+    try {
+      expect(await service.save(ctx, await strict())).toMatchObject({
+        ok: true,
+        value: { newlyBlockedRunIds: [late.runId] },
+      });
+      expect(prefetch).toHaveBeenCalledTimes(2);
+    } finally {
+      prefetch.mockRestore();
+    }
+    expect(await history(late.runId)).toHaveLength(2);
+  }, 30_000);
+
+  it("[#253] returns a retryable policy conflict after three incomplete prefetches", async () => {
+    await loose();
+    const run = await waitingRun();
+    const before = await current();
+    const previous = await entry(run.runId);
+    const command = await strict();
+    const prefetch = vi
+      .spyOn(app.get(GovernanceRepository), "findOpenPendingRunIds")
+      .mockResolvedValue([]);
+    try {
+      const response = await request("", pm, bodyOf(command), command.requestKey);
+      expect(response.status).toBe(409);
+      expect(await response.json()).toMatchObject({
+        code: "M4_POLICY_VERSION_CONFLICT",
+        detail: "Runs waiting for approval changed while saving. Try saving again.",
+      });
+      expect(prefetch).toHaveBeenCalledTimes(3);
+    } finally {
+      prefetch.mockRestore();
+    }
+    expect(await current()).toEqual(before);
+    expect(await entry(run.runId)).toEqual(previous);
+    expect(await history(run.runId)).toHaveLength(1);
+    expect((await keyState(command.requestKey)).rows).toEqual([]);
+    expect(await service.save(ctx, command)).toMatchObject({ ok: true });
+  }, 30_000);
+
+  it.each(["approval", "save"] as const)(
+    "[#253] %s locks first when approval races re-check",
+    async (first) => {
+      await loose();
+      const run = await waitingRun();
+      const command = await strict();
+      const repository = app.get(GovernanceRepository);
+      const locked = Promise.withResolvers<void>();
+      const release = Promise.withResolvers<void>();
+      const lockEntry = repository.lockEntryInTx.bind(repository);
+      const lockPending = repository.lockOpenPendingInTx.bind(repository);
+      const spy =
+        first === "approval"
+          ? vi.spyOn(repository, "lockEntryInTx").mockImplementationOnce(async (...args) => {
+              const row = await lockEntry(...args);
+              locked.resolve();
+              await release.promise;
+              return row;
+            })
+          : vi.spyOn(repository, "lockOpenPendingInTx").mockImplementationOnce(async (...args) => {
+              const rows = await lockPending(...args);
+              locked.resolve();
+              await release.promise;
+              return rows;
+            });
+      const start = first === "approval" ? decide(run.runId) : service.save(ctx, command);
+      const settled = Promise.allSettled([start]);
+      const waiting =
+        first === "approval"
+          ? vi.spyOn(repository, "lockOpenPendingInTx")
+          : vi.spyOn(repository, "lockEntryInTx");
+      try {
+        await vi.waitFor(() => expect(spy).toHaveBeenCalledOnce(), { timeout: 8_000 });
+        await locked.promise;
+        const other = first === "approval" ? service.save(ctx, command) : decide(run.runId);
+        const both = Promise.allSettled([start, other]);
+        try {
+          await vi.waitFor(() => expect(waiting).toHaveBeenCalledOnce(), { timeout: 8_000 });
+        } finally {
+          release.resolve();
+          await both;
+        }
+        expect(await start).toMatchObject({ ok: true });
+        if (first === "approval") {
+          expect(await other).toMatchObject({ ok: true, value: { newlyBlockedRunIds: [] } });
+          expect(await entry(run.runId)).toMatchObject({
+            approvalStatus: "approved",
+            closedByReevaluationAt: null,
+          });
+          expect(await history(run.runId)).toHaveLength(1);
+          expect(
+            await db.db.select().from(runApprovals).where(eq(runApprovals.runId, run.runId)),
+          ).toHaveLength(1);
+        } else {
+          expect(await other).toMatchObject({ ok: false, error: { code: "M4_POLICY_BLOCKED" } });
+          const closed = await entry(run.runId);
+          expect(closed?.approvalStatus).toBe("pending_approval");
+          expect(closed?.closedByReevaluationAt).toBeInstanceOf(Date);
+          expect(await history(run.runId)).toHaveLength(2);
+          expect(
+            await db.db.select().from(runApprovals).where(eq(runApprovals.runId, run.runId)),
+          ).toEqual([]);
+        }
+      } finally {
+        release.resolve();
+        await settled;
+        spy.mockRestore();
+        waiting.mockRestore();
+      }
+    },
+    30_000,
+  );
+
+  it.each([false, true])(
+    "[#253] small pool permission timeout rolls back and permits same-key retry (recheck=%s)",
+    async (reevaluatePending) => {
+      await loose();
+      const run = await waitingRun();
+      const before = await current();
+      const previous = await entry(run.runId);
+      const command = { ...(await strict()), reevaluatePending };
+      const other = { ...command, requestKey: key() };
+      const pool = createDatabasePool("api", database.databaseUrl, 2);
+      const dbSpy = vi
+        .spyOn(db, "db", "get")
+        .mockReturnValue(drizzle({ client: pool, casing: "snake_case" }));
+      const projects = app.get<m5.ProjectLifecycleService>(m5.PROJECT_LIFECYCLE_SERVICE);
+      const active = projects.assertProjectActiveInTx.bind(projects);
+      const enter = Promise.withResolvers<void>();
+      let entered = 0;
+      const rendezvous = async (...args: Parameters<typeof active>) => {
+        entered += 1;
+        await enter.promise;
+        return active(...args);
+      };
+      const transactionSpy = vi
+        .spyOn(projects, "assertProjectActiveInTx")
+        .mockImplementationOnce(rendezvous)
+        .mockImplementationOnce(rendezvous);
+      // Hold both transaction connections until both real permission checkouts time out.
+      const permissions = app.get<m5.PermissionService>(m5.PERMISSION_SERVICE);
+      const can = permissions.can.bind(permissions);
+      const releaseFailures = Promise.withResolvers<void>();
+      let timedOut = 0;
+      const permissionSpy = vi.spyOn(permissions, "can").mockImplementation(async (...args) => {
+        try {
+          return await can(...args);
+        } catch (error) {
+          if (args[1] === "policy.edit" && entered === 2) {
+            timedOut += 1;
+            await releaseFailures.promise;
+          }
+          throw error;
+        }
+      });
+      const writes = vi.spyOn(app.get<m5.AuditService>(m5.AUDIT_SERVICE), "recordInTx");
+      const saves = [service.save(ctx, command)];
+      void Promise.allSettled(saves);
+      try {
+        await vi.waitFor(() => expect(entered).toBe(1), { timeout: 3_000 });
+        saves.push(service.save(ctx, other));
+        const resultsPromise = Promise.allSettled(saves);
+        await vi.waitFor(() => expect(entered).toBe(2), { timeout: 3_000 });
+        enter.resolve();
+        await vi.waitFor(() => expect(timedOut).toBe(2), { timeout: 12_000 });
+        releaseFailures.resolve();
+        expect(await resultsPromise).toMatchObject([
+          { status: "rejected", reason: { code: "PLATFORM_UNAVAILABLE" } },
+          { status: "rejected", reason: { code: "PLATFORM_UNAVAILABLE" } },
+        ]);
+        expect(writes).not.toHaveBeenCalled();
+        transactionSpy.mockRestore();
+        permissionSpy.mockRestore();
+        dbSpy.mockRestore();
+        expect(await current()).toEqual(before);
+        expect(await entry(run.runId)).toEqual(previous);
+        expect(await history(run.runId)).toHaveLength(1);
+        for (const attempt of [command, other]) {
+          expect((await keyState(attempt.requestKey)).rows).toEqual([]);
+        }
+        expect(await service.save(ctx, command)).toMatchObject({ ok: true });
+        expect((await keyState(command.requestKey)).rows).toEqual([{ state: "completed" }]);
+      } finally {
+        enter.resolve();
+        releaseFailures.resolve();
+        await Promise.allSettled(saves);
+        transactionSpy.mockRestore();
+        permissionSpy.mockRestore();
+        writes.mockRestore();
+        dbSpy.mockRestore();
+        await pool.end();
+      }
+    },
+    25_000,
+  );
 });

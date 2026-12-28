@@ -20,6 +20,11 @@ import { fail, ok } from "../../../platform/errors/result.js";
 import { policyRulesSchema } from "../domain/policy-rules.schema.js";
 import { policySaveBody } from "../domain/policy-save.schema.js";
 import { policyVersions } from "../infra/tables/policy-versions.table.js";
+import {
+  PendingEvidenceMissing,
+  ReevaluatePendingService,
+  type PendingEvidence,
+} from "./reevaluate-pending.service.js";
 
 type SaveResult = Result<m4.PolicySaveResult, PermissionDenyReason>;
 class SaveRefused extends Error {
@@ -44,19 +49,11 @@ class DefaultPolicyMismatchError extends PlatformError {
   }
 }
 
-class PolicySaveUnavailableError extends PlatformError {
-  constructor() {
-    super(
-      "PLATFORM_UNAVAILABLE",
-      "TEMP-STAND-IN: M4 PolicyService.save pending-run reevaluation is not implemented yet",
-    );
-  }
-}
-
 @Injectable()
 export class PolicyService implements m4.PolicyService {
   constructor(
     private readonly database: DatabaseService,
+    private readonly reevaluation: ReevaluatePendingService,
     @Inject(m5.PERMISSION_SERVICE) private readonly permissions: m5.PermissionService,
     @Inject(m5.PROJECT_LIFECYCLE_SERVICE) private readonly projects: m5.ProjectLifecycleService,
     @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
@@ -127,20 +124,20 @@ export class PolicyService implements m4.PolicyService {
       projectId,
       organizationId: ctx.organizationId,
     } as const;
-    if (!(await this.permissions.can(ctx, "project.view", resource)).allowed) return missing();
     const parsed = policySaveBody.safeParse({
       basePolicyVersionId: input.basePolicyVersionId,
       policy: input.policy,
       reevaluatePending: input.reevaluatePending,
     });
+    if (!(await this.permissions.can(ctx, "project.view", resource)).allowed) return missing();
     if (!parsed.success)
       return fail(
         "invalidInput",
         "M4_POLICY_INVALID",
         "The policy contains unsupported or invalid rules.",
       );
-    try {
-      return await this.database.withTransaction(async (tx) => {
+    const saveAttempt = (prefetched: PendingEvidence) => {
+      return this.database.withTransaction(async (tx) => {
         const active = await this.projects.assertProjectActiveInTx(tx, ctx, projectId);
         if (!active.ok)
           throw new SaveRefused(
@@ -153,8 +150,6 @@ export class PolicyService implements m4.PolicyService {
           throw new SaveRefused(
             fail("denied", "M5_FORBIDDEN", "Only a project manager can edit the release policy."),
           );
-        // #253 supplies synchronous pending-run reevaluation. Never silently accept that request.
-        if (input.reevaluatePending) throw new PolicySaveUnavailableError();
         const [base] = await tx
           .select()
           .from(policyVersions)
@@ -225,7 +220,7 @@ export class PolicyService implements m4.PolicyService {
             version: base.version + 1,
             rules,
             requireHumanApproval,
-            reevaluatePendingRequested: false,
+            reevaluatePendingRequested: parsed.data.reevaluatePending,
             createdByUserId,
           })
           .onConflictDoNothing({ target: [policyVersions.projectId, policyVersions.version] })
@@ -245,6 +240,9 @@ export class PolicyService implements m4.PolicyService {
           resource: { type: "policy_version", id: saved.id } as const,
           detailsSchemaVersion: 1 as const,
         };
+        const reevaluated = parsed.data.reevaluatePending
+          ? await this.reevaluation.runInTx(tx, ctx, saved, prefetched)
+          : { reevaluatedRunIds: [], newlyBlockedRunIds: [] };
         await this.audit.recordInTx(tx, ctx, {
           ...event,
           action: "m4.policy.changed",
@@ -264,17 +262,43 @@ export class PolicyService implements m4.PolicyService {
           });
         const result: m4.PolicySaveResult = {
           ...details,
-          reevaluatedRunIds: [],
-          newlyBlockedRunIds: [],
+          ...reevaluated,
         };
         if (!(await this.idempotency.completeInTx(tx, ctx, input.requestKey, result)))
           throw new UnavailableError("database");
         return ok(result);
       });
-    } catch (error) {
-      if (error instanceof SaveRefused) return error.result;
-      if (error instanceof PlatformError) throw error;
-      throw new UnavailableError("database", { cause: error });
+    };
+
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      try {
+        if (attempt > 0 && !(await this.permissions.can(ctx, "project.view", resource)).allowed) {
+          return missing();
+        }
+        let prefetched: PendingEvidence = new Map();
+        if (
+          parsed.data.reevaluatePending &&
+          (await this.permissions.can(ctx, "policy.edit", resource)).allowed
+        ) {
+          try {
+            prefetched = await this.reevaluation.prefetch(ctx, projectId);
+          } catch {
+            // Still enter the transaction to honor completed requests and recheck authorization.
+          }
+        }
+
+        return await saveAttempt(prefetched);
+      } catch (error) {
+        if (error instanceof PendingEvidenceMissing) continue;
+        if (error instanceof SaveRefused) return error.result;
+        if (error instanceof PlatformError) throw error;
+        throw new UnavailableError("database", { cause: error });
+      }
     }
+    return fail(
+      "staleContext",
+      "M4_POLICY_VERSION_CONFLICT",
+      "Runs waiting for approval changed while saving. Try saving again.",
+    );
   }
 }
