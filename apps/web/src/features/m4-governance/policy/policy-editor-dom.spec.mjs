@@ -5,7 +5,7 @@ import { URL } from "node:url";
 import { afterEach, beforeEach, test } from "node:test";
 import { createElement } from "react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 const at = (path) => new URL(path, import.meta.url).href;
 const replaced = {
@@ -30,6 +30,13 @@ registerHooks({
 });
 const { PolicyEditorScreen } = await import("./policy-editor-screen.tsx");
 const { calls, handlers } = await import("./test-api-stub.mjs");
+const dialog = globalThis.window.HTMLDialogElement.prototype;
+dialog.showModal ??= function () {
+  this.open = true;
+};
+dialog.close ??= function () {
+  this.open = false;
+};
 let document;
 let client;
 const reply = (status, data) => ({
@@ -70,36 +77,51 @@ const mount = () =>
     ),
   );
 const user = () => userEvent.setup({ document: globalThis.document });
+async function choose(u, reevaluate) {
+  const prompt = await screen.findByRole("dialog", { name: "Re-check waiting runs?" });
+  await u.click(
+    within(prompt).getByRole("button", {
+      name: reevaluate ? "Save and re-check" : "Save without re-checking",
+    }),
+  );
+}
 
-test("[AC-M4.3.F01-01] editing saves the real draft with a base version and refreshes the version", async () => {
-  handlers.POST = ({ body }) => {
-    document = {
-      ...document,
-      policyVersion: 2,
-      policyVersionId: "019ae000-0000-7000-8000-000000000002",
-      policy: body.policy,
+for (const reevaluate of [true, false]) {
+  test(`[AC-M4.3.F01-R2] saves the real draft and refreshes the policy version (recheck=${reevaluate})`, async () => {
+    handlers.POST = ({ body }) => {
+      document = {
+        ...document,
+        policyVersion: 2,
+        policyVersionId: "019ae000-0000-7000-8000-000000000002",
+        policy: body.policy,
+      };
+      return reply(200, {
+        policyVersion: 2,
+        policyVersionId: document.policyVersionId,
+        reevaluatedRunIds: [],
+        newlyBlockedRunIds: [],
+      });
     };
-    return reply(200, {
-      policyVersion: 2,
-      policyVersionId: document.policyVersionId,
-      reevaluatedRunIds: [],
-      newlyBlockedRunIds: [],
-    });
-  };
-  mount();
-  const u = user();
-  const save = await screen.findByRole("button", { name: "Save changes" });
-  assert.equal(save.disabled, true);
-  await u.click(screen.getByRole("switch", { name: "Block low findings" }));
-  await u.click(save);
-  await screen.findByText("Policy v2");
-  const sent = calls.find((call) => call.method === "POST").init;
-  assert.deepEqual(sent.body.policy.blockOnSeverities, ["high", "low"]);
-  assert.equal(sent.body.basePolicyVersionId, "019ae000-0000-7000-8000-000000000001");
-  assert.equal(sent.body.reevaluatePending, false);
-  assert.match(sent.params.header["Idempotency-Key"], /^[0-9a-f-]{36}$/);
-  assert.equal(screen.getByRole("button", { name: "Save changes" }).disabled, true);
-});
+    mount();
+    const u = user();
+    const save = await screen.findByRole("button", { name: "Save changes" });
+    assert.equal(save.disabled, true);
+    await u.click(screen.getByRole("switch", { name: "Block low findings" }));
+    await u.click(save);
+    assert.equal(
+      calls.some((call) => call.method === "POST"),
+      false,
+    );
+    await choose(u, reevaluate);
+    await screen.findByText("Policy v2");
+    const sent = calls.find((call) => call.method === "POST").init;
+    assert.deepEqual(sent.body.policy.blockOnSeverities, ["high", "low"]);
+    assert.equal(sent.body.basePolicyVersionId, "019ae000-0000-7000-8000-000000000001");
+    assert.equal(sent.body.reevaluatePending, reevaluate);
+    assert.match(sent.params.header["Idempotency-Key"], /^[0-9a-f-]{36}$/);
+    assert.equal(screen.getByRole("button", { name: "Save changes" }).disabled, true);
+  });
+}
 test("[AC-M4.3.F01-04] read-only members cannot alter any setting or submit", async () => {
   document.canEdit = false;
   document.canChangeHumanApproval = false;
@@ -132,12 +154,14 @@ test("[#234] failure preserves the draft and retry reuses its request key", asyn
   const u = user();
   await u.click(await screen.findByRole("switch", { name: "Require human approval" }));
   await u.click(screen.getByRole("button", { name: "Save changes" }));
+  await choose(u, true);
   await screen.findByText("Policy could not be saved");
   assert.equal(
     screen.getByRole("switch", { name: "Require human approval" }).getAttribute("aria-checked"),
     "false",
   );
   await u.click(screen.getByRole("button", { name: "Save changes" }));
+  await choose(u, true);
   await waitFor(() => assert.equal(calls.filter((call) => call.method === "POST").length, 2));
   const posts = calls.filter((call) => call.method === "POST");
   assert.equal(
@@ -162,16 +186,15 @@ test("[#234] stale saves preserve edits until the reviewer explicitly reloads", 
     reply(409, {
       status: 409,
       code: "M4_POLICY_VERSION_CONFLICT",
-      detail: "Changed",
+      detail: "The policy changed. Reload and re-apply your change.",
       correlationId: "policy-test",
     });
   mount();
   const u = user();
   await u.click(await screen.findByRole("switch", { name: "Block low findings" }));
   await u.click(screen.getByRole("button", { name: "Save changes" }));
-  await screen.findByText(
-    "The policy changed since you opened it. Reload and re-apply your change.",
-  );
+  await choose(u, false);
+  await screen.findByText("The policy changed. Reload and re-apply your change.");
   assert.equal(
     screen.getByRole("switch", { name: "Block low findings" }).getAttribute("aria-checked"),
     "true",
@@ -187,4 +210,46 @@ test("[#234] stale saves preserve edits until the reviewer explicitly reloads", 
     screen.getByRole("switch", { name: "Block low findings" }).getAttribute("aria-checked"),
     "false",
   );
+});
+
+test("[AC-M4.3.F01-R2] closing the re-check dialog preserves the draft without a write", async () => {
+  mount();
+  const u = user();
+  await u.click(await screen.findByRole("switch", { name: "Block low findings" }));
+  await u.click(screen.getByRole("button", { name: "Save Policy" }));
+  const prompt = await screen.findByRole("dialog", { name: "Re-check waiting runs?" });
+  await u.click(within(prompt).getByRole("button", { name: "Close dialog" }));
+  assert.equal(screen.queryByRole("dialog"), null);
+  assert.equal(
+    calls.some((call) => call.method === "POST"),
+    false,
+  );
+  assert.equal(
+    screen.getByRole("switch", { name: "Block low findings" }).getAttribute("aria-checked"),
+    "true",
+  );
+});
+
+test("[#253] the pending-set conflict shows the server detail and keeps the draft and request key", async () => {
+  const detail = "Runs waiting for approval changed while saving. Try saving again.";
+  handlers.POST = () =>
+    reply(409, {
+      status: 409,
+      code: "M4_POLICY_VERSION_CONFLICT",
+      detail,
+      correlationId: "policy-test",
+    });
+  mount();
+  const u = user();
+  await u.click(await screen.findByRole("switch", { name: "Block low findings" }));
+  const save = screen.getByRole("button", { name: "Save changes" });
+  await u.click(save);
+  await choose(u, true);
+  await screen.findByText(detail);
+  assert.equal(save.disabled, false);
+  await u.click(save);
+  await choose(u, true);
+  await waitFor(() => assert.equal(calls.filter((call) => call.method === "POST").length, 2));
+  const [first, retry] = calls.filter((call) => call.method === "POST");
+  assert.deepEqual(retry.init, first.init);
 });
