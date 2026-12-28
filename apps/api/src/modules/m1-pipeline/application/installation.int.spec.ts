@@ -1,5 +1,5 @@
 import { ConfigService } from "@nestjs/config";
-import type { m5, OrganizationId } from "@chainops/contracts";
+import type { GitHubInstallationId, m5, OrganizationId } from "@chainops/contracts";
 import { randomBytes, randomUUID } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
@@ -15,12 +15,15 @@ import type { DatabaseService, Tx } from "../../../platform/db/database.service.
 import { ForbiddenError } from "../../../platform/errors/platform.error.js";
 import { DataEncryptionService } from "../infra/crypto/envelope-encryption.js";
 import { GithubAppCredentialsRepository } from "../infra/github-app-credentials.repository.js";
+import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
+import { repositories } from "../infra/tables/repositories.table.js";
 import { GithubInstallationsRepository } from "../infra/github-installations.repository.js";
 import {
   githubInstallations,
   githubInstallStates,
 } from "../infra/tables/github-installations.table.js";
 import { GithubSetupService } from "./github-setup.service.js";
+import { APP_REMOVED_ERROR, GitHubSyncService } from "./github-sync.service.js";
 import {
   type GitHubInstallationAccess,
   type GitHubOAuthClient,
@@ -73,6 +76,7 @@ function buildService(
     permissions?: m5.PermissionService;
     audit?: m5.AuditService;
     oauthClient?: GitHubOAuthClient;
+    sync?: (audit: m5.AuditService) => GitHubSyncService;
   } = {},
 ) {
   const config = makeConfig();
@@ -92,6 +96,9 @@ function buildService(
     permissions,
     audit,
     options.oauthClient ?? makeOAuthClient(1001n, 3003n, 4004n),
+    new GithubRepositoriesRepository(),
+    // No project has linked a repository in these tests, so GitHub is never read.
+    options.sync?.(audit) ?? ({} as GitHubSyncService),
   );
   return { service, permissions, audit };
 }
@@ -286,6 +293,63 @@ describe("GitHub App install callback and linking (T-M1-004)", () => {
           accountLogin: "chainops-org",
           repositoryIds: [],
         },
+      });
+    }));
+
+  it("[AC-#159] reconnecting with a new installation brings the project's repository back", () =>
+    withRollbackTx(async (tx) => {
+      await seedTenancy(tx);
+      const [old] = await tx
+        .insert(githubInstallations)
+        .values({
+          organizationId: ORG_A,
+          githubInstallationId: 1001n,
+          githubAccountLogin: "chainops-org",
+          repoAccess: "selected",
+          status: "disconnected",
+          connectedByUserId: fx.user.owner.id,
+        })
+        .returning();
+      await tx.insert(repositories).values({
+        projectId: fx.project.chainVault.id,
+        installationId: old!.id as GitHubInstallationId,
+        githubRepoId: 8888n,
+        fullName: "chainops-org/chainvault",
+        defaultBranch: "main",
+        status: "disconnected",
+        lastError: APP_REMOVED_ERROR,
+      });
+      const audit = new AuditStandIn();
+      const { service } = buildService(tx, {
+        audit,
+        oauthClient: makeOAuthClient(2002n),
+        sync: (records) => {
+          const sync = new GitHubSyncService(
+            new GithubRepositoriesRepository(),
+            {} as never,
+            {} as never,
+            records,
+          );
+          sync.readSnapshot = () =>
+            Promise.resolve({ kind: "granted", githubRepoIds: new Set([8888n]) });
+          return sync;
+        },
+      });
+      const started = await service.startInstall(OWNER_CTX, "session-1", ORG_A);
+      if (!started.ok) throw new Error("start refused");
+
+      const result = await service.handleCallback(OWNER_CTX, "session-1", ORG_A, {
+        code: "oauth-code",
+        state: extractState(started.value.githubUrl),
+      });
+
+      expect(result.ok).toBe(true);
+      const [repo] = await tx.select().from(repositories);
+      expect(repo).toMatchObject({ status: "connected", lastError: null });
+      expect(audit.events).toHaveLength(1);
+      expect(audit.events[0]).toMatchObject({
+        action: "m1.github.connected",
+        details: { installationId: "2002", repositoryIds: [repo!.id] },
       });
     }));
 
