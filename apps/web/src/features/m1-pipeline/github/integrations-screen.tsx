@@ -17,15 +17,12 @@ import styles from "./github.module.css";
 
 const PROBLEMS = {
   removed: {
-    title: "GitHub access was removed",
     text: "The ChainOps GitHub App is no longer installed on this account. New pushes do not start runs until GitHub is connected again.",
   },
   suspended: {
-    title: "GitHub access is suspended",
     text: "The ChainOps GitHub App is suspended on this account. New pushes do not start runs until it is resumed on GitHub.",
   },
   disconnected: {
-    title: null,
     text: "ChainOps lost access to GitHub. New pushes do not start runs until GitHub is connected again.",
   },
 } as const;
@@ -63,8 +60,9 @@ function GitHubCard({
   const [pending, setPending] = useLeaving();
   const [error, setError] = useState<unknown>(undefined);
   const problem = problemOf(connection);
-  const needsConnect =
-    connection.status === "not_connected" || problem === "removed" || problem === "disconnected";
+  const lost = problem === "removed" || problem === "disconnected";
+  const needsConnect = connection.status === "not_connected" || lost;
+  const connectLabel = lost ? "Reconnect on GitHub ↗" : "Connect GitHub ↗";
 
   async function connect() {
     setPending(true);
@@ -84,10 +82,15 @@ function GitHubCard({
         <p className={styles.text}>Not connected</p>
       ) : (
         <div className={styles.statusRow}>
-          {problem === "removed" || problem === "suspended" ? (
-            <strong className={styles.problem}>{PROBLEMS[problem].title}</strong>
+          {problem === "suspended" ? (
+            <strong className={styles.problem}>GitHub access is suspended</strong>
           ) : (
-            <StatusBadge domain="connectionStatus" value={connection.status} variant="pill" dot />
+            <StatusBadge
+              domain="connectionStatus"
+              value={lost ? "disconnected" : connection.status}
+              variant="pill"
+              dot
+            />
           )}
           <span className={styles.account}>{accountLine(connection)}</span>
         </div>
@@ -113,7 +116,7 @@ function GitHubCard({
           aria-busy={pending}
           onClick={() => void connect()}
         >
-          {pending ? "Opening GitHub…" : "Connect GitHub ↗"}
+          {pending ? "Opening GitHub…" : connectLabel}
         </Button>
       )}
       {connection.manageUrl && !needsConnect && <ManageLink url={connection.manageUrl} />}
@@ -140,7 +143,7 @@ function Connection({ orgId, orgSlug }: { readonly orgId: string; readonly orgSl
   return <GitHubCard orgId={orgId} orgSlug={orgSlug} connection={data} />;
 }
 
-/** M1.1.F01. Figma 6290:43516 (connected) and 6290:46202 (not connected). */
+/** M1.1.F01. Figma 6290:43516 (connected) and 6290:46202 (not connected; disconnected reuses it). */
 export function IntegrationsScreen({ orgSlug }: { readonly orgSlug: string }) {
   const { data, error, isPending, refetch } = useMyOrganizations();
   const organization = data?.find((entry) => entry.slug === orgSlug);

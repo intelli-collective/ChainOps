@@ -134,11 +134,11 @@ test("[AC-M1.1.F01] a member sees the state but no action", async () => {
   assert.ok(screen.getByText(/Only Org Owners and Admins can connect GitHub/));
 });
 
-test("[AC-M1.1.F02] access removed on GitHub shows the problem, not Connected", async () => {
+test("[AC-#159] access removed on GitHub shows Disconnected and Reconnect", async () => {
   integrations({ liveAccess: "removed", grantedRepositoryCount: null, manageUrl: null });
-  await screen.findByText("GitHub access was removed");
+  await screen.findByText("Disconnected");
   assert.equal(screen.queryByText("Connected"), null);
-  assert.ok(screen.getByRole("button", { name: /Connect GitHub/ }));
+  assert.ok(screen.getByRole("button", { name: /Reconnect on GitHub/ }));
 });
 
 test("[AC-M1.1.F02] a failed GitHub check says the state may be out of date", async () => {
