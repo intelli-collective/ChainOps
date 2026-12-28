@@ -10,6 +10,7 @@ import { api } from "#api/client";
 import { ApiResponseError } from "#api/response-error";
 import { ErrorDisplay, type ErrorMessageTable, type ProblemDetails } from "#api/error-display";
 import { Button } from "#ui/button";
+import { Dialog } from "#ui/dialog";
 import { ErrorPanel, Loading } from "#ui/screen-states";
 import { ToastProvider, useToast } from "#ui/toast";
 import { ScanBreadcrumb } from "../scans/scan-breadcrumb";
@@ -19,8 +20,6 @@ type Policy =
   operations["ProjectPolicyController_get"]["responses"][200]["content"]["application/json"];
 type Draft = Policy["policy"];
 const policyMessages = {
-  M4_POLICY_VERSION_CONFLICT:
-    "The policy changed since you opened it. Reload and re-apply your change.",
   M4_POLICY_INVALID: "The policy contains unsupported or invalid rules.",
 } satisfies ErrorMessageTable;
 const labels = {
@@ -230,10 +229,6 @@ export function PolicyEditorView({
             checked
             disabled
           />
-          <p className={styles.note}>
-            Existing evaluations and pending approvals keep their policy. Reevaluation of pending
-            runs is not available yet.
-          </p>
         </section>
         <footer className={styles.footer}>
           <div>
@@ -279,15 +274,16 @@ async function read(projectId: string, signal?: AbortSignal) {
 
 function Editor({ document, ...scope }: { document: Policy; orgSlug: string; projectId: string }) {
   const [draft, setDraft] = useState<Draft>(document.policy);
+  const [promptOpen, setPromptOpen] = useState(false);
   const attempt = useRef<{ payload: string; key: string } | null>(null);
   const client = useQueryClient();
   const toast = useToast();
   const mutation = useMutation({
-    mutationFn: async () => {
+    mutationFn: async (reevaluatePending: boolean) => {
       const body = {
         basePolicyVersionId: document.policyVersionId,
         policy: draft,
-        reevaluatePending: false,
+        reevaluatePending,
       };
       const payload = JSON.stringify(body);
       if (attempt.current?.payload !== payload)
@@ -305,7 +301,18 @@ function Editor({ document, ...scope }: { document: Policy; orgSlug: string; pro
       return result.data;
     },
     onSuccess: async (result) => {
-      await client.invalidateQueries({ queryKey: queryKey(scope.projectId) });
+      const refresh = [client.invalidateQueries({ queryKey: queryKey(scope.projectId) })];
+      if (result.reevaluatedRunIds.length > 0) {
+        refresh.push(
+          client.invalidateQueries({
+            queryKey: ["m4", "approvals", scope.orgSlug, scope.projectId],
+          }),
+          client.invalidateQueries({
+            queryKey: ["m4", "approval-review", scope.orgSlug, scope.projectId],
+          }),
+        );
+      }
+      await Promise.all(refresh);
       toast.notify({
         severity: "success",
         title: `Policy v${result.policyVersion} saved`,
@@ -313,22 +320,42 @@ function Editor({ document, ...scope }: { document: Policy; orgSlug: string; pro
       });
     },
   });
+  const save = (reevaluatePending: boolean) => {
+    setPromptOpen(false);
+    mutation.mutate(reevaluatePending);
+  };
   return (
-    <PolicyEditorView
-      {...scope}
-      document={document}
-      draft={draft}
-      setDraft={setDraft}
-      save={() => mutation.mutate()}
-      busy={mutation.isPending}
-      error={mutation.error}
-      reload={() => {
-        setDraft(document.policy);
-        mutation.reset();
-        attempt.current = null;
-        void client.invalidateQueries({ queryKey: queryKey(scope.projectId) });
-      }}
-    />
+    <>
+      <PolicyEditorView
+        {...scope}
+        document={document}
+        draft={draft}
+        setDraft={setDraft}
+        save={() => setPromptOpen(true)}
+        busy={mutation.isPending}
+        error={mutation.error}
+        reload={() => {
+          setDraft(document.policy);
+          mutation.reset();
+          attempt.current = null;
+          void client.invalidateQueries({ queryKey: queryKey(scope.projectId) });
+        }}
+      />
+      <Dialog
+        open={promptOpen}
+        onOpenChange={setPromptOpen}
+        title="Re-check waiting runs?"
+        description="Apply the new policy to runs waiting for approval. Newly blocked runs will leave the Pending list."
+        footer={
+          <div className={styles.actions}>
+            <Button variant="secondary" onClick={() => save(false)}>
+              Save without re-checking
+            </Button>
+            <Button onClick={() => save(true)}>Save and re-check</Button>
+          </div>
+        }
+      />
+    </>
   );
 }
 
