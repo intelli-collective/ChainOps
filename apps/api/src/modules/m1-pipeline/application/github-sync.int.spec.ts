@@ -1,10 +1,13 @@
 import type { DatabaseService, Tx } from "../../../platform/db/database.service.js";
-import type { GitHubInstallationId, m1 } from "@chainops/contracts";
-import { eq } from "drizzle-orm";
+import type { GitHubInstallationId, m1, OrganizationId, ProjectId } from "@chainops/contracts";
+import { eq, sql } from "drizzle-orm";
 import { describe, expect, it } from "vitest";
 import { withRollbackTx } from "../../../../test/support/db/test-database.js";
 import { fx } from "../../../../test/support/fixtures/index.js";
-import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
+import {
+  seedOtherOrganizationProject,
+  seedTenancy,
+} from "../../../../test/support/m5/permission-real.js";
 import { AuditStandIn, PermissionStandIn } from "../../../../test/support/stand-ins/m5/index.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { ProcessGitHubEventHandler } from "../jobs/process-github-event.handler.js";
@@ -14,12 +17,14 @@ import { repositories } from "../infra/tables/repositories.table.js";
 import {
   ACCESS_REMOVED_ERROR,
   APP_REMOVED_ERROR,
+  LINKED_ELSEWHERE_ERROR,
   GitHubSyncService,
   type GitHubSnapshot,
 } from "./github-sync.service.js";
 
 const ORG = fx.org.chainOpsTeam.id;
 const REPO_ID = 8888n;
+const OTHER_PROJECT = "019ae000-0000-7000-8000-000000000903" as ProjectId;
 
 async function setUp(tx: Tx) {
   await seedTenancy(tx);
@@ -76,7 +81,7 @@ async function setUp(tx: Tx) {
     const [repo] = await tx
       .select()
       .from(repositories)
-      .where(eq(repositories.githubRepoId, REPO_ID));
+      .where(eq(repositories.projectId, fx.project.chainVault.id));
     return { status: row!.status, repo: repo!.status, lastError: repo!.lastError };
   };
   const grant = (...ids: bigint[]) => {
@@ -143,5 +148,46 @@ describe("GitHub connection sync (#159)", () => {
       };
       await expect(run()).rejects.toThrow("changed during sync");
       expect(await state()).toMatchObject({ status: "connected", repo: "connected" });
+    }));
+
+  it("[AC-#159] leaves a repository disconnected when another project connected it", () =>
+    withRollbackTx(async (tx) => {
+      const { grant, run, state } = await setUp(tx);
+      grant();
+      await run();
+      await seedOtherOrganizationProject(tx, OTHER_PROJECT);
+      const { rows: owners } = await tx.execute(
+        sql`select organization_id from platform.projects where id = ${OTHER_PROJECT}`,
+      );
+      const [other] = await tx
+        .insert(githubInstallations)
+        .values({
+          organizationId: owners[0]!["organization_id"] as OrganizationId,
+          githubInstallationId: 3003n,
+          githubAccountLogin: "other",
+          repoAccess: "selected",
+          status: "connected",
+          connectedByUserId: fx.user.owner.id,
+        })
+        .returning();
+      await tx.insert(repositories).values({
+        projectId: OTHER_PROJECT,
+        installationId: other!.id as GitHubInstallationId,
+        githubRepoId: REPO_ID,
+        fullName: "other/chainvault",
+        defaultBranch: "main",
+        status: "connected",
+      });
+      grant(REPO_ID);
+      await run();
+      const rows = await tx
+        .select()
+        .from(repositories)
+        .where(eq(repositories.projectId, fx.project.chainVault.id));
+      expect(rows[0]).toMatchObject({
+        status: "disconnected",
+        lastError: LINKED_ELSEWHERE_ERROR,
+      });
+      expect((await state()).status).toBe("connected");
     }));
 });

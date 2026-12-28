@@ -279,4 +279,18 @@ describe("GitHub repository listing (#159)", () => {
     );
     expect(repos).toHaveLength(101);
   });
+
+  it("[AC-#159] treats a rate-limit 403 as unavailable, not as lost access", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+        ),
+    );
+    await expect(
+      new FetchGitHubRepositoriesClient().listInstallationRepositories("test-token"),
+    ).rejects.toThrow(UnavailableError);
+  });
 });

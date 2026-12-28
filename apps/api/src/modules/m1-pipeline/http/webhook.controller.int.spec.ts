@@ -1,4 +1,4 @@
-import type { GitHubInstallationId } from "@chainops/contracts";
+import type { CallContext, CorrelationId, GitHubInstallationId } from "@chainops/contracts";
 import type { INestApplication } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 import { createHmac, randomBytes, randomUUID } from "node:crypto";
@@ -10,6 +10,9 @@ import { seedTenancy } from "../../../../test/support/m5/permission-real.js";
 import { createApi } from "../../../main.js";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { QueueService } from "../../../platform/queue/queue.service.js";
+import { GitHubSyncService } from "../application/github-sync.service.js";
+import { GithubInstallationsRepository } from "../infra/github-installations.repository.js";
+import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
 import { INVALID_SIGNATURE_LIMIT } from "../application/invalid-signature-limiter.js";
 import { githubInstallations } from "../infra/tables/github-installations.table.js";
 import { pipelineConfigs } from "../infra/tables/pipeline-configs.table.js";
@@ -257,6 +260,50 @@ describe("GitHub webhook ingress on the configured API", () => {
         actor: { kind: "system", component: "m1.run-executor" },
       },
     ]);
+  });
+
+  it("[AC-#159] starts no run after an uninstall and starts one again after reconnecting", async () => {
+    const store = app!.get(GithubRepositoriesRepository, { strict: false });
+    const installations = app!.get(GithubInstallationsRepository, { strict: false });
+    const sync = app!.get(GitHubSyncService, { strict: false });
+    const orgId = fx.org.chainOpsTeam.id;
+    const ctx: CallContext = {
+      actor: { kind: "system", component: "m1.github-webhook" },
+      organizationId: orgId,
+      correlationId: randomUUID() as CorrelationId,
+    };
+    const pushFrom = async (installationId: number) => {
+      const body = releasePush(fx.user.pm.email).replace(
+        '"installation":{"id":10001}',
+        `"installation":{"id":${installationId}}`,
+      );
+      expect((await send(body, sign(body), randomUUID())).status).toBe(200);
+      return (await db.db.select().from(pipelineRuns)).length;
+    };
+
+    await db.withTransaction(async (tx) => {
+      const current = await store.lockActiveInstallationForOrgInTx(tx, orgId);
+      await sync.applyInTx(tx, ctx, orgId, current!, { kind: "removed" });
+    });
+    expect(await pushFrom(10001)).toBe(0);
+
+    await db.withTransaction(async (tx) => {
+      const row = await installations.linkForOrgInTx(tx, {
+        organizationId: orgId,
+        githubInstallationId: 10002n,
+        githubAccountLogin: "fixture-account",
+        repoAccess: "all",
+        connectedByUserId: fx.user.owner.id,
+      });
+      await sync.applyInTx(tx, ctx, orgId, row!, {
+        kind: "granted",
+        githubRepoIds: new Set([20001n]),
+      });
+    });
+    expect(await pushFrom(10002)).toBe(1);
+
+    // Put the shared fixture installation back for the other tests.
+    await db.db.update(githubInstallations).set({ githubInstallationId: 10001n });
   });
 
   it("[AC-M1.3.F02] stores a null run author when the pusher does not match a member", async () => {
