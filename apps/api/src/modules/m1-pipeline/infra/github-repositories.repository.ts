@@ -113,7 +113,10 @@ export class GithubRepositoriesRepository {
         .update(githubInstallations)
         .set({
           status,
-          disconnectedAt: status === "disconnected" ? new Date() : null,
+          disconnectedAt:
+            status === "disconnected"
+              ? sql`coalesce(${githubInstallations.disconnectedAt}, now())`
+              : null,
           updatedAt: new Date(),
         })
         .where(eq(githubInstallations.id, installationId));

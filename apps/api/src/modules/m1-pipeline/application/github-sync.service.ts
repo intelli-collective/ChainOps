@@ -118,10 +118,8 @@ export class GitHubSyncService {
 
     const status = snapshot.kind === "removed" ? "disconnected" : "connected";
     const statusChanged = installation.status !== status;
-    if (statusChanged || lost.length > 0 || reconnected.length > 0) {
-      // Also moves `updatedAt`, which tells an older snapshot that it is stale.
-      await this.repo.setInstallationStatusInTx(tx, installationId, status);
-    }
+    // Always written: the new `updatedAt` tells a job holding an older snapshot that it is stale.
+    await this.repo.setInstallationStatusInTx(tx, installationId, status);
 
     const uninstalled = snapshot.kind === "removed" && statusChanged;
     if (uninstalled || lost.length > 0) {
