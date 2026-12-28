@@ -18,15 +18,18 @@ Record a lost GitHub connection from installation webhooks, show it, and let a r
 
 ## 4. Changed files
 - A	apps/api/src/modules/m1-pipeline/application/github-sync.int.spec.ts
+- A	apps/api/src/modules/m1-pipeline/application/github-sync.service.spec.ts
 - A	apps/api/src/modules/m1-pipeline/application/github-sync.service.ts
 - M	apps/api/src/modules/m1-pipeline/application/installation.int.spec.ts
 - M	apps/api/src/modules/m1-pipeline/application/installation.service.ts
 - M	apps/api/src/modules/m1-pipeline/application/repositories.service.spec.ts
 - M	apps/api/src/modules/m1-pipeline/application/repositories.service.ts
+- M	apps/api/src/modules/m1-pipeline/http/webhook.controller.int.spec.ts
 - M	apps/api/src/modules/m1-pipeline/infra/github-repositories.repository.ts
 - A	apps/api/src/modules/m1-pipeline/jobs/process-github-event.handler.ts
 - M	apps/api/src/modules/m1-pipeline/pipeline.jobs.module.ts
 - M	apps/api/src/modules/m1-pipeline/pipeline.module.ts
+- M	apps/api/src/platform/db/database.int.spec.ts
 - M	apps/web/src/features/m1-pipeline/github/github-dom.spec.mjs
 - M	apps/web/src/features/m1-pipeline/github/integrations-screen.tsx
 
@@ -47,34 +50,35 @@ Record a lost GitHub connection from installation webhooks, show it, and let a r
 | Command | Scope | Result | Notes |
 |---|---|---|---|
 | pnpm typecheck / pnpm lint | all | PASS | |
-| pnpm --filter @chainops/api test | unit | FAIL then PASS on rerun | 1171/1172; one run-sandbox timing test passed alone (40/40). Before the last two commits |
-| vitest --project integration m1-pipeline app-wiring | M1 | PASS | 302 passed, 7 skipped |
-| node --test github*.spec.mjs | web GitHub | PASS | 29/29 |
-| pnpm --filter @chainops/web test | web | FAIL | token drift test [#91] fails (loader error, styles untouched); later suites did not run |
+| pnpm --filter @chainops/api test | unit | PASS | 1177/1177 |
+| pnpm --filter @chainops/api test:int | all | FAIL | database.int.spec [#99 AC3] and both [DB-37] fail on the full run here and on clean main; one branch run also failed a tenancy [BR-024] test, not seen in the other runs |
+| vitest --project integration database | that file | PASS | 23/23 |
+| node --test (second half of the web `test` script) | web | PASS | 358 + 124 |
+| node --test src/styles/tokens.spec.mjs | web tokens | FAIL | 10/11, [#91] drift check, module loader error; styles untouched |
 | pnpm test:e2e | all | NOT RUN | stack not started |
 - Coverage: UNAVAILABLE - not collected
-- Not run, and why: e2e and manual "How to test" steps need the running stack and a GitHub App
+- Not run, and why: e2e and the manual "How to test" steps need the running stack and a GitHub App
 - Test limitations: GitHub is stubbed
 
 ## 8. Known limitations and unfinished items
 - Suspension changes nothing stored: the audit catalogue has no cause for it (ASSUMPTION)
-- A repository restored by the job is audited as `m1.github.connected` with a system actor (ASSUMPTION: the catalogue lists a user actor)
+- A repository restored by the job (access granted again) is NOT audited: the catalogue gives `m1.github.connected` a user actor. Only the reconnect callback audits restores (R11 gap)
 - Figma 6290:46226 (project Settings > Integrations) is not built; that page is still a placeholder
-- Open questions for owners: is the project Settings tab part of #159?
+- Open questions for owners: is the project Settings tab part of #159? What audits a restore made by the job?
 
 ## 9. Git
 - Base branch: main
 - Base commit SHA: ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0
 - Implementation branch: 159-repair-broken-github-connection
-- Reviewed implementation commit SHA: 9b08e561a609183b33d67c103df4add66b732511
+- Reviewed implementation commit SHA: 06a1933ec74f9c2532d0e008af212944b838c981
 - Pushed to origin: no
 - Working tree at handoff: unrelated local files only (infra/compose/compose.dev.yaml, two PDFs, CODEBASE-GUIDE.md, docs/reviews/547/)
 - PR: UNAVAILABLE - not opened yet
 
 ## 10. Instructions for Claude's review
-- Review range: `ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0...9b08e561a609183b33d67c103df4add66b732511`
+- Review range: `ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0...06a1933ec74f9c2532d0e008af212944b838c981`
 - Focus first on: github-sync.service.ts, process-github-event.handler.ts, the reconnect path in installation.service.ts
-- Security surfaces touched (A-K): webhook processing, GitHub installation linking
-- Documentation consistency check needed: yes, audit catalogue actor for `m1.github.connected`
+- Security surfaces touched (A-K): UNAVAILABLE - letters not looked up; webhook processing and GitHub installation linking
+- Documentation consistency check needed: yes, job-driven restores have no audit event
 - Commands to re-run: M1 integration tests, github*.spec.mjs
 - Out of scope, don't review: the local files listed in section 9
