@@ -10,7 +10,7 @@ import type {
   RunId,
   UserId,
 } from "@chainops/contracts";
-import { and, desc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
+import { and, asc, desc, eq, gte, inArray, isNotNull, isNull, lt } from "drizzle-orm";
 import { alias } from "drizzle-orm/pg-core";
 import { ConsistencyError } from "../../../platform/errors/platform.error.js";
 import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
@@ -53,6 +53,14 @@ function forFilter(filter?: ApprovalFilter) {
   }
 }
 
+function openPending(projectId: ProjectId) {
+  return and(
+    eq(runGovernance.projectId, projectId),
+    eq(runGovernance.approvalStatus, "pending_approval"),
+    isNull(runGovernance.closedByReevaluationAt),
+  );
+}
+
 interface BoundPolicy {
   readonly runId: RunId;
   readonly decision: PolicyDecision;
@@ -85,6 +93,56 @@ export class GovernanceRepository {
       .where(and(eq(runGovernance.projectId, projectId), eq(runGovernance.runId, runId)))
       .for("update");
     return locked;
+  }
+
+  async findOpenPendingRunIds(projectId: ProjectId): Promise<RunId[]> {
+    const rows = await this.database.db
+      .select({ runId: runGovernance.runId })
+      .from(runGovernance)
+      .where(openPending(projectId))
+      .orderBy(asc(runGovernance.runId));
+    return rows.map(({ runId }) => runId);
+  }
+
+  async lockOpenPendingInTx(
+    tx: Tx,
+    projectId: ProjectId,
+  ): Promise<(typeof runGovernance.$inferSelect)[]> {
+    return tx
+      .select()
+      .from(runGovernance)
+      .where(openPending(projectId))
+      .orderBy(asc(runGovernance.runId))
+      .for("update");
+  }
+
+  async applyReevaluationInTx(
+    tx: Tx,
+    entry: typeof runGovernance.$inferSelect,
+    evaluationId: PolicyEvaluationId,
+    blocked: boolean,
+  ): Promise<void> {
+    const now = new Date();
+    const [updated] = await tx
+      .update(runGovernance)
+      .set({
+        currentPolicyEvaluationId: evaluationId,
+        closedByEvaluationId: blocked ? evaluationId : null,
+        closedByReevaluationAt: blocked ? now : null,
+        rowVersion: entry.rowVersion + 1,
+        updatedAt: now,
+      })
+      .where(
+        and(
+          eq(runGovernance.projectId, entry.projectId),
+          eq(runGovernance.runId, entry.runId),
+          eq(runGovernance.rowVersion, entry.rowVersion),
+          eq(runGovernance.approvalStatus, "pending_approval"),
+          isNull(runGovernance.closedByReevaluationAt),
+        ),
+      )
+      .returning({ runId: runGovernance.runId });
+    if (!updated) throw new ConsistencyError("reevaluation missed its locked pending entry");
   }
 
   async appendHumanDecisionInTx(

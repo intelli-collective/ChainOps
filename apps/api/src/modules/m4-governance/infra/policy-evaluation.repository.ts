@@ -10,7 +10,7 @@ import type {
 } from "@chainops/contracts";
 import { and, desc, eq, type SQL } from "drizzle-orm";
 import type { PolicyRules } from "../domain/policy-rules.schema.js";
-import { DatabaseService } from "../../../platform/db/database.service.js";
+import { DatabaseService, type Tx } from "../../../platform/db/database.service.js";
 import { policyEvaluations } from "./tables/policy-evaluations.table.js";
 import { policyVersions } from "./tables/policy-versions.table.js";
 import { securityScans } from "./tables/security-scans.table.js";
@@ -84,6 +84,45 @@ export class PolicyEvaluationRepository {
       .orderBy(desc(policyVersions.version))
       .limit(1);
     return row;
+  }
+
+  async findStageScanInTx(
+    tx: Tx,
+    projectId: ProjectId,
+    runId: RunId,
+  ): Promise<typeof securityScans.$inferSelect | undefined> {
+    const [scan] = await tx
+      .select({ scan: securityScans })
+      .from(policyEvaluations)
+      .innerJoin(
+        securityScans,
+        and(
+          eq(securityScans.id, policyEvaluations.scanId),
+          eq(securityScans.projectId, policyEvaluations.projectId),
+          eq(securityScans.runId, policyEvaluations.runId),
+        ),
+      )
+      .where(
+        and(
+          eq(policyEvaluations.projectId, projectId),
+          eq(policyEvaluations.runId, runId),
+          eq(policyEvaluations.trigger, "stage"),
+        ),
+      );
+    return scan?.scan;
+  }
+
+  async insertReevaluationInTx(
+    tx: Tx,
+    values: Omit<typeof policyEvaluations.$inferInsert, "trigger"> & {
+      supersedesEvaluationId: PolicyEvaluationId;
+    },
+  ): Promise<PolicyEvaluationId | undefined> {
+    const [saved] = await tx
+      .insert(policyEvaluations)
+      .values({ ...values, trigger: "reevaluation" })
+      .returning({ id: policyEvaluations.id });
+    return saved?.id;
   }
 
   /** A concurrent delivery may win the one-per-run index; the caller reads the winner back. */
