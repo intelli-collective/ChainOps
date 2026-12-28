@@ -32,12 +32,13 @@ Record a lost GitHub connection from installation webhooks, show it, and let a r
 - M	apps/api/src/platform/db/database.int.spec.ts
 - M	apps/web/src/features/m1-pipeline/github/github-dom.spec.mjs
 - M	apps/web/src/features/m1-pipeline/github/integrations-screen.tsx
+- M	docs/predev/04-Contracts/Jobs-and-Events.md
 
 ## 5. Approved references
 - docs/predev/01-Decisions/ADR/ADR-018-github-integration-security.md - rules 1.1, 3, 4
 - docs/predev/01-Decisions/ADR/ADR-026-pipeline-rules.md - rule 11
 - docs/predev/04-Contracts/Jobs-and-Events.md - queue `m1.process-github-event`, audit rows 1-2
-- Not approved / open: suspension audit cause; project Settings tab (below)
+- Not approved / open: suspension audit cause
 
 ## 6. Acceptance criteria
 | AC | Status | Evidence |
@@ -50,6 +51,7 @@ Record a lost GitHub connection from installation webhooks, show it, and let a r
 | Command | Scope | Result | Notes |
 |---|---|---|---|
 | pnpm typecheck / pnpm lint | all | PASS | |
+| vitest --project integration m1-pipeline app-wiring | M1, final commit | PASS | 304 passed, 7 skipped; the full test:int row below predates this commit |
 | pnpm --filter @chainops/api test | unit | PASS | 1177/1177 |
 | pnpm --filter @chainops/api test:int | all | FAIL | database.int.spec [#99 AC3] and both [DB-37] fail on the full run here and on clean main; one branch run also failed a tenancy [BR-024] test, not seen in the other runs |
 | vitest --project integration database | that file | PASS | 23/23 |
@@ -62,23 +64,23 @@ Record a lost GitHub connection from installation webhooks, show it, and let a r
 
 ## 8. Known limitations and unfinished items
 - Suspension changes nothing stored: the audit catalogue has no cause for it (ASSUMPTION)
-- A repository restored by the job (access granted again) is NOT audited: the catalogue gives `m1.github.connected` a user actor. Only the reconnect callback audits restores (R11 gap)
-- Figma 6290:46226 (project Settings > Integrations) is not built; that page is still a placeholder
-- Open questions for owners: is the project Settings tab part of #159? What audits a restore made by the job?
+- A restore made by the job is audited as `m1.github.connected` with a system actor; the lead approved adding that actor to the catalogue on 2026-12-28
+- Figma 6290:46226 (project Settings > Integrations) is moved to a follow-up with #179 (lead, 2026-12-28); that page is still a placeholder
+- Open questions for owners: none
 
 ## 9. Git
 - Base branch: main
 - Base commit SHA: ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0
 - Implementation branch: 159-repair-broken-github-connection
-- Reviewed implementation commit SHA: 06a1933ec74f9c2532d0e008af212944b838c981
+- Reviewed implementation commit SHA: afa6d0c3529b3df07edb582b1ab2baac662c2a90
 - Pushed to origin: no
 - Working tree at handoff: unrelated local files only (infra/compose/compose.dev.yaml, two PDFs, CODEBASE-GUIDE.md, docs/reviews/547/)
 - PR: UNAVAILABLE - not opened yet
 
 ## 10. Instructions for Claude's review
-- Review range: `ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0...06a1933ec74f9c2532d0e008af212944b838c981`
+- Review range: `ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0...afa6d0c3529b3df07edb582b1ab2baac662c2a90`
 - Focus first on: github-sync.service.ts, process-github-event.handler.ts, the reconnect path in installation.service.ts
 - Security surfaces touched (A-K): UNAVAILABLE - letters not looked up; webhook processing and GitHub installation linking
-- Documentation consistency check needed: yes, job-driven restores have no audit event
+- Documentation consistency check needed: yes, audit catalogue row 1 changed
 - Commands to re-run: M1 integration tests, github*.spec.mjs
 - Out of scope, don't review: the local files listed in section 9
