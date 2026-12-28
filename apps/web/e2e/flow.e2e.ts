@@ -223,6 +223,7 @@ test("[AC-M1.3.F02] [AC-M1.4.F01] [AC-M4.4.F02] sign-up to alert on real data", 
       if ((await rule.getAttribute("aria-checked")) === "true") await rule.click();
     }
     await page.getByRole("button", { name: "Save changes" }).click();
+    await page.getByRole("button", { name: "Save without re-checking" }).click();
     await expect(main).toContainText("Policy v2");
 
     const push = signedPush(id, "developer@example.test");
