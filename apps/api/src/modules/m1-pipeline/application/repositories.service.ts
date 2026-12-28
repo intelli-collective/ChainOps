@@ -36,6 +36,8 @@ export const GITHUB_REPOSITORIES_LOGGER: unique symbol = Symbol.for(
   "chainops.m1.GITHUB_REPOSITORIES_LOGGER",
 );
 
+const PAGE_SIZE = 100;
+
 export class GitHubInstallationRevokedError extends Error {
   constructor() {
     super("GitHub installation token rejected");
@@ -48,31 +50,40 @@ export class FetchGitHubRepositoriesClient implements GitHubRepositoriesClient {
   async listInstallationRepositories(
     installationToken: string,
   ): Promise<ReadonlyArray<GitHubInstallationRepo>> {
-    // ASSUMPTION: GET /installation/repositories?per_page=100 lists granted repos; add Link
-    // pagination if >100 repositories are granted.
-    const response = await githubFetch(
-      "https://api.github.com/installation/repositories?per_page=100",
-      {
-        headers: {
-          Accept: "application/vnd.github+json",
-          Authorization: `Bearer ${installationToken}`,
-          "X-GitHub-Api-Version": "2022-11-28",
+    const all: GitHubInstallationRepo[] = [];
+    for (let page = 1; ; page += 1) {
+      const response = await githubFetch(
+        `https://api.github.com/installation/repositories?per_page=${PAGE_SIZE}&page=${page}`,
+        {
+          headers: {
+            Accept: "application/vnd.github+json",
+            Authorization: `Bearer ${installationToken}`,
+            "X-GitHub-Api-Version": "2022-11-28",
+          },
         },
-      },
-    );
-    if (response.status === 401 || response.status === 403 || response.status === 404) {
-      throw new GitHubInstallationRevokedError();
-    }
-    if (!response.ok) throw new UnavailableError("github");
+      );
+      // A rate limit is also a 403; it says nothing about access.
+      if (response.status === 403 && response.headers?.get("x-ratelimit-remaining") === "0") {
+        throw new UnavailableError("github");
+      }
+      if (response.status === 401 || response.status === 403 || response.status === 404) {
+        throw new GitHubInstallationRevokedError();
+      }
+      if (!response.ok) throw new UnavailableError("github");
 
-    const data = await githubJson<{
-      repositories?: ReadonlyArray<{ id: number; full_name: string; default_branch: string }>;
-    }>(response);
-    return (data.repositories ?? []).map((repo) => ({
-      githubRepoId: BigInt(repo.id),
-      fullName: repo.full_name,
-      defaultBranch: repo.default_branch,
-    }));
+      const data = await githubJson<{
+        repositories?: ReadonlyArray<{ id: number; full_name: string; default_branch: string }>;
+      }>(response);
+      const items = data.repositories ?? [];
+      all.push(
+        ...items.map((repo) => ({
+          githubRepoId: BigInt(repo.id),
+          fullName: repo.full_name,
+          defaultBranch: repo.default_branch,
+        })),
+      );
+      if (items.length < PAGE_SIZE) return all;
+    }
   }
 
   async hasBranch(installationToken: string, fullName: string, branch: string): Promise<boolean> {
