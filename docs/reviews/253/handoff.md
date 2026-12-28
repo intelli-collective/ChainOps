@@ -98,3 +98,11 @@ Let the PM apply a saved policy version to runs waiting for approval. Close newl
 - Security surfaces B, C and K. Documentation consistency check for ADR-022 rules 5.1, 7.2 and 7.3.
 - Re-run the policy integration and M4 web commands from section 7. Use the F-07 isolated command if its checkout timeout recurs.
 - Out of scope: contract changes, other modules and finalization changes described in section 8.
+
+## 11. Fix round — 2026-12-28
+
+- Original implementation base: `0ddbf319dfd3c207fd0a90e5e308072af185c974`; old PR head: `cf7d3780343f15180a58ffe373b95d62d2bbb669` (after merging main at `5b7e70e210815870a28b74675a465867662f69d5`).
+- New base: `5b7e70e210815870a28b74675a465867662f69d5`; rebased code head: `4ce9c308366cf3bccecdb0db0a5a35b5913ce19e`.
+- Replayed the five ticket commits in their original order, omitting the two-parent branch-update merge. Resolved the overlapping Drizzle import in `governance.repository.ts` by retaining both sets of imports, exactly as in the former merge commit.
+- Verified the rebased code tree SHA `2738ab94a74e119579d508bfbc76894ddf0473e6` is identical to the old PR head tree. No runtime or test source changes were introduced in this fix round.
+- Commit authors and committers resolve to the PR author's linked GitHub account. Local lint, typecheck and tests were not rerun; fresh CI and reviewer approval are required on the rebased head. The outstanding manual acceptance and architectural decisions remain unchanged.
