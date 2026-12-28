@@ -81,7 +81,7 @@ Source: **§10.3** = spec baseline · **OQ-38** = Gate 1 addition · **R** = rou
 
 | # | Action | Producer | Trigger | Actor | Resource | Write | `details` fields | Source |
 |---|---|---|---|---|---|---|---|---|
-| 1 | `m1.github.connected` | M1 | Install callback verified and linked | user (O/A) | github_installation | InTx | installationId, accountLogin, repositoryIds | §10.3 |
+| 1 | `m1.github.connected` | M1 | Install callback verified and linked, or repository access granted again (webhook) | user (O/A) / system `m1.github-webhook` | github_installation | InTx | installationId, accountLogin, repositoryIds | §10.3 |
 | 2 | `m1.github.disconnected` | M1 | Uninstall / repo access removed (webhook), or org delete | system `m1.github-webhook` / `m5.org-delete` | github_installation | InTx | installationId, cause (`uninstalled`/`repository_access_removed`/`org_deleted`), repositoryIds | §10.3 |
 | 3 | `m1.pipeline_config.changed` | M1 | Config save; build-variable add/edit/delete | user | pipeline_config | InTx | configVersionId, configVersion, changedFields, buildVariableNamesChanged (names only) | §10.3, OQ-31 |
 | 4 | `m1.run.started_manually` | M1 | Manual run, re-run, first run | user | run | InTx | runId, runNumber, branch, commitSha (null for first run until checkout), kind (`manual`/`rerun`/`first_run`), rerunOfRunId? | §10.3 |

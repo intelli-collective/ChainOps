@@ -65,6 +65,7 @@ async function setUp(tx: Tx) {
     db,
     store,
     sync,
+    audit,
   );
   const run = () =>
     handler.handle({
@@ -121,7 +122,12 @@ describe("GitHub connection sync (#159)", () => {
       expect(audit.events[0]).toMatchObject({ details: { cause: "repository_access_removed" } });
       grant(REPO_ID);
       await run();
+      await run();
       expect(await state()).toEqual({ status: "connected", repo: "connected", lastError: null });
+      expect(audit.events.map((event) => event.action)).toEqual([
+        "m1.github.disconnected",
+        "m1.github.connected",
+      ]);
     }));
 
   it("[AC-#159] changes nothing when GitHub gives no answer or reports a suspension", () =>

@@ -1,6 +1,6 @@
 // m1.process-github-event (Jobs-and-Events): `installation` and `installation_repositories`.
 import { Inject, Injectable, type OnModuleInit } from "@nestjs/common";
-import { m1, m5, QUEUE_PAYLOAD_SCHEMAS } from "@chainops/contracts";
+import { type GitHubInstallationId, m1, m5, QUEUE_PAYLOAD_SCHEMAS } from "@chainops/contracts";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { GitHubSyncService } from "../application/github-sync.service.js";
 import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
@@ -13,6 +13,7 @@ export class ProcessGitHubEventHandler implements OnModuleInit {
     private readonly db: DatabaseService,
     private readonly repo: GithubRepositoriesRepository,
     private readonly sync: GitHubSyncService,
+    @Inject(m5.AUDIT_SERVICE) private readonly audit: m5.AuditService,
   ) {}
 
   onModuleInit(): void {
@@ -36,7 +37,20 @@ export class ProcessGitHubEventHandler implements OnModuleInit {
       if (current.updatedAt.getTime() !== before.updatedAt.getTime()) {
         throw new Error("GitHub installation changed during sync");
       }
-      await this.sync.applyInTx(tx, ctx, payload.orgId, current, snapshot);
+      const { reconnected } = await this.sync.applyInTx(tx, ctx, payload.orgId, current, snapshot);
+      // Access came back without a reconnect. The callback audits its own restores.
+      if (reconnected.length === 0) return;
+      await this.audit.recordInTx(tx, ctx, {
+        action: "m1.github.connected",
+        resource: { type: "github_installation", id: current.id },
+        organizationId: payload.orgId,
+        details: {
+          installationId: String(current.githubInstallationId) as GitHubInstallationId,
+          accountLogin: current.githubAccountLogin,
+          repositoryIds: reconnected,
+        },
+        detailsSchemaVersion: 1,
+      });
     });
   }
 }
