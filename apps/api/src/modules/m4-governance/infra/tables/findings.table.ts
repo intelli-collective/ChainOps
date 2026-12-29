@@ -40,9 +40,10 @@ export const findings = governance.table(
     severity: text().$type<FindingSeverity>().notNull(),
     confidence: text().$type<FindingConfidence>().notNull(),
     title: text().notNull(),
-    file: text().notNull(),
-    line: integer().notNull(),
-    contract: text().notNull(),
+    // Null when Slither gave no location (for example a pragma finding); never invented (#222).
+    file: text(),
+    line: integer(),
+    contract: text(),
     presence: text().$type<FindingPresence>().notNull(),
     firstSeenRunId: uuid().$type<RunId>().notNull(),
     lastSeenRunId: uuid().$type<RunId>().notNull(),
