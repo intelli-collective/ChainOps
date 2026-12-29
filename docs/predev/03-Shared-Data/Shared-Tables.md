@@ -558,7 +558,7 @@ Access: Writes: M4 only. Reads: M5 dashboard (counts), release report, M4 UI. Fi
 | `title` | text | rendered as text only |
 | `file`, `line`, `contract` | text / integer / text, nullable | repo-relative; null when Slither gives no location (PROPOSED, #222) |
 | `presence` | code(FindingPresence) | from complete `main` scans only |
-| `first_seen_run_id`, `last_seen_run_id` | UUID → `pipeline.pipeline_runs` | |
+| `first_seen_run_id`, `last_seen_run_id` | UUID → `pipeline.pipeline_runs` | first seen = first run recorded; immutable |
 | `fixed_in_run_id` | UUID → `pipeline.pipeline_runs`, nullable | |
 | `acknowledged_at`, `acknowledged_by_user_id`, `acknowledgement_note` | timestamp / UUID / text, nullable | PM only, reversible, cleared when `fixed` |
 | `created_at`, `updated_at` | timestamp | |
