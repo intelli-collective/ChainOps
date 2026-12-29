@@ -32,7 +32,9 @@ export function gateDenialReasons(
     }
   } else {
     if (view.policyDecision === "blocked") reasons.add("POLICY_BLOCKED");
-    if (view.approvalStatus === "pending_approval") reasons.add("APPROVAL_PENDING");
+    if (view.approvalStatus === "pending_approval" && !view.closedByReevaluation) {
+      reasons.add("APPROVAL_PENDING");
+    }
     if (view.approvalStatus === "rejected") reasons.add("APPROVAL_REJECTED");
     if (view.approvalStatus === "approved") {
       if (view.approvalSource === null) reasons.add("NO_APPROVAL_ENTRY");
