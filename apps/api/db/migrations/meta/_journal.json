@@ -330,6 +330,13 @@
       "when": 1798090524064,
       "tag": "0046_m3_add_contract_transactions_and_rule_type",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1798562870020,
+      "tag": "0047_m4_relax_finding_location",
+      "breakpoints": true
     }
   ]
 }

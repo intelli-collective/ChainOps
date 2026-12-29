@@ -551,12 +551,12 @@ Access: Writes: M4 only. Reads: M5 dashboard (counts), release report, M4 UI. Fi
 |---|---|---|
 | `id` | UUID | primary key |
 | `project_id` | UUID → `platform.projects` | |
-| `identity_hash` | text | hash of (detector, contract, normalized location); **unique `(project_id, identity_hash)`** |
+| `identity_hash` | text | the observation fingerprint: hash of (detector, file, contract, code evidence), no line numbers (#222); **unique `(project_id, identity_hash)`** |
 | `detector` | text | Slither check name (S-REQ "code") |
 | `severity` | code(FindingSeverity) | |
 | `confidence` | code(FindingConfidence) | stored separately (ADR-022 rule 6.1) |
 | `title` | text | rendered as text only |
-| `file`, `line`, `contract` | text / integer / text | repo-relative |
+| `file`, `line`, `contract` | text / integer / text, nullable | repo-relative; null when Slither gives no location (PROPOSED, #222) |
 | `presence` | code(FindingPresence) | from complete `main` scans only |
 | `first_seen_run_id`, `last_seen_run_id` | UUID → `pipeline.pipeline_runs` | |
 | `fixed_in_run_id` | UUID → `pipeline.pipeline_runs`, nullable | |
