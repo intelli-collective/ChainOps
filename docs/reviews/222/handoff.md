@@ -74,3 +74,24 @@ A member sees whether a finding is New, Still present or Fixed on `main`, with i
 - Focus: `finding-tracking.repository.ts` (ordering, locking, transaction failure turning a scan unreadable, project scoping), migration 0047, the finding route's scoping.
 - Security surfaces: untrusted scanner text; tenant scoping of a new read. Docs consistency: T-23, SM-5.
 - Re-run: `finding-tracking.repository.int.spec.ts`, `project-scans.int.spec.ts`.
+
+## Fix round 1
+- Previous reviewed commit: 8b98b6556c5f76eb8a87f43ea20f8954521842f8. New reviewed commit: 4edee0834994c8e925475212016ce2a17c4afe9b. Base unchanged: ff53a99fdbfdc7b59edc6cbe3fdf4e1355cb28d0 (autosquashed).
+
+| Finding | Change | Evidence |
+|---|---|---|
+| R222-01 | Defined as first run recorded (the 0022 guard stays) | Shared-Tables T-23, Deferred-Decisions/M4.md |
+| R222-02 | Concurrency test no longer depends on lock order | `finding-tracking.repository.int.spec.ts` |
+| R222-03 | Reconcile runs in a savepoint; a failure is logged (SQLSTATE only) and the scan succeeds | new test: lock timeout, then repair by the next scan |
+| R222-05 | Not fixed: nothing writes acknowledgements yet; recorded for #233 | Deferred-Decisions/M4.md |
+| R222-07 | Screen says when history is limited to 50 | `finding-screen.tsx` |
+| R222-08, -10 | Recorded as known limits | Deferred-Decisions/M4.md |
+| R222-09 | Stale "open" bullets updated | Deferred-Decisions/M4.md |
+| R222-04 | Not fixed: older than this branch (`slither-stage.service.ts`), needs its own ticket | - |
+| R222-06 | Accepted: measured 6.1 s at 1000 scans x 500 findings | review |
+
+| Command | Result |
+|---|---|
+| `pnpm lint`, `pnpm typecheck` | PASS |
+| integration: `m4-governance/infra`, `project-scans.int.spec.ts` | PASS (40) |
+| `pnpm --filter @chainops/web test` | PASS |
