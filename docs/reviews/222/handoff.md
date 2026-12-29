@@ -95,3 +95,5 @@ A member sees whether a finding is New, Still present or Fixed on `main`, with i
 | `pnpm lint`, `pnpm typecheck` | PASS |
 | integration: `m4-governance/infra`, `project-scans.int.spec.ts` | PASS (40) |
 | `pnpm --filter @chainops/web test` | PASS |
+
+After review round 2: R222-11 fixed (log `event` field) and R222-06 acceptance recorded. Previous reviewed commit 4edee0834994c8e925475212016ce2a17c4afe9b, final code commit 7ce99cdd38489dedd62094ad6904b3d1c527f11a.
