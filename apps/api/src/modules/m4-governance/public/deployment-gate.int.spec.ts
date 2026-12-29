@@ -346,10 +346,8 @@ describe("real provider on PostgreSQL 18", () => {
         })
         .where(eq(runGovernance.runId, summary.runId));
     });
-    expect(await codes(summary.runId, "local_hardhat")).toEqual([
-      "POLICY_BLOCKED",
-      "APPROVAL_PENDING",
-    ]);
+    expect(await codes(summary.runId, "local_hardhat")).toEqual(["POLICY_BLOCKED"]);
+    expect(await codes(summary.runId, "sepolia")).toEqual(["POLICY_BLOCKED"]);
   });
 
   it("[AC-457-01] historical approval stays valid after the project policy changes", async () => {

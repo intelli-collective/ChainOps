@@ -46,6 +46,18 @@ describe("gateDenialReasons (ADR-022 rules 2.5, 8.2)", () => {
           approvalStatus: "pending_approval",
           approvalSource: null,
           policyDecision: "blocked",
+          closedByReevaluation: true,
+        }),
+        ["POLICY_BLOCKED"],
+      ],
+      [
+        "blocked but still pending",
+        "main",
+        "local_hardhat",
+        view({
+          approvalStatus: "pending_approval",
+          policyDecision: "blocked",
+          closedByReevaluation: false,
         }),
         ["POLICY_BLOCKED", "APPROVAL_PENDING"],
       ],
