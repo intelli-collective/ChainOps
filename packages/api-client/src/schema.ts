@@ -4393,6 +4393,44 @@ export interface operations {
               origin: "project" | "dependency" | "mixed" | "unknown";
               fingerprint: string;
             };
+            tracking: {
+              /** @enum {string} */
+              presence: "new" | "still_present" | "fixed";
+              firstSeen: {
+                /** Format: uuid */
+                scanId: string;
+                runNumber: number | null;
+                commitSha: string;
+                /** Format: date-time */
+                startedAt: string;
+              };
+              lastSeen: {
+                /** Format: uuid */
+                scanId: string;
+                runNumber: number | null;
+                commitSha: string;
+                /** Format: date-time */
+                startedAt: string;
+              };
+              fixedIn: {
+                /** Format: uuid */
+                scanId: string;
+                runNumber: number | null;
+                commitSha: string;
+                /** Format: date-time */
+                startedAt: string;
+              } | null;
+              history: {
+                /** Format: uuid */
+                scanId: string;
+                runNumber: number | null;
+                commitSha: string;
+                /** Format: date-time */
+                startedAt: string;
+                /** @enum {string} */
+                event: "first_seen" | "still_present" | "fixed" | "reappeared";
+              }[];
+            } | null;
           };
         };
       };
