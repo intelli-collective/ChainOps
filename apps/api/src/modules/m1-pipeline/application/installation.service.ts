@@ -13,9 +13,11 @@ import { createHash, randomBytes } from "node:crypto";
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { ForbiddenError, UnavailableError } from "../../../platform/errors/platform.error.js";
 import { fail, ok } from "../../../platform/errors/result.js";
+import { GithubRepositoriesRepository } from "../infra/github-repositories.repository.js";
 import { GithubInstallationsRepository } from "../infra/github-installations.repository.js";
 import { githubFetch, githubJson } from "../infra/github/github-http-client.js";
 import { GithubSetupService } from "./github-setup.service.js";
+import { GitHubSyncService, type GitHubSnapshot } from "./github-sync.service.js";
 
 const INSTALL_STATE_BYTES = 32;
 const INSTALL_STATE_TTL_MS = 10 * 60 * 1000; // 10 minutes (ADR-018 rule 1.2)
@@ -135,6 +137,8 @@ export class InstallationService {
     @Optional()
     @Inject(GITHUB_OAUTH_CLIENT)
     private readonly oauthClient: GitHubOAuthClient = new FetchGitHubOAuthClient(),
+    private readonly repositories: GithubRepositoriesRepository,
+    private readonly sync: GitHubSyncService,
   ) {}
 
   async startInstall(
@@ -166,6 +170,18 @@ export class InstallationService {
     return ok({
       githubUrl: `https://github.com/login/oauth/authorize?${query.toString()}`,
       expiresAt: expiresAt.toISOString(),
+    });
+  }
+
+  private hasLinkedRepositories(organizationId: OrganizationId): Promise<boolean> {
+    return this.db.withTransaction(async (tx) => {
+      const current = await this.repositories.findActiveInstallationForOrgInTx(tx, organizationId);
+      if (!current) return false;
+      const linked = await this.repositories.listByInstallationInTx(
+        tx,
+        current.id as GitHubInstallationId,
+      );
+      return linked.length > 0;
     });
   }
 
@@ -277,6 +293,13 @@ export class InstallationService {
       );
     }
 
+    // A reconnect must also bring back the repositories that projects already use. Read them from
+    // GitHub first (BE-12); a first connect has none and needs no call.
+    let snapshot: GitHubSnapshot | undefined;
+    if (await this.hasLinkedRepositories(organizationId)) {
+      snapshot = await this.sync.readSnapshot(access.githubInstallationId);
+    }
+
     const txResult = await this.db.withTransaction(async (tx) => {
       const existing = await this.repo.findActiveByGithubIdInTx(tx, access.githubInstallationId);
       if (existing && existing.organizationId !== organizationId) {
@@ -294,6 +317,10 @@ export class InstallationService {
         return { kind: "already_linked" as const };
       }
 
+      const change = snapshot
+        ? await this.sync.applyInTx(tx, ctx, organizationId, row, snapshot)
+        : undefined;
+
       await this.audit.recordInTx(tx, ctx, {
         action: "m1.github.connected",
         resource: { type: "github_installation", id: row.id },
@@ -301,7 +328,7 @@ export class InstallationService {
         details: {
           installationId: String(access.githubInstallationId) as GitHubInstallationId,
           accountLogin: access.accountLogin,
-          repositoryIds: [],
+          repositoryIds: change?.reconnected ?? [],
         },
         detailsSchemaVersion: 1,
       });

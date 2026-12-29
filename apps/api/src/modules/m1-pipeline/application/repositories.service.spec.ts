@@ -2,7 +2,7 @@ import { type LoggerService } from "@nestjs/common";
 import type { OrganizationId, RepositoryId } from "@chainops/contracts";
 import { Writable } from "node:stream";
 import pino from "pino";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, afterEach, vi } from "vitest";
 import { fx } from "../../../../test/support/fixtures/index.js";
 import { PermissionStandIn, userCtx } from "../../../../test/support/stand-ins/m5/index.js";
 import type { DatabaseService } from "../../../platform/db/database.service.js";
@@ -18,6 +18,7 @@ import {
   GitHubInstallationRevokedError,
   type GitHubRepositoriesClient,
   RepositoriesService,
+  FetchGitHubRepositoriesClient,
 } from "./repositories.service.js";
 
 const ORG_ID = fx.org.chainOpsTeam.id;
@@ -254,5 +255,42 @@ describe("RepositoriesService (T-M1-006)", () => {
         service(() => Promise.resolve(true), false).checkReleaseBranch(CTX, KNOWN_REPOSITORY),
       ).rejects.toThrow(ForbiddenError);
     });
+  });
+});
+
+describe("GitHub repository listing (#159)", () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  it("[AC-#159] reads every page, so no granted repository looks removed", async () => {
+    const page = (from: number, count: number) =>
+      Response.json({
+        repositories: Array.from({ length: count }, (_, i) => ({
+          id: from + i,
+          full_name: `o/r${from + i}`,
+          default_branch: "main",
+        })),
+      });
+    vi.stubGlobal(
+      "fetch",
+      vi.fn().mockResolvedValueOnce(page(1, 100)).mockResolvedValueOnce(page(101, 1)),
+    );
+    const repos = await new FetchGitHubRepositoriesClient().listInstallationRepositories(
+      "test-token",
+    );
+    expect(repos).toHaveLength(101);
+  });
+
+  it("[AC-#159] treats a rate-limit 403 as unavailable, not as lost access", async () => {
+    vi.stubGlobal(
+      "fetch",
+      vi
+        .fn()
+        .mockResolvedValue(
+          new Response("{}", { status: 403, headers: { "x-ratelimit-remaining": "0" } }),
+        ),
+    );
+    await expect(
+      new FetchGitHubRepositoriesClient().listInstallationRepositories("test-token"),
+    ).rejects.toThrow(UnavailableError);
   });
 });

@@ -18,6 +18,7 @@ import pg from "pg";
 import { afterAll, beforeAll, expect, it, vi } from "vitest";
 import drizzleConfig from "../../../drizzle.config.js";
 import { migrate } from "../../migrate.js";
+import { ProcessGitHubEventHandler } from "../../modules/m1-pipeline/jobs/process-github-event.handler.js";
 import { WorkerModule } from "../../worker.module.js";
 import { createDatabasePool } from "./database.pool.js";
 import { DatabaseService, type Tx } from "./database.service.js";
@@ -347,6 +348,9 @@ it("[#99 AC3] SIGTERM lets the real worker entry point finish an active job", as
     import { setTimeout } from "node:timers/promises";
     import { startWorker } from "./dist/worker.js";
     import { QueueService } from "./dist/platform/queue/queue.service.js";
+    import { ProcessGitHubEventHandler } from "./dist/modules/m1-pipeline/jobs/process-github-event.handler.js";
+    // This test drives the queue with its own handler.
+    ProcessGitHubEventHandler.prototype.onModuleInit = () => {};
     const { app, stopped } = await startWorker(process);
     const queue = app.get(QueueService);
     queue.register("m1.process-github-event", async () => {
@@ -542,6 +546,10 @@ it("[JOB-08] wakes the internal worker over HTTP only after commit", async () =>
   vi.stubEnv("DB_PROFILE", "standard");
   vi.stubEnv("CHAINOPS_QUEUE_BACKSTOP_POLL_SECONDS", "60");
   vi.stubEnv("CHAINOPS_WALLET_KEY", WORKER_KEY_PLACEHOLDER);
+  // This test drives the queue with its own handler.
+  const production = vi
+    .spyOn(ProcessGitHubEventHandler.prototype, "onModuleInit")
+    .mockImplementation(() => {});
   const workerApp = await NestFactory.create(WorkerModule, { logger: false });
   const worker = workerApp.get(QueueService);
   const producer = new QueueService("api");
@@ -587,6 +595,7 @@ it("[JOB-08] wakes the internal worker over HTTP only after commit", async () =>
     await invalid.body?.cancel();
   } finally {
     requested.mockRestore();
+    production.mockRestore();
     await workerApp.close();
     await producer.stop();
     await database.onApplicationShutdown();

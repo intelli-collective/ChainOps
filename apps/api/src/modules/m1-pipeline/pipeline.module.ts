@@ -2,6 +2,7 @@ import { Module } from "@nestjs/common";
 import { m1 } from "@chainops/contracts";
 import { ArtifactIngestService } from "./application/artifact-ingest.service.js";
 import { ArtifactReadServiceImpl } from "./application/artifact-read.service.js";
+import { GitHubSyncService } from "./application/github-sync.service.js";
 import { GithubSetupService } from "./application/github-setup.service.js";
 import { InstallationTokenService } from "./application/installation-token.service.js";
 import { PipelineConfigService } from "./application/pipeline-config.service.js";
@@ -34,6 +35,7 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     GithubSetupService,
     InstallationTokenService,
     GithubRepositoriesRepository,
+    GitHubSyncService,
     GitHubStatusFacade,
     { provide: m1.GITHUB_STATUS_SERVICE, useExisting: GitHubStatusFacade },
     ArtifactsRepository,
@@ -64,6 +66,7 @@ import { RpcClientFactoryImpl } from "./public/rpc-client-factory.js";
     DataEncryptionService,
     InstallationTokenService,
     GithubRepositoriesRepository,
+    GitHubSyncService,
     PipelineConfigRepository,
     m1.GITHUB_STATUS_SERVICE,
     RunsRepository,

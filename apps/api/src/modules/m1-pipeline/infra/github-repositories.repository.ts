@@ -5,7 +5,7 @@ import type {
   ProjectId,
   RepositoryId,
 } from "@chainops/contracts";
-import { and, count, eq, isNull, sql } from "drizzle-orm";
+import { and, count, eq, inArray, isNull, notInArray, sql } from "drizzle-orm";
 import type { Tx } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { githubInstallations } from "./tables/github-installations.table.js";
@@ -83,6 +83,114 @@ export class GithubRepositoriesRepository {
         .limit(1)
         .for("no key update");
       return row;
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  /** Every repository a project linked through this installation, whatever its status. */
+  async listByInstallationInTx(
+    tx: Tx,
+    installationId: GitHubInstallationId,
+  ): Promise<ReadonlyArray<RepositoryRecord>> {
+    try {
+      return await tx
+        .select()
+        .from(repositories)
+        .where(eq(repositories.installationId, installationId));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async setInstallationStatusInTx(
+    tx: Tx,
+    installationId: GitHubInstallationId,
+    status: GithubInstallationRecord["status"],
+  ): Promise<void> {
+    try {
+      await tx
+        .update(githubInstallations)
+        .set({
+          status,
+          disconnectedAt:
+            status === "disconnected"
+              ? sql`coalesce(${githubInstallations.disconnectedAt}, now())`
+              : null,
+          updatedAt: new Date(),
+        })
+        .where(eq(githubInstallations.id, installationId));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async disconnectRepositoriesInTx(
+    tx: Tx,
+    ids: ReadonlyArray<RepositoryId>,
+    lastError: string,
+  ): Promise<void> {
+    if (ids.length === 0) return;
+    try {
+      await tx
+        .update(repositories)
+        .set({ status: "disconnected", lastError, updatedAt: new Date() })
+        .where(inArray(repositories.id, [...ids]));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  /** `false`: another project connected this GitHub repository in the meantime (T-14). */
+  async reconnectRepositoryInTx(tx: Tx, repository: RepositoryRecord): Promise<boolean> {
+    try {
+      const [taken] = await tx
+        .select({ id: repositories.id })
+        .from(repositories)
+        .where(
+          and(
+            eq(repositories.githubRepoId, repository.githubRepoId),
+            eq(repositories.status, "connected"),
+          ),
+        )
+        .limit(1);
+      if (taken) return false;
+      await tx
+        .update(repositories)
+        .set({ status: "connected", lastError: null, updatedAt: new Date() })
+        .where(eq(repositories.id, repository.id));
+      return true;
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  async setRepositoryErrorInTx(tx: Tx, id: RepositoryId, lastError: string): Promise<void> {
+    try {
+      await tx
+        .update(repositories)
+        .set({ lastError, updatedAt: new Date() })
+        .where(eq(repositories.id, id));
+    } catch {
+      throw new UnavailableError("database");
+    }
+  }
+
+  /** Forgets listed-but-unlinked repositories GitHub no longer grants. */
+  async pruneGrantedInTx(
+    tx: Tx,
+    installationId: GitHubInstallationId,
+    keep: ReadonlyArray<bigint>,
+  ): Promise<void> {
+    const own = eq(grantedRepositories.installationId, installationId);
+    try {
+      await tx
+        .delete(grantedRepositories)
+        .where(
+          keep.length === 0
+            ? own
+            : and(own, notInArray(grantedRepositories.githubRepoId, [...keep])),
+        );
     } catch {
       throw new UnavailableError("database");
     }
