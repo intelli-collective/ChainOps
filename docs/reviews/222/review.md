@@ -75,3 +75,31 @@ Not counted as requirements: nullable T-23 `file` / `line` / `contract` (PROPOSE
 | Figma fidelity of 6290:41393: not compared | Kaveesha |
 | Lead approval of the nullable T-23 columns (merge blocker) | @Trishan0 |
 | Red CI `test-unit`: re-run, and triage if it fails again (merge blocker) | Kaveesha re-runs; M1 (@Trishan0) triages the spec |
+
+---
+
+## Review round 2 - 2026-12-29
+- Previous reviewed SHA: 8b98b6556c5f76eb8a87f43ea20f8954521842f8; new reviewed SHA: 4edee0834994c8e925475212016ce2a17c4afe9b; delta reviewed: 8b98b655..4edee083 (autosquashed, base unchanged; range-diff checked). Only the handoff and this report follow it (HEAD e6fd2dc7).
+
+| ID | Previous status | Outcome | Evidence |
+|---|---|---|---|
+| R222-01 | Open | Fixed and verified (by definition) | T-23 and the M4 decision now say "first run recorded"; the guard is unchanged. The lead sees the T-23 wording in the same approval. |
+| R222-02 | Open | Fixed and verified | The assertion that depended on lock order is gone; presence and last seen hold in either order. |
+| R222-03 | Open | Fixed and verified | `scan-observations.repository.ts` runs reconcile in a savepoint. Re-probed through `runSlither` with 23514, 40P01 and 57014: scan `succeeded`, 8 observations kept, replay `succeeded`. The new lock-timeout test passes (55P03 logged, next scan repairs). The log line carries no error message or scanner text. |
+| R222-04 | Open | Not fixed (pre-existing) | Needs its own ticket. It is now safe to fix: the savepoint keeps reconcile errors out of it. Owner: Kaveesha. |
+| R222-05 | Open | Not fixed, deferred to #233 | Recorded in Deferred-Decisions/M4.md. Nothing writes acknowledgements yet. Owner: Kaveesha. |
+| R222-06 | Open | Not fixed, proposed accept | Measurements unchanged. Owner: Kaveesha; accepting it needs her name and date, which are not recorded. |
+| R222-07 | Open | Fixed and verified | The screen notes "latest 50" when the list has 50 entries. No component test for the note. |
+| R222-08 | Open | Documented as a known limit | Deferred-Decisions/M4.md. Owner: Kaveesha. |
+| R222-09 | Open | Fixed and verified | Both older bullets now point to the #222 entry. |
+| R222-10 | Open | Documented as a known limit | Deferred-Decisions/M4.md. Owner: Kaveesha. |
+
+- New findings:
+
+| ID | Severity | File | Issue | Recommended fix | Status |
+|---|---|---|---|---|---|
+| R222-11 | Low | apps/api/src/modules/m4-governance/infra/scan-observations.repository.ts:37 | The new log line has no `event` name and puts data in the message (LOG-02, LOG-03). A skipped reconcile is therefore hard to search or count, and the stored T-23 stays stale until the next `main` scan. CONFIRMED. Owner: Kaveesha. | `logger.error({ event: "m4.findings.reconcile_failed", projectId, sqlState })` | Open |
+
+- Tests re-run: `m4-governance/infra`, `project-scans.int.spec.ts`, `stage-service.int.spec.ts` with three temporary probe cases - 103 passed; web tests passed. CI on PR #573: all checks pass, including `test-unit` (the earlier red run is cleared) and `test-integration`; `e2e` was still pending at the time of writing.
+- Still open outside the findings: lead approval of migration 0047 and the T-23 wording (@Trishan0); the live non-author run of the three test steps (DoD A19); Figma comparison (not done).
+- Decision: **PASS WITH WARNINGS** - no open Critical or High finding; all Medium findings from round 1 are fixed except the pre-existing R222-04.
