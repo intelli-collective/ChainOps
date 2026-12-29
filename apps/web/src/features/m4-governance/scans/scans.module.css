@@ -248,3 +248,12 @@
 .muted {
   color: var(--co-text-secondary);
 }
+
+.history {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding-left: 18px;
+  color: var(--co-text-secondary);
+  font-size: var(--co-type-small-size);
+}

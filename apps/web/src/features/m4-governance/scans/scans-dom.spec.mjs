@@ -214,6 +214,53 @@ test("[AC-M4.1.F02-01] the finding shows its code location and renders scanner t
   assert.match(out, /&lt;script&gt;/);
 });
 
+const ref = (runNumber, scanId) => ({
+  scanId,
+  runNumber,
+  commitSha: "b74a1d0aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+  startedAt: "2026-12-18T09:59:00.000Z",
+});
+const findingPage = (tracking) =>
+  renderToStaticMarkup(
+    createElement(FindingView, {
+      ...base,
+      scanId: "s",
+      data: { scan: scan({}), finding: finding({}), tracking },
+      error: undefined,
+    }),
+  );
+
+test("[AC-#222] a fixed finding shows its state, where it was fixed and its history", () => {
+  const out = findingPage({
+    presence: "fixed",
+    firstSeen: ref(128, "a"),
+    lastSeen: ref(129, "b"),
+    fixedIn: ref(130, "c"),
+    history: [
+      { ...ref(130, "c"), event: "fixed" },
+      { ...ref(129, "b"), event: "reappeared" },
+    ],
+  });
+  assert.match(out, /Fixed in run #130 · last reported in run #129/);
+  assert.match(out, /History on main/);
+  assert.match(out, /data-variant="outlined"[^>]*>Fixed</);
+  assert.match(out, /Came back/);
+});
+
+test("[AC-#222] a still present finding says so, and an untracked one is not called new", () => {
+  const present = findingPage({
+    presence: "still_present",
+    firstSeen: ref(128, "a"),
+    lastSeen: ref(130, "c"),
+    fixedIn: null,
+    history: [{ ...ref(130, "c"), event: "still_present" }],
+  });
+  assert.match(present, /Still present in the latest main scan, run #130/);
+  const untracked = findingPage(null);
+  assert.match(untracked, /Not tracked/);
+  assert.doesNotMatch(untracked, /History on main|>New</);
+});
+
 test("[#220] an unknown finding shows not found", () => {
   const error = new ApiResponseError(undefined, new globalThis.Response(null, { status: 404 }));
   const out = renderToStaticMarkup(

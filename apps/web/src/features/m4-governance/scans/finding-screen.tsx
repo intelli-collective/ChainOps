@@ -11,10 +11,24 @@ import { Denied, ErrorPanel, Loading } from "#ui/screen-states";
 import { StatusBadge } from "#ui/status-badge";
 import { links, type ProjectId } from "@chainops/contracts";
 import { ScanBreadcrumb } from "./scan-breadcrumb";
-import { findingId, runLabel, scanHref, type ProjectScan, type ScanFinding } from "./scans";
+import {
+  findingId,
+  historyLabels,
+  presenceSummary,
+  runLabel,
+  scanHref,
+  scanRefLabel,
+  type FindingTracking,
+  type ProjectScan,
+  type ScanFinding,
+} from "./scans";
 import styles from "./scans.module.css";
 
-type FindingResponse = { scan: ProjectScan; finding: ScanFinding };
+type FindingResponse = {
+  scan: ProjectScan;
+  finding: ScanFinding;
+  tracking: FindingTracking | null;
+};
 
 type ViewProps = {
   orgSlug: string;
@@ -24,6 +38,9 @@ type ViewProps = {
   error: unknown;
   retry: () => void;
 };
+
+/** The API returns at most this many entries. */
+const HISTORY_LIMIT = 50;
 
 const originLabels = {
   project: "Project code",
@@ -55,7 +72,7 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
   } else if (!data) {
     body = <Loading message="Loading finding…" />;
   } else {
-    const { scan, finding } = data;
+    const { scan, finding, tracking } = data;
     body = (
       <>
         {/* Scanner text is untrusted: rendered as text by React, never as markup. */}
@@ -68,8 +85,24 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
         <div className={styles.panel}>
           <div className={styles.badges}>
             <StatusBadge domain="findingSeverity" value={finding.severity} variant="outlined" />
+            {tracking && (
+              <StatusBadge domain="findingPresence" value={tracking.presence} variant="outlined" />
+            )}
             <span>{finding.confidence} confidence</span>
           </div>
+          {tracking ? (
+            <p className={styles.note}>
+              First detected in {scanRefLabel(tracking.firstSeen)} · commit{" "}
+              {tracking.firstSeen.commitSha.slice(0, 7)} ·{" "}
+              <LocalTime value={tracking.firstSeen.startedAt} />
+              <br />
+              {presenceSummary(tracking)} · Rechecked automatically on later scans
+            </p>
+          ) : (
+            <p className={styles.note}>
+              Not tracked: no successful scan of main has reported this finding.
+            </p>
+          )}
           <dl className={styles.metadata}>
             <div>
               <dt>File</dt>
@@ -110,6 +143,25 @@ export function FindingView({ orgSlug, projectId, scanId, data, error, retry }: 
             · commit {scan.commitSha.slice(0, 7)} · {<LocalTime value={scan.startedAt} />}
           </p>
         </div>
+        {tracking && (
+          <div className={styles.panel}>
+            <h2 id="history-heading">History on main</h2>
+            {tracking.history.length >= HISTORY_LIMIT && (
+              <p className={styles.note}>Showing the latest {HISTORY_LIMIT} entries.</p>
+            )}
+            <ol className={styles.history} aria-labelledby="history-heading">
+              {tracking.history.map((entry) => (
+                <li key={entry.scanId}>
+                  <strong>{historyLabels[entry.event]}</strong> in{" "}
+                  <Link className={styles.link} href={scanHref(orgSlug, projectId, entry.scanId)}>
+                    {scanRefLabel(entry)}
+                  </Link>{" "}
+                  · commit {entry.commitSha.slice(0, 7)} · <LocalTime value={entry.startedAt} />
+                </li>
+              ))}
+            </ol>
+          </div>
+        )}
         <div className={styles.panel}>
           <h2>Slither description</h2>
           <p className={styles.description}>{finding.description}</p>
