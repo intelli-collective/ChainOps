@@ -10,6 +10,9 @@ export type ScanFindingsPage =
 export type ScanFinding = ScanFindingsPage["items"][number];
 export type FindingSeverity = ScanFinding["severity"];
 export type ScanStatus = ProjectScan["status"];
+export type FindingTracking = NonNullable<
+  operations["ProjectScansController_finding"]["responses"][200]["content"]["application/json"]["tracking"]
+>;
 export type ScanPolicy = NonNullable<
   operations["ProjectScansController_policy"]["responses"][200]["content"]["application/json"]["policy"]
 >;
@@ -38,6 +41,27 @@ export const revision = (scan: ProjectScan) => `${scan.commitSha.slice(0, 7)} ·
 
 export const runLabel = (scan: ProjectScan) =>
   scan.runNumber === null ? "Run" : `Run #${scan.runNumber}`;
+
+export const historyLabels: Record<FindingTracking["history"][number]["event"], string> = {
+  first_seen: "First detected",
+  still_present: "Still present",
+  fixed: "Fixed",
+  reappeared: "Came back",
+};
+
+export const scanRefLabel = (ref: FindingTracking["firstSeen"]) =>
+  ref.runNumber === null ? "a run" : `run #${ref.runNumber}`;
+
+/** The second line of the state block (Figma 6290:41393). */
+export function presenceSummary(tracking: FindingTracking): string {
+  if (tracking.fixedIn) {
+    return `Fixed in ${scanRefLabel(tracking.fixedIn)} · last reported in ${scanRefLabel(tracking.lastSeen)}`;
+  }
+  const latest = scanRefLabel(tracking.lastSeen);
+  return tracking.presence === "new"
+    ? `New in the latest main scan, ${latest}`
+    : `Still present in the latest main scan, ${latest}`;
+}
 
 export const scanHref = (orgSlug: string, projectId: string, scanId: string) =>
   links.scan(orgSlug, projectId as ProjectId, scanId as ScanId);
