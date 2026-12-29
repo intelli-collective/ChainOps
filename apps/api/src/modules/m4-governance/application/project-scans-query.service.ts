@@ -22,6 +22,7 @@ import { type CallContext, m1, m5, type ProjectId, type ScanId } from "@chainops
 import { DatabaseService } from "../../../platform/db/database.service.js";
 import { UnavailableError } from "../../../platform/errors/platform.error.js";
 import { compareScans, comparability } from "../domain/scan-comparison.js";
+import { mainScans, trackFindings, type MainScan } from "../infra/finding-tracking.repository.js";
 import { ScanInsightRepository } from "../infra/scan-insight.repository.js";
 import { policyEvaluations } from "../infra/tables/policy-evaluations.table.js";
 import { findingObservations } from "../infra/tables/finding-observations.table.js";
@@ -35,6 +36,8 @@ import type {
   ScanFindingResponse,
 } from "../http/project-scans.schema.js";
 import { assertProjectVisible, scanNotFound } from "./project-visibility.js";
+
+const HISTORY_LIMIT = 50;
 
 type ScanRow = typeof securityScans.$inferSelect;
 type ObservationRow = typeof findingObservations.$inferSelect;
@@ -211,7 +214,51 @@ export class ProjectScansQueryService {
         ),
     );
     if (!row) throw scanNotFound("Finding not found.");
-    return { scan, finding: toFinding(row) };
+    const tracking = await this.tracking(ctx, projectId, row.fingerprint);
+    return { scan, finding: toFinding(row), tracking };
+  }
+
+  /** The finding's state and history on `main`, or null when no `main` scan reported it. */
+  private async tracking(
+    ctx: CallContext,
+    projectId: ProjectId,
+    fingerprint: string,
+  ): Promise<ScanFindingResponse["tracking"]> {
+    const { scans, state } = await this.query(() =>
+      this.database.withTransaction(async (tx) => {
+        const scans = await mainScans(tx, projectId);
+        const tracked = await trackFindings(tx, projectId, scans, fingerprint);
+        return { scans, state: tracked.get(fingerprint) };
+      }),
+    );
+    if (!state) return null;
+    const scanAt = (index: number) => scans[index] as MainScan;
+    const history = state.events.slice(-HISTORY_LIMIT).reverse();
+    const shown = [
+      state.firstSeen,
+      state.lastSeen,
+      ...(state.fixedIn === null ? [] : [state.fixedIn]),
+      ...history.map((entry) => entry.scan),
+    ];
+    const summaries = await this.runs.getRunSummaries(ctx, [
+      ...new Set(shown.map((index) => scanAt(index).runId)),
+    ]);
+    const ref = (index: number) => {
+      const scan = scanAt(index);
+      return {
+        scanId: scan.id,
+        runNumber: summaries.get(scan.runId)?.runNumber ?? null,
+        commitSha: scan.commitSha,
+        startedAt: scan.startedAt.toISOString(),
+      };
+    };
+    return {
+      presence: state.presence,
+      firstSeen: ref(state.firstSeen),
+      lastSeen: ref(state.lastSeen),
+      fixedIn: state.fixedIn === null ? null : ref(state.fixedIn),
+      history: history.map((entry) => ({ ...ref(entry.scan), event: entry.event })),
+    };
   }
 
   /** The run's current policy decision as a filter; `not_evaluated` means no evaluation yet. */

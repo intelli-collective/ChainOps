@@ -1,4 +1,5 @@
 import {
+  FINDING_PRESENCE_VALUES,
   FINDING_SEVERITY_VALUES,
   POLICY_DECISION_VALUES,
   POLICY_EVALUATION_TRIGGER_VALUES,
@@ -74,9 +75,33 @@ export const projectFindingsPage = z.strictObject({
   nextCursor: z.string().nullable(),
 });
 
+/** One succeeded `main` scan in a finding's history. */
+const trackedScan = z.strictObject({
+  scanId: z.uuid(),
+  runNumber: z.number().int().positive().nullable(),
+  commitSha: z.string(),
+  startedAt: z.iso.datetime(),
+});
+
+const findingTracking = z.strictObject({
+  /** The finding's state on `main` now, whichever scan is being read. */
+  presence: z.enum(FINDING_PRESENCE_VALUES),
+  firstSeen: trackedScan,
+  lastSeen: trackedScan,
+  fixedIn: trackedScan.nullable(),
+  /** Newest first, at most 50 entries. */
+  history: z.array(
+    trackedScan.extend({
+      event: z.enum(["first_seen", "still_present", "fixed", "reappeared"]),
+    }),
+  ),
+});
+
+/** `tracking` is null when no `main` scan has reported the finding; that is not "new". */
 export const scanFindingResponse = z.strictObject({
   scan: projectScanItem,
   finding: projectFindingItem,
+  tracking: findingTracking.nullable(),
 });
 
 const evaluation = z.strictObject({

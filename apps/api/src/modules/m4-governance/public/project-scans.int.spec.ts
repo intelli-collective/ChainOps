@@ -177,6 +177,27 @@ describe("project scans routes", () => {
     expect((await get(`/${scanIds.full}/findings?cursor=99999999999`)).status).toBe(400);
   });
 
+  it("[AC-#222] returns the finding's state and history on main, newest first", async () => {
+    type Tracking = {
+      presence: string;
+      firstSeen: { scanId: string };
+      fixedIn: { scanId: string; runNumber: number | null } | null;
+      history: { event: string; scanId: string }[];
+    };
+    const { tracking } = (await (await get(`/${scanIds.full}/findings/1`)).json()) as {
+      tracking: Tracking | null;
+    };
+    // The later clean scan of this project no longer reports it.
+    expect(tracking?.presence).toBe("fixed");
+    expect(tracking?.firstSeen.scanId).toBe(scanIds.full);
+    expect(tracking?.fixedIn?.scanId).toBe(scanIds.clean);
+    expect(typeof tracking?.fixedIn?.runNumber).toBe("number");
+    expect(tracking?.history.map((entry) => [entry.event, entry.scanId])).toEqual([
+      ["fixed", scanIds.clean],
+      ["first_seen", scanIds.full],
+    ]);
+  });
+
   it("[AC-M4.1.F02-03] a scan with no findings is an empty page, not an error", async () => {
     expect(await (await get(`/${scanIds.clean}/findings`)).json()).toEqual({
       items: [],
