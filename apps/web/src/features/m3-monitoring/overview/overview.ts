@@ -68,3 +68,10 @@ export function throughputTotal(buckets: readonly ThroughputBucket[]): number {
 export function throughputMax(buckets: readonly ThroughputBucket[]): number {
   return buckets.reduce((max, bucket) => Math.max(max, ...Object.values(bucket.series), 0), 0);
 }
+
+/** Y-axis tick values for the throughput chart, top (max) to bottom (0), matching the bar heights' scale. */
+export function throughputAxisTicks(max: number): readonly number[] {
+  if (max <= 0) return [0];
+  const steps = 3;
+  return Array.from({ length: steps + 1 }, (_, i) => Math.round((max * (steps - i)) / steps));
+}
