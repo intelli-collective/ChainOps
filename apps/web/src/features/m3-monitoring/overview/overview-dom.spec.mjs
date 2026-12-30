@@ -113,7 +113,11 @@ test("[#574] the chart shows a y-axis scale and only every fourth hour as an x-a
   );
   assert.equal(bucketLabels.length, 24);
   bucketLabels.forEach((text, index) => {
-    assert.equal(text !== "", index % 4 === 0, `bucket ${index} label should be ${index % 4 === 0 ? "shown" : "empty"}`);
+    assert.equal(
+      text !== "",
+      index % 4 === 0,
+      `bucket ${index} label should be ${index % 4 === 0 ? "shown" : "empty"}`,
+    );
   });
 });
 test("[#276] switching the network re-queries the overview for the selected chain", async () => {
