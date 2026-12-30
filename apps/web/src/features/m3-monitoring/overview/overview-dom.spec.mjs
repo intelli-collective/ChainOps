@@ -100,6 +100,26 @@ test("[#276] FR-M3-026: a project with no watchers shows the empty state, not a 
   await screen.findByText("No watchers configured");
   assert.equal(screen.queryByText("Monitored Contracts"), null);
 });
+test("[#574] the chart shows a y-axis scale and only every fourth hour as an x-axis label", async () => {
+  respondWith(() => reply(200, summary()));
+  const { container } = mount(OverviewScreen);
+  await screen.findByText("248");
+  assert.deepEqual(
+    [...container.querySelectorAll(".axis span")].map((node) => node.textContent),
+    ["3", "2", "1", "0"],
+  );
+  const bucketLabels = [...container.querySelectorAll(".bucketLabel")].map(
+    (node) => node.textContent,
+  );
+  assert.equal(bucketLabels.length, 24);
+  bucketLabels.forEach((text, index) => {
+    assert.equal(
+      text !== "",
+      index % 4 === 0,
+      `bucket ${index} label should be ${index % 4 === 0 ? "shown" : "empty"}`,
+    );
+  });
+});
 test("[#276] switching the network re-queries the overview for the selected chain", async () => {
   respondWith(() => reply(200, summary()));
   mount(OverviewScreen);

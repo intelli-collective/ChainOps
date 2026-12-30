@@ -189,13 +189,22 @@ describe("[C-05] demo run fixtures on PostgreSQL and the real API", () => {
       for (let step = 0; step < steps; step++) expect(await advance()).toBe("seeded");
       const execution = new RunExecutionRepository();
       const key = { projectId: fx.project.chainVault.id, runId: demoRunId(130) };
-      await db.withTransaction(async (tx) => {
-        await execution.interruptInTx(tx, key, {
-          code: "worker_interrupted",
-          summary: "Worker interrupted",
+      // Run 130's seeded startedAt is anchored to the fixture "now" (2026-12-05); interrupting
+      // it against the real wall clock computes a duration that overflows the durationMs column
+      // once enough real time has passed. Freeze Date to the fixture's time so the computed
+      // duration stays realistic, without touching real async I/O timers.
+      vi.useFakeTimers({ now: new Date("2026-12-05T10:05:00.000Z"), toFake: ["Date"] });
+      try {
+        await db.withTransaction(async (tx) => {
+          await execution.interruptInTx(tx, key, {
+            code: "worker_interrupted",
+            summary: "Worker interrupted",
+          });
+          await execution.finishInterruptedInTx(tx, key, true);
         });
-        await execution.finishInterruptedInTx(tx, key, true);
-      });
+      } finally {
+        vi.useRealTimers();
+      }
       const ended = await snapshot();
       expect(ended[1].find(({ id }) => id === key.runId)).toMatchObject({
         status: "finished",

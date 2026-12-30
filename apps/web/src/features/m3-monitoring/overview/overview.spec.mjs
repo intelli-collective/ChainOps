@@ -5,6 +5,7 @@ import {
   lastSeenLabel,
   networkName,
   shortAddress,
+  throughputAxisTicks,
   throughputMax,
   throughputSeries,
   throughputTotal,
@@ -48,6 +49,12 @@ test("[#276] throughput helpers derive stable series order, the grand total and 
   assert.equal(throughputMax(buckets), 5);
   assert.equal(throughputTotal([]), 0);
   assert.equal(throughputMax([]), 0);
+});
+
+test("[#574] axis ticks scale from 0 to the bucket max, top to bottom, and collapse to a single 0 when empty", () => {
+  assert.deepEqual(throughputAxisTicks(0), [0]);
+  assert.deepEqual(throughputAxisTicks(9), [9, 6, 3, 0]);
+  assert.deepEqual(throughputAxisTicks(11), [11, 7, 4, 0]);
 });
 
 test("[#276] display helpers format hours, addresses and unknown networks", () => {

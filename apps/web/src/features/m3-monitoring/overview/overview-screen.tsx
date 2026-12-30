@@ -15,6 +15,7 @@ import { useOverview } from "./use-overview";
 import {
   networkName,
   shortAddress,
+  throughputAxisTicks,
   throughputMax,
   throughputSeries,
   throughputTotal,
@@ -78,6 +79,7 @@ export function OverviewScreen({ orgSlug, projectId }: Scope) {
   const series = throughputSeries(data.throughput);
   const max = throughputMax(data.throughput);
   const total = throughputTotal(data.throughput);
+  const axisTicks = throughputAxisTicks(max);
 
   const columns: [TableColumn<MonitoredContract>, ...TableColumn<MonitoredContract>[]] = [
     { id: "contract", header: "Contract", cell: (row) => row.contractName },
@@ -186,40 +188,47 @@ export function OverviewScreen({ orgSlug, projectId }: Scope) {
                 ))}
               </div>
             )}
-            <div className={styles.plotScroll}>
-              <div
-                className={styles.plot}
-                role="img"
-                aria-label={`Event throughput over the past 24 hours, ${total} events total`}
-              >
-                {data.throughput.map((bucket) => (
-                  <div
-                    key={bucket.hour}
-                    className={styles.bucket}
-                    title={formatDateTime(bucket.hour, timeZone)?.text ?? "—"}
-                  >
-                    <div className={styles.bars}>
-                      {series.map((name, index) => {
-                        const count = bucket.series[name] ?? 0;
-                        const height =
-                          max > 0 ? Math.max((count / max) * 100, count > 0 ? 4 : 0) : 0;
-                        return (
-                          <div
-                            key={name}
-                            className={styles.bar}
-                            style={{
-                              height: `${height}%`,
-                              background: SERIES_COLORS[index % SERIES_COLORS.length],
-                            }}
-                          />
-                        );
-                      })}
-                    </div>
-                    <span className={styles.bucketLabel}>
-                      <LocalTime value={bucket.hour} display="hour" />
-                    </span>
-                  </div>
+            <div className={styles.chartBody}>
+              <div className={styles.axis} aria-hidden="true">
+                {axisTicks.map((tick, index) => (
+                  <span key={`${tick}-${index}`}>{tick}</span>
                 ))}
+              </div>
+              <div className={styles.plotScroll}>
+                <div
+                  className={styles.plot}
+                  role="img"
+                  aria-label={`Event throughput over the past 24 hours, ${total} events total`}
+                >
+                  {data.throughput.map((bucket, index) => (
+                    <div
+                      key={bucket.hour}
+                      className={styles.bucket}
+                      title={formatDateTime(bucket.hour, timeZone)?.text ?? "—"}
+                    >
+                      <div className={styles.bars}>
+                        {series.map((name, seriesIndex) => {
+                          const count = bucket.series[name] ?? 0;
+                          const height =
+                            max > 0 ? Math.max((count / max) * 100, count > 0 ? 4 : 0) : 0;
+                          return (
+                            <div
+                              key={name}
+                              className={styles.bar}
+                              style={{
+                                height: `${height}%`,
+                                background: SERIES_COLORS[seriesIndex % SERIES_COLORS.length],
+                              }}
+                            />
+                          );
+                        })}
+                      </div>
+                      <span className={styles.bucketLabel}>
+                        {index % 4 === 0 && <LocalTime value={bucket.hour} display="hour" />}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
             <p className={styles.hint}>Indexed events; watcher delays may affect recent buckets.</p>
